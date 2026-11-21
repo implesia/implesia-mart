@@ -1,13 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import {
-  deleteCustomerNotification,
   getCustomerNotifications,
   markAllCustomerNotificationsRead,
-  markCustomerNotificationRead,
+  setCustomerNotificationReadState,
   type CustomerNotificationItem,
 } from "@/lib/mart-api/customer";
 import { cn } from "@/lib/utils";
@@ -17,9 +17,9 @@ import {
   notifyCustomerNotificationsChanged,
 } from "../../_components/common/customer-notification-bell";
 import { MaterialIcon } from "../../_components/common/material-icon";
-import { DashboardCard, formatBanglaDate } from "../_components/dashboard-ui";
+import { DashboardCard } from "../_components/dashboard-ui";
 
-type FilterTab = "all" | "unread";
+type FilterTab = "all" | "unread" | "read";
 
 const ORDER_NUMBER_RE = /#(IM-[A-Z0-9]+|[A-Z]{2,5}-[A-Z0-9]+)/i;
 
@@ -27,6 +27,20 @@ function extractOrderNumber(item: CustomerNotificationItem): string | null {
   const match =
     item.message.match(ORDER_NUMBER_RE) ?? item.title.match(ORDER_NUMBER_RE);
   return match?.[1]?.toUpperCase() ?? null;
+}
+
+function formatExactDateTime(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  } catch {
+    return "";
+  }
 }
 
 export default function DashboardNotificationsPage() {
@@ -47,9 +61,7 @@ export default function DashboardNotificationsPage() {
       } catch (e) {
         if (!cancelled) {
           setError(
-            e instanceof Error
-              ? e.message
-              : "নোটিফিকেশন লোড করা যায়নি।",
+            e instanceof Error ? e.message : "Could not load notifications.",
           );
         }
       } finally {
@@ -65,11 +77,13 @@ export default function DashboardNotificationsPage() {
     () => items.filter((item) => !item.isRead).length,
     [items],
   );
+  const readCount = items.length - unreadCount;
 
-  const visibleItems = useMemo(
-    () => (filter === "unread" ? items.filter((item) => !item.isRead) : items),
-    [items, filter],
-  );
+  const visibleItems = useMemo(() => {
+    if (filter === "unread") return items.filter((item) => !item.isRead);
+    if (filter === "read") return items.filter((item) => item.isRead);
+    return items;
+  }, [items, filter]);
 
   async function handleMarkAllRead() {
     if (unreadCount === 0 || markingAll) return;
@@ -82,62 +96,35 @@ export default function DashboardNotificationsPage() {
       setError(
         e instanceof Error
           ? e.message
-          : "সব নোটিফিকেশন পঠিত করা যায়নি।",
+          : "Could not mark all notifications as read.",
       );
     } finally {
       setMarkingAll(false);
     }
   }
 
-  async function handleMarkOneRead(id: string) {
-    setBusyId(id);
+  async function handleToggleReadState(item: CustomerNotificationItem) {
+    const nextRead = !item.isRead;
+    setBusyId(item.id);
     try {
-      await markCustomerNotificationRead(id);
+      const updated = await setCustomerNotificationReadState(item.id, nextRead);
       setItems((prev) =>
-        prev.map((row) => (row.id === id ? { ...row, isRead: true } : row)),
+        prev.map((row) => (row.id === updated.id ? updated : row)),
       );
-      notifyCustomerNotificationsChanged();
-    } catch {
-      /* Ignore transient error */
-    } finally {
-      setBusyId(null);
-    }
-  }
-
-  async function handleDelete(id: string) {
-    setBusyId(id);
-    try {
-      await deleteCustomerNotification(id);
-      setItems((prev) => prev.filter((row) => row.id !== id));
       notifyCustomerNotificationsChanged();
     } catch (e) {
       setError(
-        e instanceof Error ? e.message : "নোটিফিকেশন মুছা যায়নি।",
+        e instanceof Error
+          ? e.message
+          : "Could not update notification status.",
       );
     } finally {
       setBusyId(null);
     }
   }
 
-  async function handleCardClick(item: CustomerNotificationItem) {
-    if (!item.isRead) {
-      setItems((prev) =>
-        prev.map((row) => (row.id === item.id ? { ...row, isRead: true } : row)),
-      );
-      try {
-        await markCustomerNotificationRead(item.id);
-        notifyCustomerNotificationsChanged();
-      } catch {
-        /* Proceed with navigation */
-      }
-    }
-
-    const orderNumber = extractOrderNumber(item);
-    if (orderNumber) {
-      router.push(`/dashboard/tracking?order=${encodeURIComponent(orderNumber)}`);
-    } else if (item.orderId || item.type === "order_status") {
-      router.push("/dashboard/orders");
-    }
+  function handleCardClick(item: CustomerNotificationItem) {
+    router.push(`/dashboard/notifications/${encodeURIComponent(item.id)}`);
   }
 
   return (
@@ -146,48 +133,45 @@ export default function DashboardNotificationsPage() {
       <DashboardCard>
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <h2 className="text-lg font-bold tracking-tight text-neutral-950 sm:text-xl dark:text-white">
-                নোটিফিকেশন সেন্টার
+                Notifications
               </h2>
               {unreadCount > 0 ? (
-                <span className="rounded-full bg-rose-100 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 tabular-nums dark:bg-rose-950/60 dark:text-rose-300">
-                  {unreadCount} অপঠিত
+                <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 tabular-nums dark:bg-emerald-950/60 dark:text-emerald-300">
+                  {unreadCount} unread
                 </span>
               ) : null}
             </div>
             <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-              আপনার অর্ডার কনফার্মেশন, প্যাকিং, কুরিয়ার ও ডেলিভারি সংক্রান্ত সকল আপডেট
+              Real-time updates for order confirmations, packing, courier dispatch, and delivery.
             </p>
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
             {/* Filter Tabs */}
             <div className="flex items-center gap-1 rounded-xl border border-neutral-200/90 bg-neutral-100/70 p-1 dark:border-white/10 dark:bg-[#0e1514]">
-              <button
-                type="button"
-                onClick={() => setFilter("all")}
-                className={cn(
-                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition-all",
-                  filter === "all"
-                    ? "bg-white text-emerald-800 shadow-xs dark:bg-white/10 dark:text-white"
-                    : "text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white",
-                )}
-              >
-                সকল ({items.length})
-              </button>
-              <button
-                type="button"
-                onClick={() => setFilter("unread")}
-                className={cn(
-                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition-all",
-                  filter === "unread"
-                    ? "bg-white text-emerald-800 shadow-xs dark:bg-white/10 dark:text-white"
-                    : "text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white",
-                )}
-              >
-                অপঠিত ({unreadCount})
-              </button>
+              {(
+                [
+                  { id: "all", label: `All (${items.length})` },
+                  { id: "unread", label: `Unread (${unreadCount})` },
+                  { id: "read", label: `Read (${readCount})` },
+                ] as const
+              ).map((tab) => (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setFilter(tab.id)}
+                  className={cn(
+                    "rounded-lg px-3 py-1.5 text-xs font-semibold transition-all",
+                    filter === tab.id
+                      ? "bg-white text-emerald-800 shadow-xs dark:bg-white/10 dark:text-white"
+                      : "text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white",
+                  )}
+                >
+                  {tab.label}
+                </button>
+              ))}
             </div>
 
             <button
@@ -197,11 +181,7 @@ export default function DashboardNotificationsPage() {
               className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 text-xs font-bold text-emerald-800 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/70"
             >
               <MaterialIcon name="done_all" className="text-[16px]" />
-              <span>
-                {markingAll
-                  ? "আপডেট হচ্ছে..."
-                  : "সব পঠিত হিসেবে চিহ্নিত করুন"}
-              </span>
+              <span>{markingAll ? "Updating..." : "Mark all as read"}</span>
             </button>
           </div>
         </div>
@@ -213,7 +193,8 @@ export default function DashboardNotificationsPage() {
             className="mt-0.5 shrink-0 text-[16px] text-sky-600 dark:text-sky-400"
           />
           <p className="leading-relaxed">
-            সিস্টেমে গত <strong>৩০ দিনের</strong> নোটিফিকেশন সংরক্ষিত থাকে। ৩০ দিনের পুরোনো নোটিফিকেশন স্বয়ংক্রিয়ভাবে মুছে যায়।
+            Notifications are automatically retained for <strong>30 days</strong> and
+            purged afterward to keep your account history clean.
           </p>
         </div>
       </DashboardCard>
@@ -229,25 +210,33 @@ export default function DashboardNotificationsPage() {
       {loading ? (
         <DashboardCard className="py-12 text-center text-xs text-neutral-500">
           <div className="mx-auto size-8 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
-          <p className="mt-3">নোটিফিকেশন লোড হচ্ছে...</p>
+          <p className="mt-3">Loading notifications...</p>
         </DashboardCard>
       ) : visibleItems.length === 0 ? (
         <DashboardCard className="py-12 text-center">
           <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-neutral-100 text-neutral-400 dark:bg-white/5">
             <MaterialIcon
-              name={filter === "unread" ? "mark_email_read" : "notifications_none"}
+              name={
+                filter === "unread"
+                  ? "mark_email_read"
+                  : filter === "read"
+                    ? "drafts"
+                    : "notifications_none"
+              }
               className="text-[28px]"
             />
           </span>
           <h3 className="mt-3 text-sm font-bold text-neutral-900 dark:text-white">
             {filter === "unread"
-              ? "কোনো অপঠিত নোটিফিকেশন নেই"
-              : "এখনও কোনো নোটিফিকেশন নেই"}
+              ? "You're all caught up!"
+              : filter === "read"
+                ? "No read notifications yet"
+                : "No notifications yet"}
           </h3>
           <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
             {filter === "unread"
-              ? "আপনি সব নোটিফিকেশন পড়ে ফেলেছেন।"
-              : "অর্ডার প্লেস বা স্ট্যাটাস আপডেট হলে এখানে দেখতে পাবেন।"}
+              ? "You have read every notification in your inbox."
+              : "Order updates and delivery alerts will appear here."}
           </p>
         </DashboardCard>
       ) : (
@@ -255,32 +244,33 @@ export default function DashboardNotificationsPage() {
           {visibleItems.map((item) => {
             const orderNumber = extractOrderNumber(item);
             const isBusy = busyId === item.id;
+            const isUnread = !item.isRead;
             return (
               <div
                 key={item.id}
                 role="button"
                 tabIndex={0}
-                onClick={() => void handleCardClick(item)}
+                onClick={() => handleCardClick(item)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {
                     e.preventDefault();
-                    void handleCardClick(item);
+                    handleCardClick(item);
                   }
                 }}
                 className={cn(
                   "group cursor-pointer rounded-2xl border p-4 transition-all hover:shadow-sm sm:p-5",
-                  item.isRead
-                    ? "border-neutral-200/80 bg-white dark:border-white/10 dark:bg-[#131c1b]"
-                    : "border-emerald-200 bg-emerald-50/40 dark:border-emerald-800/50 dark:bg-emerald-950/20",
+                  isUnread
+                    ? "border-emerald-200 border-l-4 border-l-emerald-600 bg-emerald-50/60 dark:border-emerald-800/60 dark:border-l-emerald-400 dark:bg-emerald-950/25"
+                    : "border-slate-200/80 bg-white dark:border-white/10 dark:bg-[#131c1b]",
                 )}
               >
                 <div className="flex items-start gap-3.5">
                   <span
                     className={cn(
                       "grid size-10 shrink-0 place-items-center rounded-xl",
-                      item.isRead
-                        ? "bg-neutral-100 text-neutral-500 dark:bg-white/5 dark:text-neutral-400"
-                        : "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300",
+                      isUnread
+                        ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300"
+                        : "bg-slate-100 text-slate-500 dark:bg-white/5 dark:text-neutral-400",
                     )}
                   >
                     <MaterialIcon
@@ -295,19 +285,29 @@ export default function DashboardNotificationsPage() {
 
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      {!item.isRead ? (
-                        <span className="size-2 shrink-0 rounded-full bg-emerald-600 dark:bg-emerald-400" />
+                      {isUnread ? (
+                        <span className="size-2.5 shrink-0 rounded-full bg-emerald-600 shadow-[0_0_8px_rgba(5,150,105,0.65)] dark:bg-emerald-400" />
                       ) : null}
                       <h3
                         className={cn(
                           "text-sm",
-                          item.isRead
-                            ? "font-semibold text-neutral-800 dark:text-neutral-200"
-                            : "font-bold text-neutral-950 dark:text-white",
+                          isUnread
+                            ? "font-bold text-neutral-950 dark:text-white"
+                            : "font-medium text-neutral-700 dark:text-neutral-300",
                         )}
                       >
                         {item.title}
                       </h3>
+                      <span
+                        className={cn(
+                          "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide",
+                          isUnread
+                            ? "bg-emerald-600 text-white dark:bg-emerald-500 dark:text-neutral-950"
+                            : "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-neutral-400",
+                        )}
+                      >
+                        {isUnread ? "Unread" : "Read"}
+                      </span>
                       {orderNumber ? (
                         <span className="rounded-md bg-neutral-100 px-2 py-0.5 font-mono text-[10px] font-bold text-neutral-700 dark:bg-white/10 dark:text-neutral-300">
                           #{orderNumber}
@@ -315,45 +315,54 @@ export default function DashboardNotificationsPage() {
                       ) : null}
                     </div>
 
-                    <p className="mt-1 text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
+                    <p
+                      className={cn(
+                        "mt-1.5 text-xs leading-relaxed",
+                        isUnread
+                          ? "text-neutral-800 dark:text-neutral-200"
+                          : "text-neutral-500 dark:text-neutral-400",
+                      )}
+                    >
                       {item.message}
                     </p>
 
-                    <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                       <span className="text-[11px] text-neutral-400 dark:text-neutral-500">
                         {formatNotificationTime(item.createdAt)} ·{" "}
-                        {formatBanglaDate(item.createdAt, true)}
+                        {formatExactDateTime(item.createdAt)}
                       </span>
 
                       <div
-                        className="flex items-center gap-1.5"
+                        className="flex flex-wrap items-center gap-1.5"
                         onClick={(e) => e.stopPropagation()}
                       >
-                        {!item.isRead ? (
-                          <button
-                            type="button"
-                            disabled={isBusy}
-                            onClick={() => void handleMarkOneRead(item.id)}
-                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-emerald-700 transition-colors hover:bg-emerald-50 disabled:opacity-50 dark:border-emerald-800/50 dark:bg-white/5 dark:text-emerald-300 dark:hover:bg-emerald-950/50"
-                          >
-                            <MaterialIcon name="done" className="text-[14px]" />
-                            <span>পঠিত</span>
-                          </button>
-                        ) : null}
                         <button
                           type="button"
                           disabled={isBusy}
-                          onClick={() => void handleDelete(item.id)}
-                          aria-label="নোটিফিকেশন মুছুন"
-                          title="মুছুন"
-                          className="inline-flex items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-rose-600 transition-colors hover:border-rose-200 hover:bg-rose-50 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-rose-400 dark:hover:bg-rose-950/40"
+                          onClick={() => void handleToggleReadState(item)}
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition-colors disabled:opacity-50",
+                            isUnread
+                              ? "border-emerald-200 bg-white text-emerald-700 hover:bg-emerald-50 dark:border-emerald-800/50 dark:bg-white/5 dark:text-emerald-300 dark:hover:bg-emerald-950/50"
+                              : "border-slate-200 bg-white text-slate-600 hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-neutral-300 dark:hover:bg-white/10",
+                          )}
                         >
                           <MaterialIcon
-                            name="delete_outline"
+                            name={isUnread ? "mark_email_read" : "mark_email_unread"}
                             className="text-[14px]"
                           />
-                          <span>মুছুন</span>
+                          <span>
+                            {isUnread ? "Mark as Read" : "Mark as Unread"}
+                          </span>
                         </button>
+
+                        <Link
+                          href={`/dashboard/notifications/${encodeURIComponent(item.id)}`}
+                          className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800 transition-colors hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10"
+                        >
+                          <span>View Details</span>
+                          <MaterialIcon name="arrow_forward" className="text-[14px]" />
+                        </Link>
                       </div>
                     </div>
                   </div>

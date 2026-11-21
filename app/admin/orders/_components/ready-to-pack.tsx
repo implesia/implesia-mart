@@ -126,7 +126,19 @@ export function ReadyToPack() {
                 <tr>
                   <th className="w-12 px-4 py-3 font-semibold">#</th>
                   <th className="w-12 px-4 py-3 font-semibold">
-                    <span className="sr-only">Select</span>
+                    <input
+                      type="checkbox"
+                      aria-label="Select all orders ready to pack"
+                      checked={items.length > 0 && selected.length === items.length}
+                      onChange={() =>
+                        setSelected(
+                          items.length > 0 && selected.length === items.length
+                            ? []
+                            : items.map((o) => o.id),
+                        )
+                      }
+                      className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    />
                   </th>
                   <th className="px-4 py-3 font-semibold">Order Details</th>
                   <th className="px-4 py-3 font-semibold">Customer</th>

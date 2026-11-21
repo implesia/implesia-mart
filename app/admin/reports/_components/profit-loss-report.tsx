@@ -183,17 +183,20 @@ export function ProfitLossReportView() {
                 <table className="w-full text-left text-sm">
                   <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500">
                     <tr>
+                      <th className="w-11 px-3 py-3 text-center font-semibold">#</th>
                       <th className="px-5 py-3 font-semibold">Line Item</th>
                       <th className="px-5 py-3 text-right font-semibold">Amount (BDT)</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     <PlRow
+                      index={1}
                       label="Gross Sales (List Value)"
                       note="Regular / list price × units delivered"
                       amount={formatReportMoney(report.grossSales)}
                     />
                     <PlRow
+                      index={2}
                       label="(−) Product & Quantity Discounts"
                       note="Catalog base discounts & bulk quantity tier savings"
                       amount={report.productDiscount > 0 ? `−${formatReportMoney(report.productDiscount)}` : formatReportMoney(0)}
@@ -201,6 +204,7 @@ export function ProfitLossReportView() {
                       indent
                     />
                     <PlRow
+                      index={3}
                       label="(−) Coupon Discounts"
                       note="Promo code discounts applied on orders"
                       amount={report.couponDiscount > 0 ? `−${formatReportMoney(report.couponDiscount)}` : formatReportMoney(0)}
@@ -208,6 +212,7 @@ export function ProfitLossReportView() {
                       indent
                     />
                     <PlRow
+                      index={4}
                       label="(−) Manual / Staff Discounts"
                       note="Offline or negotiated manual discounts"
                       amount={report.manualDiscount > 0 ? `−${formatReportMoney(report.manualDiscount)}` : formatReportMoney(0)}
@@ -215,24 +220,28 @@ export function ProfitLossReportView() {
                       indent
                     />
                     <PlRow
+                      index={5}
                       label="(=) Net Merchandise Sales"
                       note="Delivered product revenue after all discounts"
                       amount={formatReportMoney(netMerchandiseSales)}
                       emphasis="subtotal"
                     />
                     <PlRow
+                      index={6}
                       label="(+) Delivery Charges"
                       note="Shipping fees collected on delivered orders"
                       amount={formatReportMoney(report.deliveryCharge)}
                       indent
                     />
                     <PlRow
+                      index={7}
                       label="(=) Net Realized Sales"
                       note="Total realized sales (excludes returned orders)"
                       amount={formatReportMoney(report.netRealizedSales)}
                       emphasis="subtotal"
                     />
                     <PlRow
+                      index={8}
                       label="(−) Cost of Goods Sold (COGS)"
                       note="Unit cost × quantity across known-cost lines"
                       amount={
@@ -243,6 +252,7 @@ export function ProfitLossReportView() {
                       tone="negative"
                     />
                     <PlRow
+                      index={9}
                       label="(=) Gross Profit"
                       note="Known-cost net merchandise revenue minus COGS"
                       amount={formatReportMoney(report.grossProfit)}
@@ -250,6 +260,7 @@ export function ProfitLossReportView() {
                     />
                     {report.lossAmount > 0 ? (
                       <PlRow
+                        index={10}
                         label="Memo: Below-Cost Line Losses"
                         note="Sum of negative-profit lines already reflected in Net Profit"
                         amount={`−${formatReportMoney(report.lossAmount)}`}
@@ -381,6 +392,7 @@ export function ProfitLossReportView() {
 }
 
 function PlRow({
+  index,
   label,
   note,
   amount,
@@ -388,6 +400,7 @@ function PlRow({
   tone = "default",
   emphasis,
 }: {
+  index?: number;
   label: string;
   note: string;
   amount: string;
@@ -397,6 +410,9 @@ function PlRow({
 }) {
   return (
     <tr className={cn(emphasis === "subtotal" && "bg-slate-50/70 font-semibold")}>
+      <td className="w-11 px-3 py-3 text-center text-xs font-medium tabular-nums text-slate-400">
+        {index ?? "—"}
+      </td>
       <td className={cn("px-5 py-3", indent && "pl-9")}>
         <p
           className={cn(

@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import {
@@ -18,11 +18,13 @@ import {
 } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
+import { AdminPageHeader } from "../_components/admin-ui";
 import {
-  AdminEmpty,
-  AdminPageHeader,
-  adminButtonClass,
-} from "../_components/admin-ui";
+  BulkSelectionBar,
+  RowSelectCheckbox,
+  SelectAllCheckbox,
+  useTableSelection,
+} from "../_components/table-selection";
 
 function deliveryOffer(cart: SavedCart) {
   const fees = [
@@ -108,6 +110,11 @@ export default function AdminCartPage() {
   const potentialCartValue = directory
     ? directory.items.reduce((sum, cart) => sum + cart.subtotal, 0)
     : undefined;
+  const cartRowIds = useMemo(
+    () => (directory?.items ?? []).map((cart) => cart.id),
+    [directory],
+  );
+  const selection = useTableSelection(cartRowIds);
 
   return (
     <div className="min-w-0 space-y-4 pb-8">
@@ -215,20 +222,52 @@ export default function AdminCartPage() {
                 <p className="mt-0.5 text-xs text-neutral-500">A cart appears here after a product is added.</p>
               </div>
             ) : (
-              <ul className="divide-y divide-neutral-100">
-                {directory.items.map((cart) => {
-                  const isSelected = selectedId === cart.id;
-                  return (
-                    <li key={cart.id} className="relative">
-                      {isSelected && <span className="absolute inset-y-0 left-0 w-0.5 bg-primary" />}
-                      <button
-                        type="button"
-                        onClick={() => setSelectedId(cart.id)}
+              <>
+                <div className="flex items-center justify-between border-b border-neutral-100 bg-slate-50/70 px-3.5 py-2 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                  <div className="flex items-center gap-2.5">
+                    <SelectAllCheckbox
+                      checked={selection.allSelected}
+                      indeterminate={selection.someSelected}
+                      onChange={selection.toggleAll}
+                      label="Select all carts"
+                    />
+                    <span className="w-5 text-center">#</span>
+                    <span>Shopper</span>
+                  </div>
+                  <span>Total</span>
+                </div>
+                <BulkSelectionBar count={selection.selectedCount} onClear={selection.clear} />
+                <ul className="divide-y divide-neutral-100">
+                  {directory.items.map((cart, index) => {
+                    const isSelected = selectedId === cart.id;
+                    const serial = (page - 1) * 20 + index + 1;
+                    return (
+                      <li
+                        key={cart.id}
                         className={cn(
-                          "flex w-full items-start gap-2.5 px-3.5 py-2.5 text-left transition-colors",
-                          isSelected ? "bg-primary/[0.04]" : "hover:bg-neutral-50",
+                          "relative flex items-start",
+                          selection.isSelected(cart.id) && "bg-indigo-50/30",
                         )}
                       >
+                        {isSelected && <span className="absolute inset-y-0 left-0 w-0.5 bg-primary" />}
+                        <div className="flex shrink-0 items-center gap-2 py-3 pl-3.5 pr-1">
+                          <RowSelectCheckbox
+                            checked={selection.isSelected(cart.id)}
+                            onChange={() => selection.toggleOne(cart.id)}
+                            label={`Select cart ${ownerLabel(cart)}`}
+                          />
+                          <span className="w-5 text-center text-[11px] font-medium tabular-nums text-slate-400">
+                            {serial}
+                          </span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setSelectedId(cart.id)}
+                          className={cn(
+                            "flex min-w-0 flex-1 items-start gap-2.5 py-2.5 pr-3.5 pl-1.5 text-left transition-colors",
+                            isSelected ? "bg-primary/[0.04]" : "hover:bg-neutral-50",
+                          )}
+                        >
                         <OwnerBadge kind={cart.owner.kind} />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center justify-between gap-2">
@@ -251,6 +290,7 @@ export default function AdminCartPage() {
                   );
                 })}
               </ul>
+              </>
             )}
           </div>
 

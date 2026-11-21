@@ -6,6 +6,16 @@ import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState, useSyncExternalStore, useRef } from "react";
 
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import {
+  canReadModule,
+  canWriteModule,
+  hasMinRole,
+  isStaffRole,
+  moduleForAdminPath,
+  parsePermissionsMap,
+  resolveModuleAccess,
+  type ModulePermissionsMap,
+} from "@/lib/admin/staff-role";
 import { cn } from "@/lib/utils";
 import { logoutMart } from "@/lib/mart-api/products";
 import { INQUIRIES_CHANGED, getInquiryCounts } from "@/lib/mart-api/inquiries";
@@ -38,6 +48,9 @@ import {
 const SIDEBAR_KEY = "implesia.admin.sidebar.collapsed";
 const SIDEBAR_EVENT = "implesia-admin-sidebar";
 const SESSION_EVENT = "implesia-admin-session";
+const SESSION_REFRESH_LOCK_KEY = "implesia.admin.session.refresh.at";
+const PROACTIVE_REFRESH_INTERVAL_MS = 30 * 60 * 1000;
+const PROACTIVE_REFRESH_DEDUPE_MS = 25 * 60 * 1000;
 
 function emptySubscribe() {
   return () => {};
@@ -62,13 +75,17 @@ function subscribeSidebar(onStoreChange: () => void) {
 }
 
 let sessionCache: AdminSession | null | undefined;
+let sessionCacheKey = "";
 
 function getSessionSnapshot() {
   const next = readSession();
-  if (sessionCache && next && sessionCache.email === next.email && sessionCache.role === next.role) {
+  const nextKey = next
+    ? `${next.email}|${next.role ?? ""}|${JSON.stringify(next.permissions ?? {})}`
+    : "";
+  if (sessionCache !== undefined && nextKey === sessionCacheKey) {
     return sessionCache;
   }
-  if (!sessionCache && !next) return sessionCache ?? null;
+  sessionCacheKey = nextKey;
   sessionCache = next;
   return next;
 }
@@ -286,12 +303,30 @@ function openMapForPath(pathname: string) {
   return next;
 }
 
+function canSeeNavItem(
+  item: { minRole?: AdminNavItem["minRole"]; module?: AdminNavItem["module"]; requiresWrite?: boolean },
+  role: AdminSession["role"],
+  permissions: ModulePermissionsMap | null | undefined,
+): boolean {
+  if (item.minRole && !hasMinRole(role, item.minRole)) return false;
+  if (item.module) {
+    return item.requiresWrite
+      ? canWriteModule(role, permissions, item.module)
+      : canReadModule(role, permissions, item.module);
+  }
+  return true;
+}
+
 function SidebarNav({
   pathname,
+  role,
+  permissions,
   onNavigate,
   collapsed = false,
 }: {
   pathname: string;
+  role: AdminSession["role"];
+  permissions: ModulePermissionsMap | null | undefined;
   onNavigate?: () => void;
   collapsed?: boolean;
 }) {
@@ -303,6 +338,22 @@ function SidebarNav({
     setOpenForPath(pathname);
     setOpenMap((prev) => ({ ...prev, ...openMapForPath(pathname) }));
   }
+
+  const visibleGroups = ADMIN_NAV.filter((group) =>
+    canSeeNavItem(group, role, permissions),
+  )
+    .map((group) => ({
+      ...group,
+      items: group.items
+        .filter((item) => canSeeNavItem(item, role, permissions))
+        .map((item) => ({
+          ...item,
+          children: item.children?.filter((child) =>
+            canSeeNavItem(child, role, permissions),
+          ),
+        })),
+    }))
+    .filter((group) => group.items.length > 0);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -340,7 +391,7 @@ function SidebarNav({
           collapsed ? "gap-2 p-2" : "gap-2.5 p-3",
         )}
       >
-        {ADMIN_NAV.map((group) => {
+        {visibleGroups.map((group) => {
           const singleBranch =
             group.items.length === 1 &&
             Boolean(group.items[0].children?.length) &&
@@ -494,14 +545,18 @@ function AdminHeader({
               <span className="block max-w-[100px] truncate text-xs font-semibold leading-tight text-slate-900">
                 {displayName}
               </span>
-              <span className="block max-w-[100px] truncate text-[10px] font-medium leading-tight text-slate-500">
+              <span className="block max-w-[120px] truncate text-[10px] font-medium leading-tight text-slate-500">
                 {session.role === "superadmin"
                   ? "Super Admin"
                   : session.role === "editor"
                     ? "Editor"
                     : session.role === "viewer"
                       ? "Viewer"
-                      : "Administrator"}
+                      : session.role
+                        ? session.role
+                            .replaceAll("_", " ")
+                            .replace(/\b\w/g, (c) => c.toUpperCase())
+                        : "Administrator"}
               </span>
             </span>
             
@@ -642,13 +697,27 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         });
         if (cancelled) return;
         if (response.ok) {
-          const body = (await response.json()) as { email?: string; role?: string };
-          if (body.email) writeSession(body.email, body.role);
+          const body = (await response.json()) as {
+            email?: string;
+            role?: string;
+            permissions?: unknown;
+          };
+          if (body.email && isStaffRole(body.role)) {
+            writeSession(body.email, body.role, parsePermissionsMap(body.permissions));
+            return;
+          }
+          clearSession();
+          sessionCache = null;
+          window.dispatchEvent(new Event(SESSION_EVENT));
           return;
         }
-        clearSession();
-        sessionCache = null;
-        window.dispatchEvent(new Event(SESSION_EVENT));
+        if (response.status === 401 || response.status === 403) {
+          clearSession();
+          sessionCache = null;
+          window.dispatchEvent(new Event(SESSION_EVENT));
+        }
+      } catch {
+        /* Keep the existing session on transient network blips. */
       } finally {
         if (!cancelled) setChecked(true);
       }
@@ -658,14 +727,66 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     };
   }, [pathname]);
 
+  // Proactive silent session refresh on the leader tab every 30 minutes (before 60m expiry).
+  useEffect(() => {
+    if (!hydrated || !session || isLogin) return;
+    let stopped = false;
+
+    async function silentRefresh() {
+      if (stopped || document.visibilityState === "hidden") return;
+      const now = Date.now();
+      try {
+        const last = Number(window.localStorage.getItem(SESSION_REFRESH_LOCK_KEY) || "0");
+        if (now - last < PROACTIVE_REFRESH_DEDUPE_MS) return;
+        window.localStorage.setItem(SESSION_REFRESH_LOCK_KEY, String(now));
+      } catch {
+        /* localStorage unavailable; still safe to refresh */
+      }
+      try {
+        const response = await fetch("/api/auth/session", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        if (stopped) return;
+        if (response.ok) {
+          const body = (await response.json()) as {
+            email?: string;
+            role?: string;
+            permissions?: unknown;
+          };
+          if (body.email && isStaffRole(body.role)) {
+            writeSession(body.email, body.role, parsePermissionsMap(body.permissions));
+          }
+        } else if (response.status === 401 || response.status === 403) {
+          clearSession();
+          sessionCache = null;
+          window.dispatchEvent(new Event(SESSION_EVENT));
+        }
+      } catch {
+        /* Ignore transient network errors; never auto-logout on a blip. */
+      }
+    }
+
+    const timer = window.setInterval(() => {
+      void silentRefresh();
+    }, PROACTIVE_REFRESH_INTERVAL_MS);
+
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [hydrated, isLogin, session]);
+
+  const hasValidStaffSession = Boolean(session && isStaffRole(session.role));
+
   useEffect(() => {
     if (!hydrated || !checked) return;
     if (pathname === "/admin/login") {
-      if (session) router.replace("/admin");
+      if (hasValidStaffSession) router.replace("/admin");
       return;
     }
-    if (!session) router.replace("/admin/login");
-  }, [checked, hydrated, pathname, router, session]);
+    if (!hasValidStaffSession) router.replace("/admin/login");
+  }, [checked, hasValidStaffSession, hydrated, pathname, router]);
 
   function toggleSidebar() {
     writeCollapsed(!collapsed);
@@ -713,7 +834,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }
 
   if (isLogin) {
-    if (session) {
+    if (hasValidStaffSession) {
       return <div className="force-light min-h-dvh bg-slate-50" />;
     }
     return (
@@ -723,9 +844,22 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!session) {
+  if (!hasValidStaffSession || !session) {
     return <div className="force-light min-h-dvh bg-slate-50" />;
   }
+
+  const isRbacRestricted =
+    pathname.startsWith("/admin/rbac") && session.role !== "superadmin";
+  const currentModule = moduleForAdminPath(pathname);
+  const currentModuleAccess = currentModule
+    ? resolveModuleAccess(session.role, session.permissions, currentModule)
+    : "full";
+  const isModuleRestricted =
+    !isRbacRestricted && Boolean(currentModule && currentModuleAccess === "none");
+  const isCurrentModuleReadOnly =
+    session.role !== "superadmin" &&
+    Boolean(currentModule) &&
+    currentModuleAccess === "read_only";
 
   return (
     <ConfirmDeleteProvider>
@@ -739,7 +873,12 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               collapsed ? "w-[4.5rem]" : "w-64",
             )}
           >
-            <SidebarNav pathname={pathname} collapsed={collapsed} />
+            <SidebarNav
+              pathname={pathname}
+              role={session.role}
+              permissions={session.permissions}
+              collapsed={collapsed}
+            />
           </aside>
 
           {/* Mobile Sidebar (Sheet) */}
@@ -751,6 +890,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             >
               <SidebarNav
                 pathname={pathname}
+                role={session.role}
+                permissions={session.permissions}
                 onNavigate={() => setMenuOpen(false)}
               />
             </SheetContent>
@@ -774,6 +915,13 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             />
             
             <OrderAlertHint />
+
+            {isCurrentModuleReadOnly ? (
+              <div className="flex items-center gap-2 border-b border-amber-200/80 bg-amber-50/90 px-4 py-1.5 text-xs font-medium text-amber-900 print:hidden">
+                <MaterialIcon name="visibility" className="text-[16px] text-amber-700" />
+                <span>Read-only access for this module. Create, edit, and delete actions are disabled.</span>
+              </div>
+            ) : null}
             
             {logoutError ? (
               <div className="border-b border-rose-200 bg-rose-50 px-4 py-2.5">
@@ -791,6 +939,30 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                   : "mx-auto px-4 py-5 sm:py-6 print:max-w-none",
               )}
             >
+              {isRbacRestricted || isModuleRestricted ? (
+                <div className="mx-auto my-12 max-w-md rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-sm">
+                  <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+                    <MaterialIcon name="lock" className="text-[26px]" />
+                  </div>
+                  <h2 className="text-lg font-bold text-slate-900">
+                    {isRbacRestricted ? "Superadmin Access Required" : "Access Restricted"}
+                  </h2>
+                  <p className="mt-2 text-sm text-slate-600">
+                    {isRbacRestricted
+                      ? "Access Control (RBAC) is restricted to superadmin accounts. Contact a superadmin if you need elevated permissions."
+                      : "Your role does not currently have permission to view this module. Contact a superadmin to update your access in Roles & Permissions."}
+                  </p>
+                  {pathname !== "/admin" && canReadModule(session.role, session.permissions, "dashboard") ? (
+                    <Link
+                      href="/admin"
+                      className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"
+                    >
+                      Return to Dashboard
+                    </Link>
+                  ) : null}
+                </div>
+              ) : (
+                <>
               {backHref ? (
                 <div className="mb-5 print:hidden">
                   <Link
@@ -804,6 +976,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
               ) : null}
               
               {children}
+                </>
+              )}
             </main>
           </div>
 

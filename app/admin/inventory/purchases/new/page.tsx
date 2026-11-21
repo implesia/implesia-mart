@@ -42,6 +42,7 @@ type Line = {
   productName: string;
   optionLabel: string;
   sku: string;
+  imageSrc: string | null;
   quantity: string;
   unitCost: string;
 };
@@ -55,6 +56,7 @@ function blankLine(): Line {
     productName: "",
     optionLabel: "",
     sku: "",
+    imageSrc: null,
     quantity: "1",
     unitCost: "",
   };
@@ -157,6 +159,7 @@ export default function NewPurchasePage() {
           productName: product.name,
           optionLabel: product.optionLabel,
           sku: product.sku,
+          imageSrc: product.imageSrc ?? null,
           unitCost: product.costPrice == null ? "" : String(product.costPrice),
         },
       ];
@@ -366,18 +369,28 @@ export default function NewPurchasePage() {
                       onMouseEnter={() => setActiveResult(index)}
                       onClick={() => addProduct(product)}
                     >
-                      <span>
-                        <span className="font-medium text-neutral-950">{product.name}</span>
-                        <span className="mt-0.5 block text-xs text-neutral-500">
-                          {product.needsVariant ? "Options could not be loaded" : choiceDetail(product)}
+                      <span className="flex min-w-0 items-center gap-3">
+                        <ProductThumb src={product.imageSrc} alt={product.name} />
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium text-neutral-950">{product.name}</span>
+                          <span className="mt-0.5 block truncate text-xs text-neutral-500">
+                            {product.needsVariant ? "Options could not be loaded" : choiceDetail(product)}
+                          </span>
                         </span>
                       </span>
-                      <span className="text-xs text-neutral-500">
-                        {product.needsVariant
-                          ? ""
-                          : product.quantity == null
-                            ? "Made to order"
-                            : `${product.quantity} in stock`}
+                      <span className="shrink-0 text-right text-xs">
+                        <span className="block font-medium text-neutral-700">
+                          {product.needsVariant
+                            ? ""
+                            : product.quantity == null
+                              ? "Made to order"
+                              : `${product.quantity} in stock`}
+                        </span>
+                        {!product.needsVariant && product.costPrice != null ? (
+                          <span className="mt-0.5 block tabular-nums text-neutral-500">
+                            Cost: {formatTakaAmount(product.costPrice)}
+                          </span>
+                        ) : null}
                       </span>
                     </button>
                   </li>
@@ -402,10 +415,13 @@ export default function NewPurchasePage() {
                 return (
                   <div key={line.key} className="rounded-xl ring-1 ring-neutral-200 p-3">
                     <div className="flex items-start justify-between gap-3">
-                      <div>
-                        <p className="font-medium text-neutral-950">{line.productName}</p>
-                        <p className="text-xs text-neutral-500">{choiceDetail(line)}</p>
-                        <FieldMessage id={`${formId}-variant-${line.key}-error`} message={variantError} />
+                      <div className="flex min-w-0 items-center gap-3">
+                        <ProductThumb src={line.imageSrc} alt={line.productName} />
+                        <div className="min-w-0">
+                          <p className="truncate font-medium text-neutral-950">{line.productName}</p>
+                          <p className="truncate text-xs text-neutral-500">{choiceDetail(line)}</p>
+                          <FieldMessage id={`${formId}-variant-${line.key}-error`} message={variantError} />
+                        </div>
                       </div>
                       <button
                         type="button"
@@ -477,6 +493,24 @@ export default function NewPurchasePage() {
         </div>
       </form>
     </div>
+  );
+}
+
+function ProductThumb({ src, alt }: { src?: string | null; alt: string }) {
+  if (src) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={src}
+        alt={alt}
+        className="h-10 w-10 shrink-0 rounded-lg border border-slate-200 bg-slate-50 object-cover"
+      />
+    );
+  }
+  return (
+    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-slate-200 bg-slate-50 text-slate-400">
+      <MaterialIcon name="inventory_2" className="text-[20px]" />
+    </span>
   );
 }
 

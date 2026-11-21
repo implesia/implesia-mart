@@ -7,15 +7,29 @@ import { isSameOrigin } from "@/lib/auth/cookies";
 
 type RouteContext = { params: Promise<{ id: string }> };
 
-export async function DELETE(request: Request, context: RouteContext) {
+export async function GET(_request: Request, context: RouteContext) {
+  const { id } = await context.params;
+  const { response, rotated } = await proxyCustomerRequest(
+    `/api/v1/customer/notifications/${encodeURIComponent(id)}`,
+    { method: "GET" },
+  );
+  return forwardCustomerResponse(response, rotated);
+}
+
+export async function PATCH(request: Request, context: RouteContext) {
   if (!isSameOrigin(request)) {
     return forbiddenCustomerResponse();
   }
 
   const { id } = await context.params;
+  const body = await request.text();
   const { response, rotated } = await proxyCustomerRequest(
     `/api/v1/customer/notifications/${encodeURIComponent(id)}`,
-    { method: "DELETE" },
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body,
+    },
   );
   return forwardCustomerResponse(response, rotated);
 }

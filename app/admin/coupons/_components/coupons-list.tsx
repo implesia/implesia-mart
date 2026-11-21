@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import { InventoryPager } from "@/app/admin/inventory/_components/pager";
@@ -22,9 +22,15 @@ import { cn } from "@/lib/utils";
 import {
   adminButtonClass,
   adminFieldClass,
-  AdminEmpty,
   AdminPageHeader,
 } from "../../_components/admin-ui";
+import {
+  BulkSelectionBar,
+  RowNumberCell,
+  RowSelectCheckbox,
+  SelectAllCheckbox,
+  useTableSelection,
+} from "../../_components/table-selection";
 import { useInventoryWriter } from "../../inventory/_components/use-inventory-role";
 
 const PAGE_SIZE = 20;
@@ -83,6 +89,8 @@ export function CouponsList() {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [copiedCode, setCopiedCode] = useState<string | null>(null);
   const key = `${q}|${status ?? ""}|${page}`;
+  const couponRowIds = useMemo(() => state.items.map((c) => c.id), [state.items]);
+  const selection = useTableSelection(couponRowIds);
 
   function replace(patch: Record<string, string | null>) {
     const next = new URLSearchParams(params);
@@ -355,11 +363,21 @@ export function CouponsList() {
         </div>
       ) : (
         <div className="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white shadow-xs dark:border-white/10 dark:bg-neutral-900">
+          <BulkSelectionBar count={selection.selectedCount} onClear={selection.clear} />
           {/* Desktop Table View */}
           <div className="hidden lg:block overflow-x-auto">
             <table className="w-full text-left text-sm">
               <thead className="border-b border-neutral-200/80 bg-neutral-50/70 text-xs font-semibold uppercase tracking-wider text-neutral-500 dark:border-white/10 dark:bg-neutral-800/50 dark:text-neutral-400">
                 <tr>
+                  <th className="w-10 px-3 py-3.5 text-center">
+                    <SelectAllCheckbox
+                      checked={selection.allSelected}
+                      indeterminate={selection.someSelected}
+                      onChange={selection.toggleAll}
+                      label="Select all coupons"
+                    />
+                  </th>
+                  <th className="w-11 px-2 py-3.5 text-center">#</th>
                   <th className="px-5 py-3.5">Code & Type</th>
                   <th className="px-4 py-3.5">Discount Details</th>
                   <th className="px-4 py-3.5">Usage / Limits</th>
@@ -369,7 +387,7 @@ export function CouponsList() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100 dark:divide-white/5">
-                {items.map((coupon) => {
+                {items.map((coupon, index) => {
                   const cfg = STATUS_CONFIG[coupon.status];
                   const hasUsageLimit = coupon.usageLimitTotal != null && coupon.usageLimitTotal > 0;
                   const usagePercent = hasUsageLimit
@@ -381,9 +399,23 @@ export function CouponsList() {
                       key={coupon.id}
                       className={cn(
                         "transition-colors duration-150 hover:bg-neutral-50/60 dark:hover:bg-neutral-800/40",
-                        coupon.status === "inactive" && "opacity-80"
+                        coupon.status === "inactive" && "opacity-80",
+                        selection.isSelected(coupon.id) && "bg-indigo-50/30",
                       )}
                     >
+                      <td className="px-3 py-4 text-center align-top">
+                        <RowSelectCheckbox
+                          checked={selection.isSelected(coupon.id)}
+                          onChange={() => selection.toggleOne(coupon.id)}
+                          label={`Select coupon ${coupon.code}`}
+                        />
+                      </td>
+                      <RowNumberCell
+                        index={index}
+                        page={page}
+                        pageSize={PAGE_SIZE}
+                        className="align-top py-4"
+                      />
                       {/* Code & Type */}
                       <td className="px-5 py-4 align-top">
                         <div className="flex items-center gap-2">

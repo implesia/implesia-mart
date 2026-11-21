@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import {
@@ -31,6 +31,12 @@ import {
   adminFieldClass,
 } from "../_components/admin-ui";
 import { ImpactDeleteModal, type ImpactDeleteTarget } from "../_components/impact-delete-modal";
+import {
+  BulkSelectionBar,
+  RowSelectCheckbox,
+  SelectAllCheckbox,
+  useTableSelection,
+} from "../_components/table-selection";
 import { useIsSuperadmin } from "../_components/use-superadmin";
 
 type Editor = { id: string | null; name: string; tone: BadgeTone; isActive: boolean };
@@ -80,6 +86,8 @@ export default function AdminBadgesPage() {
   const taken = (badges ?? []).filter((item) => item.id !== editor.id).map((item) => item.name);
   const nameError = badgeNameError(editor.name, taken);
   const editing = editor.id !== null;
+  const badgeIds = useMemo(() => (badges ?? []).map((b) => b.id), [badges]);
+  const selection = useTableSelection(badgeIds);
 
   function startEdit(badge: AdminBadge) {
     setEditor({ id: badge.id, name: badge.name, tone: badge.tone, isActive: badge.isActive });
@@ -192,12 +200,41 @@ export default function AdminBadgesPage() {
               <p className="mt-1 text-xs text-neutral-500">Use the form to create your first badge.</p>
             </div>
           ) : (
-            <ul className="divide-y divide-neutral-100">
-              {badges.map((badge) => (
-                <li key={badge.id} className="group px-4 py-2.5 transition-colors hover:bg-neutral-50/60 sm:px-5">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    
-                    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+            <>
+              <div className="flex items-center justify-between border-b border-neutral-100 bg-slate-50/70 px-4 py-2 text-xs font-semibold text-slate-500 sm:px-5">
+                <div className="flex items-center gap-3">
+                  <SelectAllCheckbox
+                    checked={selection.allSelected}
+                    indeterminate={selection.someSelected}
+                    onChange={selection.toggleAll}
+                    label="Select all badges"
+                  />
+                  <span className="w-6 text-center">#</span>
+                  <span>Badge</span>
+                </div>
+                <span>Actions</span>
+              </div>
+              <BulkSelectionBar count={selection.selectedCount} onClear={selection.clear} />
+              <ul className="divide-y divide-neutral-100">
+                {badges.map((badge, index) => (
+                  <li
+                    key={badge.id}
+                    className={cn(
+                      "group px-4 py-2.5 transition-colors hover:bg-neutral-50/60 sm:px-5",
+                      selection.isSelected(badge.id) && "bg-indigo-50/30",
+                    )}
+                  >
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      
+                      <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2.5">
+                        <RowSelectCheckbox
+                          checked={selection.isSelected(badge.id)}
+                          onChange={() => selection.toggleOne(badge.id)}
+                          label={`Select badge ${badge.name}`}
+                        />
+                        <span className="w-6 text-center text-xs font-medium tabular-nums text-slate-400">
+                          {index + 1}
+                        </span>
                       <span
                         className={cn(
                           "max-w-full truncate rounded-full px-2 py-0.5 text-[11px] font-bold tracking-wide uppercase shadow-sm ring-1 ring-black/5 transition-opacity",
@@ -287,6 +324,7 @@ export default function AdminBadgesPage() {
                 </li>
               ))}
             </ul>
+            </>
           )}
         </section>
 

@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
@@ -24,6 +24,13 @@ import { cn } from "@/lib/utils";
 
 import { AdminEmpty, AdminPageHeader } from "../_components/admin-ui";
 import { useConfirmDelete, useConfirmDeleteOpen } from "../_components/confirm-delete";
+import {
+  BulkSelectionBar,
+  RowNumberCell,
+  RowSelectCheckbox,
+  SelectAllCheckbox,
+  useTableSelection,
+} from "../_components/table-selection";
 
 const STATUS_TONE: Record<InquiryStatus, string> = {
   new: "bg-amber-50 text-amber-700 ring-amber-200/60",
@@ -172,6 +179,12 @@ function InquiriesView() {
 
   const counts = directory?.counts;
   const filtered = Boolean(params.get("q") || type || status || dateFrom || dateTo);
+
+  const inquiryIds = useMemo(
+    () => (directory?.items ?? []).map((item) => item.id),
+    [directory],
+  );
+  const selection = useTableSelection(inquiryIds);
 
   return (
     /* Ekhane w-full max-w-none add kora hoyeche jate full width hoy */
@@ -343,11 +356,21 @@ function InquiriesView() {
             </ul>
             
             {/* Desktop Table */}
+            <BulkSelectionBar count={selection.selectedCount} onClear={selection.clear} />
             <div className="hidden overflow-x-auto lg:block">
-              <table className="w-full min-w-[56rem] text-left text-sm">
+              <table className="w-full min-w-[58rem] text-left text-sm">
                 <caption className="sr-only">Inquiries, {sort === "newest" ? "newest" : "oldest"} first</caption>
                 <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500 backdrop-blur-sm">
                   <tr>
+                    <th scope="col" className="w-10 px-3 py-2.5 text-center font-semibold">
+                      <SelectAllCheckbox
+                        checked={selection.allSelected}
+                        indeterminate={selection.someSelected}
+                        onChange={selection.toggleAll}
+                        label="Select all inquiries"
+                      />
+                    </th>
+                    <th scope="col" className="w-11 px-2 py-2.5 text-center font-semibold">#</th>
                     <th scope="col" className="px-4 py-2.5 font-semibold">Source</th>
                     <th scope="col" className="px-4 py-2.5 font-semibold">Contact</th>
                     <th scope="col" className="px-4 py-2.5 font-semibold">Message</th>
@@ -361,8 +384,23 @@ function InquiriesView() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
-                  {directory.items.map((item) => (
-                    <tr key={item.id} className={cn("group transition-colors hover:bg-slate-50/80", item.status === "new" && "bg-[#2bc0b5]/5")}>
+                  {directory.items.map((item, index) => (
+                    <tr
+                      key={item.id}
+                      className={cn(
+                        "group transition-colors hover:bg-slate-50/80",
+                        item.status === "new" && "bg-[#2bc0b5]/5",
+                        selection.isSelected(item.id) && "bg-indigo-50/30",
+                      )}
+                    >
+                      <td className="px-3 py-3 text-center">
+                        <RowSelectCheckbox
+                          checked={selection.isSelected(item.id)}
+                          onChange={() => selection.toggleOne(item.id)}
+                          label={`Select inquiry from ${contactLine(item)}`}
+                        />
+                      </td>
+                      <RowNumberCell index={index} page={page} pageSize={PAGE_SIZE} />
                       <td className="px-4 py-3 whitespace-nowrap">
                         <span className="inline-flex items-center gap-2 text-xs font-medium text-slate-600">
                           <MaterialIcon name={TYPE_ICON[item.type]} className="text-[16px] text-[#2bc0b5]" />

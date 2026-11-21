@@ -9,11 +9,12 @@ import {
   getShopCart,
 } from "../lib/mart-api/cart.ts";
 import {
-  deleteCustomerNotification,
   getCustomerDashboardSummary,
+  getCustomerNotificationDetail,
   getCustomerNotifications,
   getCustomerOrderTracking,
   getCustomerPurchasedProducts,
+  setCustomerNotificationReadState,
 } from "../lib/mart-api/customer.ts";
 import {
   getCanReviewProduct,
@@ -162,7 +163,20 @@ test("customer client wrappers map Phase 6/7 dashboard, tracking, purchased, and
     }
 
     if (url === "/api/customer/notifications/notif-1") {
-      return jsonResponse({ message: "Notification deleted" });
+      return jsonResponse({
+        id: "notif-1",
+        user_id: "u-1",
+        order_id: "o-1",
+        type: "order_status",
+        title: "Order Confirmed",
+        message: "Order #IM-12345678 confirmed",
+        is_read: false,
+        language: "en",
+        created_at: "2026-11-20T10:00:00Z",
+        updated_at: "2026-11-20T10:00:00Z",
+        order_number: "IM-12345678",
+        order_status: "confirmed",
+      });
     }
 
     return jsonResponse({}, 404);
@@ -193,9 +207,13 @@ test("customer client wrappers map Phase 6/7 dashboard, tracking, purchased, and
     assert.equal(notifs.unreadCount, 1);
     assert.equal(notifs.items[0].id, "notif-1");
 
-    const del = await deleteCustomerNotification("notif-1");
-    assert.equal(del.message, "Notification deleted");
-    assert.equal(calls.at(-1)?.method, "DELETE");
+    const detail = await getCustomerNotificationDetail("notif-1");
+    assert.equal(detail.orderNumber, "IM-12345678");
+    assert.equal(detail.orderStatus, "confirmed");
+
+    const toggled = await setCustomerNotificationReadState("notif-1", false);
+    assert.equal(toggled.id, "notif-1");
+    assert.equal(calls.at(-1)?.method, "PATCH");
   } finally {
     globalThis.fetch = originalFetch;
   }

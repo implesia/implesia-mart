@@ -338,6 +338,7 @@ export type PurchaseProductSource = {
   id: string;
   name: string;
   sku: string;
+  imageSrc?: string | null;
   quantity: number | null;
   costPrice: number | null;
   hasVariants: boolean;
@@ -351,6 +352,7 @@ export type PurchaseProductChoice = {
   /** Empty for a product that does not track stock per option. */
   optionLabel: string;
   sku: string;
+  imageSrc?: string | null;
   quantity: number | null;
   costPrice: number | null;
   /**
@@ -369,6 +371,7 @@ export function purchaseChoicesFromProduct(
 ): PurchaseProductChoice[] {
   const variants = product.variants.filter((variant) => variant.id.trim());
   const tracked = product.hasVariants || variants.length > 0;
+  const imageField = product.imageSrc !== undefined ? { imageSrc: product.imageSrc } : {};
   if (!tracked) {
     return [
       {
@@ -377,6 +380,7 @@ export function purchaseChoicesFromProduct(
         name: product.name,
         optionLabel: "",
         sku: product.sku,
+        ...imageField,
         quantity: product.quantity,
         costPrice: product.costPrice,
         needsVariant: false,
@@ -391,6 +395,7 @@ export function purchaseChoicesFromProduct(
         name: product.name,
         optionLabel: "",
         sku: product.sku,
+        ...imageField,
         quantity: product.quantity,
         costPrice: product.costPrice,
         needsVariant: true,
@@ -403,6 +408,7 @@ export function purchaseChoicesFromProduct(
     name: product.name,
     optionLabel: variant.label.trim() || variant.sku.trim() || "Option",
     sku: variant.sku,
+    ...imageField,
     quantity: variant.quantity,
     costPrice: product.costPrice,
     needsVariant: false,

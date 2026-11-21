@@ -30,7 +30,7 @@ import {
 import { MaterialIcon } from "./material-icon";
 import { SearchBox } from "./search-box";
 import { SiteLogo } from "./site-logo";
-import { useCustomerAuth } from "../../_providers/customer-auth-provider";
+import { useOptionalCustomerAuth } from "../../_providers/customer-auth-provider";
 
 const SITE_NAME = "Implesia Mart";
 
@@ -69,7 +69,12 @@ export default function Header({
 }) {
   const pathname = usePathname();
   const phoneChannel = contactChannel(details, "call");
-  const { customer, isAuthenticated, logout } = useCustomerAuth();
+  const auth = useOptionalCustomerAuth();
+  const customer = auth?.customer ?? null;
+  const isAuthenticated = auth?.isAuthenticated ?? false;
+  const logout = useCallback(async () => {
+    await auth?.logout();
+  }, [auth]);
   const unreadNotifications = useCustomerUnreadCount(isAuthenticated);
   const [userMenuPath, setUserMenuPath] = useState<string | null>(null);
   const userMenuOpen = userMenuPath === pathname;

@@ -7,6 +7,7 @@ import {
   useEffect,
   useMemo,
   useState,
+  type Context,
   type ReactNode,
 } from "react";
 
@@ -45,7 +46,15 @@ export type CustomerAuthContextValue = {
   refreshSession: () => Promise<void>;
 };
 
-const CustomerAuthContext = createContext<CustomerAuthContextValue | null>(null);
+const CUSTOMER_AUTH_CONTEXT_KEY = Symbol.for("implesia.CustomerAuthContext");
+type GlobalWithCustomerAuthContext = typeof globalThis & {
+  [CUSTOMER_AUTH_CONTEXT_KEY]?: Context<CustomerAuthContextValue | null>;
+};
+const globalStore = globalThis as GlobalWithCustomerAuthContext;
+const CustomerAuthContext =
+  globalStore[CUSTOMER_AUTH_CONTEXT_KEY] ??
+  (globalStore[CUSTOMER_AUTH_CONTEXT_KEY] =
+    createContext<CustomerAuthContextValue | null>(null));
 
 export function useOptionalCustomerAuth(): CustomerAuthContextValue | null {
   return useContext(CustomerAuthContext);

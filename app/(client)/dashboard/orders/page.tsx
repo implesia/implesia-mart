@@ -14,11 +14,14 @@ import { cn } from "@/lib/utils";
 
 import { MaterialIcon } from "../../_components/common/material-icon";
 import { formatCartMoney } from "../../_lib/cart-shared";
+import { useCustomerAuth } from "../../_providers/customer-auth-provider";
+import { useSiteContact } from "../../_providers/site-contact-provider";
 import {
   DashboardCard,
   DashboardOrderStatusBadge,
   formatBanglaDate,
 } from "../_components/dashboard-ui";
+import { printCustomerInvoice } from "./_components/customer-invoice";
 
 type FilterTab = "all" | "running" | "delivered" | "cancelled";
 
@@ -41,139 +44,11 @@ function paymentMethodLabel(method: string): string {
   return method.toUpperCase();
 }
 
-function escapeHtml(text: string): string {
-  return text
-    .replaceAll("&", "&amp;")
-    .replaceAll("<", "&lt;")
-    .replaceAll(">", "&gt;")
-    .replaceAll('"', "&quot;");
-}
-
-function printOrderReceipt(detail: CustomerOrderDetail): void {
-  const rows = detail.items
-    .map(
-      (item, index) => `
-      <tr>
-        <td style="padding:8px;border-bottom:1px solid #e5e7eb;">${index + 1}</td>
-        <td style="padding:8px;border-bottom:1px solid #e5e7eb;">
-          <div style="font-weight:600;color:#111827;">${escapeHtml(item.title)}</div>
-          ${item.sku ? `<div style="font-size:11px;color:#6b7280;">SKU: ${escapeHtml(item.sku)}</div>` : ""}
-        </td>
-        <td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:center;">${item.quantity}</td>
-        <td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right;">${escapeHtml(formatCartMoney(item.unitPrice))}</td>
-        <td style="padding:8px;border-bottom:1px solid #e5e7eb;text-align:right;font-weight:600;">${escapeHtml(formatCartMoney(item.lineTotal))}</td>
-      </tr>`,
-    )
-    .join("");
-
-  const fullAddress = [detail.address, detail.area, detail.district]
-    .filter(Boolean)
-    .join(", ");
-
-  const html = `<!doctype html>
-<html lang="bn">
-<head>
-  <meta charset="utf-8" />
-  <title>রসিদ #${escapeHtml(detail.number)} - Implesia Mart</title>
-  <style>
-    body { font-family: system-ui, -apple-system, sans-serif; color: #111827; margin: 0; padding: 24px; background: #fff; }
-    .sheet { max-width: 720px; margin: 0 auto; border: 1px solid #e5e7eb; border-radius: 12px; padding: 24px; }
-    .head { display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #0b5e56; padding-bottom: 14px; margin-bottom: 18px; }
-    .brand { font-size: 20px; font-weight: 800; color: #0b5e56; }
-    .muted { color: #6b7280; font-size: 12px; }
-    .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 18px; font-size: 13px; }
-    .box { background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 8px; padding: 12px; }
-    table { width: 100%; border-collapse: collapse; font-size: 13px; margin-bottom: 18px; }
-    th { text-align: left; padding: 8px; background: #f3f4f6; border-bottom: 1px solid #d1d5db; font-size: 12px; }
-    .totals { width: 280px; margin-left: auto; font-size: 13px; }
-    .totals .row { display: flex; justify-content: space-between; padding: 5px 0; border-bottom: 1px solid #f3f4f6; }
-    .totals .grand { font-size: 15px; font-weight: 800; border-top: 2px solid #111827; border-bottom: none; padding-top: 8px; margin-top: 4px; }
-    .footer { margin-top: 24px; text-align: center; font-size: 11px; color: #6b7280; border-top: 1px dashed #d1d5db; padding-top: 12px; }
-    @media print { body { padding: 0; } .sheet { border: none; } }
-  </style>
-</head>
-<body>
-  <div class="sheet">
-    <div class="head">
-      <div>
-        <div class="brand">Implesia Mart</div>
-        <div class="muted">অর্ডার রসিদ / ইনভয়েস</div>
-      </div>
-      <div style="text-align:right;font-size:13px;">
-        <div><strong>অর্ডার নং:</strong> #${escapeHtml(detail.number)}</div>
-        <div class="muted">তারিখ: ${escapeHtml(formatBanglaDate(detail.createdAt, true))}</div>
-        <div class="muted">পেমেন্ট: ${escapeHtml(paymentMethodLabel(detail.paymentMethod))}</div>
-      </div>
-    </div>
-    <div class="grid">
-      <div class="box">
-        <div style="font-weight:700;margin-bottom:4px;">ডেলিভারি ঠিকানা</div>
-        <div>${escapeHtml(detail.customerName)}</div>
-        <div>${escapeHtml(detail.phone)}</div>
-        <div>${escapeHtml(fullAddress || "—")}</div>
-      </div>
-      <div class="box">
-        <div style="font-weight:700;margin-bottom:4px;">কুরিয়ার ও ডেলিভারি তথ্য</div>
-        <div>কুরিয়ার: ${escapeHtml(detail.courierName || "নির্ধারিত হয়নি")}</div>
-        <div>ট্র্যাকিং: ${escapeHtml(detail.trackingNumber || "প্রযোজ্য নয়")}</div>
-        ${detail.deliveredAt ? `<div>ডেলিভারি: ${escapeHtml(formatBanglaDate(detail.deliveredAt, true))}</div>` : ""}
-      </div>
-    </div>
-    <table>
-      <thead>
-        <tr>
-          <th style="width:36px;">#</th>
-          <th>পণ্য</th>
-          <th style="text-align:center;width:64px;">পরিমাণ</th>
-          <th style="text-align:right;width:100px;">একক মূল্য</th>
-          <th style="text-align:right;width:110px;">মোট</th>
-        </tr>
-      </thead>
-      <tbody>${rows}</tbody>
-    </table>
-    <div class="totals">
-      <div class="row"><span>সাবটোটাল</span><span>${escapeHtml(formatCartMoney(detail.subtotal))}</span></div>
-      <div class="row"><span>ডেলিভারি চার্জ</span><span>${escapeHtml(formatCartMoney(detail.shipping))}</span></div>
-      ${detail.couponDiscount > 0 ? `<div class="row"><span>কুপন ছাড়</span><span>-${escapeHtml(formatCartMoney(detail.couponDiscount))}</span></div>` : ""}
-      ${detail.manualDiscount > 0 ? `<div class="row"><span>অতিরিক্ত ছাড়</span><span>-${escapeHtml(formatCartMoney(detail.manualDiscount))}</span></div>` : ""}
-      <div class="row grand"><span>সর্বমোট</span><span>${escapeHtml(formatCartMoney(detail.total))}</span></div>
-      <div class="row"><span>পরিশোধিত</span><span>${escapeHtml(formatCartMoney(detail.paidAmount))}</span></div>
-      <div class="row"><span><strong>বাকি (Due)</strong></span><span><strong>${escapeHtml(formatCartMoney(detail.dueAmount))}</strong></span></div>
-    </div>
-    <div class="footer">Implesia Mart-এর সাথে কেনাকাটা করার জন্য ধন্যবাদ!</div>
-  </div>
-</body>
-</html>`;
-
-  const iframe = document.createElement("iframe");
-  iframe.style.position = "fixed";
-  iframe.style.right = "0";
-  iframe.style.bottom = "0";
-  iframe.style.width = "0";
-  iframe.style.height = "0";
-  iframe.style.border = "0";
-  document.body.appendChild(iframe);
-
-  const doc = iframe.contentWindow?.document;
-  if (!doc || !iframe.contentWindow) {
-    document.body.removeChild(iframe);
-    window.print();
-    return;
-  }
-
-  doc.open();
-  doc.write(html);
-  doc.close();
-  iframe.contentWindow.focus();
-  iframe.contentWindow.print();
-  window.setTimeout(() => {
-    if (iframe.parentNode) iframe.parentNode.removeChild(iframe);
-  }, 1500);
-}
-
 function OrdersContent() {
   const searchParams = useSearchParams();
   const initialOrderQuery = searchParams.get("order")?.trim() ?? "";
+  const { customer } = useCustomerAuth();
+  const siteContact = useSiteContact();
 
   const [orders, setOrders] = useState<CustomerOrderSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -697,12 +572,17 @@ function OrdersContent() {
                 type="button"
                 disabled={!detail}
                 onClick={() => {
-                  if (detail) printOrderReceipt(detail);
+                  if (detail) {
+                    printCustomerInvoice(detail, {
+                      customerEmail: customer?.email,
+                      siteContact,
+                    });
+                  }
                 }}
                 className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-bold text-neutral-900 shadow-2xs transition-colors hover:bg-neutral-100 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10"
               >
                 <MaterialIcon name="print" className="text-[17px]" />
-                <span>রসিদ প্রিন্ট করুন</span>
+                <span>Print Invoice</span>
               </button>
 
               <div className="flex items-center gap-2">
