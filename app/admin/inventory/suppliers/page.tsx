@@ -22,6 +22,13 @@ import {
 } from "../../_components/admin-ui";
 import { useAdminNotify } from "../../_components/confirm-delete";
 import { ImpactDeleteModal, type ImpactDeleteTarget } from "../../_components/impact-delete-modal";
+import {
+  BulkSelectionBar,
+  RowNumberCell,
+  RowSelectCheckbox,
+  SelectAllCheckbox,
+  useTableSelection,
+} from "../../_components/table-selection";
 import { useIsSuperadmin } from "../../_components/use-superadmin";
 import { InventoryDialog } from "../_components/inventory-dialog";
 import { InventorySubNav } from "../_components/inventory-nav";
@@ -81,6 +88,9 @@ export default function SuppliersPage() {
     Record<string, { linkedProducts: number; purchases: number; spend: number }>
   >({});
   const [totalPurchaseSpend, setTotalPurchaseSpend] = useState<number | null>(null);
+
+  const supplierRowIds = useMemo(() => (rows ?? []).map((r) => r.id), [rows]);
+  const selection = useTableSelection(supplierRowIds);
 
   useEffect(() => {
     let cancelled = false;
@@ -356,12 +366,24 @@ export default function SuppliersPage() {
         {/* Suppliers Data List */}
         {rows && rows.length > 0 ? (
           <>
+            <BulkSelectionBar count={selection.selectedCount} onClear={selection.clear} />
             {/* Desktop Table View */}
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">Suppliers Directory</caption>
                 <thead className="border-b border-slate-200/80 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
+                    <th scope="col" className="w-10 px-3 py-3.5 text-center">
+                      <SelectAllCheckbox
+                        checked={selection.allSelected}
+                        indeterminate={selection.someSelected}
+                        onChange={selection.toggleAll}
+                        label="Select all suppliers"
+                      />
+                    </th>
+                    <th scope="col" className="w-11 px-2 py-3.5 text-center">
+                      #
+                    </th>
                     <th scope="col" className="px-5 py-3.5">
                       Supplier / Vendor
                     </th>
@@ -382,14 +404,25 @@ export default function SuppliersPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-slate-700">
-                  {rows.map((supplier) => {
+                  {rows.map((supplier, index) => {
                     const initials = getSupplierInitials(supplier.name);
                     const badgeColor = getBadgeColor(supplier.name);
                     return (
                       <tr
                         key={supplier.id}
-                        className="transition-colors hover:bg-slate-50/70"
+                        className={cn(
+                          "transition-colors hover:bg-slate-50/70",
+                          selection.isSelected(supplier.id) && "bg-indigo-50/30",
+                        )}
                       >
+                        <td className="px-3 py-4 text-center">
+                          <RowSelectCheckbox
+                            checked={selection.isSelected(supplier.id)}
+                            onChange={() => selection.toggleOne(supplier.id)}
+                            label={`Select ${supplier.name}`}
+                          />
+                        </td>
+                        <RowNumberCell index={index} page={page} pageSize={PAGE_SIZE} />
                         {/* Name & Badge */}
                         <td className="px-5 py-4">
                           <div className="flex items-center gap-3">

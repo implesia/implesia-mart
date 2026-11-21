@@ -1,7 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
+import {
+  BulkSelectionBar,
+  RowNumberCell,
+  RowSelectCheckbox,
+  SelectAllCheckbox,
+  useTableSelection,
+} from "@/app/admin/_components/table-selection";
 import { ExportExcelButton } from "@/app/admin/inventory/_components/excel-actions";
 import {
   formatReportCount,
@@ -94,8 +101,14 @@ export function SalesChannelsReportView() {
   const channels = state.key === query.requestKey ? state.channels : null;
   const error = state.key === query.requestKey ? state.error : "";
 
-  const channelRows = channels?.channels ?? [];
-  const paymentRows = channels?.paymentMethods ?? [];
+  const channelRows = useMemo(() => channels?.channels ?? [], [channels]);
+  const paymentRows = useMemo(() => channels?.paymentMethods ?? [], [channels]);
+  const channelSelection = useTableSelection(
+    useMemo(() => channelRows.map((row) => row.origin), [channelRows]),
+  );
+  const paymentSelection = useTableSelection(
+    useMemo(() => paymentRows.map((row) => row.paymentMethod), [paymentRows]),
+  );
   const totalChannelSales = channelRows.reduce((sum, row) => sum + row.netSales, 0);
 
   return (
@@ -196,30 +209,58 @@ export function SalesChannelsReportView() {
                 description="Delivered orders in this range will be split by Online and Offline channels."
               />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[44rem] text-left text-sm">
-                  <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500">
-                    <tr>
-                      <th className="px-4 py-3 font-semibold">Channel</th>
-                      <th className="px-4 py-3 text-right font-semibold">Orders</th>
-                      <th className="px-4 py-3 text-right font-semibold">Units</th>
-                      <th className="px-4 py-3 text-right font-semibold">Net Sales</th>
-                      <th className="px-4 py-3 text-right font-semibold">Share</th>
-                      <th className="px-4 py-3 text-right font-semibold">COGS</th>
-                      <th className="px-4 py-3 text-right font-semibold">Profit</th>
-                      <th className="px-4 py-3 text-right font-semibold">Margin</th>
-                      <th className="px-4 py-3 text-right font-semibold">Collected</th>
-                      <th className="px-4 py-3 text-right font-semibold">Due</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-100 tabular-nums">
-                    {channelRows.map((row) => {
-                      const share =
-                        totalChannelSales > 0
-                          ? Math.round((row.netSales / totalChannelSales) * 1000) / 10
-                          : 0;
-                      return (
-                        <tr key={row.origin} className="hover:bg-slate-50/70">
+              <>
+                <BulkSelectionBar
+                  count={channelSelection.selectedCount}
+                  onClear={channelSelection.clear}
+                />
+                <div className="overflow-x-auto">
+                  <table className="w-full min-w-[46rem] text-left text-sm">
+                    <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500">
+                      <tr>
+                        <th className="w-10 px-3 py-3 text-center font-semibold">
+                          <SelectAllCheckbox
+                            checked={channelSelection.allSelected}
+                            indeterminate={channelSelection.someSelected}
+                            onChange={channelSelection.toggleAll}
+                            label="Select all channels"
+                          />
+                        </th>
+                        <th className="w-11 px-2 py-3 text-center font-semibold">#</th>
+                        <th className="px-4 py-3 font-semibold">Channel</th>
+                        <th className="px-4 py-3 text-right font-semibold">Orders</th>
+                        <th className="px-4 py-3 text-right font-semibold">Units</th>
+                        <th className="px-4 py-3 text-right font-semibold">Net Sales</th>
+                        <th className="px-4 py-3 text-right font-semibold">Share</th>
+                        <th className="px-4 py-3 text-right font-semibold">COGS</th>
+                        <th className="px-4 py-3 text-right font-semibold">Profit</th>
+                        <th className="px-4 py-3 text-right font-semibold">Margin</th>
+                        <th className="px-4 py-3 text-right font-semibold">Collected</th>
+                        <th className="px-4 py-3 text-right font-semibold">Due</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100 tabular-nums">
+                      {channelRows.map((row, index) => {
+                        const share =
+                          totalChannelSales > 0
+                            ? Math.round((row.netSales / totalChannelSales) * 1000) / 10
+                            : 0;
+                        return (
+                          <tr
+                            key={row.origin}
+                            className={cn(
+                              "hover:bg-slate-50/70",
+                              channelSelection.isSelected(row.origin) && "bg-indigo-50/30",
+                            )}
+                          >
+                            <td className="px-3 py-3 text-center">
+                              <RowSelectCheckbox
+                                checked={channelSelection.isSelected(row.origin)}
+                                onChange={() => channelSelection.toggleOne(row.origin)}
+                                label={`Select ${row.origin}`}
+                              />
+                            </td>
+                            <RowNumberCell index={index} />
                           <td className="px-4 py-3 font-semibold text-slate-950">
                             <span className="inline-flex items-center gap-2">
                               <span
@@ -255,9 +296,10 @@ export function SalesChannelsReportView() {
                         </tr>
                       );
                     })}
-                  </tbody>
-                </table>
-              </div>
+                    </tbody>
+                  </table>
+                </div>
+              </>
             )}
           </ReportSectionCard>
 
@@ -308,10 +350,23 @@ export function SalesChannelsReportView() {
                   ))}
                 </ul>
 
+                <BulkSelectionBar
+                  count={paymentSelection.selectedCount}
+                  onClear={paymentSelection.clear}
+                />
                 <div className="hidden overflow-x-auto md:block">
-                  <table className="w-full min-w-[44rem] text-left text-sm">
+                  <table className="w-full min-w-[46rem] text-left text-sm">
                     <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500">
                       <tr>
+                        <th className="w-10 px-3 py-3 text-center font-semibold">
+                          <SelectAllCheckbox
+                            checked={paymentSelection.allSelected}
+                            indeterminate={paymentSelection.someSelected}
+                            onChange={paymentSelection.toggleAll}
+                            label="Select all payment methods"
+                          />
+                        </th>
+                        <th className="w-11 px-2 py-3 text-center font-semibold">#</th>
                         <th className="px-4 py-3 font-semibold">Payment Method</th>
                         <th className="px-4 py-3 text-right font-semibold">Orders</th>
                         <th className="px-4 py-3 text-right font-semibold">Units</th>
@@ -324,8 +379,22 @@ export function SalesChannelsReportView() {
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 tabular-nums">
-                      {paymentRows.map((row) => (
-                        <tr key={row.paymentMethod} className="hover:bg-slate-50/70">
+                      {paymentRows.map((row, index) => (
+                        <tr
+                          key={row.paymentMethod}
+                          className={cn(
+                            "hover:bg-slate-50/70",
+                            paymentSelection.isSelected(row.paymentMethod) && "bg-indigo-50/30",
+                          )}
+                        >
+                          <td className="px-3 py-3 text-center">
+                            <RowSelectCheckbox
+                              checked={paymentSelection.isSelected(row.paymentMethod)}
+                              onChange={() => paymentSelection.toggleOne(row.paymentMethod)}
+                              label={`Select ${paymentLabel(row.paymentMethod)}`}
+                            />
+                          </td>
+                          <RowNumberCell index={index} />
                           <td className="px-4 py-3 font-semibold text-slate-950">
                             {paymentLabel(row.paymentMethod)}
                           </td>

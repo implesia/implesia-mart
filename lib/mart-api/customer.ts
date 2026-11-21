@@ -113,6 +113,13 @@ export type CustomerNotificationItem = {
   updatedAt: string;
 };
 
+export type CustomerNotificationDetail = CustomerNotificationItem & {
+  orderNumber: string | null;
+  orderStatus: string | null;
+  courierName: string | null;
+  trackingNumber: string | null;
+};
+
 export type CustomerNotificationsResponse = {
   items: CustomerNotificationItem[];
   unreadCount: number;
@@ -647,21 +654,98 @@ export async function markAllCustomerNotificationsRead(): Promise<{
   return (await res.json()) as { message: string };
 }
 
-export async function deleteCustomerNotification(
+export async function getCustomerNotificationDetail(
   notificationId: string,
-): Promise<{ message: string }> {
+): Promise<CustomerNotificationDetail> {
   const res = await fetch(
     `/api/customer/notifications/${encodeURIComponent(notificationId)}`,
     {
-      method: "DELETE",
       headers: { Accept: "application/json" },
       cache: "no-store",
     },
   );
   if (!res.ok) {
-    throw new MartApiError(await readError(res, "Could not delete notification."));
+    throw new MartApiError(await readError(res, "Could not load notification details."));
   }
-  return (await res.json()) as { message: string };
+  const item = (await res.json()) as {
+    id: string;
+    user_id: string;
+    order_id: string | null;
+    type: string;
+    title: string;
+    message: string;
+    is_read: boolean;
+    language: string;
+    created_at: string;
+    updated_at: string;
+    order_number?: string | null;
+    order_status?: string | null;
+    courier_name?: string | null;
+    tracking_number?: string | null;
+  };
+  return {
+    id: item.id,
+    userId: item.user_id,
+    orderId: item.order_id,
+    type: item.type,
+    title: item.title,
+    message: item.message,
+    isRead: item.is_read,
+    language: item.language,
+    createdAt: item.created_at,
+    updatedAt: item.updated_at,
+    orderNumber: item.order_number ?? null,
+    orderStatus: item.order_status ?? null,
+    courierName: item.courier_name ?? null,
+    trackingNumber: item.tracking_number ?? null,
+  };
+}
+
+export async function setCustomerNotificationReadState(
+  notificationId: string,
+  isRead: boolean,
+): Promise<CustomerNotificationItem> {
+  const res = await fetch(
+    `/api/customer/notifications/${encodeURIComponent(notificationId)}`,
+    {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
+      body: JSON.stringify({ is_read: isRead }),
+      cache: "no-store",
+    },
+  );
+  if (!res.ok) {
+    throw new MartApiError(
+      await readError(res, "Could not update notification status."),
+    );
+  }
+  const item = (await res.json()) as {
+    id: string;
+    user_id: string;
+    order_id: string | null;
+    type: string;
+    title: string;
+    message: string;
+    is_read: boolean;
+    language: string;
+    created_at: string;
+    updated_at: string;
+  };
+  return {
+    id: item.id,
+    userId: item.user_id,
+    orderId: item.order_id,
+    type: item.type,
+    title: item.title,
+    message: item.message,
+    isRead: item.is_read,
+    language: item.language,
+    createdAt: item.created_at,
+    updatedAt: item.updated_at,
+  };
 }
 
 export async function mergeCustomerCart(guestToken: string): Promise<void> {

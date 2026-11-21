@@ -31,6 +31,13 @@ import {
   adminFieldClass,
 } from "../../_components/admin-ui";
 import { useAdminNotify } from "../../_components/confirm-delete";
+import {
+  BulkSelectionBar,
+  RowNumberCell,
+  RowSelectCheckbox,
+  SelectAllCheckbox,
+  useTableSelection,
+} from "../../_components/table-selection";
 import { ExportExcelButton, ImportExcelButton } from "../_components/excel-actions";
 import { InventorySubNav } from "../_components/inventory-nav";
 import { InventoryPager } from "../_components/pager";
@@ -154,6 +161,9 @@ export default function StockHistoryPage() {
     }
     return { stockIn, stockOut, net: stockIn - stockOut };
   }, [rows]);
+
+  const rowIds = useMemo(() => (rows ?? []).map((r) => r.id), [rows]);
+  const selection = useTableSelection(rowIds);
 
   return (
     <div className="min-w-0 space-y-4">
@@ -326,35 +336,59 @@ export default function StockHistoryPage() {
         ) : null}
         {rows && rows.length > 0 ? (
           <>
-            <div className="hidden md:block">
+            <BulkSelectionBar count={selection.selectedCount} onClear={selection.clear} />
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
                 <caption className="sr-only">Stock history</caption>
-                <thead className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+                <thead className="bg-slate-50/70 text-xs font-semibold tracking-wide text-neutral-500 uppercase">
                   <tr>
-                    <th className="px-5 py-3">Date</th>
-                    <th className="px-5 py-3">Product</th>
-                    <th className="px-5 py-3">Type</th>
-                    <th className="px-5 py-3 text-right">Qty</th>
-                    <th className="px-5 py-3">Who</th>
+                    <th className="w-10 px-3 py-3 text-center">
+                      <SelectAllCheckbox
+                        checked={selection.allSelected}
+                        indeterminate={selection.someSelected}
+                        onChange={selection.toggleAll}
+                        label="Select all stock movements"
+                      />
+                    </th>
+                    <th className="w-11 px-2 py-3 text-center">#</th>
+                    <th className="px-4 py-3">Date</th>
+                    <th className="px-4 py-3">Product</th>
+                    <th className="px-4 py-3">Type</th>
+                    <th className="px-4 py-3 text-right">Qty</th>
+                    <th className="px-4 py-3">Who</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {rows.map((movement) => (
-                    <tr key={movement.id} className="border-t border-neutral-100">
-                      <td className="px-5 py-3 whitespace-nowrap text-neutral-700">
+                  {rows.map((movement, index) => (
+                    <tr
+                      key={movement.id}
+                      className={cn(
+                        "border-t border-neutral-100 transition-colors hover:bg-slate-50/60",
+                        selection.isSelected(movement.id) && "bg-indigo-50/30",
+                      )}
+                    >
+                      <td className="px-3 py-3 text-center">
+                        <RowSelectCheckbox
+                          checked={selection.isSelected(movement.id)}
+                          onChange={() => selection.toggleOne(movement.id)}
+                          label={`Select movement ${movement.productTitle || movement.id}`}
+                        />
+                      </td>
+                      <RowNumberCell index={index} page={page} pageSize={PAGE_SIZE} />
+                      <td className="px-4 py-3 whitespace-nowrap text-neutral-700">
                         {formatDhakaDateTime(movement.createdAt)}
                       </td>
-                      <td className="px-5 py-3">
+                      <td className="px-4 py-3">
                         <span className="font-medium text-neutral-950">{movement.productTitle || "—"}</span>
                         {movement.sku ? <span className="mt-0.5 block text-xs text-neutral-500">{movement.sku}</span> : null}
                       </td>
-                      <td className="px-5 py-3">
+                      <td className="px-4 py-3">
                         <MovementBadge type={movement.movementType} />
                       </td>
-                      <td className="px-5 py-3 text-right">
+                      <td className="px-4 py-3 text-right">
                         <QuantityText quantity={movement.quantity} />
                       </td>
-                      <td className="px-5 py-3 text-neutral-700">{movement.actorId || "—"}</td>
+                      <td className="px-4 py-3 text-neutral-700">{movement.actorId || "—"}</td>
                     </tr>
                   ))}
                 </tbody>

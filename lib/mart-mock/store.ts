@@ -1,3 +1,7 @@
+import {
+  parsePermissionsMap,
+  type ModulePermissionsMap,
+} from "@/lib/admin/staff-role";
 import type { AdminBadgeRef } from "@/lib/mart-api/badge-rules";
 import { heroSlides } from "@/app/(client)/_data/home/home";
 import {
@@ -174,8 +178,10 @@ export const DEFAULT_DELIVERY: DeliveryCharges = {
 
 export type AdminSession = {
   email: string;
-  /** From `GET /api/v1/auth/me`. Absent on a session saved before roles were stored. */
-  role?: "viewer" | "editor" | "superadmin" | null;
+  /** From `GET /api/v1/auth/me`. Any staff role slug (system or custom). */
+  role?: string | null;
+  /** Effective module access map from `GET /api/v1/auth/me`. */
+  permissions?: ModulePermissionsMap | null;
 };
 
 function emitMockChange() {
@@ -622,6 +628,7 @@ const SESSION_EVENT = "implesia-admin-session";
 type StoredSession = {
   email?: string;
   role?: string;
+  permissions?: ModulePermissionsMap;
   accessToken?: string;
   refreshToken?: string;
 };
@@ -647,9 +654,10 @@ export function readStoredRefreshToken() {
 }
 
 function storedRole(value: unknown): AdminSession["role"] {
-  if (value === "viewer" || value === "editor" || value === "superadmin")
-    return value;
-  return null;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim().toLowerCase();
+  if (!trimmed || trimmed === "customer") return null;
+  return trimmed;
 }
 
 /** Drop any token fields. The email can stay so the shell still knows who is signed in. */
@@ -673,16 +681,47 @@ export function readSession(): AdminSession | null {
   const email = parsed?.email?.trim();
   if (!email) return null;
   if (parsed?.accessToken && !parsed.refreshToken) dropStoredTokens();
-  return { email, role: storedRole(parsed?.role) };
+  const perms = parsed?.permissions ? parsePermissionsMap(parsed.permissions) : null;
+  return { email, role: storedRole(parsed?.role), permissions: perms };
 }
 
-export function writeSession(email: string, role?: string | null) {
+export function writeSession(
+  email: string,
+  role?: string | null,
+  permissions?: ModulePermissionsMap | null,
+) {
   if (typeof window === "undefined") return;
   const next: StoredSession = { email: email.trim() };
   const stored = storedRole(role);
   if (stored) next.role = stored;
+  if (permissions && Object.keys(permissions).length > 0) {
+    next.permissions = parsePermissionsMap(permissions);
+  }
   window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(next));
   window.dispatchEvent(new Event(SESSION_EVENT));
+}
+
+export async function refreshAdminSession(): Promise<AdminSession | null> {
+  if (typeof window === "undefined") return null;
+  try {
+    const response = await fetch("/api/auth/session", {
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as {
+      email?: string;
+      role?: string;
+      permissions?: unknown;
+    };
+    const role = storedRole(body.role);
+    if (!body.email || !role) return null;
+    const permissions = parsePermissionsMap(body.permissions);
+    writeSession(body.email, role, permissions);
+    return { email: body.email, role, permissions };
+  } catch {
+    return null;
+  }
 }
 
 export function clearSession() {

@@ -5,9 +5,15 @@ import { useSyncExternalStore } from "react";
 import { isSuperadmin } from "@/lib/admin/staff-role";
 import { readSession } from "@/lib/mart-mock/store";
 
+const SESSION_EVENT = "implesia-admin-session";
+
 function subscribe(onStoreChange: () => void) {
+  window.addEventListener(SESSION_EVENT, onStoreChange);
   window.addEventListener("storage", onStoreChange);
-  return () => window.removeEventListener("storage", onStoreChange);
+  return () => {
+    window.removeEventListener(SESSION_EVENT, onStoreChange);
+    window.removeEventListener("storage", onStoreChange);
+  };
 }
 
 function getSnapshot() {

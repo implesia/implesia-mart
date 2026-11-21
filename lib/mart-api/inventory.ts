@@ -687,6 +687,7 @@ function purchaseSource(product: ListedProduct) {
     id: product.id ?? "",
     name: product.title,
     sku: product.slug,
+    imageSrc: product.imageSrc || null,
     quantity: product.quantity,
     costPrice: product.costPrice ?? null,
     hasVariants: product.hasVariants === true || variants.length > 0,
