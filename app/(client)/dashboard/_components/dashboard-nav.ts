@@ -1,4 +1,4 @@
-export type DashboardNavBadge = "notifications" | "cart";
+export type DashboardNavBadge = "notifications" | "cart" | "messages";
 
 export type DashboardNavItem = {
   href: string;
@@ -39,6 +39,12 @@ export const DASHBOARD_NAV_GROUPS: readonly DashboardNavGroup[] = [
         label: "আমার কার্ট",
         icon: "shopping_cart",
         badge: "cart",
+      },
+      {
+        href: "/dashboard/messages",
+        label: "Support Chat",
+        icon: "support_agent",
+        badge: "messages",
       },
       {
         href: "/dashboard/notifications",

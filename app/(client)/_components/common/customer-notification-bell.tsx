@@ -9,11 +9,15 @@ import {
   markAllCustomerNotificationsRead,
   type CustomerNotificationItem,
 } from "@/lib/mart-api/customer";
+import { useRealtimeConnection, useRealtimeEvent } from "@/lib/realtime/use-realtime";
+import { WS_RECONCILE_POLL_MS } from "@/lib/realtime/ws-client";
 import { cn } from "@/lib/utils";
 import { MaterialIcon } from "./material-icon";
 
 export const CUSTOMER_NOTIFICATIONS_CHANGED =
   "implesia:customer-notifications-changed";
+
+const CUSTOMER_FALLBACK_POLL_MS = 60_000;
 
 const SOUND_MUTE_KEY = "implesia.customer.notif.muted";
 const SOUND_LAST_CHIME_KEY = "implesia.customer.notif.last_chime";
@@ -119,6 +123,33 @@ export function formatNotificationTime(iso: string): string {
 
 export function useCustomerUnreadCount(enabled: boolean): number {
   const [count, setCount] = useState(0);
+  const { state: wsState } = useRealtimeConnection("customer", enabled);
+
+  useRealtimeEvent(
+    "customer",
+    "notification.unread",
+    (envelope) => {
+      const next = envelope.data?.unread_count;
+      if (typeof next === "number" && Number.isFinite(next) && next >= 0) {
+        setCount(next);
+      }
+    },
+    enabled,
+  );
+
+  useRealtimeEvent(
+    "customer",
+    "notification.created",
+    (envelope) => {
+      const next = envelope.data?.unread_count;
+      if (typeof next === "number" && Number.isFinite(next) && next >= 0) {
+        setCount(next);
+      } else {
+        setCount((prev) => prev + 1);
+      }
+    },
+    enabled,
+  );
 
   useEffect(() => {
     if (!enabled) return;
@@ -133,7 +164,9 @@ export function useCustomerUnreadCount(enabled: boolean): number {
     };
 
     load();
-    const timer = window.setInterval(load, 60_000);
+    const intervalMs =
+      wsState === "connected" ? WS_RECONCILE_POLL_MS : CUSTOMER_FALLBACK_POLL_MS;
+    const timer = window.setInterval(load, intervalMs);
     window.addEventListener("focus", load);
     window.addEventListener(CUSTOMER_NOTIFICATIONS_CHANGED, load);
 
@@ -143,7 +176,7 @@ export function useCustomerUnreadCount(enabled: boolean): number {
       window.removeEventListener("focus", load);
       window.removeEventListener(CUSTOMER_NOTIFICATIONS_CHANGED, load);
     };
-  }, [enabled]);
+  }, [enabled, wsState]);
 
   return enabled ? count : 0;
 }
@@ -176,6 +209,7 @@ export function CustomerNotificationBell({
   const initializedRef = useRef(false);
   const knownIdsRef = useRef<Set<string>>(new Set());
   const prevUnreadRef = useRef(0);
+  const { state: wsState } = useRealtimeConnection("customer", enabled);
 
   const close = useCallback(() => setOpenPath(null), []);
 
@@ -247,6 +281,77 @@ export function CustomerNotificationBell({
     [enabled, applyIncoming],
   );
 
+  useRealtimeEvent(
+    "customer",
+    "notification.created",
+    (envelope) => {
+      const data = envelope.data;
+      if (!data) return;
+      const id = typeof data.id === "string" ? data.id : "";
+      if (!id) return;
+
+      const createdAt =
+        typeof data.created_at === "string"
+          ? data.created_at
+          : new Date().toISOString();
+      const created: CustomerNotificationItem = {
+        id,
+        userId: typeof data.user_id === "string" ? data.user_id : "",
+        orderId: typeof data.order_id === "string" ? data.order_id : null,
+        type: typeof data.type === "string" ? data.type : "order_status",
+        title: typeof data.title === "string" ? data.title : "New notification",
+        message: typeof data.message === "string" ? data.message : "",
+        isRead: false,
+        language: "en",
+        createdAt,
+        updatedAt: createdAt,
+      };
+
+      const isNew = !knownIdsRef.current.has(id);
+      knownIdsRef.current.add(id);
+      initializedRef.current = true;
+
+      if (isNew && claimChimeOnce(`id:${id}`)) {
+        playNotificationChime();
+      }
+
+      setItems((prev) => {
+        const deduped = [created, ...prev.filter((row) => row.id !== id)];
+        return deduped.slice(0, 5);
+      });
+
+      const serverUnread = data.unread_count;
+      if (typeof serverUnread === "number" && Number.isFinite(serverUnread) && serverUnread >= 0) {
+        prevUnreadRef.current = serverUnread;
+        setUnreadCount(serverUnread);
+      } else if (isNew) {
+        setUnreadCount((prev) => {
+          const next = prev + 1;
+          prevUnreadRef.current = next;
+          return next;
+        });
+      }
+      notifyCustomerNotificationsChanged();
+    },
+    enabled,
+  );
+
+  useRealtimeEvent(
+    "customer",
+    "notification.unread",
+    (envelope) => {
+      const next = envelope.data?.unread_count;
+      if (typeof next === "number" && Number.isFinite(next) && next >= 0) {
+        prevUnreadRef.current = next;
+        setUnreadCount(next);
+        if (next === 0) {
+          setItems((prev) => prev.map((row) => ({ ...row, isRead: true })));
+        }
+      }
+    },
+    enabled,
+  );
+
   useEffect(() => {
     if (!enabled) return;
     let alive = true;
@@ -259,7 +364,9 @@ export function CustomerNotificationBell({
         .catch(() => undefined);
     };
     sync();
-    const timer = window.setInterval(sync, 45_000);
+    const intervalMs =
+      wsState === "connected" ? WS_RECONCILE_POLL_MS : CUSTOMER_FALLBACK_POLL_MS;
+    const timer = window.setInterval(sync, intervalMs);
     window.addEventListener("focus", sync);
     window.addEventListener(CUSTOMER_NOTIFICATIONS_CHANGED, sync);
     return () => {
@@ -268,7 +375,7 @@ export function CustomerNotificationBell({
       window.removeEventListener("focus", sync);
       window.removeEventListener(CUSTOMER_NOTIFICATIONS_CHANGED, sync);
     };
-  }, [enabled, applyIncoming]);
+  }, [enabled, wsState, applyIncoming]);
 
   useEffect(() => {
     if (!open) return;

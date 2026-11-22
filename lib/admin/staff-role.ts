@@ -26,6 +26,7 @@ export type AdminModuleKey =
   | "inventory"
   | "reviews"
   | "inquiries"
+  | "communication"
   | "cart"
   | "coupons_pricing"
   | "cms"
@@ -55,6 +56,7 @@ const FALLBACK_EDITOR_PERMS: Record<AdminModuleKey, ModuleAccessLevel> = {
   inventory: "read_write",
   reviews: "read_write",
   inquiries: "read_write",
+  communication: "read_write",
   cart: "read_only",
   coupons_pricing: "read_write",
   cms: "read_write",
@@ -70,6 +72,7 @@ const FALLBACK_VIEWER_PERMS: Record<AdminModuleKey, ModuleAccessLevel> = {
   inventory: "read_only",
   reviews: "read_only",
   inquiries: "read_only",
+  communication: "read_only",
   cart: "read_only",
   coupons_pricing: "read_only",
   cms: "read_only",
@@ -156,6 +159,7 @@ export function moduleForAdminPath(pathname: string): AdminModuleKey | null {
   if (pathname.startsWith("/admin/inventory")) return "inventory";
   if (pathname.startsWith("/admin/reviews")) return "reviews";
   if (pathname.startsWith("/admin/inquiries")) return "inquiries";
+  if (pathname.startsWith("/admin/communication")) return "communication";
   if (pathname.startsWith("/admin/cart")) return "cart";
   if (
     pathname.startsWith("/admin/coupons") ||

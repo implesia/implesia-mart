@@ -4,6 +4,12 @@ Open items found in the code and in recent work. Remove an item when it is done.
 
 ## Done (not live / pending production deployment)
 
+- **Real-Time WebSocket Foundation & Live Communication UI (Phases 20–21, 2026-11-22).** Complete real-time layer and live support experience consuming backend Phases 18–19:
+  - Same-origin BFF WebSocket ticket routes (`/api/auth/ws-ticket`, `/api/customer/ws-ticket`) and isolated `"admin"` / `"customer"` leader-tab WebSocket client (`lib/realtime/ws-client.ts`) with `BroadcastChannel` fan-out, 25s heartbeat, exponential backoff + jitter, and automatic polling fallback.
+  - Instant `order.new` WebSocket alerts in Admin (`order-alerts-provider.tsx`) and instant `notification.created` / `notification.unread` updates in Customer Notification Bell (`customer-notification-bell.tsx`).
+  - Customer Live Support: `/dashboard/messages` 2-pane inbox with order selector, cursor history, typing indicator, image attachments, plus floating storefront `SupportChatWidget` (hidden on `/admin` and `/checkout`).
+  - Admin Communication Center (`/admin/communication`): 3-pane SaaS Inbox with dynamic RBAC (`communication` module), KPI pills, seller-ready channel filters, Public Reply vs Internal Staff Note mode, image attachments, and collapsible customer/order context pane.
+
 - **SaaS Admin Reporting, Product View, & Superadmin Safe Delete Suite (Phases D–G, 2026-11-21).** Complete SaaS admin upgrade consuming backend Phases A–C:
   - Collapsible SaaS sidebar navigation & upgraded Executive Dashboard (`/admin`) with Net Realized Sales, COGS, Net Profit/Loss, Margin %, Collected vs Due, Stock Capital Value, Online vs Offline bar, and Unknown Cost audit callout.
   - Optional Supplier picker & per-variant `cost_price` with live Unit Profit/Margin previews; dedicated `/admin/products/[id]/view` executive product page + visible sticky `Actions` (`View`/`Edit`/`Delete`) on `/admin/products`.
@@ -34,8 +40,8 @@ Open items found in the code and in recent work. Remove an item when it is done.
 ## Open / Pending Next Steps
 
 - **Deploy to Production (Manual Execution):**
-  - Backend: Run `alembic upgrade head` on the production database to apply pending migrations through `0105` (including `0102`, `0103`, `0104`, and `0105`).
-  - Backend: Rebuild and restart the container (`docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build`).
+  - Backend (VPS `72.60.199.155`): Take `pg_dump` backup first, pull `main`, run `alembic upgrade head` through **`0108`** (single head, including `0102`–`0108`), and run `docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build` (starts API + Redis 7).
+  - Proxy: Verify Caddy `reverse_proxy` and Cloudflare **Network → WebSockets = ON** for `wss://mart-api.implesia.com/api/v1/ws`.
   - Frontend: Deploy Cloudflare Workers bundle (`npm run deploy:vinext`).
 - **Customer Notifications Bell / Drawer (2026-11-21):** Done — added live storefront header notification bell with unread count badge, quick 5-item dropdown, and cross-component event sync (`customer-notification-bell.tsx`).
 - **Customer Dashboard Shell & Overview Upgrade (2026-11-21):** Done — grouped sidebar navigation with live unread & cart badges, mobile `Sheet` drawer, 5 live KPI cards, 2-column summary section, real customer avatar, executive header dropdown, and `/dashboard/security` → `/dashboard/settings` redirect.

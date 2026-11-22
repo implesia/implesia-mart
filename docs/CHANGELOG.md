@@ -2,6 +2,48 @@
 
 Newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 21 Full Live Communication UI — Customer Support & Admin Communication Center (2026-11-22).**
+  - **Customer BFF Routes & Typed Clients (`app/api/customer/conversations/**`, `lib/mart-api/communication.ts`, `lib/mart-api/admin-communication.ts`):**
+    - Added same-origin Customer BFF proxy routes for `GET/POST /api/customer/conversations`, `GET/POST /[id]/messages`, `POST /[id]/attachment`, and `POST /[id]/read`.
+    - Added typed Customer (`lib/mart-api/communication.ts`) and Admin (`lib/mart-api/admin-communication.ts`) clients plus pure real-time message merging, cursor pagination, route guard, and status/channel badge helpers.
+  - **Customer Live Support Experience (`app/(client)/dashboard/messages/page.tsx`, `dashboard-nav.ts`, `dashboard-shell.tsx`, `app/(client)/_components/common/support-chat-widget.tsx`, `floating-actions.tsx`):**
+    - Added `"Support Chat"` menu item with live WebSocket-synced unread badge to the Customer Dashboard sidebar.
+    - Built 2-pane responsive `/dashboard/messages` chat UI with conversation list, `"Start New Support Chat"` modal (optional recent Order selector), real-time `"customer"` WebSocket streaming, cursor-based `"Load older messages"`, typing indicator, image attachment upload & preview, read sync, and status badges (`Open`, `Pending`, `Resolved`, `Closed`).
+    - Added non-intrusive bottom-right floating `SupportChatWidget` on storefront pages (hidden on `/admin`, `/checkout`, and `/dashboard/messages`): guests get `"Sign in for Live Support"` + WhatsApp/Contact links; logged-in customers chat live in the floating drawer.
+  - **Admin Communication Center (`app/admin/communication/page.tsx`, `_components/conversation-list-pane.tsx`, `_components/message-thread-pane.tsx`, `_components/context-pane.tsx`, `app/admin/_config/nav.ts`, `admin-shell.tsx`, `use-admin-permissions.ts`, `lib/admin/staff-role.ts`):**
+    - Registered `communication` in dynamic RBAC (`AdminModuleKey`, `moduleForAdminPath`, `useAdminPermissions`) and admin sidebar under Engagement with live unread badge (`CommunicationBadge`), automatically surfacing `Communication & Live Chat` in `/admin/rbac/roles`.
+    - Built 3-pane SaaS Inbox: Left Pane (Open/Unassigned/Unread KPI pills, channel filter tabs including seller-ready filters, status/assignment filters, search, live list), Center Pane (real-time thread, cursor pagination, typing indicator, **Public Reply vs Internal Staff Note** amber/lock mode switcher, image uploader, `Enter` to send / `Shift+Enter` newline), and Right Context Pane (collapsible on mobile: customer profile, online status, linked Order & Product cards, recent orders list, staff assignment dropdown, status control).
+  - Files touched:
+    - `app/api/customer/conversations/route.ts`, `[id]/messages/route.ts`, `[id]/attachment/route.ts`, `[id]/read/route.ts`
+    - `lib/mart-api/communication.ts`, `lib/mart-api/admin-communication.ts`, `lib/admin/staff-role.ts`
+    - `app/(client)/dashboard/_components/dashboard-nav.ts`, `dashboard-shell.tsx`, `app/(client)/dashboard/messages/page.tsx`
+    - `app/(client)/_components/common/support-chat-widget.tsx`, `floating-actions.tsx`
+    - `app/admin/_config/nav.ts`, `app/admin/_components/admin-shell.tsx`, `app/admin/_components/use-admin-permissions.ts`
+    - `app/admin/communication/page.tsx`, `_components/conversation-list-pane.tsx`, `_components/message-thread-pane.tsx`, `_components/context-pane.tsx`
+    - `tests/communication-ui.test.ts`
+    - `docs/CHANGELOG.md`, `docs/API.md`, `docs/TODO.md`
+  - Backend (`implesia-mart-backend`): consumes Phase 19 `/api/v1/customer/conversations*` and `/api/v1/admin/communication/*` endpoints and Phase 18/19 WebSocket `message.created`, `conversation.updated`, `typing`, and `subscribe_conversation` events.
+
+- **Phase 20 Monolith-Friendly Shared WebSocket Client & Instant Notification Upgrade (2026-11-22).**
+  - **Secure BFF Ticket Routes (`app/api/auth/ws-ticket/route.ts`, `app/api/customer/ws-ticket/route.ts`, `lib/auth/bff.ts`, `lib/realtime/ws-url.ts`):**
+    - Added same-origin `POST /api/auth/ws-ticket` (Admin) and `POST /api/customer/ws-ticket` (Customer) routes that proxy using HttpOnly cookies (with automatic refresh rotation) to `/api/v1/auth/ws-ticket` and `/api/v1/customer/ws-ticket` and return `{ ticket, expiresIn, scope, channels, wsUrl }` without exposing JWTs to browser JS.
+  - **Shared Leader-Tab WebSocket Client (`lib/realtime/ws-client.ts`, `lib/realtime/use-realtime.ts`):**
+    - Built isolated `"admin"` and `"customer"` realtime singletons with `localStorage` lease + `BroadcastChannel` leader-tab election so at most 1 WebSocket opens per scope across 10+ tabs, broadcasting events (`order.new`, `notification.created`, `notification.unread`, `message.created`, `typing`) and connection state to sibling tabs and forwarding sibling outbound commands through the leader socket.
+    - Added 25s heartbeat ping, exponential backoff with +/-20% jitter (1s → max 30s), fresh single-use ticket fetch on reconnect, automatic conversation re-subscription on reconnect/failover, and `connectionState` (`connected` | `reconnecting` | `fallback_polling`).
+  - **Instant Admin Order Alerts (`app/admin/_components/order-alerts/order-alerts-provider.tsx`, `lib/admin/order-alerts.ts`):**
+    - Subscribed to `order.new` over `"admin"` WebSocket for instant chime, toast, browser notification, and bell badge update with cross-tab deduplication.
+    - Relaxes HTTP polling to a 5-minute reconciliation safety net while `connected` and seamlessly restores 25s/3m polling when `fallback_polling`.
+  - **Instant Customer Notification Bell (`app/(client)/_components/common/customer-notification-bell.tsx`):**
+    - Subscribed both `useCustomerUnreadCount` and `CustomerNotificationBell` to `notification.created` and `notification.unread` over `"customer"` WebSocket for instant unread badge, dropdown list update, and Web Audio chime, keeping 60s fallback polling when disconnected and 5-minute sync when connected.
+  - Files touched:
+    - `lib/realtime/ws-url.ts`, `lib/realtime/ws-client.ts`, `lib/realtime/use-realtime.ts`
+    - `lib/auth/bff.ts`, `app/api/auth/ws-ticket/route.ts`, `app/api/customer/ws-ticket/route.ts`
+    - `lib/admin/order-alerts.ts`, `app/admin/_components/order-alerts/order-alerts-provider.tsx`
+    - `app/(client)/_components/common/customer-notification-bell.tsx`
+    - `tests/realtime-ws-client.test.ts`
+    - `docs/CHANGELOG.md`, `docs/API.md`
+  - Backend (`implesia-mart-backend`): consumes Phase 18 endpoints (`POST /api/v1/auth/ws-ticket`, `POST /api/v1/customer/ws-ticket`, `WS /api/v1/ws?ticket=...`).
+
 - **Daily Handoff & Cross-Device Sync Doc (2026-11-21).**
   - Added `docs/HANDOFF.md` consolidating today's Planning decisions (Customer Dashboard Phases 6–10, SaaS Admin Phases A–G, Notification Architecture audit, Bengali communication preference), Implesia Mart implementation summary, DevOps live audit & production deployment runbook, pending backlog, and Home Laptop resume steps.
   - Files touched: `docs/HANDOFF.md`, `docs/CHANGELOG.md`. Matching handoff added in `implesia-mart-backend`.

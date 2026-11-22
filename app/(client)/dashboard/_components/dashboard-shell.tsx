@@ -7,6 +7,11 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import type { CustomerProfile } from "@/lib/mart-api/customer";
+import {
+  CUSTOMER_MESSAGES_CHANGED,
+  listCustomerConversations,
+} from "@/lib/mart-api/communication";
+import { useRealtimeEvent } from "@/lib/realtime/use-realtime";
 
 import { Container } from "../../_components/common/container";
 import { CustomerAvatar } from "../../_components/common/customer-avatar";
@@ -21,19 +26,65 @@ import {
   type DashboardNavItem,
 } from "./dashboard-nav";
 
+function useCustomerUnreadMessages(enabled: boolean): number {
+  const [count, setCount] = useState(0);
+
+  useRealtimeEvent(
+    "customer",
+    "message.created",
+    () => {
+      void listCustomerConversations(1, 1)
+        .then((res) => setCount(res.totalUnread))
+        .catch(() => undefined);
+    },
+    enabled,
+  );
+
+  useEffect(() => {
+    if (!enabled) return;
+    let alive = true;
+    const sync = () => {
+      void listCustomerConversations(1, 1)
+        .then((res) => {
+          if (alive) setCount(res.totalUnread);
+        })
+        .catch(() => undefined);
+    };
+    sync();
+    const timer = window.setInterval(sync, 60_000);
+    window.addEventListener(CUSTOMER_MESSAGES_CHANGED, sync);
+    window.addEventListener("focus", sync);
+    return () => {
+      alive = false;
+      window.clearInterval(timer);
+      window.removeEventListener(CUSTOMER_MESSAGES_CHANGED, sync);
+      window.removeEventListener("focus", sync);
+    };
+  }, [enabled]);
+
+  return enabled ? count : 0;
+}
+
 function NavBadge({
   kind,
   unreadCount,
+  unreadMessagesCount,
   cartCount,
   active,
 }: {
   kind: DashboardNavItem["badge"];
   unreadCount: number;
+  unreadMessagesCount: number;
   cartCount: number;
   active: boolean;
 }) {
   if (!kind) return null;
-  const value = kind === "notifications" ? unreadCount : cartCount;
+  const value =
+    kind === "notifications"
+      ? unreadCount
+      : kind === "messages"
+        ? unreadMessagesCount
+        : cartCount;
   if (value <= 0) return null;
   const label = value > 99 ? "99+" : String(value);
 
@@ -45,9 +96,11 @@ function NavBadge({
           ? active
             ? "bg-rose-600 text-white"
             : "bg-rose-500 text-white"
-          : active
-            ? "bg-emerald-700 text-white dark:bg-emerald-500 dark:text-neutral-950"
-            : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300",
+          : kind === "messages"
+            ? "bg-indigo-600 text-white"
+            : active
+              ? "bg-emerald-700 text-white dark:bg-emerald-500 dark:text-neutral-950"
+              : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/70 dark:text-emerald-300",
       )}
     >
       {label}
@@ -59,6 +112,7 @@ function DashboardSidebarContent({
   customer,
   pathname,
   unreadCount,
+  unreadMessagesCount,
   cartCount,
   onNavigate,
   onLogout,
@@ -66,6 +120,7 @@ function DashboardSidebarContent({
   customer: CustomerProfile;
   pathname: string;
   unreadCount: number;
+  unreadMessagesCount: number;
   cartCount: number;
   onNavigate?: () => void;
   onLogout: () => void;
@@ -140,6 +195,7 @@ function DashboardSidebarContent({
                     <NavBadge
                       kind={item.badge}
                       unreadCount={unreadCount}
+                      unreadMessagesCount={unreadMessagesCount}
                       cartCount={cartCount}
                       active={active}
                     />
@@ -162,11 +218,11 @@ function DashboardSidebarContent({
             অর্ডার বা ডেলিভারি সংক্রান্ত যেকোনো প্রশ্নে আমাদের সাথে যোগাযোগ করুন।
           </p>
           <Link
-            href="/contact-us"
+            href="/dashboard/messages"
             onClick={onNavigate}
             className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline dark:text-emerald-400"
           >
-            <span>যোগাযোগ করুন</span>
+            <span>Open Support Chat</span>
             <MaterialIcon name="arrow_forward" className="text-[13px]" />
           </Link>
         </div>
@@ -190,6 +246,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
   const router = useRouter();
   const pathname = usePathname() || "/dashboard";
   const unreadCount = useCustomerUnreadCount(isAuthenticated);
+  const unreadMessagesCount = useCustomerUnreadMessages(isAuthenticated);
   const [drawerPath, setDrawerPath] = useState<string | null>(null);
   const drawerOpen = drawerPath === pathname;
 
@@ -290,6 +347,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               customer={customer}
               pathname={pathname}
               unreadCount={unreadCount}
+              unreadMessagesCount={unreadMessagesCount}
               cartCount={cartCount}
               onNavigate={() => setDrawerPath(null)}
               onLogout={() => void handleLogout()}
@@ -305,6 +363,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
               customer={customer}
               pathname={pathname}
               unreadCount={unreadCount}
+              unreadMessagesCount={unreadMessagesCount}
               cartCount={cartCount}
               onLogout={() => void handleLogout()}
             />

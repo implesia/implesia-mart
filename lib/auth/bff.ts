@@ -19,6 +19,7 @@ import {
   shareRefresh,
   type TokenPair,
 } from "@/lib/auth/refresh";
+import { buildPublicWsUrl } from "@/lib/realtime/ws-url";
 
 const API = process.env.NEXT_PUBLIC_MART_API_URL ?? "http://127.0.0.1:8001";
 
@@ -391,5 +392,103 @@ export async function proxyAdmin(request: Request, path: string) {
   });
   if (rotated) applyPair(result, rotated);
   else if (upstream.status === 401) clearSessionCookies(result);
+  return result;
+}
+
+export async function issueAdminWsTicket(request: Request) {
+  if (!isSameOrigin(request)) {
+    return NextResponse.json(
+      { error: { message: "Forbidden" } },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  const jar = await cookies();
+  let access = jar.get(ACCESS_COOKIE)?.value;
+  const refresh = jar.get(REFRESH_COOKIE)?.value;
+  let rotated: TokenPair | null = null;
+
+  if (!access && refresh) {
+    rotated = await rotateOnce(refresh);
+    access = rotated?.access;
+  }
+
+  if (!access) {
+    const unauthorized = NextResponse.json(
+      { error: { message: "Sign in again." } },
+      { status: 401, headers: { "Cache-Control": "no-store" } },
+    );
+    clearSessionCookies(unauthorized);
+    return unauthorized;
+  }
+
+  const requestTicket = (token: string) =>
+    fetch(`${API}/api/v1/auth/ws-ticket`, {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        Authorization: `Bearer ${token}`,
+      },
+      cache: "no-store",
+    });
+
+  let upstream: Response;
+  try {
+    upstream = await requestTicket(access);
+  } catch {
+    return NextResponse.json(
+      { error: { message: "Could not reach the API." } },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+
+  if (upstream.status === 401 && refresh && !rotated) {
+    rotated = await rotateOnce(refresh);
+    if (rotated) {
+      try {
+        upstream = await requestTicket(rotated.access);
+      } catch {
+        const transient = NextResponse.json(
+          { error: { message: "Could not reach the API." } },
+          { status: 503, headers: { "Cache-Control": "no-store" } },
+        );
+        applyPair(transient, rotated);
+        return transient;
+      }
+    }
+  }
+
+  if (!upstream.ok) {
+    const text = await upstream.text();
+    const errorRes = new NextResponse(text || "{}", {
+      status: upstream.status,
+      headers: {
+        "Content-Type": upstream.headers.get("content-type") ?? "application/json",
+        "Cache-Control": "no-store",
+      },
+    });
+    if (upstream.status === 401) clearSessionCookies(errorRes);
+    else if (rotated) applyPair(errorRes, rotated);
+    return errorRes;
+  }
+
+  const data = (await upstream.json()) as {
+    ticket: string;
+    expires_in?: number;
+    scope?: string;
+    channels?: string[];
+  };
+  const wsUrl = buildPublicWsUrl(API, process.env.NEXT_PUBLIC_WS_URL);
+  const result = NextResponse.json(
+    {
+      ticket: data.ticket,
+      expiresIn: data.expires_in ?? 30,
+      scope: data.scope ?? "admin",
+      channels: Array.isArray(data.channels) ? data.channels : [],
+      wsUrl,
+    },
+    { headers: { "Cache-Control": "no-store" } },
+  );
+  if (rotated) applyPair(result, rotated);
   return result;
 }
