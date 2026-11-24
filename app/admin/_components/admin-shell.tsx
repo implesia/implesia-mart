@@ -19,6 +19,9 @@ import {
 import { cn } from "@/lib/utils";
 import { logoutMart } from "@/lib/mart-api/products";
 import { INQUIRIES_CHANGED, getInquiryCounts } from "@/lib/mart-api/inquiries";
+import { getAdminCommunicationSummary } from "@/lib/mart-api/admin-communication";
+import { ADMIN_COMMUNICATION_CHANGED } from "@/lib/mart-api/communication";
+import { useRealtimeEvent } from "@/lib/realtime/use-realtime";
 import {
   clearSession,
   dropStoredTokens,
@@ -141,6 +144,57 @@ function InquiryBadge({ collapsed }: { collapsed: boolean }) {
   );
 }
 
+/** Count of unread live communication threads; synced via admin WS + fallback polling. */
+function CommunicationBadge({ collapsed }: { collapsed: boolean }) {
+  const [count, setCount] = useState(0);
+
+  const load = () => {
+    void getAdminCommunicationSummary()
+      .then((summary) => setCount(summary.unreadConversationsCount))
+      .catch(() => undefined);
+  };
+
+  useRealtimeEvent("admin", "message.created", load, true);
+  useRealtimeEvent("admin", "conversation.updated", load, true);
+
+  useEffect(() => {
+    let alive = true;
+    const sync = () => {
+      void getAdminCommunicationSummary()
+        .then((summary) => {
+          if (alive) setCount(summary.unreadConversationsCount);
+        })
+        .catch(() => undefined);
+    };
+    sync();
+    const id = window.setInterval(sync, 60_000);
+    window.addEventListener(ADMIN_COMMUNICATION_CHANGED, sync);
+    window.addEventListener("focus", sync);
+    return () => {
+      alive = false;
+      window.clearInterval(id);
+      window.removeEventListener(ADMIN_COMMUNICATION_CHANGED, sync);
+      window.removeEventListener("focus", sync);
+    };
+  }, []);
+
+  if (!count) return null;
+  const label = count > 99 ? "99+" : String(count);
+  return (
+    <span
+      aria-label={`${count} unread conversations`}
+      className={cn(
+        "rounded-full bg-indigo-600 text-[11px] font-bold text-white tabular-nums",
+        collapsed
+          ? "absolute top-1 right-1 min-w-4 px-1 leading-4"
+          : "ml-auto min-w-5 px-1.5 text-center leading-5",
+      )}
+    >
+      {label}
+    </span>
+  );
+}
+
 // dashbaord sidebar link
 function NavLink({
   item,
@@ -198,6 +252,7 @@ function NavLink({
       {/* Badges */}
       {item.badge === "inquiries" ? <InquiryBadge collapsed={collapsed} /> : null}
       {item.badge === "orders" ? <OrderAlertBadge collapsed={collapsed} /> : null}
+      {item.badge === "communication" ? <CommunicationBadge collapsed={collapsed} /> : null}
     </Link>
   );
 }
