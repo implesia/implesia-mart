@@ -16,9 +16,15 @@ import { DEFAULT_HEADER_ITEMS, type HeaderItem } from "@/lib/header-view";
 import { cn } from "@/lib/utils";
 
 import {
+  CUSTOMER_MESSAGES_CHANGED,
+  listCustomerConversations,
+  parseRealtimeMessagePayload,
+} from "@/lib/mart-api/communication";
+import {
   contactChannel,
   type ContactDetails,
 } from "@/lib/mart-api/contact-details";
+import { useRealtimeEvent } from "@/lib/realtime/use-realtime";
 
 import { CartTrigger } from "../cart/cart-trigger";
 import { Container } from "./container";
@@ -76,6 +82,43 @@ export default function Header({
     await auth?.logout();
   }, [auth]);
   const unreadNotifications = useCustomerUnreadCount(isAuthenticated);
+  const [unreadMessages, setUnreadMessages] = useState(0);
+
+  const syncUnreadMessages = useCallback(() => {
+    if (!isAuthenticated) {
+      setUnreadMessages(0);
+      return;
+    }
+    void listCustomerConversations(1, 5)
+      .then((res) => setUnreadMessages(res.totalUnread))
+      .catch(() => undefined);
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    let alive = true;
+    void Promise.resolve().then(() => {
+      if (alive) syncUnreadMessages();
+    });
+    if (!isAuthenticated) return () => { alive = false; };
+    window.addEventListener(CUSTOMER_MESSAGES_CHANGED, syncUnreadMessages);
+    return () => {
+      alive = false;
+      window.removeEventListener(CUSTOMER_MESSAGES_CHANGED, syncUnreadMessages);
+    };
+  }, [isAuthenticated, syncUnreadMessages]);
+
+  useRealtimeEvent(
+    "customer",
+    "message.created",
+    (envelope) => {
+      const incoming = parseRealtimeMessagePayload(envelope.data);
+      if (!incoming || incoming.isInternalNote) return;
+      if (incoming.senderId !== customer?.id) {
+        syncUnreadMessages();
+      }
+    },
+    isAuthenticated,
+  );
   const [userMenuPath, setUserMenuPath] = useState<string | null>(null);
   const userMenuOpen = userMenuPath === pathname;
   const closeUserMenu = useCallback(() => setUserMenuPath(null), []);
@@ -375,6 +418,20 @@ export default function Header({
                         >
                           <MaterialIcon name="shopping_bag" className="text-[17px] text-neutral-400" />
                           <span>কেনা পণ্যের হিস্ট্রি</span>
+                        </Link>
+                        <Link
+                          href="/dashboard/messages"
+                          role="menuitem"
+                          onClick={closeUserMenu}
+                          className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-semibold text-neutral-700 transition-colors hover:bg-neutral-100/80 hover:text-neutral-950 dark:text-neutral-200 dark:hover:bg-white/10 dark:hover:text-white"
+                        >
+                          <MaterialIcon name="forum" className="text-[17px] text-neutral-400" />
+                          <span>Support Chat</span>
+                          {unreadMessages > 0 ? (
+                            <span className="ml-auto inline-flex min-w-5 items-center justify-center rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white tabular-nums">
+                              {unreadMessages > 99 ? "99+" : unreadMessages}
+                            </span>
+                          ) : null}
                         </Link>
                         <Link
                           href="/dashboard/notifications"

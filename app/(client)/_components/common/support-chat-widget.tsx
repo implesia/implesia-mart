@@ -28,6 +28,13 @@ import {
   type ConversationItem,
   type MessageItem,
 } from "@/lib/mart-api/communication";
+import {
+  claimChatAlertMessage,
+  installChatAudioUnlock,
+  playChatChime,
+  shouldSuppressChatAlert,
+  showChatBrowserNotification,
+} from "@/lib/realtime/chat-sound";
 import { useRealtimeConnection, useRealtimeEvent } from "@/lib/realtime/use-realtime";
 import { cn } from "@/lib/utils";
 
@@ -53,11 +60,25 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
   );
   const [error, setError] = useState<string | null>(null);
   const [staffTyping, setStaffTyping] = useState(false);
+  const [toast, setToast] = useState<{
+    id: string;
+    conversationId: string;
+    senderName: string;
+    excerpt: string;
+  } | null>(null);
 
   const bottomRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const typingTimeoutRef = useRef<number | null>(null);
+  const toastTimeoutRef = useRef<number | null>(null);
   const lastTypingSentRef = useRef(0);
+
+  useEffect(() => {
+    installChatAudioUnlock();
+    return () => {
+      if (toastTimeoutRef.current) window.clearTimeout(toastTimeoutRef.current);
+    };
+  }, []);
 
   const realtimeEnabled = visible && isAuthenticated;
   const {
@@ -142,9 +163,54 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
         setStaffTyping(false);
         if (incoming.senderId !== customer?.id) {
           void markCustomerConversationRead(conversation.id);
+          notifyCustomerMessagesChanged();
         }
       } else if (incoming.senderId !== customer?.id) {
         setUnreadCount((prev) => prev + 1);
+        notifyCustomerMessagesChanged();
+      }
+
+      // Smart suppression + cross-tab deduplication for chime, toast, and background notification
+      const vis =
+        typeof document !== "undefined" ? document.visibilityState : "visible";
+      const suppressed = shouldSuppressChatAlert({
+        scope: "customer",
+        conversationId: incoming.conversationId,
+        senderId: incoming.senderId,
+        currentUserId: customer?.id ?? null,
+        senderRole: incoming.senderRole,
+        isInternalNote: incoming.isInternalNote,
+        visibilityState: vis,
+        activeConversationId: open && conversation ? conversation.id : null,
+      });
+      if (suppressed) return;
+      if (!claimChatAlertMessage("customer", incoming.id)) return;
+
+      void playChatChime("customer");
+
+      const senderName = incoming.senderName?.trim() || "Implesia Support";
+      const excerpt =
+        incoming.body.trim().slice(0, 120) ||
+        (incoming.attachmentUrl ? "Sent an image" : "New reply from support");
+
+      if (vis !== "visible") {
+        showChatBrowserNotification({
+          title: senderName,
+          body: excerpt,
+          conversationId: incoming.conversationId,
+          href: `/dashboard/messages?id=${encodeURIComponent(incoming.conversationId)}`,
+        });
+      }
+
+      if (!open) {
+        setToast({
+          id: incoming.id,
+          conversationId: incoming.conversationId,
+          senderName,
+          excerpt,
+        });
+        if (toastTimeoutRef.current) window.clearTimeout(toastTimeoutRef.current);
+        toastTimeoutRef.current = window.setTimeout(() => setToast(null), 6000);
       }
     },
     realtimeEnabled,
@@ -483,10 +549,64 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
         </div>
       ) : null}
 
+      {/* Non-intrusive In-App Reply Toast */}
+      {!open && toast ? (
+        <div
+          role="status"
+          aria-live="polite"
+          className="mb-3 flex w-[min(20rem,calc(100vw-2rem))] items-start gap-2.5 rounded-2xl border border-emerald-200/80 bg-white p-3 shadow-xl shadow-black/10 animate-in fade-in slide-in-from-bottom-2 duration-200 dark:border-emerald-800/60 dark:bg-[#131c1b]"
+        >
+          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+            <MaterialIcon name="support_agent" className="text-[17px]" />
+          </span>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-start justify-between gap-2">
+              <p className="truncate text-xs font-bold text-neutral-900 dark:text-white">
+                {toast.senderName}
+              </p>
+              <button
+                type="button"
+                onClick={() => setToast(null)}
+                aria-label="Dismiss message alert"
+                className="-mr-1 -mt-0.5 rounded p-0.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-white/10"
+              >
+                <MaterialIcon name="close" className="text-[14px]" />
+              </button>
+            </div>
+            <p className="mt-0.5 line-clamp-2 text-xs text-neutral-600 dark:text-neutral-300">
+              {toast.excerpt}
+            </p>
+            <div className="mt-2 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setToast(null);
+                  setOpen(true);
+                }}
+                className="inline-flex items-center gap-1 rounded-lg bg-emerald-700 px-2.5 py-1 text-[11px] font-semibold text-white transition hover:bg-emerald-800"
+              >
+                <MaterialIcon name="chat" className="text-[13px]" />
+                Open Chat
+              </button>
+              <Link
+                href={`/dashboard/messages?id=${encodeURIComponent(toast.conversationId)}`}
+                onClick={() => setToast(null)}
+                className="text-[11px] font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+              >
+                Full Inbox
+              </Link>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
       {/* Floating Launcher Button */}
       <button
         type="button"
-        onClick={() => setOpen((prev) => !prev)}
+        onClick={() => {
+          setToast(null);
+          setOpen((prev) => !prev);
+        }}
         aria-label={open ? "Close Live Support" : "Open Live Support"}
         aria-expanded={open}
         className={cn(
@@ -502,9 +622,15 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
           className="text-[22px] sm:text-[24px]"
         />
         {!open && unreadCount > 0 ? (
-          <span className="absolute -top-1 -right-1 inline-flex min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white ring-2 ring-white tabular-nums">
-            {badgeText}
-          </span>
+          <>
+            <span
+              aria-hidden="true"
+              className="absolute -top-1 -right-1 inline-flex size-5 animate-ping rounded-full bg-rose-400 opacity-75"
+            />
+            <span className="absolute -top-1 -right-1 inline-flex min-w-5 items-center justify-center rounded-full bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold leading-none text-white ring-2 ring-white tabular-nums">
+              {badgeText}
+            </span>
+          </>
         ) : null}
         <span
           className={cn(

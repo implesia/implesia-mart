@@ -8,9 +8,14 @@ export default function manifest(): MetadataRoute.Manifest {
     short_name: "Implesia Mart",
     description: DEFAULT_DESCRIPTION,
     start_url: "/",
+    scope: "/",
     display: "standalone",
+    orientation: "portrait",
     background_color: "#f7faf7",
-    theme_color: "#2bc0b5",
-    icons: [{ src: "/favicon.ico", sizes: "any", type: "image/png" }],
+    theme_color: "#0b5e56",
+    icons: [
+      { src: "/favicon.ico", sizes: "64x64 32x32 24x24 16x16", type: "image/png" },
+      { src: "/images/common/logo.png", sizes: "512x512", type: "image/png", purpose: "any" },
+    ],
   };
 }
