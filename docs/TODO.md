@@ -1,5 +1,7 @@
 # TODO
 
+> **Status update (2026-11-24):** Some items below are still marked "not live". Check `docs/ops/RELEASE_LOG.md` and `docs/planning/ROADMAP.md` before treating them as undeployed. The 24 Nov 2026 release took Turnstile, CAPI, the customer courier report, and the checkout token-wait fix to production.
+
 Open items found in the code and in recent work. Remove an item when it is done.
 
 ## Done (not live / pending production deployment)
@@ -58,7 +60,7 @@ Open items found in the code and in recent work. Remove an item when it is done.
 
 ## Open
 
-- **Checkout Turnstile (2026-11-24).** The public site key is set in `wrangler.jsonc` as the Worker runtime variable `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. The widget turns on when this Worker is deployed. The secret stays on the API. Not live until that deploy and the backend Siteverify check are in place.
+- **Checkout Turnstile (2026-11-24).** Live in production. The public site key is set in `wrangler.jsonc` as the Worker runtime variable `NEXT_PUBLIC_TURNSTILE_SITE_KEY`. The token-wait hardening (PRs #32/#33, Cloudflare version `bdc65f69` at 16:25 Asia/Dhaka) is also live. The secret stays on the API. See `docs/ops/RELEASE_LOG.md`.
 - **Reports API fallback**: `/admin` and `/admin/reports` call the report paths in `docs/API.md` (backend PR #10, branch `cursor/admin-sales-reports-b0a9`). A missing `GET /api/v1/admin/reports/sales` still falls back to `lib/mart-mock/reports.ts`. Remove that fallback once those routes answer in the environment this app calls. The mock books a sale movement on the delivery day; the live ledger uses the movement's `created_at`.
 - **Inventory API fallback**: the admin inventory screens call the ledger paths in `docs/API.md` (backend PR #9, branch `cursor/inventory-ledger-2808`). A missing `GET /api/v1/admin/inventory/suppliers` still falls back to `lib/mart-mock/inventory.ts`. Remove that fallback once those routes answer in the environment this app calls. `LOW_STOCK_THRESHOLD` is 5 until the shop has a setting for it. The history "Who" column shows `actor_id` because the movement payload has no name.
 - **PATCH product errors**: the API's `PATCH /api/v1/admin/products/{id}` still answers 422 with English messages in the default envelope. The edit form shows that as a general error instead of per-field Bengali errors like create. Needs a backend change first.
