@@ -1,7 +1,10 @@
 import { Suspense } from "react";
 import { connection } from "next/server";
 
-import { ANALYTICS_CONFIG_ELEMENT_ID, analyticsConfig } from "@/lib/analytics/config";
+import {
+  ANALYTICS_CONFIG_ELEMENT_ID,
+  analyticsConfig,
+} from "@/lib/analytics/config";
 import { StoreAnalytics } from "@/lib/analytics/store-analytics";
 import { CouponCapture } from "./_components/common/coupon-capture";
 import { JsonLd } from "./_components/common/json-ld";
@@ -9,6 +12,7 @@ import { StorefrontFrame } from "./_components/common/storefront-frame";
 import Footer from "./_components/common/footer";
 import { FloatingActions } from "./_components/common/floating-actions";
 import Header from "./_components/common/header";
+import { CustomerAuthProvider } from "./_providers/customer-auth-provider";
 import { CartProvider } from "./_providers/cart-provider";
 import {
   FALLBACK_CONTACT_DETAILS,
@@ -18,7 +22,7 @@ import {
 } from "@/lib/mart-api/contact-details";
 import { listPublicCategoryTree } from "@/lib/mart-api/categories";
 import { listPublicFooter } from "@/lib/mart-api/footer";
-import { listPublicHeaderItems } from "@/lib/mart-api/header";
+import { listPublicHeader } from "@/lib/mart-api/header";
 import { DEFAULT_FOOTER } from "@/lib/footer-view";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 
@@ -32,13 +36,16 @@ const websiteJsonLd = {
   publisher: { "@id": `${SITE_URL}/#organization` },
 };
 
-const fallbackChat = contactChannel(FALLBACK_CONTACT_DETAILS, "chat")?.href ?? "";
+const fallbackChat =
+  contactChannel(FALLBACK_CONTACT_DETAILS, "chat")?.href ?? "";
 
 function organizationJsonLd(details: ContactDetails) {
   const phone = contactChannel(details, "call");
   const chat = contactChannel(details, "chat");
   const sameAs = details.isActive
-    ? details.social.map((item) => item.href).filter((href) => href.startsWith("http"))
+    ? details.social
+        .map((item) => item.href)
+        .filter((href) => href.startsWith("http"))
     : [];
   return {
     "@context": "https://schema.org",
@@ -66,10 +73,10 @@ function organizationJsonLd(details: ContactDetails) {
 }
 
 async function ContactHeader() {
-  const [details, tree, navItems] = await Promise.all([
+  const [details, tree, headerConfig] = await Promise.all([
     listPublicContactDetails(),
     listPublicCategoryTree(),
-    listPublicHeaderItems(),
+    listPublicHeader(),
   ]);
   const categories = (tree ?? [])
     .filter((item) => item.parentId === null)
@@ -77,19 +84,31 @@ async function ContactHeader() {
   return (
     <>
       <JsonLd data={organizationJsonLd(details)} />
-      <Header details={details} categories={categories} navItems={navItems} />
+      <Header
+        details={details}
+        categories={categories}
+        navItems={headerConfig.items}
+        logo={headerConfig.logo}
+      />
     </>
   );
 }
 
 async function ContactFooter() {
-  const [details, config] = await Promise.all([listPublicContactDetails(), listPublicFooter()]);
+  const [details, config] = await Promise.all([
+    listPublicContactDetails(),
+    listPublicFooter(),
+  ]);
   return <Footer details={details} config={config} />;
 }
 
 async function ContactFloating() {
   const details = await listPublicContactDetails();
-  return <FloatingActions whatsappHref={contactChannel(details, "chat")?.href ?? ""} />;
+  return (
+    <FloatingActions
+      whatsappHref={contactChannel(details, "chat")?.href ?? ""}
+    />
+  );
 }
 
 async function StoreAnalyticsSlot() {
@@ -120,33 +139,42 @@ export default function ClientLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <CartProvider>
-      <Suspense fallback={null}>
-        <StoreAnalyticsSlot />
-      </Suspense>
-      <Suspense fallback={null}>
-        <CouponCapture />
-      </Suspense>
-      <JsonLd data={websiteJsonLd} />
-      <StorefrontFrame
-        header={
-          <Suspense fallback={<Header details={FALLBACK_CONTACT_DETAILS} />}>
-            <ContactHeader />
-          </Suspense>
-        }
-        footer={
-          <Suspense fallback={<Footer details={FALLBACK_CONTACT_DETAILS} config={DEFAULT_FOOTER} />}>
-            <ContactFooter />
-          </Suspense>
-        }
-        floating={
-          <Suspense fallback={<FloatingActions whatsappHref={fallbackChat} />}>
-            <ContactFloating />
-          </Suspense>
-        }
-      >
-        {children}
-      </StorefrontFrame>
-    </CartProvider>
+    <CustomerAuthProvider>
+      <CartProvider>
+        <Suspense fallback={null}>
+          <StoreAnalyticsSlot />
+        </Suspense>
+        <Suspense fallback={null}>
+          <CouponCapture />
+        </Suspense>
+        <JsonLd data={websiteJsonLd} />
+        <StorefrontFrame
+          header={
+            <Suspense fallback={<Header details={FALLBACK_CONTACT_DETAILS} />}>
+              <ContactHeader />
+            </Suspense>
+          }
+          footer={
+            <Suspense
+              fallback={
+                <Footer
+                  details={FALLBACK_CONTACT_DETAILS}
+                  config={DEFAULT_FOOTER}
+                />
+              }
+            >
+              <ContactFooter />
+            </Suspense>
+          }
+          floating={
+            <Suspense fallback={<FloatingActions whatsappHref={fallbackChat} />}>
+              <ContactFloating />
+            </Suspense>
+          }
+        >
+          {children}
+        </StorefrontFrame>
+      </CartProvider>
+    </CustomerAuthProvider>
   );
 }

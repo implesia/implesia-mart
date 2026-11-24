@@ -3,9 +3,19 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore } from "react";
+import { useEffect, useState, useSyncExternalStore, useRef } from "react";
 
 import { Sheet, SheetContent } from "@/components/ui/sheet";
+import {
+  canReadModule,
+  canWriteModule,
+  hasMinRole,
+  isStaffRole,
+  moduleForAdminPath,
+  parsePermissionsMap,
+  resolveModuleAccess,
+  type ModulePermissionsMap,
+} from "@/lib/admin/staff-role";
 import { cn } from "@/lib/utils";
 import { logoutMart } from "@/lib/mart-api/products";
 import { INQUIRIES_CHANGED, getInquiryCounts } from "@/lib/mart-api/inquiries";
@@ -38,6 +48,9 @@ import {
 const SIDEBAR_KEY = "implesia.admin.sidebar.collapsed";
 const SIDEBAR_EVENT = "implesia-admin-sidebar";
 const SESSION_EVENT = "implesia-admin-session";
+const SESSION_REFRESH_LOCK_KEY = "implesia.admin.session.refresh.at";
+const PROACTIVE_REFRESH_INTERVAL_MS = 30 * 60 * 1000;
+const PROACTIVE_REFRESH_DEDUPE_MS = 25 * 60 * 1000;
 
 function emptySubscribe() {
   return () => {};
@@ -62,13 +75,17 @@ function subscribeSidebar(onStoreChange: () => void) {
 }
 
 let sessionCache: AdminSession | null | undefined;
+let sessionCacheKey = "";
 
 function getSessionSnapshot() {
   const next = readSession();
-  if (sessionCache && next && sessionCache.email === next.email && sessionCache.role === next.role) {
+  const nextKey = next
+    ? `${next.email}|${next.role ?? ""}|${JSON.stringify(next.permissions ?? {})}`
+    : "";
+  if (sessionCache !== undefined && nextKey === sessionCacheKey) {
     return sessionCache;
   }
-  if (!sessionCache && !next) return sessionCache ?? null;
+  sessionCacheKey = nextKey;
   sessionCache = next;
   return next;
 }
@@ -124,6 +141,7 @@ function InquiryBadge({ collapsed }: { collapsed: boolean }) {
   );
 }
 
+// dashbaord sidebar link
 function NavLink({
   item,
   pathname,
@@ -140,27 +158,44 @@ function NavLink({
   forceActive?: boolean;
 }) {
   const active = forceActive ?? isAdminNavActive(pathname, item);
+  
   return (
     <Link
       href={item.href}
       title={item.label}
       onClick={onNavigate}
       className={cn(
-        "relative flex items-center rounded-xl text-sm font-medium transition-colors",
-        collapsed ? "justify-center px-0 py-2.5" : "gap-2.5 px-3 py-2",
+        "group relative flex items-center rounded-lg text-sm font-medium transition-all duration-200",
+        collapsed ? "justify-center px-0 py-2.5" : "gap-3 px-3 py-2",
         nested && !collapsed && "py-1.5 text-[13px]",
         active
-          ? "bg-primary/10 text-primary"
-          : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950",
+          ? "bg-indigo-50 text-indigo-700 shadow-sm ring-1 ring-inset ring-indigo-100"
+          : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
       )}
     >
+      {/* Active Left Accent Bar */}
+      {active && !collapsed && (
+        <span className="absolute -left-3 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-indigo-600" />
+      )}
+
+      {/* Icon */}
       <MaterialIcon
         name={item.icon}
-        className={nested ? "text-[18px]" : "text-[20px]"}
+        className={cn(
+          "shrink-0 transition-colors",
+          nested ? "text-[18px]" : "text-[20px]",
+          active 
+            ? "text-indigo-600" 
+            : "text-slate-400 group-hover:text-slate-600"
+        )}
       />
+
+      {/* Label */}
       <span className={cn("truncate", collapsed && "sr-only")}>
         {item.label}
       </span>
+
+      {/* Badges */}
       {item.badge === "inquiries" ? <InquiryBadge collapsed={collapsed} /> : null}
       {item.badge === "orders" ? <OrderAlertBadge collapsed={collapsed} /> : null}
     </Link>
@@ -268,12 +303,30 @@ function openMapForPath(pathname: string) {
   return next;
 }
 
+function canSeeNavItem(
+  item: { minRole?: AdminNavItem["minRole"]; module?: AdminNavItem["module"]; requiresWrite?: boolean },
+  role: AdminSession["role"],
+  permissions: ModulePermissionsMap | null | undefined,
+): boolean {
+  if (item.minRole && !hasMinRole(role, item.minRole)) return false;
+  if (item.module) {
+    return item.requiresWrite
+      ? canWriteModule(role, permissions, item.module)
+      : canReadModule(role, permissions, item.module);
+  }
+  return true;
+}
+
 function SidebarNav({
   pathname,
+  role,
+  permissions,
   onNavigate,
   collapsed = false,
 }: {
   pathname: string;
+  role: AdminSession["role"];
+  permissions: ModulePermissionsMap | null | undefined;
   onNavigate?: () => void;
   collapsed?: boolean;
 }) {
@@ -285,6 +338,22 @@ function SidebarNav({
     setOpenForPath(pathname);
     setOpenMap((prev) => ({ ...prev, ...openMapForPath(pathname) }));
   }
+
+  const visibleGroups = ADMIN_NAV.filter((group) =>
+    canSeeNavItem(group, role, permissions),
+  )
+    .map((group) => ({
+      ...group,
+      items: group.items
+        .filter((item) => canSeeNavItem(item, role, permissions))
+        .map((item) => ({
+          ...item,
+          children: item.children?.filter((child) =>
+            canSeeNavItem(child, role, permissions),
+          ),
+        })),
+    }))
+    .filter((group) => group.items.length > 0);
 
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -319,40 +388,46 @@ function SidebarNav({
       <nav
         className={cn(
           "flex flex-1 flex-col overflow-y-auto",
-          collapsed ? "gap-2 p-2" : "gap-3 p-3",
+          collapsed ? "gap-2 p-2" : "gap-2.5 p-3",
         )}
       >
-        {ADMIN_NAV.map((group) => (
-          <div key={group.title}>
-            {collapsed ? (
-              <div className="mx-1 mb-1 h-px bg-neutral-200" />
-            ) : (
-              <p className="px-3 pb-1.5 text-[10px] font-semibold tracking-[0.18em] text-neutral-500 uppercase">
-                {group.title}
-              </p>
-            )}
-            <div
-              className={cn("flex flex-col", collapsed ? "gap-1" : "gap-0.5")}
-            >
-              {group.items.map((item) => (
-                <NavBranch
-                  key={item.href}
-                  item={item}
-                  pathname={pathname}
-                  collapsed={collapsed}
-                  onNavigate={onNavigate}
-                  open={Boolean(openMap[item.href])}
-                  onToggle={() =>
-                    setOpenMap((prev) => ({
-                      ...prev,
-                      [item.href]: !prev[item.href],
-                    }))
-                  }
-                />
-              ))}
+        {visibleGroups.map((group) => {
+          const singleBranch =
+            group.items.length === 1 &&
+            Boolean(group.items[0].children?.length) &&
+            group.items[0].label === group.title;
+          return (
+            <div key={group.title}>
+              {collapsed ? (
+                <div className="mx-1 mb-1 h-px bg-neutral-200" />
+              ) : singleBranch ? null : (
+                <p className="px-3 pb-1 text-[10px] font-semibold tracking-[0.16em] text-neutral-400 uppercase">
+                  {group.title}
+                </p>
+              )}
+              <div
+                className={cn("flex flex-col", collapsed ? "gap-1" : "gap-0.5")}
+              >
+                {group.items.map((item) => (
+                  <NavBranch
+                    key={item.href}
+                    item={item}
+                    pathname={pathname}
+                    collapsed={collapsed}
+                    onNavigate={onNavigate}
+                    open={Boolean(openMap[item.href])}
+                    onToggle={() =>
+                      setOpenMap((prev) => ({
+                        ...prev,
+                        [item.href]: !prev[item.href],
+                      }))
+                    }
+                  />
+                ))}
+              </div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </nav>
     </div>
   );
@@ -376,63 +451,197 @@ function AdminHeader({
   onLogout: () => void;
 }) {
   const page = currentAdminPage(pathname);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    function handleClickOutside(event: MouseEvent) {
+      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
+        setProfileOpen(false);
+      }
+    }
+    if (profileOpen) {
+      document.addEventListener("mousedown", handleClickOutside);
+      return () => document.removeEventListener("mousedown", handleClickOutside);
+    }
+  }, [profileOpen]);
+
+  // Close dropdown on Escape key
+  useEffect(() => {
+    function handleEscape(event: KeyboardEvent) {
+      if (event.key === "Escape") setProfileOpen(false);
+    }
+    if (profileOpen) {
+      document.addEventListener("keydown", handleEscape);
+      return () => document.removeEventListener("keydown", handleEscape);
+    }
+  }, [profileOpen]);
+
+  // Get user initial for avatar
+  const initial = session.email?.charAt(0).toUpperCase() || "A";
+  const displayName = session.email?.split("@")[0] || "Admin";
+
   return (
-    <header className="sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-neutral-200 bg-white px-3 print:hidden sm:px-4">
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-slate-200/80 bg-white/80 px-3 backdrop-blur-md print:hidden sm:px-4">
+      
+      {/* Mobile Menu Toggle (Drawer Icon) */}
       <button
         type="button"
         onClick={onOpenMenu}
-        className="inline-flex size-10 items-center justify-center rounded-xl text-neutral-700 hover:bg-neutral-100 lg:hidden"
-        aria-label="Open menu"
+        className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 lg:hidden"
+        aria-label="Open drawer"
       >
         <MaterialIcon name="menu" className="text-[22px]" />
       </button>
+
+      {/* Desktop Sidebar Toggle (Drawer Icon) */}
       <button
         type="button"
         onClick={onToggleSidebar}
-        className="hidden size-10 items-center justify-center rounded-xl text-neutral-700 hover:bg-neutral-100 lg:inline-flex"
-        aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
+        className="hidden h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 lg:inline-flex"
+        aria-label={collapsed ? "Open drawer" : "Close drawer"}
         aria-pressed={collapsed}
       >
         <MaterialIcon
-          name={
-            collapsed
-              ? "keyboard_double_arrow_right"
-              : "keyboard_double_arrow_left"
-          }
+          name={collapsed ? "menu" : "menu_open"}
           className="text-[22px]"
         />
       </button>
+
+      {/* Page Breadcrumb */}
       <div className="min-w-0">
-        <p className="text-[11px] font-semibold tracking-[0.16em] text-neutral-500 uppercase">
+        <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
           {page.group}
         </p>
-        <p className="truncate text-sm font-semibold text-neutral-950">
+        <p className="truncate text-sm font-semibold text-slate-900">
           {page.label}
         </p>
       </div>
-      <div className="ml-auto flex min-w-0 items-center gap-2">
+
+      {/* Right Side Actions */}
+      <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
+        
+        {/* Notification Bell */}
         <OrderAlertBell />
-        <p className="hidden max-w-48 truncate text-sm text-neutral-600 md:block">
-          {session.email}
-        </p>
-        <button
-          type="button"
-          onClick={onChangePassword}
-          aria-label="Change password"
-          className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
-        >
-          <MaterialIcon name="key" className="text-[20px]" />
-          <span className="hidden sm:inline">Password</span>
-        </button>
-        <button
-          type="button"
-          onClick={onLogout}
-          aria-label="Log out"
-          className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
-        >
-          <MaterialIcon name="logout" className="text-[20px]" />
-          <span className="hidden sm:inline">Log out</span>
-        </button>
+
+        {/* Profile Dropdown */}
+        <div ref={dropdownRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setProfileOpen((prev) => !prev)}
+            className="group flex items-center gap-2 rounded-lg p-1 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 sm:pr-2.5"
+            aria-expanded={profileOpen}
+            aria-haspopup="true"
+            aria-label="Open profile menu"
+          >
+            {/* Avatar Circle */}
+            <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2bc0b5] text-xs font-bold text-white shadow-sm ring-2 ring-white">
+              {initial}
+            </span>
+            
+            {/* Name (Desktop Only) */}
+            <span className="hidden text-left sm:block">
+              <span className="block max-w-[100px] truncate text-xs font-semibold leading-tight text-slate-900">
+                {displayName}
+              </span>
+              <span className="block max-w-[120px] truncate text-[10px] font-medium leading-tight text-slate-500">
+                {session.role === "superadmin"
+                  ? "Super Admin"
+                  : session.role === "editor"
+                    ? "Editor"
+                    : session.role === "viewer"
+                      ? "Viewer"
+                      : session.role
+                        ? session.role
+                            .replaceAll("_", " ")
+                            .replace(/\b\w/g, (c) => c.toUpperCase())
+                        : "Administrator"}
+              </span>
+            </span>
+            
+            {/* Chevron */}
+            <MaterialIcon
+              name="expand_more"
+              className={`hidden text-[18px] text-slate-400 transition-transform duration-200 sm:block ${profileOpen ? "rotate-180" : ""}`}
+            />
+          </button>
+
+          {/* Dropdown Menu */}
+          {profileOpen && (
+            <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-64 origin-top-right animate-in fade-in slide-in-from-top-2 duration-200">
+              <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl shadow-slate-200/50">
+                
+                {/* User Info Header */}
+                <div className="border-b border-slate-100 bg-slate-50/50 px-4 py-3">
+                  <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                    Signed in as
+                  </p>
+                  <p className="mt-1 truncate text-sm font-semibold text-slate-900">
+                    {session.email}
+                  </p>
+                </div>
+
+                {/* Menu Items */}
+                <div className="p-1.5">
+                  {/* My Profile (placeholder) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      // Route to profile if available
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                  >
+                    <MaterialIcon name="person" className="text-[18px] text-slate-400" />
+                    My Profile
+                  </button>
+
+                  {/* Settings (placeholder) */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      // Route to settings if available
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                  >
+                    <MaterialIcon name="settings" className="text-[18px] text-slate-400" />
+                    Settings
+                  </button>
+
+                  {/* Change Password */}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      onChangePassword();
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
+                  >
+                    <MaterialIcon name="key" className="text-[18px] text-slate-400" />
+                    Change Password
+                  </button>
+                </div>
+
+                {/* Logout (Separated) */}
+                <div className="border-t border-slate-100 p-1.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileOpen(false);
+                      onLogout();
+                    }}
+                    className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50 hover:text-rose-700"
+                  >
+                    <MaterialIcon name="logout" className="text-[18px]" />
+                    Log out
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
       </div>
     </header>
   );
@@ -488,13 +697,27 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
         });
         if (cancelled) return;
         if (response.ok) {
-          const body = (await response.json()) as { email?: string; role?: string };
-          if (body.email) writeSession(body.email, body.role);
+          const body = (await response.json()) as {
+            email?: string;
+            role?: string;
+            permissions?: unknown;
+          };
+          if (body.email && isStaffRole(body.role)) {
+            writeSession(body.email, body.role, parsePermissionsMap(body.permissions));
+            return;
+          }
+          clearSession();
+          sessionCache = null;
+          window.dispatchEvent(new Event(SESSION_EVENT));
           return;
         }
-        clearSession();
-        sessionCache = null;
-        window.dispatchEvent(new Event(SESSION_EVENT));
+        if (response.status === 401 || response.status === 403) {
+          clearSession();
+          sessionCache = null;
+          window.dispatchEvent(new Event(SESSION_EVENT));
+        }
+      } catch {
+        /* Keep the existing session on transient network blips. */
       } finally {
         if (!cancelled) setChecked(true);
       }
@@ -504,14 +727,66 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     };
   }, [pathname]);
 
+  // Proactive silent session refresh on the leader tab every 30 minutes (before 60m expiry).
+  useEffect(() => {
+    if (!hydrated || !session || isLogin) return;
+    let stopped = false;
+
+    async function silentRefresh() {
+      if (stopped || document.visibilityState === "hidden") return;
+      const now = Date.now();
+      try {
+        const last = Number(window.localStorage.getItem(SESSION_REFRESH_LOCK_KEY) || "0");
+        if (now - last < PROACTIVE_REFRESH_DEDUPE_MS) return;
+        window.localStorage.setItem(SESSION_REFRESH_LOCK_KEY, String(now));
+      } catch {
+        /* localStorage unavailable; still safe to refresh */
+      }
+      try {
+        const response = await fetch("/api/auth/session", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        if (stopped) return;
+        if (response.ok) {
+          const body = (await response.json()) as {
+            email?: string;
+            role?: string;
+            permissions?: unknown;
+          };
+          if (body.email && isStaffRole(body.role)) {
+            writeSession(body.email, body.role, parsePermissionsMap(body.permissions));
+          }
+        } else if (response.status === 401 || response.status === 403) {
+          clearSession();
+          sessionCache = null;
+          window.dispatchEvent(new Event(SESSION_EVENT));
+        }
+      } catch {
+        /* Ignore transient network errors; never auto-logout on a blip. */
+      }
+    }
+
+    const timer = window.setInterval(() => {
+      void silentRefresh();
+    }, PROACTIVE_REFRESH_INTERVAL_MS);
+
+    return () => {
+      stopped = true;
+      window.clearInterval(timer);
+    };
+  }, [hydrated, isLogin, session]);
+
+  const hasValidStaffSession = Boolean(session && isStaffRole(session.role));
+
   useEffect(() => {
     if (!hydrated || !checked) return;
     if (pathname === "/admin/login") {
-      if (session) router.replace("/admin");
+      if (hasValidStaffSession) router.replace("/admin");
       return;
     }
-    if (!session) router.replace("/admin/login");
-  }, [checked, hydrated, pathname, router, session]);
+    if (!hasValidStaffSession) router.replace("/admin/login");
+  }, [checked, hasValidStaffSession, hydrated, pathname, router]);
 
   function toggleSidebar() {
     writeCollapsed(!collapsed);
@@ -551,104 +826,170 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   }
 
   if (!hydrated || !checked) {
-    return <div className="force-light min-h-dvh bg-[#f5f6f8]" />;
+    return (
+      <div className="force-light flex min-h-dvh items-center justify-center bg-slate-50">
+        <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-t-indigo-600" />
+      </div>
+    );
   }
 
   if (isLogin) {
-    if (session) {
-      return <div className="force-light min-h-dvh bg-[#f5f6f8]" />;
+    if (hasValidStaffSession) {
+      return <div className="force-light min-h-dvh bg-slate-50" />;
     }
     return (
-      <div className="force-light min-h-dvh bg-[#f5f6f8] text-neutral-950">
+      <div className="force-light min-h-dvh bg-slate-50 text-slate-900">
         {children}
       </div>
     );
   }
 
-  if (!session) {
-    return <div className="force-light min-h-dvh bg-[#f5f6f8]" />;
+  if (!hasValidStaffSession || !session) {
+    return <div className="force-light min-h-dvh bg-slate-50" />;
   }
+
+  const isRbacRestricted =
+    pathname.startsWith("/admin/rbac") && session.role !== "superadmin";
+  const currentModule = moduleForAdminPath(pathname);
+  const currentModuleAccess = currentModule
+    ? resolveModuleAccess(session.role, session.permissions, currentModule)
+    : "full";
+  const isModuleRestricted =
+    !isRbacRestricted && Boolean(currentModule && currentModuleAccess === "none");
+  const isCurrentModuleReadOnly =
+    session.role !== "superadmin" &&
+    Boolean(currentModule) &&
+    currentModuleAccess === "read_only";
 
   return (
     <ConfirmDeleteProvider>
-    <OrderAlertsProvider>
-    <div className="force-light min-h-dvh bg-[#f5f6f8] text-neutral-950">
-      <aside
-        className={cn(
-          "fixed inset-y-0 left-0 z-30 hidden border-r border-neutral-200 bg-white transition-[width] duration-200 print:hidden lg:block",
-          collapsed ? "w-[4.5rem]" : "w-64",
-        )}
-      >
-        <SidebarNav pathname={pathname} collapsed={collapsed} />
-      </aside>
-
-      <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
-        <SheetContent
-          side="left"
-          showCloseButton
-          className="force-light w-72 max-w-[85vw] border-neutral-200 bg-white p-0 text-neutral-950"
-        >
-          <SidebarNav
-            pathname={pathname}
-            onNavigate={() => setMenuOpen(false)}
-          />
-        </SheetContent>
-      </Sheet>
-
-      <div
-        className={cn(
-          "min-w-0 transition-[padding] duration-200 print:pl-0",
-          collapsed ? "lg:pl-[4.5rem]" : "lg:pl-64",
-        )}
-      >
-        <AdminHeader
-          pathname={pathname}
-          session={session}
-          collapsed={collapsed}
-          onToggleSidebar={toggleSidebar}
-          onOpenMenu={() => setMenuOpen(true)}
-          onChangePassword={() => setPasswordOpen(true)}
-          onLogout={() => void logout()}
-        />
-        <OrderAlertHint />
-        {logoutError ? (
-          <p
-            role="alert"
-            className="border-b border-red-200 bg-red-50 px-4 py-2 text-sm text-red-800"
+      <OrderAlertsProvider>
+        <div className="force-light min-h-dvh bg-slate-50/80 text-slate-900">
+          
+          {/* Desktop Sidebar */}
+          <aside
+            className={cn(
+              "fixed inset-y-0 left-0 z-30 hidden border-r border-slate-200 bg-white shadow-sm transition-[width] duration-200 ease-in-out print:hidden lg:block",
+              collapsed ? "w-[4.5rem]" : "w-64",
+            )}
           >
-            {logoutError}
-          </p>
-        ) : null}
-        <div
-          className={cn(
-            "w-full print:p-0",
-            wide
-              ? "px-4 py-3 sm:px-5 lg:px-5"
-              : "mx-auto max-w-6xl px-4 py-5 sm:px-6 sm:py-6 print:max-w-none",
-          )}
-        >
-          {backHref ? (
-            <div className="mb-4 print:hidden">
-              <Link
-                href={backHref}
-                className="inline-flex h-9 items-center gap-1.5 text-sm font-medium text-neutral-600 hover:text-neutral-950"
-              >
-                <MaterialIcon name="arrow_back" className="text-[18px]" />
-                Back
-              </Link>
-            </div>
+            <SidebarNav
+              pathname={pathname}
+              role={session.role}
+              permissions={session.permissions}
+              collapsed={collapsed}
+            />
+          </aside>
+
+          {/* Mobile Sidebar (Sheet) */}
+          <Sheet open={menuOpen} onOpenChange={setMenuOpen}>
+            <SheetContent
+              side="left"
+              showCloseButton
+              className="force-light w-72 max-w-[85vw] border-slate-200 bg-white p-0 text-slate-900"
+            >
+              <SidebarNav
+                pathname={pathname}
+                role={session.role}
+                permissions={session.permissions}
+                onNavigate={() => setMenuOpen(false)}
+              />
+            </SheetContent>
+          </Sheet>
+
+          {/* Main Content Area */}
+          <div
+            className={cn(
+              "flex min-h-dvh min-w-0 flex-col transition-[padding] duration-200 ease-in-out print:pl-0",
+              collapsed ? "lg:pl-[4.5rem]" : "lg:pl-64",
+            )}
+          >
+            <AdminHeader
+              pathname={pathname}
+              session={session}
+              collapsed={collapsed}
+              onToggleSidebar={toggleSidebar}
+              onOpenMenu={() => setMenuOpen(true)}
+              onChangePassword={() => setPasswordOpen(true)}
+              onLogout={() => void logout()}
+            />
+            
+            <OrderAlertHint />
+
+            {isCurrentModuleReadOnly ? (
+              <div className="flex items-center gap-2 border-b border-amber-200/80 bg-amber-50/90 px-4 py-1.5 text-xs font-medium text-amber-900 print:hidden">
+                <MaterialIcon name="visibility" className="text-[16px] text-amber-700" />
+                <span>Read-only access for this module. Create, edit, and delete actions are disabled.</span>
+              </div>
+            ) : null}
+            
+            {logoutError ? (
+              <div className="border-b border-rose-200 bg-rose-50 px-4 py-2.5">
+                <p role="alert" className="text-sm font-medium text-rose-700">
+                  {logoutError}
+                </p>
+              </div>
+            ) : null}
+
+            <main
+              className={cn(
+                "w-full flex-1 print:p-0",
+                wide
+                  ? "px-4 py-4 sm:px-5 lg:px-6"
+                  : "mx-auto px-4 py-5 sm:py-6 print:max-w-none",
+              )}
+            >
+              {isRbacRestricted || isModuleRestricted ? (
+                <div className="mx-auto my-12 max-w-md rounded-2xl border border-rose-200 bg-white p-8 text-center shadow-sm">
+                  <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
+                    <MaterialIcon name="lock" className="text-[26px]" />
+                  </div>
+                  <h2 className="text-lg font-bold text-slate-900">
+                    {isRbacRestricted ? "Superadmin Access Required" : "Access Restricted"}
+                  </h2>
+                  <p className="mt-2 text-sm text-slate-600">
+                    {isRbacRestricted
+                      ? "Access Control (RBAC) is restricted to superadmin accounts. Contact a superadmin if you need elevated permissions."
+                      : "Your role does not currently have permission to view this module. Contact a superadmin to update your access in Roles & Permissions."}
+                  </p>
+                  {pathname !== "/admin" && canReadModule(session.role, session.permissions, "dashboard") ? (
+                    <Link
+                      href="/admin"
+                      className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"
+                    >
+                      Return to Dashboard
+                    </Link>
+                  ) : null}
+                </div>
+              ) : (
+                <>
+              {backHref ? (
+                <div className="mb-5 print:hidden">
+                  <Link
+                    href={backHref}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 -ml-2 text-sm font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
+                  >
+                    <MaterialIcon name="arrow_back" className="text-[18px]" />
+                    Back
+                  </Link>
+                </div>
+              ) : null}
+              
+              {children}
+                </>
+              )}
+            </main>
+          </div>
+
+          {/* Change Password Dialog */}
+          {passwordOpen ? (
+            <ChangePasswordDialog
+              onClose={() => setPasswordOpen(false)}
+              onChanged={finishPasswordChange}
+            />
           ) : null}
-          {children}
         </div>
-      </div>
-      {passwordOpen ? (
-        <ChangePasswordDialog
-          onClose={() => setPasswordOpen(false)}
-          onChanged={finishPasswordChange}
-        />
-      ) : null}
-    </div>
-    </OrderAlertsProvider>
+      </OrderAlertsProvider>
     </ConfirmDeleteProvider>
   );
 }

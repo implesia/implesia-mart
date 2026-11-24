@@ -1,3 +1,4 @@
+import type { AdminModuleKey, SystemStaffRole } from "@/lib/admin/staff-role";
 import { HOME_CMS, PAGE_CMS, SITE_CMS, findCmsPage, type CmsPage } from "./cms";
 
 export type AdminNavItem = {
@@ -9,11 +10,19 @@ export type AdminNavItem = {
   children?: AdminNavItem[];
   /** Live count shown next to the label. */
   badge?: "inquiries" | "orders";
+  /** Minimum staff role required to display this item in the sidebar. */
+  minRole?: SystemStaffRole;
+  /** Dynamic RBAC module key controlling visibility. */
+  module?: AdminModuleKey;
+  /** If true, requires write permission on `module` (not just read). */
+  requiresWrite?: boolean;
 };
 
 export type AdminNavGroup = {
   title: string;
   items: AdminNavItem[];
+  minRole?: SystemStaffRole;
+  module?: AdminModuleKey;
 };
 
 function cmsNavItem(page: CmsPage): AdminNavItem {
@@ -22,10 +31,12 @@ function cmsNavItem(page: CmsPage): AdminNavItem {
     label: page.label,
     icon: page.icon,
     exact: true,
+    module: "cms",
     children: page.sections.map((section) => ({
       href: `${page.href}/${section.id}`,
       label: section.label,
       icon: section.icon,
+      module: "cms",
       aliases: page.id === "home" && section.id === "hero" ? ["/admin/banners"] : undefined,
     })),
   };
@@ -33,47 +44,220 @@ function cmsNavItem(page: CmsPage): AdminNavItem {
 
 export const ADMIN_NAV: AdminNavGroup[] = [
   {
-    title: "Store",
+    title: "Overview",
+    module: "dashboard",
+    items: [{ href: "/admin", label: "Dashboard", icon: "dashboard", exact: true, module: "dashboard" }],
+  },
+  {
+    title: "Reports & Analytics",
+    module: "reports",
     items: [
-      { href: "/admin", label: "Overview", icon: "dashboard", exact: true },
-      { href: "/admin/reports", label: "Reports", icon: "analytics", exact: true },
+      {
+        href: "/admin/reports",
+        label: "Reports & Analytics",
+        icon: "analytics",
+        exact: true,
+        module: "reports",
+        children: [
+          { href: "/admin/reports", label: "Overview", icon: "monitoring", exact: true, module: "reports" },
+          {
+            href: "/admin/reports/profit-loss",
+            label: "Profit & Loss",
+            icon: "account_balance_wallet",
+            exact: true,
+            module: "reports",
+          },
+          {
+            href: "/admin/reports/products",
+            label: "Product Analytics",
+            icon: "insights",
+            exact: true,
+            module: "reports",
+          },
+          {
+            href: "/admin/reports/sales",
+            label: "Sales & Channels",
+            icon: "bar_chart",
+            exact: true,
+            module: "reports",
+          },
+          {
+            href: "/admin/reports/inventory",
+            label: "Inventory & Valuation",
+            icon: "warehouse",
+            exact: true,
+            module: "reports",
+          },
+          {
+            href: "/admin/reports/suppliers",
+            label: "Suppliers Report",
+            icon: "handshake",
+            exact: true,
+            module: "reports",
+          },
+          {
+            href: "/admin/reports/delivery-coupons",
+            label: "Delivery & Coupons",
+            icon: "local_shipping",
+            exact: true,
+            module: "reports",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Order Management",
+    module: "orders",
+    items: [
       {
         href: "/admin/orders",
-        label: "Orders Management",
+        label: "Order Management",
         icon: "receipt_long",
         exact: true,
         badge: "orders",
+        module: "orders",
         children: [
-          { href: "/admin/orders", label: "Overview", icon: "dashboard", exact: true },
-          { href: "/admin/orders/new", label: "Create Order", icon: "add_shopping_cart", exact: true },
-          { href: "/admin/orders/list", label: "Order List", icon: "list_alt", exact: true },
-          { href: "/admin/orders/ready-to-pack", label: "Ready to Pack", icon: "package_2", exact: true },
+          { href: "/admin/orders", label: "Overview", icon: "dashboard", exact: true, module: "orders" },
+          {
+            href: "/admin/orders/new",
+            label: "Create Offline Order",
+            icon: "add_shopping_cart",
+            exact: true,
+            module: "orders",
+            requiresWrite: true,
+          },
+          { href: "/admin/orders/list", label: "Order List", icon: "list_alt", exact: true, module: "orders" },
+          {
+            href: "/admin/orders/ready-to-pack",
+            label: "Ready to Pack",
+            icon: "package_2",
+            exact: true,
+            module: "orders",
+          },
         ],
       },
-      { href: "/admin/inquiries", label: "Inquiries", icon: "forum", badge: "inquiries" },
-      { href: "/admin/products", label: "Products", icon: "inventory_2" },
-      { href: "/admin/badges", label: "Badges", icon: "sell" },
-      { href: "/admin/cart", label: "Cart", icon: "shopping_cart" },
-      { href: "/admin/delivery", label: "Delivery charges", icon: "local_shipping" },
-      { href: "/admin/pricing", label: "Discounts", icon: "percent" },
-      { href: "/admin/coupons", label: "Coupons", icon: "confirmation_number" },
     ],
   },
   {
-    title: "Inventory",
+    title: "Product Management",
+    module: "products",
     items: [
-      { href: "/admin/inventory/suppliers", label: "Suppliers", icon: "handshake" },
-      { href: "/admin/inventory/purchases", label: "Purchases", icon: "request_quote" },
-      { href: "/admin/inventory/stock", label: "Stock history", icon: "history" },
+      {
+        href: "/admin/products",
+        label: "Product Management",
+        icon: "inventory_2",
+        exact: true,
+        module: "products",
+        children: [
+          { href: "/admin/products", label: "Product List", icon: "view_list", exact: true, module: "products" },
+          {
+            href: "/admin/products/new",
+            label: "Add Product",
+            icon: "add_box",
+            exact: true,
+            module: "products",
+            requiresWrite: true,
+          },
+          { href: "/admin/badges", label: "Badges", icon: "sell", module: "products" },
+        ],
+      },
     ],
   },
   {
-    title: "Pages",
-    items: [cmsNavItem(HOME_CMS), ...PAGE_CMS.map(cmsNavItem)],
+    title: "Inventory Management",
+    module: "inventory",
+    items: [
+      {
+        href: "/admin/inventory/suppliers",
+        label: "Inventory Management",
+        icon: "warehouse",
+        exact: true,
+        module: "inventory",
+        children: [
+          { href: "/admin/inventory/suppliers", label: "Suppliers", icon: "handshake", exact: true, module: "inventory" },
+          {
+            href: "/admin/inventory/purchases",
+            label: "Purchases",
+            icon: "request_quote",
+            exact: true,
+            module: "inventory",
+          },
+          {
+            href: "/admin/inventory/purchases/new",
+            label: "New Purchase",
+            icon: "add_circle",
+            exact: true,
+            module: "inventory",
+            requiresWrite: true,
+          },
+          { href: "/admin/inventory/stock", label: "Stock History", icon: "history", exact: true, module: "inventory" },
+        ],
+      },
+    ],
   },
   {
-    title: "Site",
-    items: SITE_CMS.map(cmsNavItem),
+    title: "Engagement",
+    items: [
+      {
+        href: "/admin/reviews",
+        label: "Review Management",
+        icon: "reviews",
+        exact: true,
+        module: "reviews",
+        children: [
+          { href: "/admin/reviews", label: "Overview", icon: "monitoring", exact: true, module: "reviews" },
+          { href: "/admin/reviews/list", label: "All Reviews", icon: "rate_review", exact: true, module: "reviews" },
+          { href: "/admin/reviews/products", label: "By Product", icon: "inventory_2", exact: true, module: "reviews" },
+        ],
+      },
+      { href: "/admin/inquiries", label: "Inquiries", icon: "forum", badge: "inquiries", module: "inquiries" },
+      { href: "/admin/cart", label: "Cart Management", icon: "shopping_cart", module: "cart" },
+    ],
+  },
+  {
+    title: "Storefront & Marketing",
+    items: [
+      { href: "/admin/coupons", label: "Coupons", icon: "confirmation_number", module: "coupons_pricing" },
+      { href: "/admin/pricing", label: "Discounts", icon: "percent", module: "coupons_pricing" },
+      { href: "/admin/delivery", label: "Delivery Charges", icon: "local_shipping", module: "coupons_pricing" },
+      cmsNavItem(HOME_CMS),
+      ...PAGE_CMS.map(cmsNavItem),
+      ...SITE_CMS.map(cmsNavItem),
+    ],
+  },
+  {
+    title: "Access Control (RBAC)",
+    minRole: "superadmin",
+    module: "rbac",
+    items: [
+      {
+        href: "/admin/rbac/users",
+        label: "Access Control (RBAC)",
+        icon: "admin_panel_settings",
+        exact: true,
+        minRole: "superadmin",
+        module: "rbac",
+        children: [
+          {
+            href: "/admin/rbac/users",
+            label: "User Accounts",
+            icon: "manage_accounts",
+            exact: true,
+            minRole: "superadmin",
+            module: "rbac",
+          },
+          {
+            href: "/admin/rbac/roles",
+            label: "Roles & Permissions",
+            icon: "verified_user",
+            exact: true,
+            minRole: "superadmin",
+            module: "rbac",
+          },
+        ],
+      },
+    ],
   },
 ];
 
@@ -90,6 +274,12 @@ export function isAdminNavActive(pathname: string, item: AdminNavItem) {
 export function isAdminBranchActive(pathname: string, item: AdminNavItem) {
   if (isAdminNavActive(pathname, item)) return true;
   if ((item.children ?? []).some((child) => isAdminNavActive(pathname, child))) return true;
+  if (item.href === "/admin/inventory/suppliers" && pathname.startsWith("/admin/inventory/")) {
+    return true;
+  }
+  if (item.href === "/admin/rbac/users" && pathname.startsWith("/admin/rbac/")) {
+    return true;
+  }
   return Boolean(item.children?.length) && pathname.startsWith(`${item.href}/`);
 }
 
@@ -97,29 +287,66 @@ export function currentAdminPage(pathname: string) {
   const cms = matchCmsLabel(pathname);
   if (cms) return cms;
 
+  if (pathname === "/admin/reports" || pathname.startsWith("/admin/reports/")) {
+    const pages: Record<string, string> = {
+      "/admin/reports": "Overview",
+      "/admin/reports/profit-loss": "Profit & Loss",
+      "/admin/reports/products": "Product Analytics",
+      "/admin/reports/sales": "Sales & Channels",
+      "/admin/reports/inventory": "Inventory & Valuation",
+      "/admin/reports/suppliers": "Suppliers Report",
+      "/admin/reports/delivery-coupons": "Delivery & Coupons",
+    };
+    return { group: "Reports & Analytics", label: pages[pathname] ?? "Reports" };
+  }
+
   if (pathname.startsWith("/admin/orders/")) {
     const pages: Record<string, string> = {
       "/admin/orders/list": "Order List",
-      "/admin/orders/new": "Create Order",
+      "/admin/orders/new": "Create Offline Order",
       "/admin/orders/ready-to-pack": "Ready to Pack",
       "/admin/orders/print": "Print",
     };
-    return { group: "Orders Management", label: pages[pathname] ?? "Order details" };
+    return { group: "Order Management", label: pages[pathname] ?? "Order details" };
   }
   if (pathname === "/admin/products/new") {
-    return { group: "Store", label: "New product" };
+    return { group: "Product Management", label: "Add Product" };
   }
-  if (pathname === "/admin/coupons/new") {
-    return { group: "Store", label: "New coupon" };
-  }
-  if (pathname.startsWith("/admin/coupons/")) {
-    return { group: "Store", label: "Edit coupon" };
+  if (/^\/admin\/products\/[^/]+\/view$/.test(pathname)) {
+    return { group: "Product Management", label: "Product details" };
   }
   if (pathname.startsWith("/admin/products/")) {
-    return { group: "Store", label: "Edit product" };
+    return { group: "Product Management", label: "Edit product" };
+  }
+  if (pathname === "/admin/coupons/new") {
+    return { group: "Storefront & Marketing", label: "New coupon" };
+  }
+  if (pathname.startsWith("/admin/coupons/")) {
+    return { group: "Storefront & Marketing", label: "Edit coupon" };
   }
   if (pathname === "/admin/inventory/purchases/new") {
-    return { group: "Inventory", label: "New purchase" };
+    return { group: "Inventory Management", label: "New Purchase" };
+  }
+  if (pathname.startsWith("/admin/inventory/purchases/")) {
+    return { group: "Inventory Management", label: "Purchase details" };
+  }
+  if (pathname === "/admin/reviews" || pathname.startsWith("/admin/reviews/")) {
+    const pages: Record<string, string> = {
+      "/admin/reviews": "Overview",
+      "/admin/reviews/list": "All Reviews",
+      "/admin/reviews/products": "By Product",
+    };
+    return {
+      group: "Review Management",
+      label: pages[pathname] ?? "Product Reviews",
+    };
+  }
+  if (pathname.startsWith("/admin/rbac/")) {
+    const pages: Record<string, string> = {
+      "/admin/rbac/users": "User Accounts",
+      "/admin/rbac/roles": "Roles & Permissions",
+    };
+    return { group: "Access Control (RBAC)", label: pages[pathname] ?? "Access Control" };
   }
   if (pathname.startsWith("/admin/banners/")) {
     return { group: "Home", label: "Hero slide" };
@@ -137,7 +364,7 @@ export function currentAdminPage(pathname: string) {
   const hit = matches[0];
   if (hit) return { group: hit.group, label: hit.label };
 
-  return { group: "Store", label: "Admin" };
+  return { group: "Overview", label: "Admin" };
 }
 
 function matchCmsLabel(pathname: string) {
@@ -173,7 +400,6 @@ function matchCmsLabel(pathname: string) {
       const section = record.sections.find((item) => item.id === site[2]);
       return { group: record.label, label: section?.label ?? record.label };
     }
-    // A single-form page (Header, Footer) has no sections: show "Site › Header", not "Header › Sections".
     if (record.sections.length === 0) return { group: "Site", label: record.label };
     return { group: record.label, label: "Sections" };
   }
@@ -204,6 +430,7 @@ export function isWideAdminPath(pathname: string) {
   if (pathname === "/admin") return true;
   if (
     pathname === "/admin/reports" ||
+    pathname.startsWith("/admin/reports/") ||
     pathname === "/admin/orders" ||
     pathname.startsWith("/admin/orders/") ||
     pathname === "/admin/products" ||
@@ -214,7 +441,10 @@ export function isWideAdminPath(pathname: string) {
     pathname === "/admin/coupons" ||
     pathname.startsWith("/admin/coupons/") ||
     pathname === "/admin/badges" ||
-    pathname.startsWith("/admin/inventory")
+    pathname.startsWith("/admin/inventory") ||
+    pathname.startsWith("/admin/rbac") ||
+    pathname === "/admin/reviews" ||
+    pathname.startsWith("/admin/reviews/")
   ) {
     return true;
   }

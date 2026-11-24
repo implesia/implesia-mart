@@ -2,6 +2,230 @@
 
 Newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Daily Handoff & Cross-Device Sync Doc (2026-11-21).**
+  - Added `docs/HANDOFF.md` consolidating today's Planning decisions (Customer Dashboard Phases 6–10, SaaS Admin Phases A–G, Notification Architecture audit, Bengali communication preference), Implesia Mart implementation summary, DevOps live audit & production deployment runbook, pending backlog, and Home Laptop resume steps.
+  - Files touched: `docs/HANDOFF.md`, `docs/CHANGELOG.md`. Matching handoff added in `implesia-mart-backend`.
+
+- **Phase G Admin-Only Delete with Impact/Merge Modals, Offline Delivery Toggle, Payment Collection & Management Pages Polish (2026-11-21).**
+  - **Superadmin-Only Delete & Reusable `ImpactDeleteModal` (`app/admin/_components/impact-delete-modal.tsx`, `use-superadmin.ts`, `lib/admin/staff-role.ts`, `lib/mart-api/orders-desk.ts`, `lib/mart-api/badges.ts`, `lib/mart-api/inventory.ts`):**
+    - Added `isSuperadmin()` and `useIsSuperadmin()` to gate Delete controls for Orders, Badges, and Suppliers strictly to `superadmin` (in addition to backend `RequireSuperadmin` 403 enforcement).
+    - Built `ImpactDeleteModal` that queries `GET .../delete-impact` on open, displays all affected records and accounting impact, and provides safe resolution options: Order stock restoration + ledger reconciliation checkbox & required audit reason; Badge Merge-into-target vs Unlink & Delete; Supplier Merge-purchases-and-products vs Archive vs Permanent Delete (when 0 purchases).
+    - Wired `ImpactDeleteModal` into `/admin/orders/list`, `/admin/orders/[number]`, `/admin/badges`, and `/admin/inventory/suppliers`.
+  - **Offline Walk-in Delivery & Due Collection (`app/admin/orders/_components/create-order.tsx`, `order-detail.tsx`, `lib/admin/orders-desk.ts`):**
+    - Added **Sale Status** toggle on `/admin/orders/new` (`Mark as Delivered immediately (Walk-in / Counter)` vs `New (Pending Delivery)`) sending `initial_status` / `mark_delivered` + 1-click "Set full" paid helper.
+    - Added **"Collect Payment / Update Paid Amount"** panel on `/admin/orders/[number]` calling `POST /api/v1/admin/orders/{id}/payments` for orders with `due_amount > 0`.
+  - **SaaS Management Pages Upgrade (`app/admin/inventory/_components/inventory-nav.tsx`, `suppliers/page.tsx`, `purchases/page.tsx`, `stock/page.tsx`, `inquiries/page.tsx`, `cart/page.tsx`):**
+    - Added shared `InventorySubNav` quick-navigation tabs across Suppliers, Purchases, New Purchase, and Stock History, plus consistent KPI summary headers and supplier-linked product/purchase badges.
+    - Upgraded `/admin/inquiries` with icon KPI strip (`Total`, `New / Unread`, `Replied / Active`, `Resolved`) and quick status filter tabs.
+    - Upgraded `/admin/cart` with `Total Active Carts`, `Registered User Carts`, `Guest / Abandoned Carts`, and `Potential Cart Value (৳)` KPI strip and updated owner filter labels.
+  - Files touched:
+    - `lib/admin/staff-role.ts`, `lib/admin/orders-desk.ts`, `lib/mart-api/orders-desk.ts`, `lib/mart-api/badges.ts`, `lib/mart-api/inventory.ts`
+    - `app/admin/_components/use-superadmin.ts`, `app/admin/_components/impact-delete-modal.tsx`
+    - `app/admin/orders/_components/orders-list.tsx`, `order-detail.tsx`, `create-order.tsx`
+    - `app/admin/badges/page.tsx`
+    - `app/admin/inventory/_components/inventory-nav.tsx`, `suppliers/page.tsx`, `purchases/page.tsx`, `stock/page.tsx`
+    - `app/admin/inquiries/page.tsx`, `app/admin/cart/page.tsx`
+    - `tests/phase-g-admin.test.ts`
+    - `docs/CHANGELOG.md`, `docs/API.md`, `docs/TODO.md`
+  - Backend (`implesia-mart-backend`): consumes Phase A (`initial_status`, `mark_delivered`, `POST /admin/orders/{id}/payments`) and Phase C (`RequireSuperadmin` `delete-impact` & `DELETE` endpoints for orders, badges, suppliers).
+
+- **Phase F Multi-Page SaaS Reports Suite (2026-11-21).**
+  - **Shared SaaS Report Shell & Persistent URL-Synced Filter Bar (`app/admin/reports/_components/report-shell.tsx`, `report-filters.tsx`, `trend-chart.tsx`, `lib/mart-api/reports.ts`, `lib/mart-mock/reports.ts`):**
+    - Built reusable `ReportShell` with executive header, active range pill, Excel (`.xlsx`) export button(s), Print/PDF button, and 7-page sub-navigation bar preserving active URL query filters across pages.
+    - Built `useReportQuery()` + `ReportFilterBar` with Date Presets (`Today`, `Last 7 Days`, `This Week`, `This Month`, `Last Month`, `This Year`, `Custom Range`), Channel/Origin (`All`, `Online (Website)`, `Offline`), Supplier selector, Category selector, searchable Product dropdown, and optional Chart Grain toggle.
+    - Upgraded `SalesTrendChart` with optional multi-series `Revenue vs Cost (COGS) vs Profit` plotting (`showCost`), extended `loadReportFilterChoices()` to load suppliers, and expanded `REPORT_EXPORT_KINDS` to cover all 11 backend `.xlsx` export routes (`sales`, `profit`, `profit-loss`, `products`, `channels`, `suppliers`, `stock`, `movements`, `delivery`, `trend`, `coupons`).
+  - **7 Focused SaaS Report Pages under `app/admin/reports/`:**
+    - `/admin/reports` (**Reports Overview**): 8-card executive KPI grid, multi-series Revenue vs Cost vs Profit chart, Online vs Offline comparison cards, and Top 5 Most Profitable + Top 5 Loss/Low-Margin products with deep links.
+    - `/admin/reports/profit-loss` (**Profit & Loss Statement**): Accounting waterfall table (Gross Sales → Discounts → Net Merchandise Sales + Delivery → Net Realized Sales → COGS → Gross Profit / Net Profit & Margin %), Collected vs Due receivables summary, and Unknown-Cost lines audit callout.
+    - `/admin/reports/products` (**Product Profitability & Sales**): Sortable/searchable table & mobile cards with profitability filter pills (`All`, `Profitable`, `Loss-Making`, `Missing Cost`), profit/loss pills, margin %, returns, on-hand stock, and stock value.
+    - `/admin/reports/sales` (**Sales & Channels Report**): Time-series trend chart (Day/Week/Month grain), Online vs Offline breakdown table, and Payment Method breakdown (`COD`, `Bangla QR`, `Cash`, `bKash`, `Nagad`, `Card`, `Due`) with Collected vs Due columns.
+    - `/admin/reports/inventory` (**Inventory & Stock Valuation**): Stock Cost Value, Potential Retail Value, Expected Profit on Hand, Stock Movement Reconciliation equation (`Opening + Purchase + Sale + Return + Cancel ± Adjustment = Closing`), and tabbed All / Low Stock / Dead Stock (30d) / Missing Cost valuation views.
+    - `/admin/reports/suppliers` (**Supplier Performance Report**): Per-supplier linked products, purchase count/spend, units sold, revenue, COGS, net profit, margin %, and current stock value.
+    - `/admin/reports/delivery-coupons` (**Delivery, Returns & Coupons**): Delivery vs Return vs Cancel KPIs, return rate delta vs previous period, outcome mix bar, sales trajectory, and Coupon ROI table.
+  - Files touched:
+    - `app/admin/reports/_components/report-filters.tsx`, `report-shell.tsx`, `trend-chart.tsx`, `overview-report.tsx`, `profit-loss-report.tsx`, `products-report.tsx`, `sales-channels-report.tsx`, `inventory-report.tsx`, `suppliers-report.tsx`, `delivery-coupons-report.tsx`
+    - `app/admin/reports/page.tsx`, `profit-loss/page.tsx`, `products/page.tsx`, `sales/page.tsx`, `inventory/page.tsx`, `suppliers/page.tsx`, `delivery-coupons/page.tsx`
+    - `lib/mart-api/reports.ts`, `lib/mart-mock/reports.ts`
+    - `tests/phase-f-reports.test.ts`
+    - `docs/CHANGELOG.md`, `docs/API.md`
+  - Backend (`implesia-mart-backend`): consumes Phase B SaaS report endpoints and matching `/export` `.xlsx` routes.
+
+- **Phase D & Phase E SaaS Navigation, Executive Dashboard, Product Supplier/Variant Cost & Product View Page (2026-11-21).**
+  - **SaaS Sidebar Architecture (`app/admin/_config/nav.ts`, `app/admin/_components/admin-shell.tsx`):**
+    - Organized the admin sidebar into collapsible SaaS groups with expandable sub-menus: Overview, Reports & Analytics (Overview, Profit & Loss, Product Analytics, Sales & Channels, Inventory & Valuation, Suppliers Report, Delivery & Coupons), Order Management, Product Management (Product List, Add Product, Badges), Inventory Management (Suppliers, Purchases, New Purchase, Stock History), Engagement (Inquiries, Cart Management), and Storefront & Marketing.
+    - Updated `currentAdminPage`, `adminBackHref`, `isAdminBranchActive`, and `isWideAdminPath` for all report sub-routes and `/admin/products/[id]/view`, and displayed the actual staff role (`Super Admin` / `Editor` / `Viewer`) in the header dropdown.
+  - **Upgraded Executive Dashboard (`app/admin/_components/dashboard/dashboard-view.tsx`, `dashboard-sections.tsx`, `lib/admin/reports.ts`, `lib/mart-api/reports.ts`):**
+    - Added Top Financial KPI Strip powered by `/profit-loss` and `/stock`: Net Realized Sales, Total Cost (COGS), Net Profit / Loss (green/red badge with below-cost loss callout), Profit Margin (%), Collected vs Due, and Stock Capital Value, with a clear `"Realized = Delivered minus Returned"` indicator.
+    - Added Online vs Offline Channel Summary Bar (`/channels`), Unknown Cost Alert Banner linking to `/admin/reports/products?profit_filter=unknown_cost`, and upgraded Best Selling Products to show both Revenue and Realized Profit / Margin % linking to `/admin/products/[id]/view`.
+  - **Optional Product Supplier & Per-Variant Cost Price (`app/admin/products/_components/supplier-picker.tsx`, `product-form.tsx`, `product-variants-fields.tsx`, `lib/mart-api/admin-variants.ts`, `lib/mart-api/products.ts`, `lib/mart-mock/store.ts`):**
+    - Added searchable optional Supplier selector (`SupplierPicker`) with clear action in Product Organization (`supplier_id` sent on create/update) and a Supplier filter dropdown + chip on `/admin/products`.
+    - Added optional per-variant `cost_price` input in `ProductVariantsFields` with live Unit Profit (৳) & Margin (%) preview badges on both variant and simple products.
+  - **Dedicated Product View Page & Upgraded Products Table (`app/admin/products/[id]/view/page.tsx`, `_components/product-media-viewer.tsx`, `_components/product-view-sections.tsx`, `app/admin/products/page.tsx`):**
+    - Built `/admin/products/[id]/view` fetching `GET /api/v1/admin/products/{id}` and `GET /api/v1/admin/products/{id}/analytics` with executive header (clickable supplier badge, Edit, View on Storefront, Delete), Financial & Inventory KPI strip (including red below-cost alert), interactive Media Gallery (images + video/YouTube), Variants Breakdown Table, Product Details/Specs/FAQs/Tiers/Badges/SEO preview, and Recent Stock Movements ledger preview.
+    - Upgraded `/admin/products` table with visible sticky-right `Actions` column (`View`, `Edit`, `Delete` buttons with tooltips on desktop & mobile), clicking product title/row opens `/admin/products/[id]/view`, and added Cost Price & Unit Profit/Margin % directly under Price.
+  - Files touched:
+    - `app/admin/_config/nav.ts`, `app/admin/_components/admin-shell.tsx`
+    - `app/admin/_components/dashboard/dashboard-view.tsx`, `app/admin/_components/dashboard/dashboard-sections.tsx`
+    - `app/admin/products/_components/supplier-picker.tsx`, `app/admin/products/_components/product-form.tsx`, `app/admin/products/_components/product-variants-fields.tsx`
+    - `app/admin/products/page.tsx`
+    - `app/admin/products/[id]/view/page.tsx`, `app/admin/products/[id]/view/_components/product-media-viewer.tsx`, `app/admin/products/[id]/view/_components/product-view-sections.tsx`
+    - `lib/admin/reports.ts`, `lib/mart-api/reports.ts`, `lib/mart-api/admin-variants.ts`, `lib/mart-api/products.ts`, `lib/mart-mock/store.ts`
+    - `tests/phase-d-e.test.ts`
+    - `docs/CHANGELOG.md`
+  - Backend (`implesia-mart-backend`): consumes Phase A (`supplier_id`, variant `cost_price`) and Phase B (`/profit-loss`, `/channels`, `/suppliers`, `/products`, `/stock`, `/admin/products/{id}/analytics`) endpoints.
+
+- **Phase 10 Live Verified Product Reviews on Product Detail Page (2026-11-21).**
+  - **Live Product Reviews Tab (`app/(client)/products/_components/product-reviews-tab.tsx` & `product-details-tabs.tsx`):**
+    - Replaced the static `product.reviews` block with live `<ProductReviewsTab />` fetching `GET {MART_API_URL}/api/v1/products/{product.id}/reviews?page=1&page_size=10` for all visitors (logged-in and guest).
+    - Renders average rating score, star display, total verified review count, complete 5-to-1 star breakdown progress bars (all 5 bars with counts and percentages), paginated review cards with reviewer avatar (`CustomerAvatar` using `mediaUrl`-resolved `userAvatar` or initials fallback), reviewer name, "ভেরিফাইড ক্রেতা" badge, Bangla formatted date, headline, and comment.
+    - Supports direct deep-linking via `?tab=reviews` (and `#reviews`) with smooth scrolling to `#reviews`, auto-opening the review form when eligible, and preserving query parameters across `/products/[ref]` slug-to-canonical-ID redirects (`app/(client)/products/[ref]/page.tsx`) as well as using canonical `productPath` in `/dashboard/purchases`.
+    - Verified purchaser submission flow:
+      - Guests see a clean prompt and "রিভিউ দিতে লগইন করুন" CTA linking to `/login?next=/products/{slug}?tab=reviews`.
+      - Logged-in customers check `GET /api/customer/products/{product.id}/can-review`; eligible purchasers get an inline interactive 1–5 star review form calling `POST /api/customer/products/{product.id}/reviews` with Bangla confirmation toast and instant list/summary refresh; ineligible customers see the backend's clear Bangla `reason` status card.
+  - **Helpers & Unit Tests (`lib/mart-api/product-reviews.ts`, `tests/product-reviews.test.ts`):**
+    - Added pure helpers (`buildRatingBreakdown`, `validateReviewInput`, `formatReviewDateBn`, `buildReviewLoginHref`, `resolveInitialProductTab`) and unit tests covering breakdown calculation, validation, login redirect encoding, tab resolution, and error propagation.
+  - Files touched:
+    - `app/(client)/products/_components/product-reviews-tab.tsx`
+    - `app/(client)/products/_components/product-details-tabs.tsx`
+    - `app/(client)/products/[ref]/page.tsx`
+    - `app/(client)/dashboard/purchases/page.tsx`
+    - `lib/mart-api/product-reviews.ts`
+    - `tests/product-reviews.test.ts`
+    - `docs/CHANGELOG.md`, `docs/TODO.md`
+  - Backend (`implesia-mart-backend`): no backend changes required; consumes existing `GET /api/v1/products/{id}/reviews`, `GET /api/v1/products/{id}/can-review`, and `POST /api/v1/products/{id}/reviews`.
+
+- **Phase 9B Customer Notifications Center, Address Manager, Avatar & Profile, Settings & In-Dashboard Cart (2026-11-21).**
+  - **Notification Center (`app/(client)/dashboard/notifications/page.tsx`):**
+    - Fetches `GET /api/customer/notifications` with `সকল` and `অপঠিত` filter tabs, "সব পঠিত হিসেবে চিহ্নিত করুন" bulk action, per-item mark-as-read and delete actions, cross-component unread sync (`notifyCustomerNotificationsChanged`), and a 30-day automatic cleanup info banner.
+    - Clicking an order notification marks it read and navigates to `/dashboard/tracking?order=...` (or `/dashboard/orders`).
+  - **Delivery Address Page (`app/(client)/dashboard/address/page.tsx`):**
+    - Displays the saved delivery address card with "চেকআউটে অটো-ফিল সক্রিয়" verified badge, edit form (`district`, `area`, `address`), and inline-confirmed "ঠিকানা মুছে ফেলুন" clear action synced immediately with `CustomerAuthProvider` for `/checkout`.
+  - **My Profile & Avatar Management (`app/(client)/dashboard/profile/page.tsx`):**
+    - Added interactive circular Profile Photo card with client-side type (JPG/PNG/WEBP/GIF) and 5 MB size validation before `POST /api/customer/profile/avatar`, plus "ছবি মুছুন" (`DELETE /api/customer/profile/avatar`), updating `CustomerAuthProvider` across Header, Dropdown, and Dashboard immediately.
+    - Supports editing full name, phone, and optional email (including clearing email to `null`).
+  - **Settings Page (`app/(client)/dashboard/settings/page.tsx`):**
+    - Polished password change form with show/hide toggles on all three fields, 4-level Bangla password strength meter & hint, and clear validation messages. `/dashboard/security` continues redirecting cleanly to `/dashboard/settings`.
+  - **My Cart Page (`app/(client)/dashboard/cart/page.tsx`):**
+    - In-dashboard synced cart screen powered by `useCart()` showing "অ্যাকাউন্টের সাথে সিঙ্ক করা" badge, quantity `−`/`+` controls, remove button, subtotal/shipping summary, empty-state CTA, and "চেকআউটে যান" (`/checkout`).
+  - Files touched:
+    - `app/(client)/dashboard/notifications/page.tsx`
+    - `app/(client)/dashboard/address/page.tsx`
+    - `app/(client)/dashboard/profile/page.tsx`
+    - `app/(client)/dashboard/settings/page.tsx`
+    - `app/(client)/dashboard/cart/page.tsx`
+    - `docs/CHANGELOG.md`, `docs/TODO.md`
+  - Backend (`implesia-mart-backend`): no backend changes required; consumes Phase 6/7 endpoints.
+
+- **Phase 9A Customer Order Receipt Modal, Dedicated Order Tracking & Purchased Products History (2026-11-21).**
+  - **Order Detail & Printable Receipt Modal (`app/(client)/dashboard/orders/page.tsx`):**
+    - Fetches full `GET /api/customer/orders/{number}` on clicking "রসিদ / বিবরণ" (also supports opening directly via `?order=` query param) to display itemized product lines with thumbnails/qty/unit price/line total, delivery address, subtotal/shipping/coupon/manual discount/paid/due breakdown, payment method badge, courier info, and a clean print-friendly "রসিদ প্রিন্ট করুন" action.
+    - Updated "ট্র্যাকিং দেখুন" links to route directly to `/dashboard/tracking?order={number}` inside the customer dashboard.
+  - **Dedicated Order Tracking Page (`app/(client)/dashboard/tracking/page.tsx`):**
+    - Lets customers pick from recent orders (auto-selecting `?order=` or the latest active order) or search by order number.
+    - Calls `GET /api/customer/orders/{number}/tracking` to render a responsive 5-step progress timeline with real activity timestamps, distinct alert/step visuals for `cancelled` and `returned` orders, and a Courier Info card with copyable tracking number and live courier events support ("লাইভ কুরিয়ার ট্র্যাকিং শীঘ্রই যুক্ত হবে" placeholder when `liveEvents` is empty).
+  - **Purchased Products History Page (`app/(client)/dashboard/purchases/page.tsx`):**
+    - Calls `GET /api/customer/purchased-products` and displays a 4-metric summary strip, search box, and Payment Method filter tabs (`সকল`, `অনলাইন পেমেন্ট`, `ক্যাশ অন ডেলিভারি (COD)`).
+    - Renders full repeat-purchase line history with product thumbnail, title, order number, purchase date, quantity/unit/line price, payment method & status badges, "আবার কিনুন" link (`/products/[slug]`), and conditional "রিভিউ দিন" CTA (`/products/[slug]?tab=reviews#reviews`) or "রিভিউ দেওয়া হয়েছে" badge.
+  - Files touched:
+    - `app/(client)/dashboard/orders/page.tsx`
+    - `app/(client)/dashboard/tracking/page.tsx`
+    - `app/(client)/dashboard/purchases/page.tsx`
+    - `docs/CHANGELOG.md`, `docs/TODO.md`
+  - Backend (`implesia-mart-backend`): no backend changes required; consumes Phase 6/7 endpoints.
+
+- **Phase 8 Customer Dashboard Shell, Overview KPIs, Header Profile Dropdown & Notification Bell (2026-11-21).**
+  - **Customer Dashboard Shell (`app/(client)/dashboard/layout.tsx` + `_components/`):**
+    - Upgraded to an Admin-inspired shell (`dashboard-shell.tsx`, `dashboard-nav.ts`, `dashboard-ui.tsx`) with 3 grouped navigation sections (**প্রধান**: ওভারভিউ, আমার অর্ডার, অর্ডার ট্র্যাকিং, কেনা পণ্যের হিস্ট্রি; **কার্ট ও অ্যালার্ট**: আমার কার্ট with live cart item count badge, নোটিফিকেশন with live unread count badge; **অ্যাকাউন্ট**: ডেলিভারি ঠিকানা, আমার প্রোফাইল, সেটিংস), active pill indicator + left accent bar, and real customer avatar (`customer.avatarUrl` with initials fallback).
+    - Replaced cramped mobile horizontal tabs with a compact top dashboard bar and a slide-out `Sheet` navigation drawer.
+  - **Upgraded Dashboard Overview (`app/(client)/dashboard/page.tsx`):**
+    - Added 5 crisp KPI cards powered by live backend metrics: মোট অর্ডার (`totalOrders`), চলতি / প্রসেসিং (`activeOrders`), সফল ডেলিভারি (`deliveredOrders`, fixing the prior `total - active` calculation), কেনা প্রোডাক্ট (`totalProductsPurchased`), and সর্বমোট খরচ (`totalSpent` in BDT `৳`).
+    - Added a 2-column summary section below KPIs: Recent Orders table (linking to `/dashboard/tracking?order=...` and order detail) alongside Recent Unread Notifications preview (with click-to-mark-read sync) and Default Delivery Address card with quick edit link.
+  - **Storefront Header Dropdown & Customer Notification Bell (`header.tsx`, `customer-avatar.tsx`, `customer-notification-bell.tsx`):**
+    - Displays real `customer.avatarUrl` (with fallback initials) in the header pill and mobile drawer.
+    - Redesigned desktop customer dropdown with rich identity header card ("ভেরিফাইড কাস্টমার" badge), grouped quick links (ড্যাশবোর্ড, আমার অর্ডার, অর্ডার ট্র্যাকিং, কেনা পণ্যের হিস্ট্রি, নোটিফিকেশন with live unread pill, আমার প্রোফাইল, সেটিংস), and styled logout footer.
+    - Added `<CustomerNotificationBell />` next to the profile pill when signed in with live unread badge, latest 5 notification preview dropdown, click-to-mark-read, "সব পড়া হয়েছে" action, and link to `/dashboard/notifications`.
+  - **Settings & Security Redirect:**
+    - Moved password settings to `/dashboard/settings` (`app/(client)/dashboard/settings/page.tsx`) and made `/dashboard/security` redirect cleanly to `/dashboard/settings`.
+  - Files touched:
+    - `app/(client)/_components/common/customer-avatar.tsx`, `app/(client)/_components/common/customer-notification-bell.tsx`, `app/(client)/_components/common/header.tsx`
+    - `app/(client)/dashboard/_components/dashboard-nav.ts`, `app/(client)/dashboard/_components/dashboard-ui.tsx`, `app/(client)/dashboard/_components/dashboard-shell.tsx`
+    - `app/(client)/dashboard/layout.tsx`, `app/(client)/dashboard/page.tsx`, `app/(client)/dashboard/settings/page.tsx`, `app/(client)/dashboard/security/page.tsx`
+    - `docs/CHANGELOG.md`, `docs/TODO.md`
+  - Backend (`implesia-mart-backend`): no new backend changes required; consumes Phase 6/7 endpoints.
+
+- **Phase 7 Frontend BFF, Customer API Wrappers, Avatar Support & Auto Guest-to-Account Cart Merge (2026-11-21).**
+  - **Avatar Support in Auth & BFF:**
+    - Added `avatar_url?: string | null` to `RawCustomerProfile` and `avatarUrl: string | null` (resolved via `mediaUrl`) to `FormattedCustomerProfile` (`lib/auth/customer-bff.ts`) and `CustomerProfile` (`lib/mart-api/customer.ts`).
+    - Updated `proxyCustomerRequest` to support `FormData` and arbitrary `BodyInit` payloads cleanly without forcing `Content-Type: application/json`, and added shared `forbiddenCustomerResponse`, `forwardCustomerResponse`, and `proxyGuestFallbackRequest` helpers.
+    - Added `app/api/customer/profile/avatar/route.ts` supporting `POST` (multipart upload to `/api/v1/customer/profile/avatar`) and `DELETE`.
+  - **Customer BFF Routes (same-origin checked, cookie rotation via `applyCustomerPair`, `Cache-Control: no-store`):**
+    - `GET /api/customer/orders/[number]` → `GET /api/v1/customer/orders/{number}`
+    - `GET /api/customer/orders/[number]/tracking` → `GET /api/v1/customer/orders/{number}/tracking`
+    - `GET /api/customer/purchased-products` → `GET /api/v1/customer/purchased-products`
+    - `GET /api/customer/notifications` → `GET /api/v1/customer/notifications`
+    - `PATCH /api/customer/notifications/[id]/read` → `PATCH /api/v1/customer/notifications/{id}/read`
+    - `DELETE /api/customer/notifications/[id]` → `DELETE /api/v1/customer/notifications/{id}`
+    - `POST /api/customer/notifications/mark-all-read` → `POST /api/v1/customer/notifications/mark-all-read`
+    - `POST /api/customer/cart/merge` → `POST /api/v1/customer/cart/merge`
+    - `GET/POST/PATCH/DELETE /api/customer/cart/[[...path]]` → `/api/v1/cart...` with customer Bearer token when signed in, falling back cleanly to guest cart if unauthenticated/expired.
+    - `GET /api/customer/products/[id]/can-review` → `GET /api/v1/products/{id}/can-review`
+    - `POST /api/customer/products/[id]/reviews` → `POST /api/v1/products/{id}/reviews`
+  - **Client API Wrappers:**
+    - Expanded `lib/mart-api/customer.ts` with `deliveredOrders`, `cancelledOrders`, `totalProductsPurchased`, and `unreadNotifications` on `CustomerDashboardStats`, nullable clearing support on `CustomerProfileUpdateInput`, and typed wrappers for avatar upload/delete, order detail, order tracking, purchased products, notifications (list, mark-read, mark-all-read, delete), and cart merge.
+    - Added `lib/mart-api/product-reviews.ts` for public product reviews (`GET /api/v1/products/{id}/reviews`) and customer review checks/submissions through BFF (`/api/customer/products/{id}/can-review`, `/api/customer/products/{id}/reviews`).
+  - **Automatic Guest-to-Account Cart Merge & Persistent Account Cart:**
+    - Updated `lib/mart-api/cart.ts`, `app/(client)/_providers/customer-auth-provider.tsx`, and `app/(client)/_providers/cart-provider.tsx`:
+      - On login, registration, or session restore, if a guest cart token exists in `localStorage` (`implesia.cart.guest.v1`), automatically calls `POST /api/customer/cart/merge`, clears the local guest token, and triggers `CartProvider` to reload the merged account cart.
+      - When authenticated, shop cart calls in `lib/mart-api/cart.ts` route through `/api/customer/cart` so cart updates persist to the customer account across devices; on logout, switches back to guest cart mode and reloads cleanly.
+  - Files touched:
+    - `lib/auth/customer-bff.ts`
+    - `lib/mart-api/customer.ts`, `lib/mart-api/product-reviews.ts`, `lib/mart-api/cart.ts`
+    - `app/(client)/_providers/customer-auth-provider.tsx`, `app/(client)/_providers/cart-provider.tsx`
+    - `app/api/customer/profile/avatar/route.ts`
+    - `app/api/customer/orders/[number]/route.ts`, `app/api/customer/orders/[number]/tracking/route.ts`
+    - `app/api/customer/purchased-products/route.ts`
+    - `app/api/customer/notifications/route.ts`, `app/api/customer/notifications/[id]/read/route.ts`, `app/api/customer/notifications/[id]/route.ts`, `app/api/customer/notifications/mark-all-read/route.ts`
+    - `app/api/customer/cart/merge/route.ts`, `app/api/customer/cart/[[...path]]/route.ts`
+    - `app/api/customer/products/[id]/can-review/route.ts`, `app/api/customer/products/[id]/reviews/route.ts`
+    - `tests/customer-phase7.test.ts`
+    - `docs/CHANGELOG.md`, `docs/API.md`, `docs/BUSINESS_LOGIC.md`, `docs/TODO.md`
+  - Backend (`implesia-mart-backend`): Phase 6 upgrades already provide all matching endpoints (`DELETE /api/v1/customer/profile/avatar`, `DELETE /api/v1/customer/notifications/{id}`, extended dashboard summary, upgraded tracking timeline, and repeat-purchase history).
+
+- **Customer Authentication, Account Dashboard, Suppliers Page, and Coupons Fullscreen (2026-11-21).**
+  - **Customer Authentication & BFF:**
+    - Implemented secure, isolated customer cookies (`implesia_cust_access`, `implesia_cust_refresh`) with HTTPOnly and SameSite=Lax.
+    - Added BFF proxy endpoints under `app/api/customer/` (`login`, `register`, `logout`, `session`, `profile`, `change-password`, `orders`, `dashboard-summary`).
+    - Added client API wrapper `lib/mart-api/customer.ts` and React state provider `app/(client)/_providers/customer-auth-provider.tsx` with `useCustomerAuth()` hook.
+    - Integrated with storefront header: shows login button for guests, customer avatar pill and dropdown ("আমার ড্যাশবোর্ড", "আমার অর্ডারসমূহ", "প্রোফাইল সেটিংস", "লগআউট") for authenticated customers, and integrated drawer navigation for mobile.
+    - Built responsive authentication pages `/login` and `/register` with BD 11-digit phone validation (013-019), password toggle, and `?next=` query redirect support.
+    - Created protected customer dashboard at `/dashboard` with:
+      - Overview: KPI cards for total, active, and completed orders, recent orders table, and default delivery address.
+      - Orders: Filter tabs (All, Running, Delivered, Cancelled), item thumbnail previews, courier tracking link, and printable invoice modal.
+      - Profile: Name, phone, email, district, area, and address editor with instant toast alerts.
+      - Security: Password change form.
+    - Updated checkout shipping form to auto-fill logged-in customer's details with a verified badge.
+  - **Admin Inventory Suppliers Management:**
+    - Modernized `/admin/inventory/suppliers` with responsive layout, status filtering, search, and pagination.
+    - Replaced basic form with a professional creation modal with input placeholders and validation.
+    - Added soft-delete functionality with safety confirmation modal, keeping relational data intact.
+    - Fixed React 19 cascading render warning (`react-hooks/set-state-in-effect`).
+  - **Admin Coupons Creation Page:**
+    - Updated `/admin/coupons/new` and `coupon-form.tsx` to expand across the full screen width.
+    - Added live voucher card preview, clear pricing rules, and category/product picker.
+  - Files touched:
+    - `app/(client)/_components/common/header.tsx`
+    - `app/(client)/_providers/customer-auth-provider.tsx`
+    - `app/(client)/layout.tsx`
+    - `app/(client)/login/page.tsx`
+    - `app/(client)/register/page.tsx`
+    - `app/(client)/dashboard/**`
+    - `app/(client)/checkout/_components/**`
+    - `app/api/customer/**`
+    - `lib/auth/customer-cookies.ts`, `lib/auth/customer-bff.ts`, `lib/mart-api/customer.ts`
+    - `app/admin/inventory/suppliers/page.tsx`, `lib/mart-api/inventory.ts`, `lib/mart-mock/inventory.ts`
+    - `app/admin/coupons/_components/coupon-form.tsx`, `app/admin/coupons/new/page.tsx`
+    - `docs/TODO.md`, `docs/CHANGELOG.md`
+
 - **Admin-editable home SEO title and description (2026-11-16).**
   - The root layout and the home page `generateMetadata` read `GET /api/v1/site/settings` on the server and put the title and description in the first HTML (`<title>`, meta description, Open Graph, Twitter). The browser does not set the title. A timeout (3s), any failed response, a body that is not the settings object, or a null / blank / over-long field uses the built-in copy. A title template is used only when it contains `%s` exactly once and no other `%`; otherwise other pages keep `%s | Implesia Mart`. Those pages already use the root title template, so a saved template changes their `<title>`. Each page still sets its own Open Graph title.
   - The home route stays `force-dynamic` (CMS must not be cached). The settings row is cached on its own for 60 seconds, including a failed call, so a down API does not add the timeout to every page. A save shows up on the next request after that window.

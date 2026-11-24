@@ -1,7 +1,7 @@
 export const ACCESS_COOKIE = "implesia_access";
 export const REFRESH_COOKIE = "implesia_refresh";
 
-const ACCESS_MAX_AGE = 30 * 60;
+const ACCESS_MAX_AGE = 60 * 60;
 const REFRESH_MAX_AGE = 14 * 24 * 60 * 60;
 
 export function sessionCookieOptions(secure: boolean, maxAge: number) {

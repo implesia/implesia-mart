@@ -11,6 +11,7 @@ Which page uses which backend endpoint. The full endpoint list (methods, access,
   - forwards only paths under `api/v1/admin/`,
   - attaches the staff access token from the HttpOnly cookie and rotates it with the refresh token when it expires.
 - **Auth routes** (Next.js, not the API): `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/session`. They call the API's `/api/v1/auth/*` endpoints and set or clear the cookies.
+- **Customer BFF routes** (Next.js, `app/api/customer/**`): same-origin protected (`isSameOrigin`), `Cache-Control: no-store`, attach customer Bearer token from HttpOnly cookies (`implesia_cust_access` / `implesia_cust_refresh`) and rotate refreshed cookies via `applyCustomerPair`. Authenticated shop cart calls route through `/api/customer/cart/[[...path]]` (falling back cleanly to guest cart if unauthenticated).
 
 Notes on the tables below:
 - They were generated from the imports and path strings in the code. A route lists the modules used by its own folder.
@@ -62,9 +63,16 @@ Notes on the tables below:
 | `/admin/orders/ready-to-pack` | `orders-desk` |
 | `/admin/orders/print` | `orders-desk` |
 | `/admin/orders/[number]` | `orders-desk` |
-| `/admin/products` | `badges`, `categories`, `products` |
-| `/admin/reports` | `reports`, `coupons`, `products`, `categories` |
+| `/admin/products` | `badges`, `categories`, `inventory`, `products` |
 | `/admin/products/[id]` | `products`, `inventory` |
+| `/admin/products/[id]/view` | `products`, `reports` |
+| `/admin/reports` | `reports`, `inventory`, `products`, `categories` |
+| `/admin/reports/profit-loss` | `reports`, `inventory`, `products`, `categories` |
+| `/admin/reports/products` | `reports`, `inventory`, `products`, `categories` |
+| `/admin/reports/sales` | `reports`, `inventory`, `products`, `categories` |
+| `/admin/reports/inventory` | `reports`, `inventory`, `products`, `categories` |
+| `/admin/reports/suppliers` | `reports`, `inventory`, `products`, `categories` |
+| `/admin/reports/delivery-coupons` | `reports`, `coupons`, `inventory`, `products`, `categories` |
 | `/admin/site/contact` | `site-contact` |
 | `/admin/site/footer` | `contact-details`, `footer` |
 | `/admin/site/header` | `header` |
@@ -74,11 +82,14 @@ Notes on the tables below:
 | `/blogs/[slug]` | `blog-categories`, `blog-cta`, `blog-listing`, `blog-posts`, `blog-related` |
 | `/checkout` | `cart`, `delivery`, `orders`, `payment-settings` |
 | `/contact-us` | `contact-details`, `contact-faq`, `contact-form`, `contact-hero`, `contact-support`, `inquiry-public` |
+| `/dashboard` | `customer`, `cart` |
+| `/dashboard/*` | `customer`, `cart` (orders, tracking, purchases, notifications, address, profile, settings, cart) |
 | `/faqs` | `delivery`, `faq-callout`, `faq-categories`, `faq-help`, `faq-hero`, `faq-items`, `faq-listing` |
+| `/login`, `/register` | `customer`, `cart` |
 | `/order-status` | `orders` |
 | `/privacy-policy` | `privacy-collection`, `privacy-contents`, `privacy-hero`, `privacy-introduction`, `privacy-rights`, `privacy-sharing`, `privacy-support`, `privacy-usage` |
 | `/products` | `catalog`, `categories` |
-| `/products/[ref]` | `catalog`, `payment-settings`, `site-contact` |
+| `/products/[ref]` | `catalog`, `payment-settings`, `product-reviews`, `site-contact` |
 | `/search` | `search` |
 | `/shipping-returns` | `catalog`, `shipping-block`, `shipping-contents`, `shipping-faq`, `shipping-hero`, `shipping-payment`, `shipping-refund`, `shipping-returns`, `shipping-support` |
 | `/sustainability` | `sustainability-commitment`, `sustainability-cta`, `sustainability-durability`, `sustainability-hero`, `sustainability-impact`, `sustainability-origin`, `sustainability-quality` |
@@ -97,14 +108,16 @@ Paths are as written in the module; `{id}` stands for any interpolated value.
 | `about-steps.ts` | `/api/v1/admin/pages/about/steps`<br>`/api/v1/admin/pages/about/steps/items`<br>`/api/v1/admin/pages/about/steps/items/order`<br>`/api/v1/admin/pages/about/steps/items/{id}`<br>`/api/v1/pages/about/steps` |
 | `about-stories.ts` | `/api/v1/admin/pages/about/stories`<br>`/api/v1/admin/pages/about/stories/order`<br>`/api/v1/admin/pages/about/stories/{id}`<br>`/api/v1/pages/about/stories` |
 | `about-values.ts` | `/api/v1/admin/pages/about/values`<br>`/api/v1/admin/pages/about/values/items`<br>`/api/v1/admin/pages/about/values/items/order`<br>`/api/v1/admin/pages/about/values/items/{id}`<br>`/api/v1/pages/about/values` |
-| `badges.ts` | `/api/v1/admin/badges` |
+| `badges.ts` | `/api/v1/admin/badges`<br>`/api/v1/admin/badges/{id}`<br>`/api/v1/admin/badges/{id}/delete-impact` |
 | `blog-categories.ts` | `/api/v1/admin/pages/blogs/categories`<br>`/api/v1/pages/blogs/categories` |
 | `blog-cta.ts` | `/api/v1/admin/pages/blogs/cta`<br>`/api/v1/pages/blogs/cta` |
 | `blog-hero.ts` | `/api/v1/admin/pages/blogs/hero`<br>`/api/v1/pages/blogs/hero` |
 | `blog-listing.ts` | `/api/v1/admin/pages/blogs/listing`<br>`/api/v1/pages/blogs/listing` |
 | `blog-posts.ts` | `/api/v1/admin/pages/blogs/posts`<br>`/api/v1/admin/pages/blogs/posts/cover`<br>`/api/v1/admin/pages/blogs/posts/order`<br>`/api/v1/admin/pages/blogs/posts/{id}`<br>`/api/v1/pages/blogs/posts`<br>`/api/v1/pages/blogs/posts/{id}` |
 | `blog-related.ts` | `/api/v1/admin/pages/blogs/related`<br>`/api/v1/pages/blogs/related` |
-| `cart.ts` | `/api/v1/admin/carts`<br>`/api/v1/cart{id}`<br>`/api/v1/products/by-slug/{id}` |
+| `cart.ts` | `/api/v1/admin/carts`<br>`/api/v1/cart{id}` (guest) or `/api/customer/cart{id}` → `/api/v1/cart{id}` (signed-in customer)<br>`/api/customer/cart/merge` → `/api/v1/customer/cart/merge`<br>`/api/v1/products/by-slug/{id}` |
+| `customer.ts` | `/api/customer/login`, `register`, `logout`, `session`, `profile`, `profile/avatar`, `change-password`, `dashboard-summary`, `orders`, `orders/{number}`, `orders/{number}/tracking`, `purchased-products`, `notifications`, `notifications/{id}/read`, `notifications/{id}`, `notifications/mark-all-read`, `cart/merge` → matching `/api/v1/customer/*` endpoints |
+| `product-reviews.ts` | `GET /api/v1/products/{id}/reviews` (public)<br>`GET /api/customer/products/{id}/can-review` → `GET /api/v1/products/{id}/can-review`<br>`POST /api/customer/products/{id}/reviews` → `POST /api/v1/products/{id}/reviews` |
 | `catalog.ts` | `/api/v1/delivery`<br>`/api/v1/products`<br>`/api/v1/products/by-slug/{id}`<br>`/api/v1/products/{id}` |
 | `categories.ts` | `/api/v1/admin/categories`<br>`/api/v1/admin/categories/order`<br>`/api/v1/admin/categories/{id}`<br>`/api/v1/admin/home/categories`<br>`/api/v1/categories/tree`<br>`/api/v1/home/categories` |
 | `category-preview.ts` | `/api/v1/categories/{id}/products` |
@@ -128,12 +141,12 @@ Paths are as written in the module; `{id}` stands for any interpolated value.
 | `header.ts` | `/api/v1/admin/site/header`<br>`/api/v1/site/header` |
 | `hero.ts` | `/api/v1/admin/home/banner`<br>`/api/v1/admin/home/banner/slides`<br>`/api/v1/admin/home/banner/slides/{id}`<br>`/api/v1/admin/home/banner/slides/{id}/move`<br>`/api/v1/home/banner` |
 | `inquiries.ts` | `/api/v1/admin/inquiries`<br>`/api/v1/admin/inquiries/counts`<br>`/api/v1/admin/inquiries/{id}` |
-| `inventory.ts` | `/api/v1/admin/inventory/suppliers`<br>`/api/v1/admin/inventory/suppliers/{id}`<br>`/api/v1/admin/inventory/purchases`<br>`/api/v1/admin/inventory/purchases/{id}`<br>`/api/v1/admin/inventory/movements`<br>`/api/v1/admin/inventory/adjustments`<br>`/api/v1/admin/inventory/opening-stock`<br>`/api/v1/admin/inventory/imports/templates/{kind}`<br>`/api/v1/admin/inventory/imports/preview`<br>`/api/v1/admin/inventory/imports/confirm`<br>`/api/v1/admin/inventory/exports/{kind}` |
+| `inventory.ts` | `/api/v1/admin/inventory/suppliers`<br>`/api/v1/admin/inventory/suppliers/{id}`<br>`/api/v1/admin/inventory/suppliers/{id}/delete-impact`<br>`/api/v1/admin/inventory/purchases`<br>`/api/v1/admin/inventory/purchases/{id}`<br>`/api/v1/admin/inventory/movements`<br>`/api/v1/admin/inventory/adjustments`<br>`/api/v1/admin/inventory/opening-stock`<br>`/api/v1/admin/inventory/imports/templates/{kind}`<br>`/api/v1/admin/inventory/imports/preview`<br>`/api/v1/admin/inventory/imports/confirm`<br>`/api/v1/admin/inventory/exports/{kind}` |
 | `inquiry-public.ts` | `/api/v1/inquiries` |
 | `home-media.ts` | `/api/v1/admin/home/media`<br>`/api/v1/admin/home/media/image`<br>`/api/v1/admin/home/media/video`<br>`/api/v1/home/media` |
 | `newsletter.ts` | `/api/v1/admin/home/newsletter`<br>`/api/v1/admin/home/newsletter/perks`<br>`/api/v1/admin/home/newsletter/perks/order`<br>`/api/v1/admin/home/newsletter/perks/{id}`<br>`/api/v1/home/newsletter` |
 | `orders.ts` | `/api/v1/admin/orders`<br>`/api/v1/admin/orders/{id}`<br>`/api/v1/orders`<br>`/api/v1/orders/lookup`<br>`/api/v1/orders/quote` |
-| `orders-desk.ts` | `/api/v1/admin/orders`<br>`/api/v1/admin/orders/{id}`<br>`/api/v1/admin/orders/{id}/items`<br>`/api/v1/admin/orders/overview`<br>`/api/v1/admin/orders/customers`<br>`/api/v1/admin/orders/offline`<br>`/api/v1/admin/orders/ready-to-pack`<br>`/api/v1/admin/orders/bulk-status`<br>`/api/v1/admin/orders/printed`<br>`/api/v1/admin/orders/print-data`<br>`/api/v1/admin/products`<br>`/api/v1/orders/quote` |
+| `orders-desk.ts` | `/api/v1/admin/orders`<br>`/api/v1/admin/orders/{id}` (`GET`, `PATCH`, `DELETE` superadmin-only)<br>`/api/v1/admin/orders/{id}/delete-impact` (superadmin-only)<br>`/api/v1/admin/orders/{id}/items`<br>`/api/v1/admin/orders/{id}/payments`<br>`/api/v1/admin/orders/overview`<br>`/api/v1/admin/orders/customers`<br>`/api/v1/admin/orders/offline`<br>`/api/v1/admin/orders/ready-to-pack`<br>`/api/v1/admin/orders/bulk-status`<br>`/api/v1/admin/orders/printed`<br>`/api/v1/admin/orders/print-data`<br>`/api/v1/admin/products`<br>`/api/v1/orders/quote` |
 | `order-alerts.ts` | `/api/v1/admin/orders/new` |
 | `payment-settings.ts` | `/api/v1/admin/site/payment`<br>`/api/v1/admin/site/payment/qr`<br>`/api/v1/site/payment` |
 | `pricing-settings.ts` | `/api/v1/admin/pricing` |
@@ -147,7 +160,7 @@ Paths are as written in the module; `{id}` stands for any interpolated value.
 | `privacy-usage.ts` | `/api/v1/admin/pages/privacy/usage`<br>`/api/v1/pages/privacy/usage` |
 | `products.ts` | `/api/v1/admin/products`<br>`/api/v1/admin/products/bulk`<br>`/api/v1/admin/products/{id}` |
 | `promo.ts` | `/api/v1/admin/home/promo`<br>`/api/v1/home/promo` |
-| `reports.ts` | `/api/v1/admin/reports/sales`<br>`/api/v1/admin/reports/profit`<br>`/api/v1/admin/reports/products`<br>`/api/v1/admin/reports/stock`<br>`/api/v1/admin/reports/movements`<br>`/api/v1/admin/reports/delivery`<br>`/api/v1/admin/reports/trend`<br>and the matching `/export` path on each |
+| `reports.ts` | `/api/v1/admin/reports/sales`<br>`/api/v1/admin/reports/profit`<br>`/api/v1/admin/reports/profit-loss`<br>`/api/v1/admin/reports/products`<br>`/api/v1/admin/reports/channels`<br>`/api/v1/admin/reports/suppliers`<br>`/api/v1/admin/reports/stock`<br>`/api/v1/admin/reports/movements`<br>`/api/v1/admin/reports/delivery`<br>`/api/v1/admin/reports/trend`<br>`/api/v1/admin/reports/coupons`<br>`/api/v1/admin/products/{id}/analytics`<br>and the matching `/export` path on each report |
 | `reviews.ts` | `/api/v1/admin/home/reviews`<br>`/api/v1/admin/home/reviews/items`<br>`/api/v1/admin/home/reviews/items/order`<br>`/api/v1/admin/home/reviews/items/{id}`<br>`/api/v1/home/reviews` |
 | `search.ts` | `/api/v1/search` |
 | `shipping-block.ts` | `/api/v1/admin/pages/shipping/shipping`<br>`/api/v1/pages/shipping/shipping` |
@@ -212,14 +225,19 @@ Until `GET /api/v1/admin/reports/sales` answers (404, 501, 5xx, or the API canno
 | --- | --- |
 | Sales summary | `GET /api/v1/admin/reports/sales` |
 | Profit | `GET /api/v1/admin/reports/profit` |
-| Products | `GET /api/v1/admin/reports/products` |
-| Stock | `GET /api/v1/admin/reports/stock` |
-| Stock movement | `GET /api/v1/admin/reports/movements` |
-| Delivery and return | `GET /api/v1/admin/reports/delivery` |
+| Profit & Loss waterfall (`/admin/reports/profit-loss`) | `GET /api/v1/admin/reports/profit-loss` |
+| Products profitability (`/admin/reports/products`) | `GET /api/v1/admin/reports/products` |
+| Channels & payment methods (`/admin/reports/sales`) | `GET /api/v1/admin/reports/channels` |
+| Supplier performance (`/admin/reports/suppliers`) | `GET /api/v1/admin/reports/suppliers` |
+| Stock valuation (`/admin/reports/inventory`) | `GET /api/v1/admin/reports/stock` |
+| Stock movement reconciliation (`/admin/reports/inventory`) | `GET /api/v1/admin/reports/movements` |
+| Delivery and return (`/admin/reports/delivery-coupons`) | `GET /api/v1/admin/reports/delivery` |
+| Coupons ROI (`/admin/reports/delivery-coupons`) | `GET /api/v1/admin/reports/coupons` |
 | Trend | `GET /api/v1/admin/reports/trend` |
+| Product detail analytics (`/admin/products/[id]/view`) | `GET /api/v1/admin/products/{id}/analytics` |
 | Excel for the same filters | `GET /api/v1/admin/reports/{kind}/export` |
 
-Query: `preset` (`this_week`, `this_month`, `last_month`) or `from` and `to` (`YYYY-MM-DD`, inclusive Asia/Dhaka days). Optional `product_id`, `category_id`, `channel`. `grain` (`day`, `week`, `month`) on the trend only. `page` and `page_size` (max 100) on products and stock. A range over 366 days, a preset together with dates, or `from` after `to` is 422.
+Query: `preset` (`today`, `7d`, `this_week`, `this_month`, `last_month`, `this_year`) or `from` and `to` (`YYYY-MM-DD`, inclusive Asia/Dhaka days). Optional `product_id`, `category_id`, `supplier_id`, `channel`, `origin` (`online` \| `offline`), `profit_filter` (`all` \| `profit` \| `loss` \| `unknown_cost`), `sort` (`revenue`, `profit`, `margin`, `units_sold`, `cost`, `stock_value`). `grain` (`day`, `week`, `month`) on the trend only. `page` and `page_size` (max 100) on products and stock. A range over 366 days, a preset together with dates, or `from` after `to` is 422.
 
 `ReportFilters` uses JSON names `from` and `to` (not `date_from`). `MovementReport` uses `return` for the returned quantity. `DeliveryReport` uses `return_rate_percent`, which is null when nothing was delivered. `ProfitReport.profit` and `margin_percent` are null when every line has no cost. `StockReport.period_applies` is false. `channel_applies` is false on stock and movements.
 
@@ -345,3 +363,22 @@ Until `GET /api/v1/admin/site/settings` answers (404, 501, 5xx, or the API canno
 - Admin: `GET /api/v1/admin/site/payment`, `POST /api/v1/admin/site/payment/qr` (multipart field `image`), `DELETE /api/v1/admin/site/payment/qr`; all through `/api/proxy`.
 - `POST /api/v1/orders/quote` → `bangla_qr_options: [{ percent, advance, due }]` (empty when no QR or total 0).
 - `POST /api/v1/orders` accepts `payment_method` (`cod` | `bangla_qr`), `advance_percent` (25/50/75/100, Bangla QR only) and `payment_reference` (Bangla QR only). Order reads return `payment_method`, `advance_percent`, `advance_amount`, `due_amount`; admin reads and the create response also return `payment_reference`.
+
+## Customer BFF routes (`app/api/customer/**`)
+
+All routes enforce `isSameOrigin`, return `Cache-Control: no-store`, and rotate refreshed customer cookies via `applyCustomerPair` (clearing cookies on 401 except the cart guest fallback).
+
+| Next.js BFF Route | Methods | Backend Endpoint |
+| --- | --- | --- |
+| `/api/customer/profile/avatar` | POST (multipart), DELETE | `POST`, `DELETE /api/v1/customer/profile/avatar` |
+| `/api/customer/orders/[number]` | GET | `GET /api/v1/customer/orders/{number}` |
+| `/api/customer/orders/[number]/tracking` | GET | `GET /api/v1/customer/orders/{number}/tracking` |
+| `/api/customer/purchased-products` | GET | `GET /api/v1/customer/purchased-products` |
+| `/api/customer/notifications` | GET | `GET /api/v1/customer/notifications` |
+| `/api/customer/notifications/[id]/read` | PATCH | `PATCH /api/v1/customer/notifications/{id}/read` |
+| `/api/customer/notifications/[id]` | DELETE | `DELETE /api/v1/customer/notifications/{id}` |
+| `/api/customer/notifications/mark-all-read` | POST | `POST /api/v1/customer/notifications/mark-all-read` |
+| `/api/customer/cart/merge` | POST | `POST /api/v1/customer/cart/merge` |
+| `/api/customer/cart/[[...path]]` | GET, POST, PATCH, DELETE | `/api/v1/cart`, `/api/v1/cart/items`, `/api/v1/cart/items/{id}` |
+| `/api/customer/products/[id]/can-review` | GET | `GET /api/v1/products/{id}/can-review` |
+| `/api/customer/products/[id]/reviews` | POST | `POST /api/v1/products/{id}/reviews` |

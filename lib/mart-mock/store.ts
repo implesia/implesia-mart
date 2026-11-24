@@ -1,3 +1,7 @@
+import {
+  parsePermissionsMap,
+  type ModulePermissionsMap,
+} from "@/lib/admin/staff-role";
 import type { AdminBadgeRef } from "@/lib/mart-api/badge-rules";
 import { heroSlides } from "@/app/(client)/_data/home/home";
 import {
@@ -28,10 +32,12 @@ const BANNERS_KEY = "implesia.admin.banners.v1";
 const DELIVERY_KEY = "implesia.admin.delivery.v1";
 
 export const ORDER_STATUSES = [
+  "pending",
   "new",
   "confirmed",
   "packed",
   "shipped",
+  "processing",
   "delivered",
   "cancelled",
   "returned",
@@ -40,10 +46,12 @@ export const ORDER_STATUSES = [
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
 export const ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
+  pending: "প্রস্থান",
   new: "নতুন",
   confirmed: "কনফার্ম",
   packed: "প্যাক",
   shipped: "পাঠানো",
+  processing: "প্রস্তুত",
   delivered: "ডেলিভার্ড",
   cancelled: "বাতিল",
   returned: "রিটার্ন",
@@ -125,6 +133,9 @@ export type AdminProduct = {
    * API only. Null clears it on PATCH. Never copied onto a storefront product.
    */
   costPrice?: number | null;
+  /** Optional primary supplier (admin product API only, never public). */
+  supplierId?: string | null;
+  supplierName?: string | null;
   /** Search snippet overrides (API products). "" = use the title / description. */
   seoTitle?: string;
   seoDescription?: string;
@@ -167,8 +178,10 @@ export const DEFAULT_DELIVERY: DeliveryCharges = {
 
 export type AdminSession = {
   email: string;
-  /** From `GET /api/v1/auth/me`. Absent on a session saved before roles were stored. */
-  role?: "viewer" | "editor" | "superadmin" | null;
+  /** From `GET /api/v1/auth/me`. Any staff role slug (system or custom). */
+  role?: string | null;
+  /** Effective module access map from `GET /api/v1/auth/me`. */
+  permissions?: ModulePermissionsMap | null;
 };
 
 function emitMockChange() {
@@ -225,7 +238,10 @@ export function feeForDistrict(charges: DeliveryCharges, district: string) {
 }
 
 export function orderItemsTotal(order: MockOrder) {
-  return order.items.reduce((sum, item) => sum + item.unitPrice * item.quantity, 0);
+  return order.items.reduce(
+    (sum, item) => sum + item.unitPrice * item.quantity,
+    0,
+  );
 }
 
 export function orderGrandTotal(order: MockOrder) {
@@ -377,7 +393,9 @@ export function writeOrders(orders: MockOrder[]) {
 
 export function updateOrder(number: string, patch: Partial<MockOrder>) {
   const next = readOrders().map((order) =>
-    order.number === number ? { ...order, ...patch, number: order.number } : order,
+    order.number === number
+      ? { ...order, ...patch, number: order.number }
+      : order,
   );
   writeOrders(next);
   return next.find((order) => order.number === number) ?? null;
@@ -385,7 +403,9 @@ export function updateOrder(number: string, patch: Partial<MockOrder>) {
 
 export function findPublicOrder(number: string, phone: string) {
   const normalized = number.trim().toUpperCase();
-  const order = readOrders().find((item) => item.number.toUpperCase() === normalized);
+  const order = readOrders().find(
+    (item) => item.number.toUpperCase() === normalized,
+  );
   if (!order || !phonesMatch(order.phone, phone)) return null;
   return order;
 }
@@ -420,7 +440,10 @@ function catalogDraft(product: Product): ProductDraft {
   };
 }
 
-function mergeDraft(seed: ProductDraft, stored: Partial<ProductDraft>): ProductDraft {
+function mergeDraft(
+  seed: ProductDraft,
+  stored: Partial<ProductDraft>,
+): ProductDraft {
   return {
     ...seed,
     ...stored,
@@ -433,10 +456,12 @@ function readOverrides() {
 }
 
 function readCustomProducts() {
-  return (readJson<AdminProduct[]>(CUSTOM_PRODUCTS_KEY) ?? []).map((product) => ({
-    ...product,
-    content: mergeProductContent(emptyProductContent(), product.content),
-  }));
+  return (readJson<AdminProduct[]>(CUSTOM_PRODUCTS_KEY) ?? []).map(
+    (product) => ({
+      ...product,
+      content: mergeProductContent(emptyProductContent(), product.content),
+    }),
+  );
 }
 
 export function listAdminProducts(): AdminProduct[] {
@@ -459,14 +484,17 @@ export function saveAdminProduct(product: AdminProduct) {
   if (inCatalog) {
     const overrides = readOverrides();
     // Overrides store everything except the catalog identity fields.
-    const draft: ProductDraft & Partial<Pick<AdminProduct, "slug" | "custom">> = { ...product };
+    const draft: ProductDraft & Partial<Pick<AdminProduct, "slug" | "custom">> =
+      { ...product };
     delete draft.slug;
     delete draft.custom;
     overrides[product.slug] = draft;
     writeJson(PRODUCT_OVERRIDES_KEY, overrides);
     return;
   }
-  const custom = readCustomProducts().filter((item) => item.slug !== product.slug);
+  const custom = readCustomProducts().filter(
+    (item) => item.slug !== product.slug,
+  );
   custom.push({ ...product, custom: true });
   writeJson(CUSTOM_PRODUCTS_KEY, custom);
 }
@@ -477,7 +505,10 @@ export function createAdminProduct(draft: ProductDraft) {
   return slug;
 }
 
-export function effectiveStockStatus(slug: string, fallback: ProductStatus): StockStatus {
+export function effectiveStockStatus(
+  slug: string,
+  fallback: ProductStatus,
+): StockStatus {
   if (typeof window === "undefined") return fallback;
   return getAdminProduct(slug)?.status ?? fallback;
 }
@@ -500,7 +531,10 @@ export function seedBanners(): AdminBanner[] {
   }));
 }
 
-function normalizeBanner(raw: Partial<AdminBanner>, seed?: AdminBanner): AdminBanner {
+function normalizeBanner(
+  raw: Partial<AdminBanner>,
+  seed?: AdminBanner,
+): AdminBanner {
   return {
     id: raw.id || seed?.id || `slide-${Date.now()}`,
     eyebrow: raw.eyebrow ?? seed?.eyebrow ?? "",
@@ -510,7 +544,8 @@ function normalizeBanner(raw: Partial<AdminBanner>, seed?: AdminBanner): AdminBa
     primaryCtaLabel: raw.primaryCtaLabel ?? seed?.primaryCtaLabel ?? "Order",
     primaryCtaHref: raw.primaryCtaHref ?? seed?.primaryCtaHref ?? "/products",
     secondaryCtaLabel: raw.secondaryCtaLabel ?? seed?.secondaryCtaLabel ?? "",
-    secondaryCtaHref: raw.secondaryCtaHref ?? seed?.secondaryCtaHref ?? "/products",
+    secondaryCtaHref:
+      raw.secondaryCtaHref ?? seed?.secondaryCtaHref ?? "/products",
     imageSrc: raw.imageSrc ?? seed?.imageSrc ?? "",
     imageAlt: raw.imageAlt ?? seed?.imageAlt ?? raw.title ?? "",
     accent: raw.accent ?? seed?.accent ?? "teal",
@@ -522,7 +557,9 @@ export function readBanners() {
   const stored = readJson<Partial<AdminBanner>[]>(BANNERS_KEY);
   if (!stored) return seedBanners();
   const seeds = new Map(seedBanners().map((banner) => [banner.id, banner]));
-  return stored.map((banner) => normalizeBanner(banner, banner.id ? seeds.get(banner.id) : undefined));
+  return stored.map((banner) =>
+    normalizeBanner(banner, banner.id ? seeds.get(banner.id) : undefined),
+  );
 }
 
 export function saveBanner(banner: AdminBanner) {
@@ -549,7 +586,10 @@ export function createBanner(banner: AdminBanner) {
 }
 
 export function deleteBanner(id: string) {
-  writeJson(BANNERS_KEY, readBanners().filter((item) => item.id !== id));
+  writeJson(
+    BANNERS_KEY,
+    readBanners().filter((item) => item.id !== id),
+  );
 }
 
 export function blankBanner(): AdminBanner {
@@ -588,6 +628,7 @@ const SESSION_EVENT = "implesia-admin-session";
 type StoredSession = {
   email?: string;
   role?: string;
+  permissions?: ModulePermissionsMap;
   accessToken?: string;
   refreshToken?: string;
 };
@@ -613,8 +654,10 @@ export function readStoredRefreshToken() {
 }
 
 function storedRole(value: unknown): AdminSession["role"] {
-  if (value === "viewer" || value === "editor" || value === "superadmin") return value;
-  return null;
+  if (typeof value !== "string") return null;
+  const trimmed = value.trim().toLowerCase();
+  if (!trimmed || trimmed === "customer") return null;
+  return trimmed;
 }
 
 /** Drop any token fields. The email can stay so the shell still knows who is signed in. */
@@ -638,16 +681,47 @@ export function readSession(): AdminSession | null {
   const email = parsed?.email?.trim();
   if (!email) return null;
   if (parsed?.accessToken && !parsed.refreshToken) dropStoredTokens();
-  return { email, role: storedRole(parsed?.role) };
+  const perms = parsed?.permissions ? parsePermissionsMap(parsed.permissions) : null;
+  return { email, role: storedRole(parsed?.role), permissions: perms };
 }
 
-export function writeSession(email: string, role?: string | null) {
+export function writeSession(
+  email: string,
+  role?: string | null,
+  permissions?: ModulePermissionsMap | null,
+) {
   if (typeof window === "undefined") return;
   const next: StoredSession = { email: email.trim() };
   const stored = storedRole(role);
   if (stored) next.role = stored;
+  if (permissions && Object.keys(permissions).length > 0) {
+    next.permissions = parsePermissionsMap(permissions);
+  }
   window.sessionStorage.setItem(SESSION_KEY, JSON.stringify(next));
   window.dispatchEvent(new Event(SESSION_EVENT));
+}
+
+export async function refreshAdminSession(): Promise<AdminSession | null> {
+  if (typeof window === "undefined") return null;
+  try {
+    const response = await fetch("/api/auth/session", {
+      credentials: "same-origin",
+      cache: "no-store",
+    });
+    if (!response.ok) return null;
+    const body = (await response.json()) as {
+      email?: string;
+      role?: string;
+      permissions?: unknown;
+    };
+    const role = storedRole(body.role);
+    if (!body.email || !role) return null;
+    const permissions = parsePermissionsMap(body.permissions);
+    writeSession(body.email, role, permissions);
+    return { email: body.email, role, permissions };
+  } catch {
+    return null;
+  }
 }
 
 export function clearSession() {

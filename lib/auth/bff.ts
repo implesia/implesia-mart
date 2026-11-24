@@ -2,6 +2,11 @@ import { cookies } from "next/headers";
 import { NextResponse } from "next/server";
 
 import {
+  parsePermissionsMap,
+  type ModulePermissionsMap,
+  type StaffRole,
+} from "@/lib/admin/staff-role";
+import {
   ACCESS_COOKIE,
   REFRESH_COOKIE,
   accessCookieOptions,
@@ -49,25 +54,52 @@ function rotateOnce(refreshToken: string) {
 
 type SignedInAccount = {
   email: string;
-  role: "viewer" | "editor" | "superadmin" | null;
+  role: StaffRole;
+  permissions: ModulePermissionsMap;
 };
 
-async function readAccount(access: string): Promise<SignedInAccount | null> {
+type AccountReadResult =
+  | { status: "ok"; account: SignedInAccount }
+  | { status: "unauthorized" }
+  | { status: "forbidden" }
+  | { status: "transient_error" };
+
+function parseStaffRole(role: unknown, adminAccess?: unknown): StaffRole | null {
+  if (typeof role !== "string") return null;
+  const normalized = role.trim().toLowerCase();
+  if (!normalized || normalized === "customer") return null;
+  if (adminAccess === false) return null;
+  return normalized;
+}
+
+async function inspectAccount(access: string): Promise<AccountReadResult> {
   try {
     const response = await fetch(`${API}/api/v1/auth/me`, {
       headers: { Accept: "application/json", Authorization: `Bearer ${access}` },
       cache: "no-store",
     });
-    if (!response.ok) return null;
-    const body = (await response.json()) as { email?: string; role?: string };
+    if (response.status === 401) return { status: "unauthorized" };
+    if (response.status === 403) return { status: "forbidden" };
+    if (!response.ok) return { status: "transient_error" };
+    const body = (await response.json()) as {
+      email?: string;
+      role?: string;
+      admin_access?: boolean;
+      permissions?: unknown;
+    };
     const email = body.email?.trim();
-    if (!email) return null;
-    const role =
-      body.role === "viewer" || body.role === "editor" || body.role === "superadmin" ? body.role : null;
-    return { email, role };
+    const role = parseStaffRole(body.role, body.admin_access);
+    if (!email || !role) return { status: "forbidden" };
+    const permissions = parsePermissionsMap(body.permissions);
+    return { status: "ok", account: { email, role, permissions } };
   } catch {
-    return null;
+    return { status: "transient_error" };
   }
+}
+
+async function readAccount(access: string): Promise<SignedInAccount | null> {
+  const result = await inspectAccount(access);
+  return result.status === "ok" ? result.account : null;
 }
 
 export async function loginWithPassword(email: string, password: string) {
@@ -106,9 +138,18 @@ export async function loginWithPassword(email: string, password: string) {
     );
   }
   const pair = { access: body.access_token, refresh: body.refresh_token };
-  const account = (await readAccount(pair.access)) ?? { email, role: null };
+  const account = await readAccount(pair.access);
+  if (!account) {
+    await revokeRefreshToken(pair.refresh);
+    const forbidden = NextResponse.json(
+      { error: { message: "Admin access is restricted to staff accounts." } },
+      { status: 403, headers: { "Cache-Control": "no-store" } },
+    );
+    clearSessionCookies(forbidden);
+    return forbidden;
+  }
   const result = NextResponse.json(
-    { email: account.email, role: account.role },
+    { email: account.email, role: account.role, permissions: account.permissions },
     { headers: { "Cache-Control": "no-store" } },
   );
   applyPair(result, pair);
@@ -174,21 +215,38 @@ export async function sessionResponse() {
     rotated = await rotateOnce(refresh);
     access = rotated?.access;
   }
-  let account = access ? await readAccount(access) : null;
-  if (!account && refresh && !rotated) {
+  let check: AccountReadResult = access
+    ? await inspectAccount(access)
+    : { status: "unauthorized" };
+  if (check.status === "unauthorized" && refresh && !rotated) {
     rotated = await rotateOnce(refresh);
-    account = rotated ? await readAccount(rotated.access) : null;
+    check = rotated ? await inspectAccount(rotated.access) : { status: "unauthorized" };
   }
-  if (!account) {
+  if (check.status === "transient_error") {
+    return NextResponse.json(
+      { error: { message: "Session check temporarily unavailable." } },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
+  if (check.status !== "ok") {
+    const status = check.status === "forbidden" ? 403 : 401;
+    const message =
+      check.status === "forbidden"
+        ? "Admin access is restricted to staff accounts."
+        : "Sign in again.";
     const missing = NextResponse.json(
-      { error: { message: "Sign in again." } },
-      { status: 401, headers: { "Cache-Control": "no-store" } },
+      { error: { message } },
+      { status, headers: { "Cache-Control": "no-store" } },
     );
     clearSessionCookies(missing);
     return missing;
   }
   const result = NextResponse.json(
-    { email: account.email, role: account.role },
+    {
+      email: check.account.email,
+      role: check.account.role,
+      permissions: check.account.permissions,
+    },
     { headers: { "Cache-Control": "no-store" } },
   );
   if (rotated) applyPair(result, rotated);
@@ -208,6 +266,8 @@ const HOP_HEADERS = new Set([
 function allowedAdminPath(path: string) {
   return (
     path.startsWith("api/v1/admin/") ||
+    path === "api/v1/users" ||
+    path.startsWith("api/v1/users/") ||
     path === "api/v1/auth/me" ||
     path === "api/v1/auth/change-password"
   );
@@ -261,11 +321,30 @@ export async function proxyAdmin(request: Request, path: string) {
   }
 
   let rotated: TokenPair | null = null;
-  let upstream = await send(access);
+  let upstream: Response;
+  try {
+    upstream = await send(access);
+  } catch {
+    return NextResponse.json(
+      { error: { message: "Could not reach the API." } },
+      { status: 503, headers: { "Cache-Control": "no-store" } },
+    );
+  }
   const passwordChange = path === "api/v1/auth/change-password";
   if (upstream.status === 401 && refresh && !passwordChange) {
     rotated = await rotateOnce(refresh);
-    if (rotated) upstream = await send(rotated.access);
+    if (rotated) {
+      try {
+        upstream = await send(rotated.access);
+      } catch {
+        const transient = NextResponse.json(
+          { error: { message: "Could not reach the API." } },
+          { status: 503, headers: { "Cache-Control": "no-store" } },
+        );
+        applyPair(transient, rotated);
+        return transient;
+      }
+    }
   }
 
   const headers = new Headers();
