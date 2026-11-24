@@ -4,12 +4,19 @@ import { afterEach, test } from "node:test";
 import { ORDER_UNAVAILABLE_MESSAGE, placeOrder, resetOrderPricingMode } from "../lib/mart-api/orders.ts";
 import { MartApiError } from "../lib/mart-api/products.ts";
 import {
+  TURNSTILE_FAILED_CODE,
   TURNSTILE_TOKEN_FIELD,
+  TURNSTILE_TOKEN_WAIT_MS,
+  TURNSTILE_UNAVAILABLE_MESSAGE,
+  TURNSTILE_WAITING_MESSAGE,
   checkoutTurnstileOptions,
+  isTurnstileFailedError,
   readTurnstileSiteKey,
+  shouldWaitForTurnstileToken,
   turnstileAfterFailure,
   turnstileRequestFields,
   turnstileWidgetSize,
+  waitForTurnstileToken,
 } from "../lib/turnstile.ts";
 
 const realFetch = globalThis.fetch;
@@ -66,14 +73,20 @@ test("a failed submit or an expired token clears it and resets that widget", () 
   assert.deepEqual(turnstileAfterFailure("widget-1"), {
     token: "",
     resetWidgetId: "widget-1",
+    appearance: "always",
+    forceVisible: true,
   });
   assert.deepEqual(turnstileAfterFailure("  "), {
     token: "",
     resetWidgetId: null,
+    appearance: "always",
+    forceVisible: true,
   });
   assert.deepEqual(turnstileAfterFailure(null), {
     token: "",
     resetWidgetId: null,
+    appearance: "always",
+    forceVisible: true,
   });
 });
 
@@ -132,3 +145,95 @@ test("placeOrder sends the token and keeps Idempotency-Key; a 400 message is kep
   assert.equal("turnstile_token" in seen[0]!.body, false);
   assert.equal(seen[0]!.idempotency, "checkout-key-1");
 });
+
+test("checkout can force the widget to stay visible after a challenge error", () => {
+  const options = checkoutTurnstileOptions({
+    siteKey: "site-key",
+    containerWidth: 360,
+    appearance: "always",
+  });
+  assert.equal(options.appearance, "always");
+  assert.equal(options.theme, "light");
+  assert.equal(options.size, "flexible");
+});
+
+test("checkout waits for a site-key token only when one has not been issued", () => {
+  assert.equal(shouldWaitForTurnstileToken("site-key", ""), true);
+  assert.equal(shouldWaitForTurnstileToken("site-key", "  "), true);
+  assert.equal(shouldWaitForTurnstileToken("site-key", "token-1"), false);
+  assert.equal(shouldWaitForTurnstileToken("", ""), false);
+  assert.equal(shouldWaitForTurnstileToken("  ", "token-1"), false);
+});
+
+test("waitForTurnstileToken resolves at once when a token is already present", async () => {
+  const token = await waitForTurnstileToken(
+    () => " token-1 ",
+    () => () => {},
+    50,
+  );
+  assert.equal(token, "token-1");
+});
+
+test("waitForTurnstileToken resolves when the widget issues a token before the timeout", async () => {
+  const held: { listener: ((token: string) => void) | null } = { listener: null };
+  const pending = waitForTurnstileToken(
+    () => "",
+    (next) => {
+      held.listener = next;
+      return () => {
+        held.listener = null;
+      };
+    },
+    200,
+  );
+  const notify = held.listener;
+  if (!notify) throw new Error("expected a token listener");
+  notify("  token-2  ");
+  assert.equal(await pending, "token-2");
+});
+
+test("waitForTurnstileToken resolves empty after the timeout so checkout can skip the API", async () => {
+  const started = Date.now();
+  const token = await waitForTurnstileToken(
+    () => "",
+    () => () => {},
+    20,
+  );
+  assert.equal(token, "");
+  assert.ok(Date.now() - started >= 15);
+  assert.equal(TURNSTILE_TOKEN_WAIT_MS, 8_000);
+  assert.ok(TURNSTILE_WAITING_MESSAGE);
+  assert.match(TURNSTILE_UNAVAILABLE_MESSAGE, /ad blocker/);
+});
+
+test("a 400 turnstile_failed code is recognized for a widget reset", async () => {
+  assert.equal(
+    isTurnstileFailedError({ code: TURNSTILE_FAILED_CODE }),
+    true,
+  );
+  assert.equal(isTurnstileFailedError({ code: "other" }), false);
+  assert.equal(isTurnstileFailedError(new Error("nope")), false);
+
+  env.NODE_ENV = "production";
+  globalThis.fetch = (async () =>
+    new Response(
+      JSON.stringify({
+        error: {
+          code: TURNSTILE_FAILED_CODE,
+          message: "নিরাপত্তা যাচাই ব্যর্থ হয়েছে, আবার চেষ্টা করুন",
+        },
+      }),
+      { status: 400, headers: { "Content-Type": "application/json" } },
+    )) as typeof fetch;
+
+  await assert.rejects(
+    placeOrder({ ...orderInput, turnstileToken: "token-1" }),
+    (error: unknown) => {
+      assert.ok(error instanceof MartApiError);
+      assert.equal(error.code, TURNSTILE_FAILED_CODE);
+      assert.equal(isTurnstileFailedError(error), true);
+      return true;
+    },
+  );
+});
+

@@ -1,13 +1,15 @@
 "use client";
 
 import Script from "next/script";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import {
   TURNSTILE_SCRIPT_SRC,
   checkoutTurnstileOptions,
   turnstileAfterFailure,
+  type TurnstileAppearance,
 } from "@/lib/turnstile";
+import { cn } from "@/lib/utils";
 
 import { useCheckoutForm } from "./checkout-form-context";
 
@@ -46,7 +48,8 @@ function turnstileSlotWidth(node: HTMLElement): number {
 /**
  * One widget on the storefront checkout form. No site key: nothing is
  * rendered and the Turnstile script is not loaded. The script tag is shared
- * (`id`) so a remount does not fetch it again.
+ * (`id`) so a remount does not fetch it again. The script loads with
+ * `afterInteractive` so a token can be ready before the first submit.
  */
 export function CheckoutTurnstile() {
   const { turnstileSiteKey, rememberTurnstileToken, bindTurnstileReset } =
@@ -54,14 +57,27 @@ export function CheckoutTurnstile() {
   const containerRef = useRef<HTMLDivElement>(null);
   const widgetId = useRef<WidgetId | null>(null);
   const renderRef = useRef<() => void>(() => {});
+  const appearanceRef = useRef<TurnstileAppearance>("interaction-only");
+  const [appearance, setAppearance] =
+    useState<TurnstileAppearance>("interaction-only");
+  const [forceVisible, setForceVisible] = useState(false);
+
+  useEffect(() => {
+    appearanceRef.current = appearance;
+  }, [appearance]);
 
   useEffect(() => {
     if (!turnstileSiteKey) return;
     let removed = false;
 
-    function clearAndReset() {
+    function revealAndReset() {
       const next = turnstileAfterFailure(widgetId.current);
       rememberTurnstileToken(next.token);
+      setForceVisible(true);
+      if (appearanceRef.current !== "always") {
+        setAppearance("always");
+        return;
+      }
       if (next.resetWidgetId) window.turnstile?.reset(next.resetWidgetId);
     }
 
@@ -72,15 +88,16 @@ export function CheckoutTurnstile() {
         ...checkoutTurnstileOptions({
           siteKey: turnstileSiteKey,
           containerWidth: turnstileSlotWidth(container),
+          appearance: appearanceRef.current,
         }),
         callback: (token) => rememberTurnstileToken(token),
-        "expired-callback": () => clearAndReset(),
-        "error-callback": () => rememberTurnstileToken(""),
+        "expired-callback": () => revealAndReset(),
+        "error-callback": () => revealAndReset(),
       });
     }
 
     renderRef.current = render;
-    bindTurnstileReset(clearAndReset);
+    bindTurnstileReset(revealAndReset);
     render();
 
     return () => {
@@ -94,14 +111,30 @@ export function CheckoutTurnstile() {
     };
   }, [bindTurnstileReset, rememberTurnstileToken, turnstileSiteKey]);
 
+  useEffect(() => {
+    if (appearance !== "always") return;
+    const id = widgetId.current;
+    if (!id || !window.turnstile) return;
+    window.turnstile.remove(id);
+    widgetId.current = null;
+    renderRef.current();
+  }, [appearance]);
+
   if (!turnstileSiteKey) return null;
 
   return (
-    <div className="hidden w-full min-w-0 max-w-full overflow-hidden has-[iframe]:block [&_iframe]:max-w-full">
+    <div
+      className={cn(
+        "w-full min-w-0 max-w-full overflow-hidden [&_iframe]:max-w-full",
+        forceVisible || appearance === "always"
+          ? "block"
+          : "hidden has-[iframe]:block",
+      )}
+    >
       <Script
         id="cf-turnstile-api"
         src={TURNSTILE_SCRIPT_SRC}
-        strategy="lazyOnload"
+        strategy="afterInteractive"
         onLoad={() => renderRef.current()}
       />
       <div ref={containerRef} className="w-full min-w-0 max-w-full" />
