@@ -309,6 +309,8 @@ Taken from implesia-mart-backend PR #18 (branch `cursor/admin-orders-management-
 
 The field is always present from this storefront (values may be `null`). An older API that ignores unknown JSON properties still accepts the order. The response may include `analytics_event_id` (string). The storefront uses it as the Purchase `event_id` when it is non-empty, and otherwise uses `purchase_<order number>`.
 
+When `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set, the same `POST /api/v1/orders` body may also include `turnstile_token` (the checkout Turnstile token). The field is omitted when the site key is unset or the widget has not issued a token. Admin `POST /api/v1/admin/orders/offline` does not send it. A rejected token is HTTP 400 with the existing error envelope; `error.message` is shown on the checkout button (Bangla, for example "নিরাপত্তা যাচাই ব্যর্থ হয়েছে, আবার চেষ্টা করুন").
+
 Backend still to build (separate change, not in this repo): accept `tracking`, and return `analytics_event_id` = `purchase_<order_number>` on create, using that same id for the server Purchase (CAPI) event.
 
 ## Coupons

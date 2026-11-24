@@ -2,6 +2,12 @@
 
 Newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Checkout Turnstile and Meta Purchase check (2026-11-24).**
+  - Storefront `/checkout` only: when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set, one managed Turnstile widget (appearance `interaction-only`, theme `light`) loads lazily and the order-create body includes `turnstile_token`. An empty key renders nothing and omits the field. A failed create or an expired token resets that widget. A 4xx `error.message` stays on the place-order button. `Idempotency-Key` is unchanged. Admin create-order and offline orders are untouched.
+  - Meta Purchase was checked and left as it is: browser `eventID` is `analytics_event_id` from the create response when that string is non-empty, otherwise `purchase_<order_number>` from that response. The same order number is claimed in `localStorage` (`implesia.analytics.purchases.v1`) so a refresh or back navigation does not send it again. `_fbp` / `_fbc` are read from cookies; if `_fbc` is missing, `fbc` is built from `fbclid` and sent on `tracking`. `/admin` does not load trackers.
+  - Files touched: `lib/turnstile.ts`, `lib/mart-api/orders.ts`, `app/(client)/checkout/page.tsx`, `app/(client)/checkout/_components/checkout-view.tsx`, `checkout-form-context.tsx`, `checkout-order-summary.tsx`, `checkout-turnstile.tsx`, `checkout-place-order-button.tsx`, `tests/turnstile.test.ts`, `.env.example`, `docs/CHANGELOG.md`, `docs/BUSINESS_LOGIC.md`, `docs/API.md`, `docs/PROJECT_OVERVIEW.md`.
+  - Backend (`implesia-mart-backend`): on `POST /api/v1/orders` only, accept optional `turnstile_token`. When the API is configured to require Turnstile, verify it with Siteverify and, on failure, return HTTP 400 `{ "error": { "message": "নিরাপত্তা যাচাই ব্যর্থ হয়েছে, আবার চেষ্টা করুন" } }`. Do not require the field on `POST /api/v1/admin/orders/offline`. An omitted field must keep working for a storefront build with no site key.
+
 - **Daily Handoff & Cross-Device Sync Doc (2026-11-21).**
   - Added `docs/HANDOFF.md` consolidating today's Planning decisions (Customer Dashboard Phases 6–10, SaaS Admin Phases A–G, Notification Architecture audit, Bengali communication preference), Implesia Mart implementation summary, DevOps live audit & production deployment runbook, pending backlog, and Home Laptop resume steps.
   - Files touched: `docs/HANDOFF.md`, `docs/CHANGELOG.md`. Matching handoff added in `implesia-mart-backend`.
