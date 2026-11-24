@@ -135,6 +135,13 @@ export const ADMIN_NAV: AdminNavGroup[] = [
             exact: true,
             module: "orders",
           },
+          {
+            href: "/admin/orders/customer-report",
+            label: "Customer Report",
+            icon: "person_search",
+            exact: true,
+            module: "orders",
+          },
         ],
       },
     ],
@@ -305,6 +312,7 @@ export function currentAdminPage(pathname: string) {
       "/admin/orders/list": "Order List",
       "/admin/orders/new": "Create Offline Order",
       "/admin/orders/ready-to-pack": "Ready to Pack",
+      "/admin/orders/customer-report": "Customer Report",
       "/admin/orders/print": "Print",
     };
     return { group: "Order Management", label: pages[pathname] ?? "Order details" };

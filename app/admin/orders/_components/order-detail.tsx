@@ -39,6 +39,7 @@ import {
 import { ImpactDeleteModal, type ImpactDeleteTarget } from "../../_components/impact-delete-modal";
 import { useIsSuperadmin } from "../../_components/use-superadmin";
 import { CallStatusBadge, DuplicateWarning, HistoryBadge, OriginBadge, PaymentStatusBadge } from "./order-badges";
+import { CustomerRiskBadge } from "./customer-risk-badge";
 import { ProductPicker } from "./product-picker";
 
 const FLOW: OrderStatus[] = ["new", "confirmed", "packed", "shipped", "delivered"];
@@ -423,6 +424,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
                 {order.customerHistory ? <HistoryBadge history={order.customerHistory} /> : null}
                 <CallStatusBadge status={order.callStatus} />
               </div>
+              <CustomerRiskBadge phone={order.phone} />
             </div>
             
             <label className={cn(labelClass, "mt-4")} htmlFor="call-status">
