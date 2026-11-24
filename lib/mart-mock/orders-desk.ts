@@ -5,6 +5,15 @@
  */
 
 import {
+  emptyCourierCheck,
+  emptyStatusCounts,
+  isCustomerReportStatus,
+  type CourierCheck,
+  type CourierRiskLevel,
+  type CustomerReport,
+  type CustomerReportOrder,
+} from "@/lib/admin/customer-report";
+import {
   ORDER_TRANSITIONS,
   normalizeBdPhone,
   paymentStatusOf,
@@ -584,4 +593,227 @@ function toPrint(order: MartOrder) {
 
 export function mockReadyToPack(query: OrderListQuery) {
   return mockListOrders({ ...query, status: "confirmed", scope: "all" });
+}
+
+/** Fixed preview used while the orders-desk stand-in is on. Not a live customer. */
+export const CUSTOMER_REPORT_PREVIEW_PHONE = "01712345678";
+
+const PREVIEW_ORDERS: CustomerReportOrder[] = [
+  {
+    id: "11111111-1111-4111-8111-111111111111",
+    number: "IM-A1B2C3D4",
+    status: "delivered",
+    origin: "online",
+    total: 2450,
+    createdAt: "2026-11-02T06:15:00.000Z",
+    trackingNumber: "STF1001",
+  },
+  {
+    id: "22222222-2222-4222-8222-222222222222",
+    number: "IM-B2C3D4E5",
+    status: "delivered",
+    origin: "offline",
+    total: 1800,
+    createdAt: "2026-10-18T04:00:00.000Z",
+    trackingNumber: "",
+  },
+  {
+    id: "33333333-3333-4333-8333-333333333333",
+    number: "IM-C3D4E5F6",
+    status: "returned",
+    origin: "online",
+    total: 990,
+    createdAt: "2026-09-30T10:00:00.000Z",
+    trackingNumber: "PTH2002",
+  },
+  {
+    id: "44444444-4444-4444-8444-444444444444",
+    number: "IM-D4E5F6A7",
+    status: "cancelled",
+    origin: "online",
+    total: 750,
+    createdAt: "2026-09-12T08:00:00.000Z",
+    trackingNumber: "",
+  },
+  {
+    id: "55555555-5555-4555-8555-555555555555",
+    number: "IM-E5F6A7B8",
+    status: "shipped",
+    origin: "online",
+    total: 3200,
+    createdAt: "2026-11-20T03:40:00.000Z",
+    trackingNumber: "STF1888",
+  },
+  {
+    id: "66666666-6666-4666-8666-666666666666",
+    number: "IM-F6A7B8C9",
+    status: "confirmed",
+    origin: "offline",
+    total: 640,
+    createdAt: "2026-11-22T09:05:00.000Z",
+    trackingNumber: "",
+  },
+];
+
+function previewCourierCheck(stale = true): CourierCheck {
+  return {
+    enabled: true,
+    checkedAt: "2026-11-23T04:10:00.000Z",
+    stale,
+    totals: { totalParcels: 12, delivered: 8, returnedOrCancelled: 4, successRate: 66.67 },
+    riskLevel: "medium",
+    providers: [
+      {
+        provider: "Steadfast",
+        status: "ok",
+        totalParcels: 8,
+        delivered: 6,
+        returnedOrCancelled: 2,
+        successRate: 75,
+        errorMessage: null,
+      },
+      {
+        provider: "Pathao",
+        status: "error",
+        totalParcels: 4,
+        delivered: 2,
+        returnedOrCancelled: 2,
+        successRate: 50,
+        errorMessage: "Pathao did not answer. Try again in a minute.",
+      },
+      {
+        provider: "Paperfly",
+        status: "not_configured",
+        totalParcels: 0,
+        delivered: 0,
+        returnedOrCancelled: 0,
+        successRate: null,
+        errorMessage: null,
+      },
+    ],
+  };
+}
+
+function previewCustomerReport(): CustomerReport {
+  const byStatus = emptyStatusCounts();
+  for (const order of PREVIEW_ORDERS) {
+    if (isCustomerReportStatus(order.status)) byStatus[order.status] += 1;
+  }
+  return {
+    phone: CUSTOMER_REPORT_PREVIEW_PHONE,
+    customer: {
+      id: "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+      name: "Nusrat Jahan",
+      email: "nusrat@example.com",
+    },
+    summary: {
+      totalOrders: PREVIEW_ORDERS.length,
+      byStatus,
+      deliveredCount: byStatus.delivered,
+      cancelledCount: byStatus.cancelled,
+      returnedCount: byStatus.returned,
+      successRate: 50,
+      totalSpent: 4250,
+      firstOrderAt: "2026-09-12T08:00:00.000Z",
+      lastOrderAt: "2026-11-22T09:05:00.000Z",
+      onlineCount: PREVIEW_ORDERS.filter((order) => order.origin === "online").length,
+      offlineCount: PREVIEW_ORDERS.filter((order) => order.origin === "offline").length,
+    },
+    orders: [...PREVIEW_ORDERS].sort((left, right) => (left.createdAt < right.createdAt ? 1 : -1)),
+    courierCheck: previewCourierCheck(true),
+  };
+}
+
+function riskFromRate(rate: number | null): CourierRiskLevel {
+  if (rate == null) return "unknown";
+  if (rate >= 80) return "low";
+  if (rate >= 50) return "medium";
+  return "high";
+}
+
+function reportFromDesk(phone: string): CustomerReport {
+  const rows = readState()
+    .orders.filter((order) => order.phone === phone)
+    .sort((left, right) => (left.createdAt < right.createdAt ? 1 : -1));
+  if (rows.length === 0 && phone === CUSTOMER_REPORT_PREVIEW_PHONE) return previewCustomerReport();
+  const byStatus = emptyStatusCounts();
+  for (const order of rows) {
+    if (isCustomerReportStatus(order.status)) byStatus[order.status] += 1;
+  }
+  const delivered = byStatus.delivered;
+  const cancelled = byStatus.cancelled;
+  const returned = byStatus.returned;
+  const decided = delivered + cancelled + returned;
+  const successRate = decided === 0 ? null : Math.round((delivered / decided) * 10000) / 100;
+  const times = rows.map((order) => order.createdAt).filter(Boolean).sort();
+  const latest = rows[0];
+  const courier = emptyCourierCheck();
+  if (rows.length > 0) {
+    courier.enabled = true;
+    courier.checkedAt = latest?.createdAt || null;
+    courier.stale = true;
+    courier.totals = {
+      totalParcels: decided,
+      delivered,
+      returnedOrCancelled: cancelled + returned,
+      successRate,
+    };
+    courier.riskLevel = riskFromRate(successRate);
+    courier.providers = [
+      {
+        provider: "Steadfast",
+        status: "ok",
+        totalParcels: decided,
+        delivered,
+        returnedOrCancelled: cancelled + returned,
+        successRate,
+        errorMessage: null,
+      },
+    ];
+  }
+  return {
+    phone,
+    customer: latest
+      ? { id: "", name: latest.customerName, email: latest.email }
+      : null,
+    summary: {
+      totalOrders: rows.length,
+      byStatus,
+      deliveredCount: delivered,
+      cancelledCount: cancelled,
+      returnedCount: returned,
+      successRate,
+      totalSpent: rows.filter((order) => order.status === "delivered").reduce((sum, order) => sum + order.total, 0),
+      firstOrderAt: times[0] ?? null,
+      lastOrderAt: times[times.length - 1] ?? null,
+      onlineCount: rows.filter((order) => order.origin === "online").length,
+      offlineCount: rows.filter((order) => order.origin === "offline").length,
+    },
+    orders: rows.map((order) => ({
+      id: order.id,
+      number: order.number,
+      status: order.status,
+      origin: order.origin,
+      total: order.total,
+      createdAt: order.createdAt,
+      trackingNumber: order.trackingNumber,
+    })),
+    courierCheck: courier,
+  };
+}
+
+export function mockCustomerReport(phone: string) {
+  const normalized = normalizeBdPhone(phone);
+  if (!normalized) {
+    const error = new Error("Enter an 11-digit Bangladesh mobile number.");
+    error.name = "OrdersDeskMockError";
+    throw error;
+  }
+  return reportFromDesk(normalized);
+}
+
+export function mockRefreshCourierCheck(phone: string): CourierCheck {
+  const current = mockCustomerReport(phone).courierCheck;
+  if (!current.enabled) return { ...current, stale: false, checkedAt: null };
+  return { ...current, stale: false, checkedAt: new Date().toISOString() };
 }

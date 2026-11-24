@@ -61,6 +61,7 @@ Notes on the tables below:
 | `/admin/orders/list` | `orders-desk` |
 | `/admin/orders/new` | `orders-desk` |
 | `/admin/orders/ready-to-pack` | `orders-desk` |
+| `/admin/orders/customer-report` | `customer-report` |
 | `/admin/orders/print` | `orders-desk` |
 | `/admin/orders/[number]` | `orders-desk` |
 | `/admin/products` | `badges`, `categories`, `inventory`, `products` |
@@ -127,6 +128,7 @@ Paths are as written in the module; `{id}` stands for any interpolated value.
 | `contact-hero.ts` | `/api/v1/admin/pages/contact/hero`<br>`/api/v1/pages/contact/hero` |
 | `contact-support.ts` | `/api/v1/admin/pages/contact/support`<br>`/api/v1/pages/contact/support` |
 | `coupons.ts` | `/api/v1/admin/coupons`<br>`/api/v1/admin/coupons/{id}`<br>`/api/v1/admin/coupons/{id}/activate`<br>`/api/v1/admin/coupons/{id}/deactivate`<br>`/api/v1/admin/coupons/{id}/redemptions`<br>`/api/v1/admin/reports/coupons`<br>`/api/v1/admin/reports/coupons/export` |
+| `customer-report.ts` | `/api/v1/admin/customers/report`<br>`/api/v1/admin/customers/report/courier-check` |
 | `dashboard.ts` | `/api/v1/admin/dashboard` |
 | `delivery.ts` | `/api/v1/admin/delivery`<br>`/api/v1/delivery` |
 | `faq.ts` | `/api/v1/admin/home/faq`<br>`/api/v1/admin/home/faq/items`<br>`/api/v1/admin/home/faq/items/order`<br>`/api/v1/admin/home/faq/items/{id}`<br>`/api/v1/home/faq` |
@@ -276,12 +278,16 @@ Taken from implesia-mart-backend PR #18 (branch `cursor/admin-orders-management-
 | Order page | GET, PATCH | `/api/v1/admin/orders/{id}` |
 | Replace items (status `new` only) | PUT | `/api/v1/admin/orders/{id}/items` |
 | Ready to pack | GET | `/api/v1/admin/orders/ready-to-pack` |
+| Customer report | GET | `/api/v1/admin/customers/report?phone=` |
+| Refresh courier check | POST | `/api/v1/admin/customers/report/courier-check?phone=` |
 | Bulk status | POST | `/api/v1/admin/orders/bulk-status` |
 | Record a print | POST | `/api/v1/admin/orders/printed` |
 | Invoice and label data | POST | `/api/v1/admin/orders/print-data` |
 | Catalog price preview | POST | `/api/v1/orders/quote` |
 
 `POST /offline` requires `Idempotency-Key` (8–80 of letters, digits, `_`, `-`). The body does not include a total. Status values: `new`, `confirmed`, `packed`, `shipped`, `delivered`, `cancelled`, `returned`. `origin`: `online` or `offline`. `call_status`: `not_called`, `confirmed`, `no_answer`, `fake`. Offline `payment_method`: `cash`, `bkash`, `nagad`, `card`, `due`. List query adds `origin`, `payment_method`, `payment_status`, `call_status`, `courier`, `date_from`, `date_to`, and `scope`, and the response adds `status_counts`. `confirmed` is the ready-to-pack queue.
+
+`GET /api/v1/admin/customers/report?phone=` returns `{ phone, customer, summary, orders, courier_check }`. `customer` is `{ id, name, email }` or `null`. `summary` is `{ total_orders, by_status, delivered_count, cancelled_count, returned_count, success_rate, total_spent, first_order_at, last_order_at, online_count, offline_count }`. `by_status` has `new`, `confirmed`, `packed`, `shipped`, `delivered`, `cancelled`, `returned`. `success_rate` is a percent or `null`. Each order is `{ id, number, status, origin, total, created_at, tracking_number }`. `courier_check` is `{ enabled, checked_at, stale, totals, risk_level, providers }`. `risk_level` is `unknown`, `low`, `medium`, or `high`. `totals` is `{ total_parcels, delivered, returned_or_cancelled, success_rate }`. Each provider is `{ provider, status, total_parcels, delivered, returned_or_cancelled, success_rate, error_message }`. `status` is `not_configured`, `ok`, `error`, or `unverified`. `POST /api/v1/admin/customers/report/courier-check?phone=` returns a fresh `courier_check`. Errors use `{ "error": { "code", "message" } }`. The phone is the same Bangladesh mobile as offline create.
 
 `POST /api/v1/admin/orders/print-data` does not mark an order printed. Each order includes `invoice_id` (`INV-` plus the eight hex characters of `number`), `order_number` (the same string as `number`), `created_at`, `estimated_delivery_date` (`YYYY-MM-DD`, computed when the route is read, not stored), `email` (`""` when none), `full_address` (address, area, and district joined with `", "`, blanks skipped), `courier_name`, `tracking_number`, the stored totals, `paid_amount`, `due_amount`, and `payment_status`. Each item has `title`, `variant_label` (`""` when there is no option), `sku`, `product_id_short` (first 8 hex characters of the product id, `""` when the product was deleted), `quantity`, `unit_price`, and `line_total`.
 
