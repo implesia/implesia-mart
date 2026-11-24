@@ -1,6 +1,8 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import {
+  Suspense,
   useCallback,
   useEffect,
   useMemo,
@@ -13,6 +15,7 @@ import {
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import { useCustomerAuth } from "@/app/(client)/_providers/customer-auth-provider";
+import { WebPushToggle } from "@/components/realtime/web-push-toggle";
 import {
   createOrReuseCustomerConversation,
   formatChatTime,
@@ -30,16 +33,66 @@ import {
   type MessageItem,
 } from "@/lib/mart-api/communication";
 import { getCustomerOrders, type CustomerOrderSummary } from "@/lib/mart-api/customer";
+import {
+  CHAT_SOUND_CHANGED_EVENT,
+  claimChatAlertMessage,
+  extractConversationIdFromSearch,
+  getBrowserNotificationPermission,
+  installChatAudioUnlock,
+  isChatSoundEnabled,
+  playChatChime,
+  requestBrowserNotificationPermission,
+  setChatSoundEnabled,
+  shouldSuppressChatAlert,
+  showChatBrowserNotification,
+  type BrowserNotificationPermission,
+} from "@/lib/realtime/chat-sound";
 import { useRealtimeConnection, useRealtimeEvent } from "@/lib/realtime/use-realtime";
 import { cn } from "@/lib/utils";
 
-export default function CustomerMessagesPage() {
+function CustomerMessagesContent() {
+  const searchParams = useSearchParams();
+  const deepLinkId = extractConversationIdFromSearch(searchParams);
   const { customer, isAuthenticated } = useCustomerAuth();
 
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
   const [loadingList, setLoadingList] = useState(true);
-  const [activeId, setActiveId] = useState<string | null>(null);
-  const [mobileShowThread, setMobileShowThread] = useState(false);
+  const [activeId, setActiveId] = useState<string | null>(deepLinkId);
+  const [mobileShowThread, setMobileShowThread] = useState(Boolean(deepLinkId));
+  const [soundEnabled, setSoundEnabledState] = useState<boolean>(() =>
+    isChatSoundEnabled("customer"),
+  );
+  const [permission, setPermission] = useState<BrowserNotificationPermission>(() =>
+    getBrowserNotificationPermission(),
+  );
+
+  const lastDeepLinkRef = useRef<string | null>(deepLinkId);
+
+  useEffect(() => {
+    installChatAudioUnlock();
+    const onSoundChange = (event: Event) => {
+      const detail = (event as CustomEvent<{ scope?: string; enabled?: boolean }>).detail;
+      if (detail?.scope === "customer" && typeof detail.enabled === "boolean") {
+        setSoundEnabledState(detail.enabled);
+      }
+    };
+    window.addEventListener(CHAT_SOUND_CHANGED_EVENT, onSoundChange);
+    return () => window.removeEventListener(CHAT_SOUND_CHANGED_EVENT, onSoundChange);
+  }, []);
+
+  useEffect(() => {
+    if (!deepLinkId || deepLinkId === lastDeepLinkRef.current) return;
+    lastDeepLinkRef.current = deepLinkId;
+    let alive = true;
+    void Promise.resolve().then(() => {
+      if (!alive) return;
+      setActiveId(deepLinkId);
+      setMobileShowThread(true);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [deepLinkId]);
 
   const [messages, setMessages] = useState<MessageItem[]>([]);
   const [loadingMessages, setLoadingMessages] = useState(false);
@@ -166,6 +219,38 @@ export default function CustomerMessagesPage() {
         setStaffTyping(false);
         if (incoming.senderId !== customer?.id) {
           void markCustomerConversationRead(incoming.conversationId);
+          notifyCustomerMessagesChanged();
+        }
+      } else if (incoming.senderId !== customer?.id) {
+        notifyCustomerMessagesChanged();
+      }
+
+      // Chime + background Browser Notification when not actively viewing this visible thread
+      const vis =
+        typeof document !== "undefined" ? document.visibilityState : "visible";
+      const suppressed = shouldSuppressChatAlert({
+        scope: "customer",
+        conversationId: incoming.conversationId,
+        senderId: incoming.senderId,
+        currentUserId: customer?.id ?? null,
+        senderRole: incoming.senderRole,
+        isInternalNote: incoming.isInternalNote,
+        visibilityState: vis,
+        activeConversationId: activeId,
+      });
+      if (!suppressed && claimChatAlertMessage("customer", incoming.id)) {
+        void playChatChime("customer");
+        if (vis !== "visible") {
+          const senderName = incoming.senderName?.trim() || "Implesia Support";
+          const excerpt =
+            incoming.body.trim().slice(0, 120) ||
+            (incoming.attachmentUrl ? "Sent an image" : "New reply from support");
+          showChatBrowserNotification({
+            title: senderName,
+            body: excerpt,
+            conversationId: incoming.conversationId,
+            href: `/dashboard/messages?id=${encodeURIComponent(incoming.conversationId)}`,
+          });
         }
       }
 
@@ -372,14 +457,49 @@ export default function CustomerMessagesPage() {
               : "Connected via sync · Our support team replies promptly"}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void openNewChatModal()}
-          className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-800"
-        >
-          <MaterialIcon name="add_comment" className="text-[17px]" />
-          <span>Start New Support Chat</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              const next = !isChatSoundEnabled("customer");
+              setChatSoundEnabled("customer", next);
+              setSoundEnabledState(next);
+              if (next) void playChatChime("customer");
+            }}
+            title={soundEnabled ? "Mute message chime" : "Unmute message chime"}
+            className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-2 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50 dark:border-white/10 dark:bg-white/5 dark:text-neutral-200 dark:hover:bg-white/10"
+          >
+            <MaterialIcon
+              name={soundEnabled ? "volume_up" : "volume_off"}
+              className="text-[16px]"
+            />
+            <span>{soundEnabled ? "Sound On" : "Muted"}</span>
+          </button>
+
+          {permission === "default" ? (
+            <button
+              type="button"
+              onClick={() =>
+                void requestBrowserNotificationPermission().then(setPermission)
+              }
+              className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300"
+            >
+              <MaterialIcon name="notifications_active" className="text-[16px]" />
+              <span>Enable Browser Alerts</span>
+            </button>
+          ) : null}
+
+          <WebPushToggle scope="customer" variant="compact" />
+
+          <button
+            type="button"
+            onClick={() => void openNewChatModal()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-800"
+          >
+            <MaterialIcon name="add_comment" className="text-[17px]" />
+            <span>Start New Support Chat</span>
+          </button>
+        </div>
       </div>
 
       {error ? (
@@ -770,5 +890,19 @@ export default function CustomerMessagesPage() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+export default function CustomerMessagesPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="rounded-2xl border border-neutral-200/90 bg-white p-8 text-center text-xs text-neutral-500">
+          Loading messages...
+        </div>
+      }
+    >
+      <CustomerMessagesContent />
+    </Suspense>
   );
 }

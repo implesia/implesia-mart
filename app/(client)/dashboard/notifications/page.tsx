@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
+import { WebPushToggle } from "@/components/realtime/web-push-toggle";
 import {
   getCustomerNotifications,
   markAllCustomerNotificationsRead,
@@ -149,6 +150,7 @@ export default function DashboardNotificationsPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5">
+            <WebPushToggle scope="customer" variant="compact" />
             {/* Filter Tabs */}
             <div className="flex items-center gap-1 rounded-xl border border-neutral-200/90 bg-neutral-100/70 p-1 dark:border-white/10 dark:bg-[#0e1514]">
               {(
