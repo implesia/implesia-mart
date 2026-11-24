@@ -2,6 +2,10 @@
 
 Newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Checkout Turnstile site key (2026-11-24).**
+  - Public `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set in `wrangler.jsonc` `vars`, next to the other `NEXT_PUBLIC_*` tracking variables. Checkout already reads it per request (`readTurnstileSiteKey` after `connection()`), the same dynamic lookup as the GA4 and Meta ids, so it is not frozen at build time. No secret added.
+  - Files touched: `wrangler.jsonc`, `docs/CHANGELOG.md`, `docs/TODO.md`.
+
 - **Admin customer report (2026-11-24).**
   - New Orders Management page `/admin/orders/customer-report`. A Bangladesh mobile search keeps `?phone=` in the URL. The page shows summary cards (total, delivered, cancelled or returned, success rate, total spent, online vs offline, first and last order), a status breakdown, an orders table linking to `/admin/orders/<id>`, and a Courier history card (combined success rate, green/amber/red/grey risk, per-provider rows). `enabled: false`, no providers, or every provider `not_configured` shows "Courier API এখনো যুক্ত করা হয়নি". Provider `error` and `unverified`, and a `stale` check, are shown. **Check again** posts the courier-check route and shows a loading state.
   - `CustomerRiskBadge` on the order page and on Create Order (400ms after a valid phone). It shows past orders, the success rate, and the courier risk only when `checked_at` is set, and links to the full report. A failed lookup does not block creating an order.
