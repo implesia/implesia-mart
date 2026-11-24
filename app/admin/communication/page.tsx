@@ -1,9 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 
 import { AdminNotice, AdminPageHeader } from "@/app/admin/_components/admin-ui";
+import { useAdminChatAlerts } from "@/app/admin/_components/communication/admin-chat-alerts-provider";
 import { useAdminPermissions } from "@/app/admin/_components/use-admin-permissions";
+import { WebPushToggle } from "@/components/realtime/web-push-toggle";
 import {
   getAdminCommunicationSummary,
   getAdminConversationDetail,
@@ -16,6 +19,7 @@ import {
 } from "@/lib/mart-api/admin-communication";
 import {
   mergeIncomingMessage,
+  notifyAdminCommunicationChanged,
   parseRealtimeMessagePayload,
   prependOlderMessages,
   type AdminCommunicationSummary,
@@ -26,6 +30,7 @@ import {
   type MessageItem,
 } from "@/lib/mart-api/communication";
 import { fetchAdminUsers, type AdminUser } from "@/lib/mart-api/users";
+import { extractConversationIdFromSearch } from "@/lib/realtime/chat-sound";
 import { useRealtimeConnection, useRealtimeEvent } from "@/lib/realtime/use-realtime";
 import { cn } from "@/lib/utils";
 
@@ -33,8 +38,11 @@ import { ContextPane } from "./_components/context-pane";
 import { ConversationListPane } from "./_components/conversation-list-pane";
 import { MessageThreadPane } from "./_components/message-thread-pane";
 
-export default function AdminCommunicationPage() {
+function AdminCommunicationContent() {
+  const searchParams = useSearchParams();
+  const deepLinkId = extractConversationIdFromSearch(searchParams);
   const { canRead, canWrite, isSuperadmin } = useAdminPermissions("communication");
+  const { setActiveConversationId } = useAdminChatAlerts();
 
   const [summary, setSummary] = useState<AdminCommunicationSummary | null>(null);
   const [conversations, setConversations] = useState<ConversationItem[]>([]);
@@ -45,7 +53,7 @@ export default function AdminCommunicationPage() {
   const [assignedFilter, setAssignedFilter] = useState("");
   const [search, setSearch] = useState("");
 
-  const [activeId, setActiveId] = useState<string | null>(null);
+  const [activeId, setActiveId] = useState<string | null>(deepLinkId);
   const [detail, setDetail] = useState<AdminConversationDetail | null>(null);
   const [messages, setMessages] = useState<MessageItem[]>([]);
   const [loadingThread, setLoadingThread] = useState(false);
@@ -61,8 +69,33 @@ export default function AdminCommunicationPage() {
   const [error, setError] = useState<string | null>(null);
   const [customerTyping, setCustomerTyping] = useState(false);
 
-  const [mobileView, setMobileView] = useState<"list" | "thread">("list");
+  const [mobileView, setMobileView] = useState<"list" | "thread">(
+    deepLinkId ? "thread" : "list",
+  );
   const [mobileContextOpen, setMobileContextOpen] = useState(false);
+
+  const lastDeepLinkRef = useRef<string | null>(deepLinkId);
+
+  // React to ?id=<conversationId> deep-link navigation while already on /admin/communication
+  useEffect(() => {
+    if (!deepLinkId || deepLinkId === lastDeepLinkRef.current) return;
+    lastDeepLinkRef.current = deepLinkId;
+    let alive = true;
+    void Promise.resolve().then(() => {
+      if (!alive) return;
+      setActiveId(deepLinkId);
+      setMobileView("thread");
+    });
+    return () => {
+      alive = false;
+    };
+  }, [deepLinkId]);
+
+  // Inform global chat alerts provider which thread is actively open
+  useEffect(() => {
+    setActiveConversationId(activeId);
+    return () => setActiveConversationId(null);
+  }, [activeId, setActiveConversationId]);
 
   const typingTimerRef = useRef<number | null>(null);
   const lastTypingSentRef = useRef(0);
@@ -152,6 +185,7 @@ export default function AdminCommunicationPage() {
         setConversations((prev) =>
           prev.map((c) => (c.id === conversationId ? { ...c, unreadCount: 0 } : c)),
         );
+        notifyAdminCommunicationChanged();
         void loadSummary();
       } catch (err) {
         setError(err instanceof Error ? err.message : "Could not open conversation.");
@@ -412,22 +446,25 @@ export default function AdminCommunicationPage() {
         title="Communication Center"
         description="Real-time customer support inbox, internal staff notes, and seller-ready threads."
         action={
-          <span
-            className={cn(
-              "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold",
-              wsState === "connected"
-                ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                : "border-amber-200 bg-amber-50 text-amber-800",
-            )}
-          >
+          <div className="flex flex-wrap items-center gap-2">
+            <WebPushToggle scope="admin" variant="compact" />
             <span
               className={cn(
-                "size-2 rounded-full",
-                wsState === "connected" ? "bg-emerald-500" : "bg-amber-400",
+                "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold",
+                wsState === "connected"
+                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                  : "border-amber-200 bg-amber-50 text-amber-800",
               )}
-            />
-            {wsState === "connected" ? "Live WebSocket" : "Sync Mode"}
-          </span>
+            >
+              <span
+                className={cn(
+                  "size-2 rounded-full",
+                  wsState === "connected" ? "bg-emerald-500" : "bg-amber-400",
+                )}
+              />
+              {wsState === "connected" ? "Live WebSocket" : "Sync Mode"}
+            </span>
+          </div>
         }
       />
 
@@ -505,5 +542,19 @@ export default function AdminCommunicationPage() {
         ) : null}
       </div>
     </div>
+  );
+}
+
+export default function AdminCommunicationPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center text-xs text-slate-500">
+          Loading communication inbox...
+        </div>
+      }
+    >
+      <AdminCommunicationContent />
+    </Suspense>
   );
 }

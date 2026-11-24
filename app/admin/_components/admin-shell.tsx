@@ -33,6 +33,10 @@ import {
 } from "@/lib/mart-mock/store";
 
 import { ChangePasswordDialog } from "./change-password-dialog";
+import {
+  AdminChatAlertsProvider,
+  AdminChatBell,
+} from "./communication/admin-chat-alerts-provider";
 import { ConfirmDeleteProvider } from "./confirm-delete";
 import { OrderAlertBadge, OrderAlertBell } from "./order-alerts/order-alert-bell";
 import { OrderAlertHint, OrderAlertsProvider } from "./order-alerts/order-alerts-provider";
@@ -577,6 +581,9 @@ function AdminHeader({
       {/* Right Side Actions */}
       <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
         
+        {/* Chat Messages Bell */}
+        <AdminChatBell />
+
         {/* Notification Bell */}
         <OrderAlertBell />
 
@@ -919,6 +926,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   return (
     <ConfirmDeleteProvider>
       <OrderAlertsProvider>
+        <AdminChatAlertsProvider>
         <div className="force-light min-h-dvh bg-slate-50/80 text-slate-900">
           
           {/* Desktop Sidebar */}
@@ -1044,6 +1052,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             />
           ) : null}
         </div>
+        </AdminChatAlertsProvider>
       </OrderAlertsProvider>
     </ConfirmDeleteProvider>
   );

@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 
+import { WebPushToggle } from "@/components/realtime/web-push-toggle";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { MaterialIcon } from "../../_components/common/material-icon";
@@ -139,6 +140,8 @@ export default function DashboardSettingsPage() {
           </div>
         </div>
       </DashboardCard>
+
+      <WebPushToggle scope="customer" variant="card" />
 
       <DashboardCard>
         <form onSubmit={handleSubmit}>

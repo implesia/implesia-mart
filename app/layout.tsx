@@ -47,6 +47,7 @@ export async function generateMetadata(): Promise<Metadata> {
     description: seo.description,
     keywords: DEFAULT_KEYWORDS,
     applicationName: SITE_NAME,
+    manifest: "/manifest.webmanifest",
     category: "e-commerce",
     // No root canonical / og:url: each indexable page sets its own (pageMetadata),
     // so pages without one (checkout, search, 404, admin) don't point at "/".
