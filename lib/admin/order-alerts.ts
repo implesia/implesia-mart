@@ -323,6 +323,63 @@ export function markAllRead(snapshot: AlertSnapshot): AlertSnapshot {
   return { ...snapshot, unreadIds: [] };
 }
 
+/**
+ * Parse a backend WebSocket `order.new` event payload into a validated `NewOrderNotice`.
+ */
+export function parseRealtimeOrderPayload(data: unknown): NewOrderNotice | null {
+  if (!isRecord(data)) return null;
+  const id = readString(data.id);
+  const number = readString(data.number);
+  const createdAt = readString(data.created_at) || readString(data.createdAt) || new Date().toISOString();
+  const total = readTotal(data.total);
+  const paymentRaw = data.payment_method ?? data.paymentMethod;
+  const paymentMethod: OrderPaymentMethod = isOrderPaymentMethod(paymentRaw) ? paymentRaw : "cod";
+  if (!isOrderId(id) || !number || Number.isNaN(Date.parse(createdAt)) || total == null) {
+    return null;
+  }
+  return {
+    id,
+    number,
+    customerName: readString(data.customer_name) || readString(data.customerName) || "Customer",
+    total,
+    paymentMethod,
+    createdAt,
+  };
+}
+
+/**
+ * Fold a single real-time `order.new` event into the alert snapshot with deduplication.
+ */
+export function applyRealtimeOrder(
+  snapshot: AlertSnapshot,
+  notice: NewOrderNotice,
+): { snapshot: AlertSnapshot; fresh: NewOrderNotice[] } {
+  const known = new Set([...snapshot.recent.map((item) => item.id), ...snapshot.alertedIds]);
+  if (known.has(notice.id)) {
+    return { snapshot, fresh: [] };
+  }
+  const recent = mergeRecent([notice], snapshot.recent);
+  const unreadIds = rememberAlerted(snapshot.unreadIds, [notice.id], RECENT_CAP).filter((id) =>
+    recent.some((item) => item.id === id),
+  );
+  const currentCursorMs = snapshot.cursor ? Date.parse(snapshot.cursor) : Number.NaN;
+  const noticeMs = Date.parse(notice.createdAt);
+  const nextCursor =
+    !Number.isNaN(noticeMs) && (Number.isNaN(currentCursorMs) || noticeMs > currentCursorMs)
+      ? notice.createdAt
+      : snapshot.cursor;
+
+  return {
+    snapshot: {
+      cursor: nextCursor,
+      recent,
+      unreadIds,
+      alertedIds: snapshot.alertedIds,
+    },
+    fresh: [notice],
+  };
+}
+
 function parseOrder(value: unknown): NewOrderNotice | null {
   if (!isRecord(value)) return null;
   const id = readString(value.id);
