@@ -2,6 +2,11 @@
 
 Newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Planning and knowledge docs (2026-11-24).**
+  - Added the business and planning home under `docs/planning/` (mission and vision, business plan, roadmap, next 30 days, working agreement), `docs/ops/RELEASE_LOG.md` for the 24 Nov 2026 production release (including the checkout Turnstile token-wait fix already on `main`), and `docs/README.md` as the index and "AI start here" guide. Short current-state banners added on `docs/HANDOFF.md`, `docs/TODO.md`, and `docs/AI_INSTRUCTIONS.md`. The checkout Turnstile rule in `docs/BUSINESS_LOGIC.md` now includes the 8-second token wait from PRs #32/#33.
+  - Files touched: `docs/README.md`, `docs/planning/MISSION_VISION.md`, `docs/planning/BUSINESS_PLAN.md`, `docs/planning/ROADMAP.md`, `docs/planning/NEXT_30_DAYS.md`, `docs/planning/WORKING_AGREEMENT.md`, `docs/ops/RELEASE_LOG.md`, `docs/CHANGELOG.md`, `docs/AI_INSTRUCTIONS.md`, `docs/HANDOFF.md`, `docs/TODO.md`, `docs/BUSINESS_LOGIC.md`.
+  - Backend (`implesia-mart-backend`): add `docs/PLANNING_POINTER.md` pointing here, and a matching changelog entry. No API or schema change.
+
 - **Checkout Turnstile site key (2026-11-24).**
   - Public `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set in `wrangler.jsonc` `vars`, next to the other `NEXT_PUBLIC_*` tracking variables. Checkout already reads it per request (`readTurnstileSiteKey` after `connection()`), the same dynamic lookup as the GA4 and Meta ids, so it is not frozen at build time. No secret added.
   - Files touched: `wrangler.jsonc`, `docs/CHANGELOG.md`, `docs/TODO.md`.
