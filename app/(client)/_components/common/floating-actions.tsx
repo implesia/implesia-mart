@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 
 import { WhatsAppIcon } from "./brand-icons";
 import { MaterialIcon } from "./material-icon";
+import { SupportChatWidget } from "./support-chat-widget";
 
 const SCROLL_SHOW_AFTER = 360;
 
@@ -120,6 +121,7 @@ export function FloatingActions({ whatsappHref }: { whatsappHref: string }) {
         </span>
       </a>
       ) : null}
+      <SupportChatWidget whatsappHref={whatsappHref} />
 
       {/* Scroll to top — appears after user scrolls */}
       <button

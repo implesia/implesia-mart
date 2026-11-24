@@ -21,6 +21,7 @@ import {
   alertPlan,
   announceNewOrders,
   applyPoll,
+  applyRealtimeOrder,
   claimOrders,
   electLeader,
   formatAlertTaka,
@@ -29,6 +30,7 @@ import {
   loadAlertSnapshot,
   markAllRead,
   orderAlertHref,
+  parseRealtimeOrderPayload,
   pollDelayMs,
   readLeader,
   releaseLeader,
@@ -44,6 +46,11 @@ import {
 } from "@/lib/admin/order-alerts";
 import { OrderAlertsAuthError, fetchNewOrders, orderAlertsMode } from "@/lib/mart-api/order-alerts";
 import { createDemoNewOrder, pushMockNewOrder, subscribeMockNewOrders } from "@/lib/mart-mock/order-alerts";
+import {
+  WS_RECONCILE_POLL_MS,
+  getRealtimeClient,
+  type RealtimeConnectionState,
+} from "@/lib/realtime/ws-client";
 import { cn } from "@/lib/utils";
 
 type OrderAlertsValue = {
@@ -53,6 +60,7 @@ type OrderAlertsValue = {
   settings: AlertSettings;
   permission: NotificationPermissionState;
   audioBlocked: boolean;
+  realtimeState: RealtimeConnectionState;
   markAllRead: () => void;
   setSoundEnabled: (on: boolean) => void;
   setVolume: (volume: number) => void;
@@ -170,6 +178,7 @@ type ChannelMessage =
     );
     const [permission, setPermission] = useState<NotificationPermissionState>(readPermission);
     const [audioBlocked, setAudioBlocked] = useState(false);
+    const [realtimeState, setRealtimeState] = useState<RealtimeConnectionState>("fallback_polling");
     const [toasts, setToasts] = useState<ToastItem[]>([]);
     const [announcement, setAnnouncement] = useState("");
   
@@ -227,10 +236,55 @@ type ChannelMessage =
       const force = { current: true };
       const inFlight = { current: false };
       const wasLeader = { current: false };
+      const wsConnected = { current: false };
       let timer = 0;
-  
+
       const channel = openAlertsChannel();
       let demoTimer = 0;
+      let releaseWs: (() => void) | null = null;
+      let unsubWsState: (() => void) | null = null;
+      let unsubWsOrder: (() => void) | null = null;
+
+      function ingestRealtimeOrder(payload: unknown) {
+        if (stopped.current || !shouldWatchOrders(window.location.pathname)) return;
+        const notice = parseRealtimeOrderPayload(payload);
+        if (!notice) return;
+        const loaded = loadAlertSnapshot(window.localStorage);
+        const applied = applyRealtimeOrder(loaded, notice);
+        if (applied.fresh.length === 0) return;
+        const claimedIds = claimOrders(
+          window.localStorage,
+          applied.fresh.map((order) => order.id),
+          id,
+        );
+        const next: AlertSnapshot = {
+          ...applied.snapshot,
+          alertedIds: rememberAlerted(applied.snapshot.alertedIds, claimedIds),
+        };
+        saveAlertSnapshot(window.localStorage, next);
+        setSnapshot(next);
+        channel?.postMessage({ type: "snapshot", snapshot: next });
+        const claimed = applied.fresh.filter((order) => claimedIds.includes(order.id));
+        raiseAlerts(claimed);
+      }
+
+      if (orderAlertsMode() !== "mock" && shouldWatchOrders(window.location.pathname)) {
+        const wsClient = getRealtimeClient("admin");
+        unsubWsState = wsClient.onStateChange((nextState) => {
+          const prevConnected = wsConnected.current;
+          wsConnected.current = nextState === "connected";
+          setRealtimeState(nextState);
+          // Reconcile immediately when transitioning from connected -> fallback_polling
+          if (prevConnected && !wsConnected.current && !stopped.current) {
+            force.current = true;
+            void tick();
+          }
+        });
+        unsubWsOrder = wsClient.on("order.new", (envelope) => {
+          ingestRealtimeOrder(envelope.data);
+        });
+        releaseWs = wsClient.acquire();
+      }
   
       function applyStoredSnapshot() {
         setSnapshot(loadAlertSnapshot(window.localStorage));
@@ -293,7 +347,9 @@ type ChannelMessage =
         if (leader && !wasLeader.current) force.current = true;
         wasLeader.current = leader;
         if (!leader || inFlight.current) return;
-        const delay = pollDelayMs({ hidden, failures: failures.current });
+        const delay = wsConnected.current
+          ? WS_RECONCILE_POLL_MS
+          : pollDelayMs({ hidden, failures: failures.current });
         if (!force.current && Date.now() - lastPollAt.current < delay) return;
         force.current = false;
         inFlight.current = true;
@@ -355,6 +411,9 @@ type ChannelMessage =
         stopped.current = true;
         window.clearInterval(timer);
         window.clearTimeout(demoTimer);
+        unsubWsOrder?.();
+        unsubWsState?.();
+        releaseWs?.();
         releaseLeader(window.localStorage, id);
         channel?.postMessage({ type: "resign", tabId: id });
         closeAlertsChannel(channel);
@@ -416,6 +475,7 @@ type ChannelMessage =
       settings,
       permission,
       audioBlocked,
+      realtimeState,
       markAllRead: markRead,
       setSoundEnabled,
       setVolume,

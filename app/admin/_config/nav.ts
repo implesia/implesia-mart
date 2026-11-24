@@ -9,7 +9,7 @@ export type AdminNavItem = {
   aliases?: string[];
   children?: AdminNavItem[];
   /** Live count shown next to the label. */
-  badge?: "inquiries" | "orders";
+  badge?: "inquiries" | "orders" | "communication";
   /** Minimum staff role required to display this item in the sidebar. */
   minRole?: SystemStaffRole;
   /** Dynamic RBAC module key controlling visibility. */
@@ -217,6 +217,13 @@ export const ADMIN_NAV: AdminNavGroup[] = [
           { href: "/admin/reviews/list", label: "All Reviews", icon: "rate_review", exact: true, module: "reviews" },
           { href: "/admin/reviews/products", label: "By Product", icon: "inventory_2", exact: true, module: "reviews" },
         ],
+      },
+      {
+        href: "/admin/communication",
+        label: "Communication",
+        icon: "chat",
+        badge: "communication",
+        module: "communication",
       },
       { href: "/admin/inquiries", label: "Inquiries", icon: "forum", badge: "inquiries", module: "inquiries" },
       { href: "/admin/cart", label: "Cart Management", icon: "shopping_cart", module: "cart" },
@@ -452,7 +459,9 @@ export function isWideAdminPath(pathname: string) {
     pathname.startsWith("/admin/inventory") ||
     pathname.startsWith("/admin/rbac") ||
     pathname === "/admin/reviews" ||
-    pathname.startsWith("/admin/reviews/")
+    pathname.startsWith("/admin/reviews/") ||
+    pathname === "/admin/communication" ||
+    pathname.startsWith("/admin/communication/")
   ) {
     return true;
   }
