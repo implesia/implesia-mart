@@ -50,6 +50,12 @@ import {
   type AdvancePercent,
   type PaymentMethod,
 } from "@/lib/payment";
+import {
+  TURNSTILE_UNAVAILABLE_MESSAGE,
+  TURNSTILE_WAITING_MESSAGE,
+  shouldWaitForTurnstileToken,
+  waitForTurnstileToken,
+} from "@/lib/turnstile";
 
 import {
   validateShipping,
@@ -222,8 +228,13 @@ export function CheckoutFormProvider({
   const idempotencyKey = useRef(crypto.randomUUID());
   const turnstileToken = useRef("");
   const turnstileReset = useRef<(() => void) | null>(null);
+  const turnstileWaiters = useRef(new Set<(token: string) => void>());
   const rememberTurnstileToken = useCallback((token: string) => {
-    turnstileToken.current = token.trim();
+    const value = token.trim();
+    turnstileToken.current = value;
+    if (value) {
+      for (const waiter of turnstileWaiters.current) waiter(value);
+    }
   }, []);
   const bindTurnstileReset = useCallback((reset: (() => void) | null) => {
     turnstileReset.current = reset;
@@ -643,6 +654,25 @@ export function CheckoutFormProvider({
     setStatus("submitting");
     setErrorMessage(null);
     try {
+      if (shouldWaitForTurnstileToken(turnstileSiteKey, turnstileToken.current)) {
+        setErrorMessage(TURNSTILE_WAITING_MESSAGE);
+        const token = await waitForTurnstileToken(
+          () => turnstileToken.current,
+          (listener) => {
+            turnstileWaiters.current.add(listener);
+            return () => {
+              turnstileWaiters.current.delete(listener);
+            };
+          },
+        );
+        if (!token) {
+          setStatus("error");
+          setErrorMessage(TURNSTILE_UNAVAILABLE_MESSAGE);
+          turnstileReset.current?.();
+          return false;
+        }
+        setErrorMessage(null);
+      }
       const order = await placeOrder({
         source,
         district: shipping.district,
@@ -698,6 +728,7 @@ export function CheckoutFormProvider({
     reloadCart,
     shipping,
     source,
+    turnstileSiteKey,
   ]);
 
   const couponState = couponDisplay(quote?.coupon);

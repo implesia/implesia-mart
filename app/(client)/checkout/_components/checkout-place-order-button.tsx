@@ -1,5 +1,6 @@
 "use client";
 
+import { TURNSTILE_WAITING_MESSAGE } from "@/lib/turnstile";
 import { cn } from "@/lib/utils";
 
 import { MaterialIcon } from "../../_components/common/material-icon";
@@ -36,7 +37,11 @@ export function CheckoutPlaceOrderButton({
         {submitting ? (
           <>
             <MaterialIcon name="progress_activity" className="mr-1.5 animate-spin text-[18px]" />
-            <span className="truncate">পাঠানো হচ্ছে...</span>
+            <span className="truncate">
+              {errorMessage === TURNSTILE_WAITING_MESSAGE
+                ? TURNSTILE_WAITING_MESSAGE
+                : "পাঠানো হচ্ছে..."}
+            </span>
           </>
         ) : (
           <>
