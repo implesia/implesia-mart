@@ -123,6 +123,11 @@ type CheckoutFormContextValue = {
   removeLine: (line: QuoteLine) => void;
   submitOrder: () => Promise<boolean>;
   resetStatus: () => void;
+  /** Empty when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is unset: no widget, no token. */
+  turnstileSiteKey: string;
+  rememberTurnstileToken: (token: string) => void;
+  /** The widget registers the reset used after a failed create. */
+  bindTurnstileReset: (reset: (() => void) | null) => void;
 };
 
 const CheckoutFormContext = createContext<CheckoutFormContextValue | null>(
@@ -173,6 +178,7 @@ export function CheckoutFormProvider({
   seedQty,
   seedProductId,
   seedVariantId,
+  turnstileSiteKey = "",
 }: {
   children: React.ReactNode;
   source: OrderSource;
@@ -180,6 +186,7 @@ export function CheckoutFormProvider({
   seedQty?: number;
   seedProductId?: string;
   seedVariantId?: string;
+  turnstileSiteKey?: string;
 }) {
   const { reloadCart } = useCart();
   const liveQr = usePaymentQr();
@@ -213,6 +220,14 @@ export function CheckoutFormProvider({
   >("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const idempotencyKey = useRef(crypto.randomUUID());
+  const turnstileToken = useRef("");
+  const turnstileReset = useRef<(() => void) | null>(null);
+  const rememberTurnstileToken = useCallback((token: string) => {
+    turnstileToken.current = token.trim();
+  }, []);
+  const bindTurnstileReset = useCallback((reset: (() => void) | null) => {
+    turnstileReset.current = reset;
+  }, []);
   const pickedZone = useRef(false);
   const chosenZone = useRef<DeliveryZone | null>(null);
   const holdZone = useRef(false);
@@ -645,6 +660,7 @@ export function CheckoutFormProvider({
             ? { method: "bangla_qr", advancePercent, reference: paymentReference }
             : { method: "cod" },
         couponCode: couponRef.current,
+        turnstileToken: turnstileToken.current,
       });
       if (source === "cart") await reloadCart();
       setOrderNumber(order.number);
@@ -670,6 +686,7 @@ export function CheckoutFormProvider({
         setCouponSubmitMessage(message);
       }
       setErrorMessage(message);
+      turnstileReset.current?.();
       return false;
     }
   }, [
@@ -733,6 +750,9 @@ export function CheckoutFormProvider({
       removeLine,
       submitOrder,
       resetStatus,
+      turnstileSiteKey,
+      rememberTurnstileToken,
+      bindTurnstileReset,
       couponInput,
       setCouponInput,
       applyCoupon,
@@ -769,6 +789,9 @@ export function CheckoutFormProvider({
       removeLine,
       submitOrder,
       resetStatus,
+      turnstileSiteKey,
+      rememberTurnstileToken,
+      bindTurnstileReset,
       couponInput,
       applyCoupon,
       removeCoupon,

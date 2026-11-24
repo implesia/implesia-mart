@@ -46,7 +46,9 @@ export function CheckoutPlaceOrderButton({
         )}
       </button>
       {status === "error" && errorMessage ? (
-        <p className="mt-2 text-center text-xs text-red-500">{errorMessage}</p>
+        <p role="alert" className="mt-2 text-center text-xs break-words text-red-500">
+          {errorMessage}
+        </p>
       ) : null}
     </div>
   );
