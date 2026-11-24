@@ -25,6 +25,7 @@ type CheckoutViewProps = {
   seedQty?: number;
   seedProductId?: string;
   seedVariantId?: string;
+  turnstileSiteKey?: string;
 };
 
 const pagePad =
@@ -35,6 +36,7 @@ export function CheckoutView({
   seedQty,
   seedProductId,
   seedVariantId,
+  turnstileSiteKey = "",
 }: CheckoutViewProps) {
   const { hydrated, items } = useCart();
 
@@ -67,6 +69,7 @@ export function CheckoutView({
       seedQty={seedQty}
       seedProductId={seedProductId}
       seedVariantId={seedVariantId}
+      turnstileSiteKey={turnstileSiteKey}
     >
       <CheckoutReadyView productHref={productHref} />
     </CheckoutFormProvider>

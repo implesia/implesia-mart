@@ -196,6 +196,11 @@ async function deskMode() {
   return mode;
 }
 
+/** Same gate as the rest of the orders desk, including `NEXT_PUBLIC_ORDERS_DESK_MOCK`. */
+export async function ordersDeskUsesMock() {
+  return (await deskMode()) === "mock";
+}
+
 function period(body: { orders?: unknown; revenue?: unknown }) {
   return {
     orders: typeof body.orders === "number" ? body.orders : 0,

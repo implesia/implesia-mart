@@ -21,6 +21,7 @@ import {
   currentOrderTracking,
   type OrderTracking,
 } from "@/lib/analytics/order-tracking";
+import { turnstileRequestFields } from "@/lib/turnstile";
 import { orderLookupBody, publicTimelineFrom } from "@/lib/order-lookup";
 import { quoteCouponFromBody, type QuoteCoupon } from "@/lib/coupons";
 import { guestCartHeaders } from "@/lib/mart-api/cart";
@@ -643,6 +644,11 @@ export async function placeOrder(
      * is missing so the field shape stays stable.
      */
     tracking?: OrderTracking;
+    /**
+     * Checkout Turnstile token. Omitted from the JSON when empty, so a store
+     * with no site key and the admin offline flow send the previous body.
+     */
+    turnstileToken?: string | null;
   },
 ) {
   if (pricingMockForced()) return placedByMock(input);
@@ -664,6 +670,7 @@ export async function placeOrder(
         notes: input.notes.trim(),
         ...buildPaymentPayload(input.payment ?? { method: "cod" }),
         tracking: input.tracking ?? currentOrderTracking(),
+        ...turnstileRequestFields(input.turnstileToken),
       }),
     });
     if (

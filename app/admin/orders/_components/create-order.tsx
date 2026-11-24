@@ -31,6 +31,7 @@ import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
 import { AdminPageHeader, FieldError, adminButtonClass, adminFieldClass } from "../../_components/admin-ui";
+import { CustomerRiskBadge } from "./customer-risk-badge";
 import { ProductPicker } from "./product-picker";
 
 type Line = {
@@ -339,6 +340,7 @@ export function CreateOrder() {
                   <FieldError message={errors.address} />
                 </label>
               </div>
+              <CustomerRiskBadge phone={phone} />
             </section>
 
             {/* Items Section */}

@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
+import { connection } from "next/server";
 
 import { isCatalogProductId } from "@/lib/mart-api/catalog-rules";
 import { getPublicPaymentSettings } from "@/lib/mart-api/payment-settings";
 import { purchaseQuantity } from "@/lib/mart-api/product-page";
 import { DEFAULT_DESCRIPTION, pageMetadata } from "@/lib/seo";
+import { readTurnstileSiteKey } from "@/lib/turnstile";
 
 import { Container } from "../_components/common/container";
 import { PaymentQrProvider } from "../_providers/payment-qr-provider";
@@ -24,6 +26,8 @@ type CheckoutPageProps = {
 export default async function CheckoutPage({
   searchParams,
 }: CheckoutPageProps) {
+  await connection();
+  const turnstileSiteKey = readTurnstileSiteKey();
   const sp = (await searchParams) ?? {};
   const raw = sp.product;
   const productSlug = Array.isArray(raw) ? raw[0] : raw;
@@ -55,6 +59,7 @@ export default async function CheckoutPage({
           seedQty={quantity}
           seedProductId={productId}
           seedVariantId={variantId}
+          turnstileSiteKey={turnstileSiteKey}
         />
       </PaymentQrProvider>
     </main>

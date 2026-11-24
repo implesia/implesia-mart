@@ -13,6 +13,7 @@ import { formatCartMoney } from "../../_lib/cart-shared";
 
 import { CheckoutCoupon } from "./checkout-coupon";
 import { CheckoutPlaceOrderButton } from "./checkout-place-order-button";
+import { CheckoutTurnstile } from "./checkout-turnstile";
 import { useCheckoutForm } from "./checkout-form-context";
 
 const TRUST_ITEMS = [
@@ -270,6 +271,8 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
         {pricingMessage ? (
           <p className="text-center text-xs text-red-500">{pricingMessage}</p>
         ) : null}
+
+        <CheckoutTurnstile />
 
         <div className="hidden lg:block">
           <CheckoutPlaceOrderButton />
