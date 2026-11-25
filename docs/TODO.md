@@ -22,10 +22,10 @@ Open items found in the code and in recent work. Remove an item when it is done.
 
 ## Open / Pending Next Steps
 
-- **Deploy Steadfast Integration to Production (Manual Execution):**
-  1. Configure `STEADFAST_API_KEY`, `STEADFAST_SECRET_KEY`, `STEADFAST_WEBHOOK_SECRET`, and `COURIER_CHECK_ENABLED=true` in VPS `.env.production`.
-  2. Register `https://mart-api.implesia.com/api/v1/webhooks/steadfast` in Steadfast Merchant Portal.
-  3. Take PostgreSQL `pg_dump` backup → `alembic upgrade head` (`0112`) → rebuild backend → deploy frontend (`npm run deploy:vinext`) → run **"Sync Delivery Thanas"** + test `GET /ping` + 1 real test parcel.
+- **Finish Steadfast Production Rollout (Slasha VPS + Cloudflare Workers):**
+  1. *(Done)* Steadfast API key `implesia-mart-prod` + Webhook `https://mart-api.implesia.com/api/v1/webhooks/steadfast` configured; pre-migration DB snapshot `db-20261125110141.dmp` (`562.4 KB`) succeeded; Phases 23–26 merged to `main`.
+  2. Restore clean 33-line formatting (28 original + 5 Steadfast vars) in Slasha `implesia-mart-api` → `Settings` → `Environment Variables` → **Save Changes**.
+  3. Deploy latest backend `main` in Slasha (`alembic upgrade head` → `0112`) → deploy frontend (`npm run deploy:vinext`) → verify green `Ping` + run **"Sync Delivery Thanas"** on `/admin/orders/courier` + book 1 test parcel.
 - **Automated Customer SMS via SSL Wireless:**
   - Connect credentials (`SMS_SSLWIRELESS_API_TOKEN`, `SMS_SSLWIRELESS_SID`) in backend `.env.production` when account is active.
 - **SaaS Dropshipping / Seller Portal (Milestone 2/3):**

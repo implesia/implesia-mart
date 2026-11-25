@@ -26,13 +26,14 @@
 
 ---
 
-## 2. Steadfast Production Rollout Checklist (Pending Explicit Approval)
-1. **VPS `.env.production`:** Set `STEADFAST_API_KEY`, `STEADFAST_SECRET_KEY`, `STEADFAST_WEBHOOK_SECRET`, and `COURIER_CHECK_ENABLED=true` (plus optional `STEADFAST_PICKUP_ADDRESS` / `STEADFAST_PICKUP_PHONE`).
-2. **Steadfast Merchant Portal:** Register webhook URL `https://mart-api.implesia.com/api/v1/webhooks/steadfast` with the matching Bearer secret (`STEADFAST_WEBHOOK_SECRET`).
-3. **Database Backup & Migration:** Run `pg_dump` backup on VPS `72.60.199.155` → pull `main` → `alembic upgrade head` (applies **`0112_steadfast_courier_integration.py`**, single head `0112`).
-4. **Backend Rebuild:** `docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build`.
-5. **Frontend Deploy:** `npm run deploy:vinext` (Cloudflare Workers).
-6. **Live Verification:** Open `/admin/orders/courier` → verify live `Ping` badge (`GET /api/v1/admin/courier/steadfast/ping`) → click **"Sync Delivery Thanas"** → book 1 real test parcel → verify webhook delivery, live tracking on `/dashboard/tracking` & `/order-status`, and Superadmin balance/payments view.
+## 2. Steadfast Production Rollout Checklist (Slasha VPS + Cloudflare Workers — In Progress)
+1. **Steadfast Merchant Portal (`https://steadfast.com.bd`) — DONE:** API key `implesia-mart-prod` created and Webhook `https://mart-api.implesia.com/api/v1/webhooks/steadfast` saved with Bearer secret.
+2. **Pre-Migration DB Backup — DONE:** PostgreSQL 16 snapshot `db-20261125110141.dmp` (`562.4 KB`) completed (**Succeeded**) in Slasha before any changes.
+3. **GitHub `main` — DONE:** `feat/phases-23-26-steadfast-courier` verified and merged into `main` (`48619e8`).
+4. **Slasha Environment Variables (NEXT — Before Deploy):** Restore clean newline formatting for all 33 variables (28 original + 5 Steadfast/Courier) in `implesia-mart-api` → `Settings` → `Environment Variables` → **Save Changes** (live production still healthy on `ade799b`).
+5. **Backend Deploy (`0112`):** Deploy latest `main` in Slasha `Deployments` (`scripts/start.sh` runs `alembic upgrade head` → `0112`) and confirm healthy startup.
+6. **Frontend Deploy:** Run `npm run deploy:vinext` (Cloudflare Workers) after backend `0112` is **Live**.
+7. **Live Verification:** Open `https://mart.implesia.com/admin/orders/courier` → verify live `Ping` badge (`GET /api/v1/admin/courier/steadfast/ping`) → click **"Sync Delivery Thanas"** → book 1 test parcel → verify webhook delivery, live tracking on `/dashboard/tracking` & `/order-status`, and Superadmin balance/payments view.
 
 ---
 
