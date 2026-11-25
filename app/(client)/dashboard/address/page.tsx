@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { CustomerProfile } from "@/lib/mart-api/customer";
+import { useDeliveryLocations } from "@/lib/mart-api/use-delivery-locations";
 
 import { MaterialIcon } from "../../_components/common/material-icon";
 import { useCustomerAuth } from "../../_providers/customer-auth-provider";
@@ -28,6 +29,7 @@ function AddressForm({
   const [district, setDistrict] = useState(customer.district || "");
   const [area, setArea] = useState(customer.area || "");
   const [address, setAddress] = useState(customer.address || "");
+  const { districts: districtSuggestions, areas: areaSuggestions } = useDeliveryLocations(district);
   const [saving, setSaving] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -101,12 +103,20 @@ function AddressForm({
             <Input
               id="district"
               name="district"
+              list={districtSuggestions.length > 0 ? "dashboard-district-list" : undefined}
               value={district}
               onChange={(e) => setDistrict(e.target.value)}
               placeholder="যেমন: ঢাকা, চট্টগ্রাম, সিলেট"
               required
               className={fieldClass}
             />
+            {districtSuggestions.length > 0 ? (
+              <datalist id="dashboard-district-list">
+                {districtSuggestions.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+            ) : null}
           </div>
 
           <div>
@@ -120,12 +130,20 @@ function AddressForm({
             <Input
               id="area"
               name="area"
+              list={areaSuggestions.length > 0 ? "dashboard-area-list" : undefined}
               value={area}
               onChange={(e) => setArea(e.target.value)}
               placeholder="যেমন: মিরপুর-১০, ধানমন্ডি, উত্তরা"
               required
               className={fieldClass}
             />
+            {areaSuggestions.length > 0 ? (
+              <datalist id="dashboard-area-list">
+                {areaSuggestions.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+            ) : null}
           </div>
 
           <div className="sm:col-span-2">

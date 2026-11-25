@@ -246,13 +246,15 @@ test("orders management is one sidebar group and old list links are not the over
   assert.ok(orders);
   assert.deepEqual(
     orders?.children?.map((child) => child.label),
-    ["Overview", "Create Offline Order", "Order List", "Ready to Pack", "Customer Report"],
+    ["Overview", "Create Offline Order", "Order List", "Ready to Pack", "Customer Report", "Courier Hub"],
   );
   assert.equal(isAdminBranchActive("/admin/orders/list", orders!), true);
   assert.equal(isAdminBranchActive("/admin/orders/abc", orders!), true);
   assert.equal(isAdminBranchActive("/admin/orders/customer-report", orders!), true);
+  assert.equal(isAdminBranchActive("/admin/orders/courier", orders!), true);
   assert.equal(currentAdminPage("/admin/orders/list").label, "Order List");
   assert.equal(currentAdminPage("/admin/orders/ready-to-pack").label, "Ready to Pack");
   assert.equal(currentAdminPage("/admin/orders/customer-report").label, "Customer Report");
+  assert.equal(currentAdminPage("/admin/orders/courier").label, "Courier Hub");
   assert.equal(currentAdminPage("/admin/orders/00000000-0000-4000-8000-000000000001").label, "Order details");
 });

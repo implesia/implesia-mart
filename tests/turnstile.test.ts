@@ -224,7 +224,7 @@ test("a 400 turnstile_failed code is recognized for a widget reset", async () =>
         },
       }),
       { status: 400, headers: { "Content-Type": "application/json" } },
-    )) as typeof fetch;
+    )) as unknown as typeof fetch;
 
   await assert.rejects(
     placeOrder({ ...orderInput, turnstileToken: "token-1" }),
