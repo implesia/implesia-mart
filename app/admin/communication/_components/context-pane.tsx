@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import {
@@ -8,6 +9,14 @@ import {
   type AdminConversationDetail,
   type ConversationStatus,
 } from "@/lib/mart-api/communication";
+import { MartApiError } from "@/lib/mart-api/products";
+import {
+  SteadfastApiError,
+  formatReturnStageMeta,
+  formatSteadfastStatusMeta,
+  getOrderCourierTracking,
+  type OrderCourierTrackingResult,
+} from "@/lib/mart-api/steadfast";
 import type { AdminUser } from "@/lib/mart-api/users";
 import { cn } from "@/lib/utils";
 
@@ -161,25 +170,28 @@ export function ContextPane({
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Linked Order
             </p>
-            <Link
-              href={`/admin/orders/${encodeURIComponent(conversation.order.id)}`}
-              className="block rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 transition hover:bg-indigo-50"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-indigo-800">
-                  #{conversation.order.number}
-                </span>
-                <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-700 ring-1 ring-indigo-200">
-                  {conversation.order.status}
-                </span>
-              </div>
-              <div className="mt-1.5 flex items-center justify-between text-xs text-slate-600">
-                <span className="font-bold text-slate-900">
-                  ৳{conversation.order.total.toLocaleString("en-US")}
-                </span>
-                <span>{formatChatTime(conversation.order.createdAt)}</span>
-              </div>
-            </Link>
+            <div className="overflow-hidden rounded-xl border border-indigo-200 bg-indigo-50/50">
+              <Link
+                href={`/admin/orders/${encodeURIComponent(conversation.order.id)}`}
+                className="block p-3 transition hover:bg-indigo-50"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-indigo-800">
+                    #{conversation.order.number}
+                  </span>
+                  <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-700 ring-1 ring-indigo-200">
+                    {conversation.order.status}
+                  </span>
+                </div>
+                <div className="mt-1.5 flex items-center justify-between text-xs text-slate-600">
+                  <span className="font-bold text-slate-900">
+                    ৳{conversation.order.total.toLocaleString("en-US")}
+                  </span>
+                  <span>{formatChatTime(conversation.order.createdAt)}</span>
+                </div>
+              </Link>
+              <LiveSteadfastPreview key={conversation.order.id} orderId={conversation.order.id} />
+            </div>
           </div>
         ) : null}
 
@@ -242,5 +254,125 @@ export function ContextPane({
         ) : null}
       </div>
     </aside>
+  );
+}
+
+const PREVIEW_TONES: Record<"emerald" | "amber" | "rose" | "indigo" | "slate", string> = {
+  emerald: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  amber: "bg-amber-50 text-amber-800 ring-amber-200",
+  rose: "bg-rose-50 text-rose-700 ring-rose-200",
+  indigo: "bg-indigo-50 text-indigo-700 ring-indigo-200",
+  slate: "bg-slate-100 text-slate-700 ring-slate-200",
+};
+
+function LiveSteadfastPreview({ orderId }: { orderId: string }) {
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [data, setData] = useState<OrderCourierTrackingResult | null>(null);
+  const [notBooked, setNotBooked] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleToggle() {
+    const nextOpen = !open;
+    setOpen(nextOpen);
+    if (!nextOpen || loaded || loading) return;
+    setLoading(true);
+    setError(null);
+    setNotBooked(false);
+    try {
+      const res = await getOrderCourierTracking(orderId);
+      setData(res);
+      setLoaded(true);
+    } catch (reason: unknown) {
+      setLoaded(true);
+      if (reason instanceof SteadfastApiError && reason.status === 404) {
+        setNotBooked(true);
+      } else {
+        setError(reason instanceof MartApiError ? reason.message : "Could not load tracking.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const statusMeta = data ? formatSteadfastStatusMeta(data.shipment.deliveryStatus) : null;
+  const returnMeta = data
+    ? formatReturnStageMeta(data.shipment.returnStatus, data.shipment.isReturnReceived)
+    : null;
+
+  return (
+    <div className="border-t border-indigo-200/70 bg-white/80">
+      <button
+        type="button"
+        onClick={() => void handleToggle()}
+        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-[11px] font-semibold text-[#0b3d39] transition hover:bg-teal-50/50"
+      >
+        <span className="inline-flex items-center gap-1.5">
+          <MaterialIcon name="local_shipping" className="text-[14px]" />
+          <span>Live Steadfast Tracking</span>
+        </span>
+        <MaterialIcon name={open ? "expand_less" : "expand_more"} className="text-[16px]" />
+      </button>
+
+      {open ? (
+        <div className="border-t border-slate-100 px-3 py-2.5 text-[11px]">
+          {loading ? (
+            <p className="text-slate-500">Loading Steadfast tracking…</p>
+          ) : notBooked ? (
+            <p className="text-slate-500">No Steadfast shipment booked for this order yet.</p>
+          ) : error ? (
+            <p className="text-rose-600">{error}</p>
+          ) : data ? (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-1">
+                {statusMeta ? (
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset",
+                      PREVIEW_TONES[statusMeta.tone],
+                    )}
+                  >
+                    {statusMeta.label}
+                  </span>
+                ) : null}
+                {returnMeta ? (
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset",
+                      PREVIEW_TONES[returnMeta.tone],
+                    )}
+                  >
+                    {returnMeta.label}
+                  </span>
+                ) : null}
+              </div>
+              <div className="flex items-center justify-between text-slate-600">
+                <span>CID: {data.shipment.consignmentId || "—"}</span>
+                <span className="font-mono font-semibold text-slate-800">
+                  {data.shipment.trackingCode || "—"}
+                </span>
+              </div>
+              {data.trackingEvents.length > 0 ? (
+                <ol className="space-y-1.5 border-l border-slate-200 pl-2.5">
+                  {data.trackingEvents.slice(-4).reverse().map((ev, i) => (
+                    <li key={`${ev.timestamp ?? "ev"}-${i}`}>
+                      <p className="font-medium text-slate-800">
+                        {ev.message || ev.status || "Courier update"}
+                      </p>
+                      {ev.timestamp ? (
+                        <p className="text-[10px] text-slate-400">{ev.timestamp}</p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="italic text-slate-400">No scan events yet.</p>
+              )}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 }

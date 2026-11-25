@@ -8,6 +8,7 @@ import { MaterialIcon } from "../../_components/common/material-icon";
 import { checkoutCopy } from "../../_data/checkout/checkout";
 
 import { zoneEnabled, type DeliveryZone } from "@/lib/mart-api/delivery";
+import { useDeliveryLocations } from "@/lib/mart-api/use-delivery-locations";
 
 import { useCustomerAuth } from "../../_providers/customer-auth-provider";
 import { useCheckoutForm } from "./checkout-form-context";
@@ -118,6 +119,7 @@ export function CheckoutShippingForm({ className }: CheckoutShippingFormProps) {
   const { customer, isAuthenticated } = useCustomerAuth();
   const { shipping, setShippingField, errors, rates, deliveryZone, zoneKnown, chooseDeliveryZone, pricingBusy } =
     useCheckoutForm();
+  const { districts: districtSuggestions, areas: areaSuggestions } = useDeliveryLocations(shipping.district);
 
   function pickSuburbanArea(name: string) {
     chooseDeliveryZone("suburban");
@@ -296,12 +298,21 @@ export function CheckoutShippingForm({ className }: CheckoutShippingFormProps) {
           <Input
             id="checkout-district"
             name="district"
+            list={districtSuggestions.length > 0 ? "checkout-district-list" : undefined}
+            autoComplete="address-level1"
             placeholder="যেমন: ঢাকা"
             value={shipping.district}
             onChange={(e) => setShippingField("district", e.target.value)}
             className={cn(fieldClass, errors.district && "border-red-400")}
             aria-invalid={Boolean(errors.district)}
           />
+          {districtSuggestions.length > 0 ? (
+            <datalist id="checkout-district-list">
+              {districtSuggestions.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+          ) : null}
           <FieldError message={errors.district} />
         </div>
 
@@ -312,12 +323,21 @@ export function CheckoutShippingForm({ className }: CheckoutShippingFormProps) {
           <Input
             id="checkout-area"
             name="area"
+            list={areaSuggestions.length > 0 ? "checkout-area-list" : undefined}
+            autoComplete="address-level2"
             placeholder="যেমন: ধানমন্ডি"
             value={shipping.area}
             onChange={(e) => setShippingField("area", e.target.value)}
             className={cn(fieldClass, errors.area && "border-red-400")}
             aria-invalid={Boolean(errors.area)}
           />
+          {areaSuggestions.length > 0 ? (
+            <datalist id="checkout-area-list">
+              {areaSuggestions.map((name) => (
+                <option key={name} value={name} />
+              ))}
+            </datalist>
+          ) : null}
           <FieldError message={errors.area} />
         </div>
 

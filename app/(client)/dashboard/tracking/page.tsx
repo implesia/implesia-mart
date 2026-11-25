@@ -10,6 +10,7 @@ import {
   type CustomerOrderSummary,
   type OrderTrackingDetail,
 } from "@/lib/mart-api/customer";
+import { sanitizePublicCourierEvents } from "@/lib/mart-api/orders";
 import { cn } from "@/lib/utils";
 
 import { MaterialIcon } from "../../_components/common/material-icon";
@@ -31,14 +32,6 @@ const STEP_ICONS: Record<string, string> = {
   cancelled: "cancel",
   returned: "assignment_return",
 };
-
-function readEventText(event: Record<string, unknown>, keys: string[]): string {
-  for (const key of keys) {
-    const val = event[key];
-    if (typeof val === "string" && val.trim()) return val.trim();
-  }
-  return "";
-}
 
 function TrackingContent() {
   const searchParams = useSearchParams();
@@ -116,6 +109,10 @@ function TrackingContent() {
   const isCancelled = tracking?.status.toLowerCase() === "cancelled";
   const isReturned = tracking?.status.toLowerCase() === "returned";
   const isTerminalIssue = isCancelled || isReturned;
+  const sanitizedLiveEvents = useMemo(
+    () => sanitizePublicCourierEvents(tracking?.liveEvents ?? []),
+    [tracking?.liveEvents],
+  );
 
   function handleSearchSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -434,6 +431,60 @@ function TrackingContent() {
                 );
               })}
             </div>
+
+            {/* Live Steadfast Courier Timeline beneath the 5-step Implesia stepper */}
+            {sanitizedLiveEvents.length > 0 ? (
+              <div className="mt-6 border-t border-neutral-100 pt-5 dark:border-white/10">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <MaterialIcon
+                      name="route"
+                      className="text-[18px] text-[#0b5e56] dark:text-[#3dd4c8]"
+                    />
+                    <h4 className="text-xs font-bold text-neutral-950 dark:text-white">
+                      Courier Transit Timeline
+                    </h4>
+                  </div>
+                  <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-500/25 dark:bg-emerald-950/50 dark:text-emerald-300">
+                    <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+                    <span>Live courier updates active</span>
+                  </span>
+                </div>
+
+                <ol className="mt-4 space-y-3 border-l-2 border-emerald-500/30 pl-4">
+                  {[...sanitizedLiveEvents].reverse().map((event, idx) => (
+                    <li key={`${event.timestamp ?? "ev"}-${idx}`} className="relative text-xs">
+                      <span
+                        aria-hidden
+                        className={cn(
+                          "absolute top-1 -left-[21px] size-2.5 rounded-full ring-4 ring-white dark:ring-[#131c1b]",
+                          idx === 0 ? "bg-emerald-600" : "bg-neutral-300 dark:bg-neutral-600",
+                        )}
+                      />
+                      <div className="flex flex-wrap items-baseline justify-between gap-2">
+                        <p className="font-bold text-neutral-900 dark:text-white">
+                          {event.label}
+                        </p>
+                        {event.timestamp ? (
+                          <span className="text-[10px] text-neutral-400">
+                            {formatBanglaDate(event.timestamp, true)}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-600 dark:text-neutral-400">
+                        {event.message}
+                      </p>
+                      {event.location ? (
+                        <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-neutral-500 dark:text-neutral-400">
+                          <MaterialIcon name="location_on" className="text-[12px]" />
+                          <span>{event.location}</span>
+                        </p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+            ) : null}
           </DashboardCard>
 
           {/* Right: Courier Info & Live Courier Events Card */}
@@ -509,67 +560,52 @@ function TrackingContent() {
                 ) : null}
               </div>
 
-              {/* Live Courier API Events / Placeholder */}
+              {/* Live Courier Status Summary */}
               <div className="mt-5 border-t border-neutral-100 pt-4 dark:border-white/10">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold text-neutral-900 dark:text-white">
-                    লাইভ কুরিয়ার আপডেট
+                    Live Courier Status
                   </p>
-                  <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-0.5 text-[10px] font-semibold text-[#0b5e56] ring-1 ring-inset ring-[#2bc0b5]/30 dark:bg-[#0b5e56]/40 dark:text-[#3dd4c8]">
-                    <span className="size-1.5 rounded-full bg-[#2bc0b5]" />
+                  <span
+                    className={cn(
+                      "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[10px] font-semibold ring-1 ring-inset",
+                      sanitizedLiveEvents.length > 0
+                        ? "bg-emerald-50 text-emerald-700 ring-emerald-500/25 dark:bg-emerald-950/50 dark:text-emerald-300"
+                        : "bg-neutral-100 text-neutral-600 ring-neutral-200 dark:bg-white/5 dark:text-neutral-400 dark:ring-white/10",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "size-1.5 rounded-full",
+                        sanitizedLiveEvents.length > 0
+                          ? "animate-pulse bg-emerald-500"
+                          : "bg-neutral-400",
+                      )}
+                    />
                     <span>
-                      {tracking.liveEvents.length > 0
-                        ? "লাইভ যুক্ত"
-                        : "শীঘ্রই আসছে"}
+                      {sanitizedLiveEvents.length > 0
+                        ? "Live courier updates active"
+                        : "Awaiting courier scan"}
                     </span>
                   </span>
                 </div>
 
-                {tracking.liveEvents.length > 0 ? (
-                  <div className="mt-3 space-y-2.5">
-                    {tracking.liveEvents.map((event, idx) => {
-                      const title =
-                        readEventText(event, [
-                          "status",
-                          "title",
-                          "event",
-                          "label",
-                        ]) || "কুরিয়ার আপডেট";
-                      const message = readEventText(event, [
-                        "message",
-                        "description",
-                        "location",
-                        "hub",
-                      ]);
-                      const timeRaw = readEventText(event, [
-                        "timestamp",
-                        "at",
-                        "created_at",
-                        "time",
-                      ]);
-                      return (
-                        <div
-                          key={idx}
-                          className="rounded-xl border border-neutral-100 bg-neutral-50/70 p-3 text-xs dark:border-white/10 dark:bg-white/[0.03]"
-                        >
-                          <div className="flex items-baseline justify-between gap-2">
-                            <p className="font-bold text-neutral-900 dark:text-white">
-                              {title}
-                            </p>
-                            {timeRaw ? (
-                              <span className="text-[10px] text-neutral-400">
-                                {formatBanglaDate(timeRaw, true)}
-                              </span>
-                            ) : null}
-                          </div>
-                          {message ? (
-                            <p className="mt-0.5 text-[11px] text-neutral-600 dark:text-neutral-400">
-                              {message}
-                            </p>
-                          ) : null}
-                        </div>
-                      );
-                    })}
+                {sanitizedLiveEvents.length > 0 ? (
+                  <div className="mt-3 rounded-xl border border-emerald-200/70 bg-emerald-50/50 p-3 text-xs dark:border-emerald-900/40 dark:bg-emerald-950/25">
+                    <p className="font-bold text-emerald-950 dark:text-emerald-200">
+                      {sanitizedLiveEvents[sanitizedLiveEvents.length - 1]?.label}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-emerald-900/80 dark:text-emerald-300/80">
+                      {sanitizedLiveEvents[sanitizedLiveEvents.length - 1]?.message}
+                    </p>
+                    {sanitizedLiveEvents[sanitizedLiveEvents.length - 1]?.timestamp ? (
+                      <p className="mt-1 text-[10px] text-emerald-700/80 dark:text-emerald-400">
+                        {formatBanglaDate(
+                          sanitizedLiveEvents[sanitizedLiveEvents.length - 1]?.timestamp ?? "",
+                          true,
+                        )}
+                      </p>
+                    ) : null}
                   </div>
                 ) : (
                   <div className="mt-3 rounded-xl border border-dashed border-neutral-200 bg-neutral-50/60 p-4 text-center dark:border-white/10 dark:bg-white/[0.02]">
@@ -578,10 +614,10 @@ function TrackingContent() {
                       className="text-[24px] text-[#0b5e56] dark:text-[#3dd4c8]"
                     />
                     <p className="mt-1.5 text-xs font-bold text-neutral-800 dark:text-neutral-200">
-                      লাইভ কুরিয়ার ট্র্যাকিং শীঘ্রই যুক্ত হবে
+                      Awaiting courier pickup scan
                     </p>
                     <p className="mt-1 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
-                      Steadfast ও Pathao লাইভ এপিআই যুক্ত হলে প্রতিটি হাবের রিয়েল-টাইম আপডেট এখানে দেখাবে।
+                      Real-time Steadfast hub updates will appear here automatically once your parcel is handed over to the courier.
                     </p>
                   </div>
                 )}

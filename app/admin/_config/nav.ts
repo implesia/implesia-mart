@@ -142,6 +142,13 @@ export const ADMIN_NAV: AdminNavGroup[] = [
             exact: true,
             module: "orders",
           },
+          {
+            href: "/admin/orders/courier",
+            label: "Courier Hub",
+            icon: "local_shipping",
+            exact: true,
+            module: "orders",
+          },
         ],
       },
     ],
@@ -320,6 +327,7 @@ export function currentAdminPage(pathname: string) {
       "/admin/orders/new": "Create Offline Order",
       "/admin/orders/ready-to-pack": "Ready to Pack",
       "/admin/orders/customer-report": "Customer Report",
+      "/admin/orders/courier": "Courier Hub",
       "/admin/orders/print": "Print",
     };
     return { group: "Order Management", label: pages[pathname] ?? "Order details" };

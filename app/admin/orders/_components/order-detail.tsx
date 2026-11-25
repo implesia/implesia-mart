@@ -41,6 +41,7 @@ import { useIsSuperadmin } from "../../_components/use-superadmin";
 import { CallStatusBadge, DuplicateWarning, HistoryBadge, OriginBadge, PaymentStatusBadge } from "./order-badges";
 import { CustomerRiskBadge } from "./customer-risk-badge";
 import { ProductPicker } from "./product-picker";
+import { SteadfastOrderCard } from "./steadfast-order-card";
 
 const FLOW: OrderStatus[] = ["new", "confirmed", "packed", "shipped", "delivered"];
 
@@ -556,6 +557,28 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               </div>
             ) : null}
           </section>
+
+          {/* Steadfast Courier Card (Phase 25) */}
+          <SteadfastOrderCard
+            key={order.id}
+            order={order}
+            onOrderSynced={(patch) => {
+              if (patch.courierName !== undefined) {
+                setCourier(patch.courierName);
+                setCustomCourier(false);
+              }
+              if (patch.trackingNumber !== undefined) {
+                setTracking(patch.trackingNumber);
+              }
+              void getDeskOrder(order.id)
+                .then((fresh) => {
+                  setOrder(fresh);
+                  setCourier(fresh.courierName);
+                  setTracking(fresh.trackingNumber);
+                })
+                .catch(() => undefined);
+            }}
+          />
 
           {/* Courier Section */}
           <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] sm:p-5">

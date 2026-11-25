@@ -838,6 +838,104 @@ export type PublicOrderItem = {
   selection: { name: string; label: string; swatch: string }[];
 };
 
+export type PublicCourierEvent = {
+  status: string;
+  label: string;
+  message: string;
+  location: string | null;
+  timestamp: string | null;
+};
+
+const SENSITIVE_TRACKING_RE =
+  /(?:approval_pending|fraud_score|merchant_reports|internal_note|admin_note|staff_note)/i;
+
+const CUSTOMER_STATUS_LABELS: Record<string, { label: string; fallbackMessage: string }> = {
+  in_review: { label: "Courier Processing", fallbackMessage: "Parcel received by courier for processing." },
+  pending: { label: "Booked with Courier", fallbackMessage: "Parcel is scheduled for courier pickup." },
+  in_transit: { label: "In Transit", fallbackMessage: "Courier is updating parcel transit status." },
+  on_hold: { label: "Held at Courier Hub", fallbackMessage: "Parcel is temporarily held at courier hub." },
+  hold: { label: "Held at Courier Hub", fallbackMessage: "Parcel is temporarily held at courier hub." },
+  delayed: { label: "Delivery Delayed", fallbackMessage: "Courier is reviewing a delivery delay." },
+  exceptional: { label: "Delivery Delayed", fallbackMessage: "Courier is reviewing a delivery delay." },
+  delivered: { label: "Delivered", fallbackMessage: "Parcel has been delivered successfully." },
+  partial_delivered: { label: "Partially Delivered", fallbackMessage: "Parcel was partially delivered." },
+  cancelled: { label: "Delivery Cancelled", fallbackMessage: "Courier delivery was cancelled." },
+  returning: { label: "Returning to Merchant", fallbackMessage: "Parcel is on its way back to merchant." },
+  returned: { label: "Returned to Merchant", fallbackMessage: "Returned parcel received by merchant." },
+};
+
+/**
+ * Defense-in-depth frontend sanitizer for customer & public courier live events.
+ * Guarantees raw `*_approval_pending`, `fraud_score`, `merchant_reports`, or
+ * internal staff notes are never rendered to customers.
+ */
+export function sanitizePublicCourierEvents(rawEvents: unknown): PublicCourierEvent[] {
+  if (!Array.isArray(rawEvents)) return [];
+  const results: PublicCourierEvent[] = [];
+
+  for (const item of rawEvents) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const rec = item as Record<string, unknown>;
+    const rawStatus =
+      typeof rec.status === "string"
+        ? rec.status.trim().toLowerCase()
+        : typeof rec.delivery_status === "string"
+          ? rec.delivery_status.trim().toLowerCase()
+          : "in_transit";
+
+    const isPendingApproval =
+      rawStatus.endsWith("_approval_pending") || rawStatus.includes("approval_pending");
+    const safeStatus = isPendingApproval
+      ? "in_transit"
+      : rawStatus.includes("return_received")
+        ? "returned"
+        : rawStatus.includes("return")
+          ? "returning"
+          : rawStatus || "in_transit";
+
+    const mapped = CUSTOMER_STATUS_LABELS[safeStatus] ?? {
+      label: isPendingApproval ? "Delivery Update in Progress" : "Courier Update",
+      fallbackMessage: "Parcel status updated by courier.",
+    };
+
+    const rawLabel = typeof rec.label === "string" ? rec.label.trim() : "";
+    const label =
+      rawLabel && !SENSITIVE_TRACKING_RE.test(rawLabel)
+        ? rawLabel
+        : isPendingApproval
+          ? "Delivery Update in Progress"
+          : mapped.label;
+
+    const rawMsg = [rec.message, rec.tracking_message, rec.description, rec.event].find(
+      (v): v is string => typeof v === "string" && v.trim().length > 0,
+    );
+    const message =
+      rawMsg && !SENSITIVE_TRACKING_RE.test(rawMsg)
+        ? rawMsg.trim().slice(0, 240)
+        : mapped.fallbackMessage;
+
+    const rawLocation = [rec.location, rec.hub, rec.hub_name].find(
+      (v): v is string => typeof v === "string" && v.trim().length > 0,
+    );
+    const location =
+      rawLocation && !SENSITIVE_TRACKING_RE.test(rawLocation) ? rawLocation.trim() : null;
+
+    const rawTime = [rec.timestamp, rec.at, rec.created_at, rec.updated_at, rec.time].find(
+      (v): v is string => typeof v === "string" && v.trim().length > 0,
+    );
+
+    results.push({
+      status: safeStatus,
+      label,
+      message,
+      location,
+      timestamp: rawTime ? rawTime.trim() : null,
+    });
+  }
+
+  return results;
+}
+
 export type PublicOrder = {
   number: string;
   status: OrderStatus;
@@ -851,6 +949,8 @@ export type PublicOrder = {
   couponDiscount: number | null;
   courierName: string;
   trackingNumber: string;
+  trackingUrl: string | null;
+  liveEvents: PublicCourierEvent[];
   paymentMethod: AnyPaymentMethod;
   advancePercent: number | null;
   advanceAmount: number;
@@ -884,6 +984,8 @@ type ApiPublicOrder = {
   total: number;
   courier_name: string;
   tracking_number: string;
+  tracking_url?: string | null;
+  live_events?: Record<string, unknown>[];
   payment_method: string;
   advance_percent?: number | null;
   advance_amount?: number;
@@ -907,6 +1009,11 @@ function mapPublicOrder(body: ApiPublicOrder): PublicOrder {
     total: body.total,
     courierName: body.courier_name,
     trackingNumber: body.tracking_number,
+    trackingUrl:
+      typeof body.tracking_url === "string" && body.tracking_url.trim()
+        ? body.tracking_url.trim()
+        : null,
+    liveEvents: sanitizePublicCourierEvents(body.live_events),
     couponCode:
       typeof body.coupon_code === "string" && body.coupon_code.trim()
         ? body.coupon_code.trim()

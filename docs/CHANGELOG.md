@@ -2,6 +2,31 @@
 
 Newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 26 Customer Live Courier Tracking & Smart Location Autocomplete (2026-11-25).**
+  - **Customer & Public Live Tracking Timelines (`lib/mart-api/orders.ts`, `app/(client)/dashboard/tracking/page.tsx`, `app/(client)/order-status/_components/order-status-view.tsx`):**
+    - Decoded `tracking_url` and `live_events` on `PublicOrder` (`lookupPublicOrder`) and added defense-in-depth `sanitizePublicCourierEvents` so raw `*_approval_pending`, `fraud_score`, `merchant_reports`, and internal notes never render to customers.
+    - Rendered the step-by-step Steadfast courier transit timeline beneath the 5-step Implesia progress stepper on both `/dashboard/tracking` and `/order-status` with a **"Live courier updates active"** badge, timestamp, hub/location, clean customer-friendly labels, and external courier tracking link.
+  - **Smart District → Thana/Area Autocomplete (`lib/mart-api/delivery.ts`, `lib/mart-api/use-delivery-locations.ts`, `app/(client)/checkout/_components/checkout-shipping-form.tsx`, `app/(client)/dashboard/address/page.tsx`, `app/admin/orders/_components/create-order.tsx`):**
+    - Added cached, non-throwing `getPublicDeliveryLocations()` (`GET /api/v1/delivery/locations`) with Bangla district aliases (`ঢাকা` → `Dhaka`, `চট্টগ্রাম` → `Chattogram`, etc.) and `useDeliveryLocations` hook.
+    - Wired `<datalist>` District and matching Thana/Area suggestions into Checkout, Customer Dashboard Address, and Admin Create Offline Order — always allowing free-text fallback so checkout never blocks.
+  - **Docs & Rollout Cleanup:** Synced `docs/CHANGELOG.md`, `docs/API.md`, `docs/TODO.md`, and `docs/HANDOFF.md` across both repos (cleaned up stale "not live" entries for deployed `0100`–`0111` features).
+  - Files touched: `lib/mart-api/delivery.ts`, `lib/mart-api/use-delivery-locations.ts`, `lib/mart-api/orders.ts`, `app/(client)/dashboard/tracking/page.tsx`, `app/(client)/order-status/_components/order-status-view.tsx`, `app/(client)/checkout/_components/checkout-shipping-form.tsx`, `app/(client)/dashboard/address/page.tsx`, `app/admin/orders/_components/create-order.tsx`, `tests/steadfast-customer.test.ts`, `docs/CHANGELOG.md`, `docs/API.md`, `docs/TODO.md`, `docs/HANDOFF.md`.
+  - Backend (`implesia-mart-backend`): consumes Phase 23 `GET /api/v1/delivery/locations` and Phase 24 enriched `live_events` / `tracking_url` on `GET /api/v1/customer/orders/{number}/tracking` and `POST /api/v1/orders/lookup`.
+
+- **Phase 25 Admin & Staff Steadfast Operations + Superadmin Courier Finance UI (2026-11-25).**
+  - **Typed Steadfast Admin API Client (`lib/mart-api/steadfast.ts`):**
+    - Added typed functions covering all Phase 23–24 endpoints (`pingSteadfast`, `bookOrder`, `bulkBookOrders`, `refreshOrderStatus`, `getOrderCourierTracking`, `createPickupRequest`, `createReturnRequest`, `listReturnRequests`, `getOverview`, `syncLocations`, and superadmin-only `getBalance`, `listPayments`, `getPaymentDetail`, `reconcilePayment`) plus pure status/return badge and KPI helpers.
+  - **Ready to Pack Bulk Booking & Rider Pickup (`app/admin/orders/_components/ready-to-pack.tsx`):**
+    - Added `"Book on Steadfast"` bulk action with a results modal (booked/skipped/failed counts, consignment IDs, tracking codes, and exact per-order field validation errors), `"Request Rider Pickup"` modal, and green `"Booked (...)"` pills on booked rows to prevent double-booking.
+  - **Order Detail Steadfast Card (`app/admin/orders/_components/steadfast-order-card.tsx`, `order-detail.tsx`):**
+    - Added 1-click `"Book on Steadfast"` with COD amount preview, consignment ID, copyable tracking code, distinct unconfirmed `Pending Rider Approval` vs confirmed `Delivered`/`Cancelled` badges, return stage pills (`Return Processing` / `Return Rider Assigned` / `Return Received`), 60s-cooldown `"Refresh Status"`, `"Request Return"` modal, and collapsible tracking timeline.
+  - **Admin Chat Context Pane Live Tracking (`app/admin/communication/_components/context-pane.tsx`):**
+    - Added compact collapsible `"Live Steadfast Tracking"` preview on linked Order cards inside `/admin/communication`.
+  - **Dedicated Courier Hub Page (`/admin/orders/courier`, `app/admin/orders/courier/page.tsx`, `app/admin/orders/_components/courier-hub.tsx`, `app/admin/_config/nav.ts`):**
+    - Registered `/admin/orders/courier` under Order Management with live `Ping` connection badge + `401` circuit-breaker alert banner, `"Request Pickup"` modal, `"Sync Delivery Thanas"`, 4 KPI cards (`In Review`, `Delivery Processing`, `COD Processing`, `Return Requests`), Tab 1 (`Return Requests & Warehouse Check` highlighting `isReturnReceived`), and Tab 2 (`Courier Finance & COD Reconciliation`, gated strictly by `useIsSuperadmin()`, with live balance card, paginated payouts table, payout detail drawer, and 1-click idempotent `"Reconcile & Mark COD Paid"`).
+  - Files touched: `lib/mart-api/steadfast.ts`, `app/admin/_config/nav.ts`, `app/admin/orders/_components/ready-to-pack.tsx`, `app/admin/orders/_components/steadfast-order-card.tsx`, `app/admin/orders/_components/order-detail.tsx`, `app/admin/orders/_components/courier-hub.tsx`, `app/admin/orders/courier/page.tsx`, `app/admin/communication/_components/context-pane.tsx`, `tests/steadfast-admin.test.ts`, `tests/orders-desk.test.ts`, `docs/CHANGELOG.md`, `docs/API.md`.
+  - Backend (`implesia-mart-backend`): consumes Phase 23–24 `/api/v1/admin/courier/steadfast/*` endpoints (already implemented in `implesia-mart-backend`).
+
 - **Checkout Turnstile site key (2026-11-24).**
   - Public `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is set in `wrangler.jsonc` `vars`, next to the other `NEXT_PUBLIC_*` tracking variables. Checkout already reads it per request (`readTurnstileSiteKey` after `connection()`), the same dynamic lookup as the GA4 and Meta ids, so it is not frozen at build time. No secret added.
   - Files touched: `wrangler.jsonc`, `docs/CHANGELOG.md`, `docs/TODO.md`.
