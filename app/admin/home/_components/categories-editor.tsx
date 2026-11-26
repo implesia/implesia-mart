@@ -37,13 +37,12 @@ import {
   adminFieldClass,
   FieldError,
   FieldLabel,
-  VisibilityBadge,
 } from "../../_components/admin-ui";
+import { useAdminNotify, useConfirmDelete } from "../../_components/confirm-delete";
 import { FormCloseGuard } from "../../_components/form-close-guard";
 import { ImageField } from "../../_components/image-field";
 import { HomeCmsHeader } from "./home-cms-header";
 import { SectionCopyForm } from "./section-copy-form";
-import { useConfirmDelete } from "../../_components/confirm-delete";
 
 export function CategoryTiles() {
   const params = useSearchParams();
@@ -59,10 +58,13 @@ export function CategoryTiles() {
   const [labelError, setLabelError] = useState("");
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [uploading, setUploading] = useState(false);
-  const [notice, setNotice] = useState("");
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [headingOpen, setHeadingOpen] = useState(false);
+  const [seoOpen, setSeoOpen] = useState(false);
   const confirmDelete = useConfirmDelete();
+  const notify = useAdminNotify();
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   const [resolved, setResolved] = useState<string | null>(null);
@@ -72,6 +74,7 @@ export function CategoryTiles() {
   const focusId = useRef<string | null>(null);
   const labelId = useId();
   const tiles = useMemo(() => section?.tiles ?? [], [section]);
+
   // Admin list and parent picker follow the tree (hidden tiles included), depth-first.
   const treeRows = useMemo(
     () => flattenCategoryTree(buildCategoryTree(tiles, { includeHidden: true })),
@@ -101,15 +104,18 @@ export function CategoryTiles() {
     if (!selected) {
       setDraft(null);
       setBaseline(null);
+      setSeoOpen(false);
     } else if (selected === "new") {
       const next = blankCategoryDraft(pendingParent);
       setDraft(next);
       setBaseline(next);
+      setSeoOpen(false);
     } else {
       const tile = section?.tiles.find((entry) => entry.id === selected);
       const next = tile ? draftFrom(tile) : null;
       setDraft(next);
       setBaseline(next);
+      setSeoOpen(Boolean(next && (next.description || next.metaTitle || next.metaDescription)));
     }
   }
 
@@ -128,12 +134,9 @@ export function CategoryTiles() {
     router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false });
   }
 
-  function flash(message: string) {
-    setNotice(message);
-    window.setTimeout(() => {
-      setNotice("");
-      setSavedId(null);
-    }, 1600);
+  function highlightSaved(id: string) {
+    setSavedId(id);
+    window.setTimeout(() => setSavedId(null), 1600);
   }
 
   async function refresh() {
@@ -155,6 +158,37 @@ export function CategoryTiles() {
     setSection({ ...section, heading: await updateCategoryHeading(heading) });
   }
 
+  async function toggleActive(tile: CategoryTile) {
+    if (!section || togglingId) return;
+    setTogglingId(tile.id);
+    setLoadError("");
+    const nextActive = !isContentActive(tile);
+    try {
+      const updated = await updateCategory(
+        tile.id,
+        { ...draftFrom(tile), isActive: nextActive },
+        tile.parentId ?? null,
+      );
+      setSection((current) =>
+        current
+          ? {
+              ...current,
+              tiles: current.tiles.map((entry) => (entry.id === tile.id ? updated : entry)),
+            }
+          : current,
+      );
+      notify(nextActive ? "Category visible on storefront" : "Category hidden", "ok");
+      void refresh();
+    } catch (error) {
+      const message =
+        error instanceof MartApiError ? error.message : "Could not update category visibility.";
+      setLoadError(message);
+      notify(message, "error");
+    } finally {
+      setTogglingId(null);
+    }
+  }
+
   async function save() {
     if (!draft || saving || uploading || !section) return;
     const label = draft.label.trim();
@@ -169,7 +203,7 @@ export function CategoryTiles() {
       if (creating) {
         const created = await createCategory(nextDraft);
         setSection({ ...section, tiles: [...section.tiles, created] });
-        setSavedId(created.id);
+        highlightSaved(created.id);
         focusId.current = created.id;
       } else if (selected) {
         const previousParentId =
@@ -179,11 +213,11 @@ export function CategoryTiles() {
           ...section,
           tiles: section.tiles.map((entry) => (entry.id === selected ? updated : entry)),
         });
-        setSavedId(selected);
+        highlightSaved(selected);
         focusId.current = selected;
       }
       setSaving(false);
-      flash("Saved");
+      notify(creating ? "Category created" : "Category saved", "ok");
       setEdit(null);
       void refresh();
     } catch (error) {
@@ -201,7 +235,10 @@ export function CategoryTiles() {
     const excluded = selfAndDescendantIds(tiles, id);
     const options = treeRows
       .filter((row) => !excluded.has(row.item.id))
-      .map(({ item, depth }) => ({ id: item.id, label: `${"\u00a0\u00a0".repeat(depth)}${item.label}` }));
+      .map(({ item, depth }) => ({
+        id: item.id,
+        label: `${"\u00a0\u00a0".repeat(depth)}${item.label}`,
+      }));
     void confirmDelete({
       title: "Delete this category?",
       description: needsTarget ? (
@@ -218,7 +255,7 @@ export function CategoryTiles() {
       ),
       validate: () =>
         needsTarget && !target.current ? "Choose where to move them first." : null,
-      successMessage: "Removed",
+      successMessage: "Category removed",
       errorMessage: "Could not remove the category.",
       onConfirm: async () => {
         await deleteCategory(id, target.current || null);
@@ -263,7 +300,7 @@ export function CategoryTiles() {
   }
 
   if (!section && !loadError) {
-    return <div className="h-40 animate-pulse rounded-2xl bg-white ring-1 ring-neutral-200/90" />;
+    return <div className="h-44 animate-pulse rounded-2xl bg-white ring-1 ring-neutral-200/90" />;
   }
   if (!section) {
     return (
@@ -274,9 +311,12 @@ export function CategoryTiles() {
   }
 
   const missing = Boolean(selected && selected !== "new" && resolved === selected && !draft);
-  const visibleTree = buildCategoryTree(tiles);
-  const visible = visibleTree.map((node) => node.item);
-  const childCount = new Map(visibleTree.map((node) => [node.item.id, node.children.length]));
+  const counts = {
+    all: tiles.length,
+    active: tiles.filter((tile) => tile.visible).length,
+    hidden: tiles.filter((tile) => !tile.visible).length,
+  };
+  const topLevelCount = tiles.filter((tile) => !tile.parentId).length;
   const shownRows = filterCategoryRows(treeRows, query).filter(({ item }) =>
     statusFilter === "all" ? true : statusFilter === "hidden" ? !item.visible : item.visible,
   );
@@ -291,7 +331,7 @@ export function CategoryTiles() {
     <div className="min-w-0 space-y-4">
       <HomeCmsHeader
         title="Categories"
-        description="Organise the catalog: categories, subcategories and what customers see in the storefront menu."
+        description="Manage categories, subcategories, and their order in the storefront menu."
         sectionId="categories"
         extra={
           <button type="button" onClick={() => addUnder(null)} className={adminButtonClass.primary}>
@@ -302,13 +342,11 @@ export function CategoryTiles() {
       />
 
       {loadError ? (
-        <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{loadError}</p>
-      ) : null}
-      {notice && !draft ? (
-        <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice}. The category list is up to date.
+        <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+          {loadError}
         </p>
       ) : null}
+
       {missing ? (
         <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 ring-1 ring-neutral-200/90">
           This category is no longer here.{" "}
@@ -319,149 +357,171 @@ export function CategoryTiles() {
       ) : null}
 
       <section
-        className="overflow-hidden rounded-2xl bg-[#f5f6f8] ring-1 ring-neutral-200/90"
-        aria-labelledby="category-preview-heading"
+        className="overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-neutral-200/90"
+        aria-labelledby="category-list-heading"
       >
-        <div className="px-4 pt-4 sm:px-5">
-          <h2 id="category-preview-heading" className="text-sm font-semibold text-neutral-950">
-            Storefront preview
-          </h2>
-          <p className="mt-0.5 text-sm text-neutral-500">
-            Top-level categories as shown on the home page, in this order. Subcategories open from
-            them in the hero menu. Hidden categories (and everything under them) stay off the home page.
-          </p>
+        {/* Clean Header with Stats + Collapsible Heading Editor */}
+        <div className="flex flex-col gap-3 border-b border-neutral-100 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id="category-list-heading" className="text-base font-semibold text-neutral-950">
+                {section.heading || "Categories"}
+              </h2>
+              <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-primary">
+                {tiles.length === 1 ? "1 category" : `${tiles.length} categories`}
+              </span>
+              <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-neutral-600">
+                {topLevelCount} top-level
+              </span>
+              {counts.hidden > 0 ? (
+                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                  {counts.hidden} hidden
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-0.5 text-xs text-neutral-500">
+              Drag within the same parent or use arrows to reorder. Hidden categories stay off the home page.
+            </p>
+          </div>
+
+          <button
+            type="button"
+            aria-expanded={headingOpen}
+            onClick={() => setHeadingOpen((open) => !open)}
+            className={cn(
+              adminButtonClass.secondary,
+              "h-8 shrink-0 px-3 text-xs",
+              headingOpen && "bg-neutral-100 text-neutral-950",
+            )}
+          >
+            <MaterialIcon name="tune" className="text-[16px]" />
+            Section heading
+          </button>
         </div>
-        <div className="px-4 py-4 sm:px-5">
-          <div className="rounded-2xl border border-neutral-200/90 bg-white px-4 py-4 sm:px-6 sm:py-5">
+
+        {/* Collapsible Section Heading Form */}
+        {headingOpen ? (
+          <div className="border-b border-neutral-100 bg-[#fafbfc] px-4 py-4 sm:px-5">
             <SectionCopyForm
               values={{ heading: section.heading }}
-              fields={[{ name: "heading", label: "Heading", wide: true }]}
+              fields={[{ name: "heading", label: "Storefront menu heading", wide: true }]}
               saveLabel="Save heading"
               onSave={(next) => saveHeading(next.heading ?? "")}
             />
-            {visible.length === 0 ? (
-              <div className="px-2 py-10 text-center">
-                <p className="text-sm font-semibold text-neutral-950">
-                  {tiles.length === 0 ? "No categories yet" : "All categories are hidden."}
-                </p>
-                <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">
-                  Add a category tile so customers can open a collection from the home page.
-                </p>
-                {tiles.length === 0 ? (
-                  <button type="button" onClick={() => addUnder(null)} className={cn(adminButtonClass.primary, "mt-4")}>
-                    <MaterialIcon name="add" className="text-[18px]" />
-                    Add category
-                  </button>
-                ) : null}
-              </div>
-            ) : (
-              <ul className="mt-4 grid grid-cols-2 gap-2.5 sm:gap-3">
-                {visible.map((tile) => (
-                  <li key={tile.id}>
-                    <button
-                      type="button"
-                      onClick={() => setEdit(tile.id)}
-                      className={cn(
-                        "relative flex min-h-32 w-full overflow-hidden rounded-2xl text-left sm:min-h-56",
-                        selected === tile.id && "ring-2 ring-primary",
-                      )}
-                    >
-                      {tile.imageSrc ? (
-                        <Image
-                          src={categoryImage(tile.imageSrc)}
-                          alt=""
-                          fill
-                          sizes="(max-width: 640px) 50vw, 40vw"
-                          className="object-cover"
-                        />
-                      ) : (
-                        <span className="absolute inset-0 bg-neutral-800" />
-                      )}
-                      <span aria-hidden className="absolute inset-0 bg-linear-to-t from-black/75 via-black/25 to-black/10" />
-                      <span className="relative z-10 mt-auto px-3 py-3 text-sm font-semibold text-white sm:px-5 sm:py-5 sm:text-2xl">
-                        {tile.label || "Untitled category"}
-                        {childCount.get(tile.id) ? (
-                          <span className="mt-0.5 block text-xs font-medium text-white/80 sm:text-sm">
-                            {childCount.get(tile.id)} subcategor{childCount.get(tile.id) === 1 ? "y" : "ies"}
-                          </span>
-                        ) : null}
-                      </span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
           </div>
-        </div>
-      </section>
+        ) : null}
 
-      {tiles.length > 0 ? (
-        <section className="overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200/90" aria-labelledby="category-list-heading">
-          <div className="border-b border-neutral-100 px-4 py-3 sm:px-5">
-            <h2 id="category-list-heading" className="text-sm font-semibold text-neutral-950">
-              {tiles.length === 1 ? "1 category" : `${tiles.length} categories`}
-              {filtering ? ` · ${shownRows.length} shown` : ""}
-            </h2>
-            <div className="mt-2 flex flex-wrap items-center gap-2">
+        {/* Filter Pills + Search */}
+        {tiles.length > 0 ? (
+          <div className="flex flex-col gap-2.5 border-b border-neutral-100 bg-neutral-50/60 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="flex rounded-full bg-neutral-200/60 p-0.5" role="tablist" aria-label="Filter by visibility">
+              {(
+                [
+                  { id: "all", label: "All", count: counts.all },
+                  { id: "active", label: "Visible", count: counts.active },
+                  { id: "hidden", label: "Hidden", count: counts.hidden },
+                ] as const
+              ).map((tab) => {
+                const active = statusFilter === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => setStatusFilter(tab.id)}
+                    className={cn(
+                      "inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors",
+                      active ? "bg-white text-neutral-950 shadow-2xs" : "text-neutral-600 hover:text-neutral-900",
+                    )}
+                  >
+                    {tab.label}
+                    <span className={cn("text-[11px] tabular-nums", active ? "text-primary" : "text-neutral-500")}>
+                      {tab.count}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+
+            <label className="relative block w-full sm:w-64">
+              <MaterialIcon
+                name="search"
+                className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[16px] text-neutral-400"
+              />
               <input
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search by name or slug"
+                placeholder="Search by name or slug…"
                 aria-label="Search categories"
-                className={cn(adminFieldClass, "max-w-xs")}
+                className="h-8 w-full rounded-lg border border-neutral-200 bg-white pr-3 pl-8 text-xs text-neutral-950 outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
-              <select
-                value={statusFilter}
-                onChange={(event) => setStatusFilter(event.target.value as typeof statusFilter)}
-                aria-label="Filter by visibility"
-                className={cn(adminFieldClass, "w-auto")}
-              >
-                <option value="all">All</option>
-                <option value="active">Visible on the storefront</option>
-                <option value="hidden">Hidden</option>
-              </select>
-            </div>
+            </label>
           </div>
-          {shownRows.length === 0 ? (
-            <p className="px-4 py-6 text-center text-sm text-neutral-500">
-              No categories match this search.
+        ) : null}
+
+        {/* Empty or Compact Tree List */}
+        {tiles.length === 0 ? (
+          <div className="px-4 py-12 text-center">
+            <span className="mx-auto grid size-10 place-items-center rounded-xl bg-neutral-100 text-neutral-400">
+              <MaterialIcon name="category" className="text-[20px]" />
+            </span>
+            <p className="mt-2.5 text-sm font-semibold text-neutral-950">No categories yet</p>
+            <p className="mx-auto mt-1 max-w-sm text-xs text-neutral-500">
+              Add your first category so customers can browse collections from the home page.
             </p>
-          ) : null}
-          <ol>
+            <button
+              type="button"
+              onClick={() => addUnder(null)}
+              className={cn(adminButtonClass.primary, "mt-4 h-9 px-3.5 text-xs")}
+            >
+              <MaterialIcon name="add" className="text-[17px]" />
+              Add category
+            </button>
+          </div>
+        ) : shownRows.length === 0 ? (
+          <p className="px-4 py-8 text-center text-xs text-neutral-500">
+            No categories match this filter.
+          </p>
+        ) : (
+          <ol className="divide-y divide-neutral-100">
             {shownRows.map(({ item: tile, depth }) => {
               const siblings = tiles.filter(
                 (entry) => (entry.parentId ?? null) === (tile.parentId ?? null),
               );
               const siblingIndex = siblings.findIndex((entry) => entry.id === tile.id);
+              const active = isContentActive(tile);
               return (
-              <li
-                key={tile.id}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setOverId(tile.id);
-                }}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  void dropOn(tile.id);
-                }}
-                className={cn(
-                  "border-t border-neutral-100 first:border-t-0",
-                  selected === tile.id && "bg-primary/5",
-                  savedId === tile.id && "bg-emerald-50",
-                  overId === tile.id && dragId && dragId !== tile.id && "bg-primary/10",
-                  dragId === tile.id && "opacity-60",
-                )}
-              >
-                <div
-                  className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:px-4"
-                  style={{ paddingLeft: `calc(${depth} * 1.5rem + 0.75rem)` }}
+                <li
+                  key={tile.id}
+                  onDragOver={(event) => {
+                    if (filtering) return;
+                    event.preventDefault();
+                    setOverId(tile.id);
+                  }}
+                  onDrop={(event) => {
+                    if (filtering) return;
+                    event.preventDefault();
+                    void dropOn(tile.id);
+                  }}
+                  className={cn(
+                    "transition-colors hover:bg-neutral-50/70",
+                    selected === tile.id && "bg-primary/[0.04]",
+                    savedId === tile.id && "bg-emerald-50/70",
+                    overId === tile.id && dragId && dragId !== tile.id && "bg-primary/10",
+                    dragId === tile.id && "opacity-50",
+                  )}
                 >
-                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                  <div
+                    className="flex items-center gap-2 py-2.5 pr-3 sm:gap-2.5 sm:pr-4"
+                    style={{ paddingLeft: `calc(${depth} * 1.25rem + 0.75rem)` }}
+                  >
                     <button
                       type="button"
-                      draggable
-                      aria-label={`Reorder ${tile.label || "category"}`}
+                      draggable={!filtering}
+                      disabled={filtering}
+                      aria-label={`Drag to reorder ${tile.label || "category"}`}
                       onDragStart={(event) => {
                         event.dataTransfer.setData("text/plain", tile.id);
                         event.dataTransfer.effectAllowed = "move";
@@ -471,79 +531,145 @@ export function CategoryTiles() {
                         setDragId(null);
                         setOverId(null);
                       }}
-                      className="grid size-9 shrink-0 cursor-grab place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                      className="grid size-7 shrink-0 cursor-grab place-items-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-30"
                     >
                       <MaterialIcon name="drag_indicator" className="text-[18px]" />
                     </button>
+
+                    {depth > 0 ? (
+                      <span aria-hidden className="text-xs text-neutral-300 select-none">
+                        └
+                      </span>
+                    ) : (
+                      <span className="w-4 shrink-0 text-right text-xs font-medium tabular-nums text-neutral-400">
+                        {siblingIndex + 1}
+                      </span>
+                    )}
+
                     <button
                       id={`category-${tile.id}`}
                       type="button"
                       onClick={() => setEdit(tile.id)}
-                      className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                      className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                     >
-                      <span className="w-5 shrink-0 text-right text-xs text-neutral-500 tabular-nums">{siblingIndex + 1}</span>
-                      <span className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
+                      <span className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-neutral-200/70">
                         {tile.imageSrc ? (
-                          <Image src={categoryImage(tile.imageSrc)} alt="" fill sizes="48px" className="object-cover" />
+                          <Image
+                            src={categoryImage(tile.imageSrc)}
+                            alt=""
+                            fill
+                            sizes="40px"
+                            className="object-cover"
+                          />
                         ) : (
-                          <span className="grid size-full place-items-center text-neutral-500">
+                          <span className="grid size-full place-items-center text-neutral-400">
                             <MaterialIcon name="image" className="text-[18px]" />
                           </span>
                         )}
                       </span>
-                      <span className="min-w-0">
-                        <span className="flex min-w-0 items-center gap-2">
-                          <span className="truncate text-sm font-semibold text-neutral-950">{tile.label || "Untitled category"}</span>
-                          <VisibilityBadge active={isContentActive(tile)} />
-                          {isContentActive(tile) && !tile.visible ? (
-                            <span className="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                      <span className="min-w-0 flex-1">
+                        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                          <span className="truncate text-sm font-medium text-neutral-950">
+                            {tile.label || "Untitled category"}
+                          </span>
+                          {!active ? (
+                            <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-500">
+                              Hidden
+                            </span>
+                          ) : !tile.visible ? (
+                            <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
                               Hidden by parent
                             </span>
                           ) : null}
                         </span>
-                        <span className="block truncate text-xs text-neutral-500">
-                          {depth > 0 && tile.parentId ? `in ${labelOf.get(tile.parentId)} · ` : ""}/{tile.slug} ·{" "}
-                          {tile.subtreeProductCount === 1 ? "1 product" : `${tile.subtreeProductCount} products`}
-                          {tile.productCount !== tile.subtreeProductCount ? ` (${tile.productCount} direct)` : ""}
+                        <span className="mt-0.5 block truncate text-xs text-neutral-500">
+                          {depth > 0 && tile.parentId ? `${labelOf.get(tile.parentId)} › ` : ""}
+                          <span className="font-mono text-[11px] text-neutral-400">/{tile.slug}</span>
+                          {" · "}
+                          {tile.subtreeProductCount === 1
+                            ? "1 product"
+                            : `${tile.subtreeProductCount} products`}
                         </span>
                       </span>
                     </button>
+
+                    <div className="flex shrink-0 items-center gap-0.5">
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={active}
+                        disabled={togglingId === tile.id}
+                        title={active ? "Visible — click to hide" : "Hidden — click to show"}
+                        aria-label={
+                          active
+                            ? `Hide ${tile.label || "category"}`
+                            : `Show ${tile.label || "category"}`
+                        }
+                        onClick={() => void toggleActive(tile)}
+                        className="mr-1 inline-flex cursor-pointer items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:opacity-40"
+                      >
+                        <span
+                          className={cn(
+                            "relative h-5 w-9 shrink-0 rounded-full transition-colors",
+                            active ? "bg-emerald-500" : "bg-neutral-300",
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition-all",
+                              active ? "left-4" : "left-0.5",
+                            )}
+                          />
+                        </span>
+                      </button>
+                      <IconButton
+                        label={`Add subcategory under ${tile.label || "category"}`}
+                        icon="create_new_folder"
+                        disabled={tile.depth >= maxDepth}
+                        onClick={() => addUnder(tile.id)}
+                      />
+                      <IconButton
+                        label="Move up"
+                        icon="arrow_upward"
+                        disabled={filtering || siblingIndex <= 0}
+                        onClick={() => void move(tile.id, -1)}
+                      />
+                      <IconButton
+                        label="Move down"
+                        icon="arrow_downward"
+                        disabled={filtering || siblingIndex === siblings.length - 1}
+                        onClick={() => void move(tile.id, 1)}
+                      />
+                      <IconButton
+                        label={`Edit ${tile.label || "category"}`}
+                        icon="edit"
+                        onClick={() => setEdit(tile.id)}
+                      />
+                      <IconButton
+                        label="Remove category"
+                        icon="delete"
+                        danger
+                        onClick={() => remove(tile)}
+                      />
+                    </div>
                   </div>
-                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 pl-11 sm:pl-0">
-                    <button
-                      type="button"
-                      onClick={() => addUnder(tile.id)}
-                      aria-label={`Add subcategory under ${tile.label}`}
-                      disabled={tile.depth >= maxDepth}
-                      className={adminButtonClass.quiet}
-                    >
-                      Add subcategory
-                    </button>
-                    <IconButton label="Move earlier" icon="arrow_upward" disabled={siblingIndex <= 0} onClick={() => void move(tile.id, -1)} />
-                    <IconButton label="Move later" icon="arrow_downward" disabled={siblingIndex === siblings.length - 1} onClick={() => void move(tile.id, 1)} />
-                    <button type="button" onClick={() => setEdit(tile.id)} className={adminButtonClass.quiet}>
-                      Edit
-                    </button>
-                    <IconButton label="Remove category" icon="delete" danger onClick={() => remove(tile)} />
-                  </div>
-                </div>
-              </li>
+                </li>
               );
             })}
           </ol>
-        </section>
-      ) : null}
+        )}
+      </section>
 
       {draft && baseline ? (
         <FormCloseGuard baseline={baseline} value={draft} onClose={() => setEdit(null)}>
           <AdminFormModal key={selected ?? "closed"} titleId="category-drawer-title" size="sm">
             <div className="flex shrink-0 items-start justify-between gap-3 border-b border-neutral-100 px-5 py-4">
               <div className="min-w-0">
-                <h2 id="category-drawer-title" className="text-lg font-semibold text-neutral-950">
+                <h2 id="category-drawer-title" className="text-base font-semibold text-neutral-950">
                   {creating ? "Add category" : "Edit category"}
                 </h2>
-                <p className="mt-1 text-sm text-neutral-500">
-                  {creating ? "Create a category or subcategory." : "Update this category."}
+                <p className="mt-0.5 text-xs text-neutral-500">
+                  {creating ? "Create a category or subcategory." : "Update category details."}
                 </p>
               </div>
               <button
@@ -552,28 +678,17 @@ export function CategoryTiles() {
                 aria-label="Close"
                 title="Close"
                 onClick={() => setEdit(null)}
-                className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                className="grid size-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <MaterialIcon name="close" className="text-[20px]" />
               </button>
             </div>
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
-              <ActiveStatusField checked={draft.isActive} onChange={(isActive) => setDraft({ ...draft, isActive })} />
-              <div className="relative flex min-h-28 overflow-hidden rounded-2xl bg-neutral-800">
-                {draft.imageSrc ? (
-                  <Image src={categoryImage(draft.imageSrc)} alt="" fill sizes="400px" className="object-cover" />
-                ) : null}
-                <span aria-hidden className="absolute inset-0 bg-linear-to-t from-black/75 via-black/25 to-black/10" />
-                <span className="relative z-10 mt-auto px-4 py-3 text-sm font-semibold text-white">
-                  {draft.label.trim() || "Label"}
-                </span>
-              </div>
-              <ImageField
-                value={categoryImage(draft.imageSrc)}
-                onChange={(imageSrc) => setDraft({ ...draft, imageSrc })}
-                onBusy={setUploading}
-                confirmRemove
+              <ActiveStatusField
+                checked={draft.isActive}
+                onChange={(isActive) => setDraft({ ...draft, isActive })}
               />
+
               <div>
                 <FieldLabel htmlFor={labelId}>
                   Name <span className="text-red-700">*</span>
@@ -582,7 +697,7 @@ export function CategoryTiles() {
                   id={labelId}
                   autoFocus
                   value={draft.label}
-                  placeholder="Trending gadgets"
+                  placeholder="Electronics & Gadgets"
                   onChange={(event) => {
                     setDraft({ ...draft, label: event.target.value });
                     setLabelError("");
@@ -597,6 +712,7 @@ export function CategoryTiles() {
                   </div>
                 ) : null}
               </div>
+
               <div>
                 <FieldLabel htmlFor={`${labelId}-parent`}>Parent category</FieldLabel>
                 <select
@@ -612,69 +728,104 @@ export function CategoryTiles() {
                     </option>
                   ))}
                 </select>
-                <p className="mt-1.5 text-xs text-neutral-500">
-                  Nest this category under another one. A category cannot move under itself or its own
-                  subcategories.
-                </p>
               </div>
+
+              <ImageField
+                value={categoryImage(draft.imageSrc)}
+                onChange={(imageSrc) => setDraft({ ...draft, imageSrc })}
+                onBusy={setUploading}
+                confirmRemove
+              />
+
               <div>
                 <FieldLabel htmlFor={`${labelId}-slug`}>Slug</FieldLabel>
                 <input
                   id={`${labelId}-slug`}
                   value={draft.slug}
                   onChange={(event) => setDraft({ ...draft, slug: event.target.value })}
-                  placeholder="generated from the name"
+                  placeholder="Auto-generated from name"
                   className={adminFieldClass}
                 />
-                <p className="mt-1.5 text-xs text-neutral-500">
-                  Used in the address /products?category=slug. Lowercase letters, numbers and hyphens;
-                  must be unique. Leave blank to generate it.
+                <p className="mt-1 text-[11px] text-neutral-500">
+                  Used in /products?category=slug. Leave blank to generate automatically.
                 </p>
               </div>
-              <div>
-                <FieldLabel htmlFor={`${labelId}-description`}>Description</FieldLabel>
-                <textarea
-                  id={`${labelId}-description`}
-                  value={draft.description}
-                  rows={3}
-                  onChange={(event) => setDraft({ ...draft, description: event.target.value })}
-                  className={adminFieldClass}
-                />
-              </div>
-              <div>
-                <FieldLabel htmlFor={`${labelId}-meta-title`}>SEO title</FieldLabel>
-                <input
-                  id={`${labelId}-meta-title`}
-                  value={draft.metaTitle}
-                  maxLength={160}
-                  onChange={(event) => setDraft({ ...draft, metaTitle: event.target.value })}
-                  className={adminFieldClass}
-                />
-              </div>
-              <div>
-                <FieldLabel htmlFor={`${labelId}-meta-description`}>SEO description</FieldLabel>
-                <textarea
-                  id={`${labelId}-meta-description`}
-                  value={draft.metaDescription}
-                  maxLength={320}
-                  rows={2}
-                  onChange={(event) => setDraft({ ...draft, metaDescription: event.target.value })}
-                  className={adminFieldClass}
-                />
+
+              <div className="border-t border-neutral-100 pt-3">
+                <button
+                  type="button"
+                  aria-expanded={seoOpen}
+                  onClick={() => setSeoOpen((open) => !open)}
+                  className="inline-flex items-center gap-1 text-xs font-medium text-neutral-600 hover:text-neutral-950"
+                >
+                  <MaterialIcon
+                    name={seoOpen ? "expand_less" : "expand_more"}
+                    className="text-[16px]"
+                  />
+                  Description &amp; SEO (optional)
+                </button>
+                {seoOpen ? (
+                  <div className="mt-3 space-y-3">
+                    <div>
+                      <FieldLabel htmlFor={`${labelId}-description`}>Description</FieldLabel>
+                      <textarea
+                        id={`${labelId}-description`}
+                        value={draft.description}
+                        rows={2}
+                        onChange={(event) => setDraft({ ...draft, description: event.target.value })}
+                        className={cn(adminFieldClass, "h-auto py-2.5")}
+                      />
+                    </div>
+                    <div>
+                      <FieldLabel htmlFor={`${labelId}-meta-title`}>SEO title</FieldLabel>
+                      <input
+                        id={`${labelId}-meta-title`}
+                        value={draft.metaTitle}
+                        maxLength={160}
+                        onChange={(event) => setDraft({ ...draft, metaTitle: event.target.value })}
+                        className={adminFieldClass}
+                      />
+                    </div>
+                    <div>
+                      <FieldLabel htmlFor={`${labelId}-meta-description`}>SEO description</FieldLabel>
+                      <textarea
+                        id={`${labelId}-meta-description`}
+                        value={draft.metaDescription}
+                        maxLength={320}
+                        rows={2}
+                        onChange={(event) =>
+                          setDraft({ ...draft, metaDescription: event.target.value })
+                        }
+                        className={cn(adminFieldClass, "h-auto py-2.5")}
+                      />
+                    </div>
+                  </div>
+                ) : null}
               </div>
             </div>
             <div className="flex shrink-0 items-center justify-end gap-2 border-t border-neutral-100 px-5 py-3">
-              {formError ? <p className="mr-auto text-sm text-red-700">{formError}</p> : null}
-              {notice ? (
-                <p role="status" className="mr-auto text-sm font-medium text-emerald-800">
-                  {notice}
-                </p>
-              ) : null}
-              <button type="button" data-form-dismiss="" onClick={() => setEdit(null)} className={adminButtonClass.secondary}>
+              {formError ? <p className="mr-auto text-xs text-red-700">{formError}</p> : null}
+              <button
+                type="button"
+                data-form-dismiss=""
+                onClick={() => setEdit(null)}
+                className={adminButtonClass.secondary}
+              >
                 Cancel
               </button>
-              <button type="button" onClick={() => void save()} disabled={saving || uploading} className={adminButtonClass.primary}>
-                {saving ? "Saving…" : uploading ? "Uploading…" : creating ? "Save category" : "Save changes"}
+              <button
+                type="button"
+                onClick={() => void save()}
+                disabled={saving || uploading}
+                className={adminButtonClass.primary}
+              >
+                {saving
+                  ? "Saving…"
+                  : uploading
+                    ? "Uploading…"
+                    : creating
+                      ? "Save category"
+                      : "Save changes"}
               </button>
             </div>
           </AdminFormModal>
@@ -756,7 +907,7 @@ function IconButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "grid size-9 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-30",
+        "grid size-8 place-items-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:pointer-events-none disabled:opacity-30",
         danger && "hover:bg-red-50 hover:text-red-600",
       )}
     >

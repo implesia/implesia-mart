@@ -27,12 +27,11 @@ import {
   adminFieldClass,
   FieldError,
   FieldLabel,
-  VisibilityBadge,
 } from "../../_components/admin-ui";
+import { useAdminNotify, useConfirmDelete } from "../../_components/confirm-delete";
 import { FormCloseGuard } from "../../_components/form-close-guard";
 import { HomeCmsHeader } from "./home-cms-header";
 import { SectionCopyForm } from "./section-copy-form";
-import { useConfirmDelete } from "../../_components/confirm-delete";
 
 const CATEGORY_ICONS: Record<string, string> = {
   "অর্ডার ট্র্যাকিং": "package_2",
@@ -42,6 +41,8 @@ const CATEGORY_ICONS: Record<string, string> = {
   "প্রোডাক্ট কোয়ালিটি": "verified",
   "ডেলিভারি সময়": "schedule",
 };
+
+const SUGGESTED_CATEGORIES = Object.keys(CATEGORY_ICONS);
 
 export function HomeFaq() {
   const params = useSearchParams();
@@ -54,20 +55,21 @@ export function HomeFaq() {
   const [openKey, setOpenKey] = useState<string | null>(null);
   const [draft, setDraft] = useState<FaqDraft | null>(null);
   const [baseline, setBaseline] = useState<FaqDraft | null>(null);
-  const [errors, setErrors] = useState<{ question?: string; answer?: string }>(
-    {},
-  );
+  const [errors, setErrors] = useState<{ question?: string; answer?: string }>({});
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState("");
+  const [togglingId, setTogglingId] = useState<string | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [copyOpen, setCopyOpen] = useState(false);
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "hidden">("all");
+  const [query, setQuery] = useState("");
   const confirmDelete = useConfirmDelete();
+  const notify = useAdminNotify();
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   const focusId = useRef<string | null>(null);
   const questionId = useId();
   const items = section?.items ?? [];
-  const visible = items.filter(isContentActive);
 
   useEffect(() => {
     let cancelled = false;
@@ -78,9 +80,7 @@ export function HomeFaq() {
       .catch((error: unknown) => {
         if (cancelled) return;
         setLoadError(
-          error instanceof MartApiError
-            ? error.message
-            : "Could not load the questions.",
+          error instanceof MartApiError ? error.message : "Could not load the questions.",
         );
       });
     return () => {
@@ -88,10 +88,7 @@ export function HomeFaq() {
     };
   }, []);
 
-  if (
-    (selected === null || selected === "new" || section) &&
-    selected !== openKey
-  ) {
+  if ((selected === null || selected === "new" || section) && selected !== openKey) {
     setOpenKey(selected);
     setErrors({});
     setFormError("");
@@ -121,18 +118,13 @@ export function HomeFaq() {
     const next = new URLSearchParams(window.location.search);
     if (id) next.set("edit", id);
     else next.delete("edit");
-    const query = next.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, {
-      scroll: false,
-    });
+    const search = next.toString();
+    router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false });
   }
 
-  function flash(message: string) {
-    setNotice(message);
-    window.setTimeout(() => {
-      setNotice("");
-      setSavedId(null);
-    }, 1600);
+  function highlightSaved(id: string) {
+    setSavedId(id);
+    window.setTimeout(() => setSavedId(null), 1600);
   }
 
   async function saveCopy(next: {
@@ -176,30 +168,62 @@ export function HomeFaq() {
     try {
       if (creating) {
         const item = await createFaqItem(nextDraft);
-        setSection({ ...section, items: [...section.items, item] });
-        setSavedId(item.id);
+        setSection((current) =>
+          current ? { ...current, items: [...current.items, item] } : current,
+        );
+        highlightSaved(item.id);
         focusId.current = item.id;
+        notify("Question added", "ok");
       } else if (selected) {
         const item = await updateFaqItem(selected, nextDraft);
-        setSection({
-          ...section,
-          items: section.items.map((entry) =>
-            entry.id === selected ? item : entry,
-          ),
-        });
-        setSavedId(selected);
+        setSection((current) =>
+          current
+            ? {
+                ...current,
+                items: current.items.map((entry) => (entry.id === selected ? item : entry)),
+              }
+            : current,
+        );
+        highlightSaved(selected);
         focusId.current = selected;
+        notify("Question saved", "ok");
       }
       setSaving(false);
-      flash("Saved");
       setEdit(null);
     } catch (error) {
       setSaving(false);
       setFormError(
-        error instanceof MartApiError
-          ? error.message
-          : "Could not save the question.",
+        error instanceof MartApiError ? error.message : "Could not save the question.",
       );
+    }
+  }
+
+  async function toggleActive(item: FaqItem) {
+    if (!section || togglingId) return;
+    setTogglingId(item.id);
+    setLoadError("");
+    const nextActive = !isContentActive(item);
+    try {
+      const updated = await updateFaqItem(item.id, {
+        ...draftFrom(item),
+        isActive: nextActive,
+      });
+      setSection((current) =>
+        current
+          ? {
+              ...current,
+              items: current.items.map((entry) => (entry.id === item.id ? updated : entry)),
+            }
+          : current,
+      );
+      notify(nextActive ? "Question visible on storefront" : "Question hidden", "ok");
+    } catch (error) {
+      const message =
+        error instanceof MartApiError ? error.message : "Could not update question visibility.";
+      setLoadError(message);
+      notify(message, "error");
+    } finally {
+      setTogglingId(null);
     }
   }
 
@@ -209,14 +233,13 @@ export function HomeFaq() {
     void confirmDelete({
       title: "Delete this question?",
       description: "It will be removed from the home page FAQ. This cannot be undone.",
-      successMessage: "Removed",
+      successMessage: "Question removed",
       errorMessage: "Could not remove the question.",
       onConfirm: async () => {
         await deleteFaqItem(id);
-        setSection({
-          ...section,
-          items: section.items.filter((item) => item.id !== id),
-        });
+        setSection((current) =>
+          current ? { ...current, items: current.items.filter((item) => item.id !== id) } : current,
+        );
         if (selected === id) setEdit(null);
       },
     });
@@ -228,9 +251,7 @@ export function HomeFaq() {
       setSection(await reorderFaqItems(ids));
     } catch (error) {
       setLoadError(
-        error instanceof MartApiError
-          ? error.message
-          : "Could not reorder the questions.",
+        error instanceof MartApiError ? error.message : "Could not reorder the questions.",
       );
     }
   }
@@ -269,16 +290,36 @@ export function HomeFaq() {
   );
 
   if (!section && !loadError) {
-    return (
-      <div className="h-40 animate-pulse rounded-2xl bg-white ring-1 ring-neutral-200/90" />
-    );
+    return <div className="h-44 animate-pulse rounded-2xl bg-white ring-1 ring-neutral-200/90" />;
   }
+
+  const counts = {
+    all: items.length,
+    active: items.filter(isContentActive).length,
+    hidden: items.filter((item) => !isContentActive(item)).length,
+  };
+  const needle = query.trim().toLowerCase();
+  const filtering = statusFilter !== "all" || needle !== "";
+  const shownItems = items
+    .map((item, index) => ({ item, index }))
+    .filter(({ item }) => {
+      const active = isContentActive(item);
+      if (statusFilter === "active" && !active) return false;
+      if (statusFilter === "hidden" && active) return false;
+      if (
+        needle &&
+        !`${item.question} ${item.answer} ${item.category}`.toLowerCase().includes(needle)
+      ) {
+        return false;
+      }
+      return true;
+    });
 
   return (
     <div className="min-w-0 space-y-4">
       <HomeCmsHeader
         title="FAQ"
-        description="Manage the questions and answers displayed on your storefront."
+        description="Manage the questions and answers shown on the home page and their display order."
         sectionId="faq"
         extra={
           <button
@@ -293,23 +334,15 @@ export function HomeFaq() {
       />
 
       {loadError ? (
-        <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-100">
+        <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
           {loadError}
         </p>
       ) : null}
-      {notice && !draft ? (
-        <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice}. The question list is up to date.
-        </p>
-      ) : null}
+
       {missing ? (
         <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 ring-1 ring-neutral-200/90">
           This question is no longer here.{" "}
-          <button
-            type="button"
-            onClick={() => setEdit(null)}
-            className="font-medium text-primary"
-          >
+          <button type="button" onClick={() => setEdit(null)} className="font-medium text-primary">
             Close
           </button>
         </p>
@@ -317,23 +350,52 @@ export function HomeFaq() {
 
       {section ? (
         <section
-          className="overflow-hidden rounded-2xl bg-[#f7f8f8] ring-1 ring-neutral-200/90"
-          aria-labelledby="faq-preview-heading"
+          aria-labelledby="faq-list-heading"
+          className="overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-neutral-200/90"
         >
-          <div className="px-4 pt-4 sm:px-5">
-            <h2
-              id="faq-preview-heading"
-              className="text-sm font-semibold text-neutral-950"
+          {/* Clean Header */}
+          <div className="flex flex-col gap-3 border-b border-neutral-100 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 id="faq-list-heading" className="truncate text-base font-semibold text-neutral-950">
+                  {section.title || "Frequently asked questions"}
+                </h2>
+                <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-primary">
+                  {items.length === 1 ? "1 question" : `${items.length} questions`}
+                </span>
+                {counts.hidden > 0 ? (
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                    {counts.hidden} hidden
+                  </span>
+                ) : null}
+              </div>
+              {section.subtitle ? (
+                <p className="mt-0.5 truncate text-xs text-neutral-500">{section.subtitle}</p>
+              ) : (
+                <p className="mt-0.5 text-xs text-neutral-500">
+                  Drag rows or use arrows to set the display order on the home page.
+                </p>
+              )}
+            </div>
+
+            <button
+              type="button"
+              aria-expanded={copyOpen}
+              onClick={() => setCopyOpen((open) => !open)}
+              className={cn(
+                adminButtonClass.secondary,
+                "h-8 shrink-0 px-3 text-xs",
+                copyOpen && "bg-neutral-100 text-neutral-950",
+              )}
             >
-              Storefront preview
-            </h2>
-            <p className="mt-0.5 text-sm text-neutral-500">
-              Shown on the home page in this order, split into two columns.
-              Hidden questions stay off the home page.
-            </p>
+              <MaterialIcon name="tune" className="text-[16px]" />
+              Section copy
+            </button>
           </div>
-          <div className="px-4 py-4 sm:px-5">
-            <div className="rounded-2xl border border-neutral-200/90 bg-white px-4 py-4 sm:px-5 sm:py-5">
+
+          {/* Collapsible Section Copy Form */}
+          {copyOpen ? (
+            <div className="border-b border-neutral-100 bg-[#fafbfc] px-4 py-4 sm:px-5">
               <SectionCopyForm
                 values={{
                   kicker: section.kicker,
@@ -345,226 +407,262 @@ export function HomeFaq() {
                 fields={[
                   { name: "kicker", label: "Eyebrow" },
                   { name: "title", label: "Title" },
-                  {
-                    name: "subtitle",
-                    label: "Subtitle",
-                    multiline: true,
-                    wide: true,
-                  },
+                  { name: "subtitle", label: "Subtitle", multiline: true, rows: 2, wide: true },
                   { name: "moreLabel", label: "More link label" },
                   { name: "moreHref", label: "More link" },
                 ]}
                 saveLabel="Save heading"
                 onSave={saveCopy}
               />
-              {visible.length === 0 ? (
-                <div className="px-2 py-10 text-center">
-                  <p className="text-sm font-semibold text-neutral-950">
-                    {items.length === 0
-                      ? "No questions yet"
-                      : "All questions are hidden."}
-                  </p>
-                  <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">
-                    Add a question so customers can find a short answer on the
-                    home page.
-                  </p>
-                  {items.length === 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => setEdit("new")}
-                      className={cn(adminButtonClass.primary, "mt-4")}
-                    >
-                      <MaterialIcon name="add" className="text-[18px]" />
-                      Add question
-                    </button>
-                  ) : null}
-                </div>
-              ) : (
-                <div className="mt-4 grid items-start gap-3 md:grid-cols-2">
-                  {[0, 1].map((column) => (
-                    <ul key={column} className="space-y-3">
-                      {visible
-                        .filter((_, index) => index % 2 === column)
-                        .map((item) => (
-                          <li key={item.id}>
-                            <button
-                              type="button"
-                              onClick={() => setEdit(item.id)}
-                              className={cn(
-                                "flex w-full items-start gap-3 rounded-2xl border border-neutral-200/90 bg-white px-4 py-4 text-left",
-                                selected === item.id && "ring-2 ring-primary",
-                              )}
-                            >
-                              <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700">
-                                <MaterialIcon
-                                  name={
-                                    CATEGORY_ICONS[item.category] ??
-                                    "help_outline"
-                                  }
-                                  className="text-[18px]"
-                                />
-                              </span>
-                              <span className="min-w-0">
-                                <span className="block text-sm font-semibold text-neutral-950">
-                                  {item.question || "Untitled question"}
-                                </span>
-                                {item.category ? (
-                                  <span className="mt-1 block text-xs text-neutral-500">
-                                    {item.category}
-                                  </span>
-                                ) : null}
-                              </span>
-                            </button>
-                          </li>
-                        ))}
-                    </ul>
-                  ))}
-                </div>
-              )}
             </div>
-          </div>
-        </section>
-      ) : null}
+          ) : null}
 
-      {items.length > 0 ? (
-        <section
-          className="overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200/90"
-          aria-labelledby="faq-list-heading"
-        >
-          <div className="border-b border-neutral-100 px-4 py-3 sm:px-5">
-            <h2
-              id="faq-list-heading"
-              className="text-sm font-semibold text-neutral-950"
-            >
-              {items.length === 1 ? "1 question" : `${items.length} questions`}
-            </h2>
-          </div>
-          <ol>
-            {items.map((item, index) => (
-              <li
-                key={item.id}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setOverId(item.id);
-                }}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  dropOn(item.id);
-                }}
-                className={cn(
-                  "border-t border-neutral-100 first:border-t-0",
-                  selected === item.id && "bg-primary/5",
-                  savedId === item.id && "bg-emerald-50",
-                  overId === item.id &&
-                    dragId &&
-                    dragId !== item.id &&
-                    "bg-primary/10",
-                  dragId === item.id && "opacity-60",
-                )}
+          {/* Filter Pills + Search */}
+          {items.length > 0 ? (
+            <div className="flex flex-col gap-2.5 border-b border-neutral-100 bg-neutral-50/60 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+              <div
+                className="flex w-fit rounded-full bg-neutral-200/60 p-0.5"
+                role="tablist"
+                aria-label="Filter questions"
               >
-                <div className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:px-4">
-                  <div className="flex min-w-0 flex-1 items-center gap-2">
+                {(
+                  [
+                    { id: "all", label: "All", count: counts.all },
+                    { id: "active", label: "Visible", count: counts.active },
+                    { id: "hidden", label: "Hidden", count: counts.hidden },
+                  ] as const
+                ).map((tab) => {
+                  const active = statusFilter === tab.id;
+                  return (
                     <button
+                      key={tab.id}
                       type="button"
-                      draggable
-                      aria-label={`Reorder ${item.question || "question"}`}
-                      onDragStart={(event) => {
-                        event.dataTransfer.setData("text/plain", item.id);
-                        event.dataTransfer.effectAllowed = "move";
-                        setDragId(item.id);
-                      }}
-                      onDragEnd={() => {
-                        setDragId(null);
-                        setOverId(null);
-                      }}
-                      className="grid size-9 shrink-0 cursor-grab place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                      role="tab"
+                      aria-selected={active}
+                      onClick={() => setStatusFilter(tab.id)}
+                      className={cn(
+                        "inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors",
+                        active
+                          ? "bg-white text-neutral-950 shadow-2xs"
+                          : "text-neutral-600 hover:text-neutral-900",
+                      )}
                     >
-                      <MaterialIcon
-                        name="drag_indicator"
-                        className="text-[18px]"
-                      />
+                      {tab.label}
+                      <span
+                        className={cn(
+                          "text-[11px] tabular-nums",
+                          active ? "text-primary" : "text-neutral-500",
+                        )}
+                      >
+                        {tab.count}
+                      </span>
                     </button>
-                    <button
-                      id={`faq-${item.id}`}
-                      type="button"
-                      onClick={() => setEdit(item.id)}
-                      className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                    >
-                      <span className="w-5 shrink-0 text-right text-xs text-neutral-500 tabular-nums">
+                  );
+                })}
+              </div>
+
+              <div className="flex items-center gap-2">
+                {filtering ? (
+                  <span className="hidden text-[11px] text-neutral-500 sm:inline">
+                    Clear filter to reorder
+                  </span>
+                ) : null}
+                <label className="relative block w-full sm:w-64">
+                  <MaterialIcon
+                    name="search"
+                    className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[16px] text-neutral-400"
+                  />
+                  <input
+                    type="search"
+                    value={query}
+                    onChange={(event) => setQuery(event.target.value)}
+                    placeholder="Search questions or categories…"
+                    aria-label="Search questions"
+                    className="h-8 w-full rounded-lg border border-neutral-200 bg-white pr-3 pl-8 text-xs text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                  />
+                </label>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Body */}
+          {items.length === 0 ? (
+            <div className="px-4 py-12 text-center">
+              <span className="mx-auto grid size-10 place-items-center rounded-xl bg-neutral-100 text-neutral-400">
+                <MaterialIcon name="help_outline" className="text-[20px]" />
+              </span>
+              <p className="mt-2.5 text-sm font-semibold text-neutral-950">No questions yet</p>
+              <p className="mx-auto mt-1 max-w-sm text-xs text-neutral-500">
+                Add frequently asked questions so shoppers find quick answers on the home page.
+              </p>
+              <button
+                type="button"
+                onClick={() => setEdit("new")}
+                className={cn(adminButtonClass.primary, "mt-4 h-9 px-3.5 text-xs")}
+              >
+                <MaterialIcon name="add" className="text-[17px]" />
+                Add question
+              </button>
+            </div>
+          ) : shownItems.length === 0 ? (
+            <p className="px-4 py-8 text-center text-xs text-neutral-500">
+              No questions match this filter.
+            </p>
+          ) : (
+            <ol className="divide-y divide-neutral-100">
+              {shownItems.map(({ item, index }) => {
+                const active = isContentActive(item);
+                return (
+                  <li
+                    key={item.id}
+                    onDragOver={(event) => {
+                      if (filtering) return;
+                      event.preventDefault();
+                      setOverId(item.id);
+                    }}
+                    onDrop={(event) => {
+                      if (filtering) return;
+                      event.preventDefault();
+                      dropOn(item.id);
+                    }}
+                    className={cn(
+                      "transition-colors hover:bg-neutral-50/70",
+                      selected === item.id && "bg-primary/[0.04]",
+                      savedId === item.id && "bg-emerald-50/70",
+                      overId === item.id && dragId && dragId !== item.id && "bg-primary/10",
+                      dragId === item.id && "opacity-50",
+                    )}
+                  >
+                    <div className="flex items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4">
+                      <button
+                        type="button"
+                        draggable={!filtering}
+                        disabled={filtering}
+                        aria-label={`Drag to reorder ${item.question || "question"}`}
+                        onDragStart={(event) => {
+                          event.dataTransfer.setData("text/plain", item.id);
+                          event.dataTransfer.effectAllowed = "move";
+                          setDragId(item.id);
+                        }}
+                        onDragEnd={() => {
+                          setDragId(null);
+                          setOverId(null);
+                        }}
+                        className="grid size-7 shrink-0 cursor-grab place-items-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-30"
+                      >
+                        <MaterialIcon name="drag_indicator" className="text-[18px]" />
+                      </button>
+
+                      <span className="w-5 shrink-0 text-right text-xs font-medium tabular-nums text-neutral-400">
                         {index + 1}
                       </span>
-                      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-neutral-100 text-neutral-700">
-                        <MaterialIcon
-                          name={CATEGORY_ICONS[item.category] ?? "help_outline"}
-                          className="text-[18px]"
-                        />
-                      </span>
-                      <span className="min-w-0">
-                        <span className="flex min-w-0 items-center gap-2">
-                          <span className="truncate text-sm font-semibold text-neutral-950">
-                            {item.question || "Untitled question"}
+
+                      <button
+                        id={`faq-${item.id}`}
+                        type="button"
+                        onClick={() => setEdit(item.id)}
+                        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                      >
+                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-neutral-100 text-neutral-600">
+                          <MaterialIcon
+                            name={CATEGORY_ICONS[item.category] ?? "help_outline"}
+                            className="text-[18px]"
+                          />
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex flex-wrap items-center gap-1.5">
+                            <span className="truncate text-sm font-medium text-neutral-950">
+                              {item.question || "Untitled question"}
+                            </span>
+                            {item.category ? (
+                              <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-600">
+                                {item.category}
+                              </span>
+                            ) : null}
+                            {!active ? (
+                              <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                Hidden
+                              </span>
+                            ) : null}
                           </span>
-                          <VisibilityBadge active={isContentActive(item)} />
+                          <span className="mt-0.5 block truncate text-xs text-neutral-500">
+                            {item.answer || "No answer yet"}
+                          </span>
                         </span>
-                        <span className="block truncate text-xs text-neutral-500">
-                          {item.category || "No category"}
-                        </span>
-                      </span>
-                    </button>
-                  </div>
-                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 pl-11 sm:pl-0">
-                    <IconButton
-                      label="Move earlier"
-                      icon="arrow_upward"
-                      disabled={index === 0}
-                      onClick={() => move(item.id, -1)}
-                    />
-                    <IconButton
-                      label="Move later"
-                      icon="arrow_downward"
-                      disabled={index === items.length - 1}
-                      onClick={() => move(item.id, 1)}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setEdit(item.id)}
-                      className={adminButtonClass.quiet}
-                    >
-                      Edit
-                    </button>
-                    <IconButton
-                      label="Remove question"
-                      icon="delete"
-                      danger
-                      onClick={() => remove(item.id)}
-                    />
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ol>
+                      </button>
+
+                      <div className="flex shrink-0 items-center gap-0.5">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={active}
+                          disabled={togglingId === item.id}
+                          title={active ? "Visible — click to hide" : "Hidden — click to show"}
+                          aria-label={
+                            active
+                              ? `Hide ${item.question || "question"}`
+                              : `Show ${item.question || "question"}`
+                          }
+                          onClick={() => void toggleActive(item)}
+                          className="mr-1 inline-flex cursor-pointer items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:opacity-40"
+                        >
+                          <span
+                            className={cn(
+                              "relative h-5 w-9 shrink-0 rounded-full transition-colors",
+                              active ? "bg-emerald-500" : "bg-neutral-300",
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                "absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition-all",
+                                active ? "left-4" : "left-0.5",
+                              )}
+                            />
+                          </span>
+                        </button>
+                        <IconButton
+                          label="Move up"
+                          icon="arrow_upward"
+                          disabled={filtering || index === 0}
+                          onClick={() => move(item.id, -1)}
+                        />
+                        <IconButton
+                          label="Move down"
+                          icon="arrow_downward"
+                          disabled={filtering || index === items.length - 1}
+                          onClick={() => move(item.id, 1)}
+                        />
+                        <IconButton
+                          label={`Edit ${item.question || "question"}`}
+                          icon="edit"
+                          onClick={() => setEdit(item.id)}
+                        />
+                        <IconButton
+                          label="Remove question"
+                          icon="delete"
+                          danger
+                          onClick={() => remove(item.id)}
+                        />
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
         </section>
       ) : null}
 
       {draft && baseline ? (
-        <FormCloseGuard
-          baseline={baseline}
-          value={draft}
-          onClose={() => setEdit(null)}
-        >
-          <AdminFormModal titleId="faq-drawer-title" size="md">
+        <FormCloseGuard baseline={baseline} value={draft} onClose={() => setEdit(null)}>
+          <AdminFormModal titleId="faq-drawer-title" size="sm">
             <div className="flex shrink-0 items-start justify-between gap-3 border-b border-neutral-100 px-5 py-4">
               <div className="min-w-0">
-                <h2
-                  id="faq-drawer-title"
-                  className="text-lg font-semibold text-neutral-950"
-                >
+                <h2 id="faq-drawer-title" className="text-base font-semibold text-neutral-950">
                   {creating ? "Add question" : "Edit question"}
                 </h2>
-                <p className="mt-1 text-sm text-neutral-500">
-                  {creating
-                    ? "Add a question and answer for the home page."
-                    : "Update this question."}
+                <p className="mt-0.5 text-xs text-neutral-500">
+                  {creating ? "Add a question and answer for the home page." : "Update this question."}
                 </p>
               </div>
               <button
@@ -573,50 +671,18 @@ export function HomeFaq() {
                 aria-label="Close"
                 title="Close"
                 onClick={() => setEdit(null)}
-                className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                className="grid size-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <MaterialIcon name="close" className="text-[20px]" />
               </button>
             </div>
+
             <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
-              <div className="rounded-2xl border border-neutral-200/90 px-4 py-4">
-                <div className="flex items-start gap-3">
-                  <span className="flex size-9 shrink-0 items-center justify-center rounded-lg bg-neutral-100 text-neutral-700">
-                    <MaterialIcon
-                      name={
-                        CATEGORY_ICONS[draft.category.trim()] ?? "help_outline"
-                      }
-                      className="text-[18px]"
-                    />
-                  </span>
-                  <p className="min-w-0 text-sm font-semibold text-neutral-950">
-                    {draft.question.trim() || "Question"}
-                  </p>
-                </div>
-                {draft.answer.trim() ? (
-                  <p className="mt-3 border-t border-neutral-100 pt-3 text-sm leading-relaxed text-neutral-600">
-                    {draft.answer}
-                  </p>
-                ) : null}
-              </div>
               <ActiveStatusField
                 checked={draft.isActive !== false}
                 onChange={(isActive) => setDraft({ ...draft, isActive })}
               />
-              <div>
-                <FieldLabel htmlFor={`${questionId}-category`}>
-                  Category
-                </FieldLabel>
-                <input
-                  id={`${questionId}-category`}
-                  value={draft.category}
-                  placeholder="Orders"
-                  onChange={(event) =>
-                    setDraft({ ...draft, category: event.target.value })
-                  }
-                  className={adminFieldClass}
-                />
-              </div>
+
               <div>
                 <FieldLabel htmlFor={questionId}>
                   Question <span className="text-red-700">*</span>
@@ -628,19 +694,11 @@ export function HomeFaq() {
                   placeholder="How do I place an order?"
                   onChange={(event) => {
                     setDraft({ ...draft, question: event.target.value });
-                    setErrors((current) => ({
-                      ...current,
-                      question: undefined,
-                    }));
+                    setErrors((current) => ({ ...current, question: undefined }));
                   }}
                   aria-invalid={errors.question ? true : undefined}
-                  aria-describedby={
-                    errors.question ? `${questionId}-error` : undefined
-                  }
-                  className={cn(
-                    adminFieldClass,
-                    errors.question && "border-red-400",
-                  )}
+                  aria-describedby={errors.question ? `${questionId}-error` : undefined}
+                  className={cn(adminFieldClass, errors.question && "border-red-400")}
                 />
                 {errors.question ? (
                   <div id={`${questionId}-error`}>
@@ -648,6 +706,7 @@ export function HomeFaq() {
                   </div>
                 ) : null}
               </div>
+
               <div>
                 <FieldLabel htmlFor={`${questionId}-answer`}>
                   Answer <span className="text-red-700">*</span>
@@ -655,21 +714,15 @@ export function HomeFaq() {
                 <textarea
                   id={`${questionId}-answer`}
                   value={draft.answer}
-                  rows={5}
-                  placeholder="The answer customers should see"
+                  rows={4}
+                  placeholder="The short answer customers should see"
                   onChange={(event) => {
                     setDraft({ ...draft, answer: event.target.value });
                     setErrors((current) => ({ ...current, answer: undefined }));
                   }}
                   aria-invalid={errors.answer ? true : undefined}
-                  aria-describedby={
-                    errors.answer ? `${questionId}-answer-error` : undefined
-                  }
-                  className={cn(
-                    adminFieldClass,
-                    "h-auto py-3",
-                    errors.answer && "border-red-400",
-                  )}
+                  aria-describedby={errors.answer ? `${questionId}-answer-error` : undefined}
+                  className={cn(adminFieldClass, "h-auto py-2.5", errors.answer && "border-red-400")}
                 />
                 {errors.answer ? (
                   <div id={`${questionId}-answer-error`}>
@@ -677,17 +730,28 @@ export function HomeFaq() {
                   </div>
                 ) : null}
               </div>
+
+              <div>
+                <FieldLabel htmlFor={`${questionId}-category`}>Category (optional)</FieldLabel>
+                <input
+                  id={`${questionId}-category`}
+                  list={`${questionId}-category-list`}
+                  value={draft.category}
+                  placeholder="e.g. ডেলিভারি সময়"
+                  onChange={(event) => setDraft({ ...draft, category: event.target.value })}
+                  className={adminFieldClass}
+                />
+                <datalist id={`${questionId}-category-list`}>
+                  {SUGGESTED_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat} />
+                  ))}
+                </datalist>
+              </div>
+
               {formError ? <FieldError message={formError} /> : null}
             </div>
+
             <div className="flex shrink-0 items-center justify-end gap-2 border-t border-neutral-100 px-5 py-3">
-              {notice ? (
-                <p
-                  role="status"
-                  className="mr-auto text-sm font-medium text-emerald-800"
-                >
-                  {notice}
-                </p>
-              ) : null}
               <button
                 type="button"
                 data-form-dismiss=""
@@ -702,11 +766,7 @@ export function HomeFaq() {
                 disabled={saving}
                 className={adminButtonClass.primary}
               >
-                {saving
-                  ? "Saving…"
-                  : creating
-                    ? "Save question"
-                    : "Save changes"}
+                {saving ? "Saving…" : creating ? "Save question" : "Save changes"}
               </button>
             </div>
           </AdminFormModal>
@@ -746,7 +806,7 @@ function IconButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "grid size-9 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-30",
+        "grid size-8 place-items-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:pointer-events-none disabled:opacity-30",
         danger && "hover:bg-red-50 hover:text-red-600",
       )}
     >

@@ -159,9 +159,9 @@ function HeroCarousel({
               setActiveIndex(swiper.realIndex);
             }}
             className={cn(
-              "banner-swiper overflow-hidden rounded-2xl shadow-[0_12px_40px_rgba(7,24,32,0.12)] ring-1 ring-black/5 sm:rounded-3xl",
+              "banner-swiper w-full overflow-hidden rounded-2xl shadow-[0_12px_40px_rgba(7,24,32,0.12)] ring-1 ring-black/5 sm:rounded-3xl",
               isImageOnly
-                ? "h-[13rem] min-[400px]:h-[15rem] min-[520px]:h-[17.5rem] sm:h-[340px] lg:h-[24rem]"
+                ? "aspect-[5/2] lg:aspect-auto lg:h-[24rem]"
                 : "h-[28.5rem] min-[400px]:h-[30rem] sm:h-[340px] lg:h-[24rem]",
             )}
           >
@@ -194,29 +194,49 @@ function HeroCarousel({
           </Swiper>
 
           {slides.length > 1 ? (
-            <div className="absolute right-3 bottom-3 z-10 flex items-center gap-2 sm:right-5 sm:bottom-2.5 sm:gap-1.5">
+            <div
+              className={cn(
+                "absolute z-10 flex items-center",
+                isImageOnly
+                  ? "right-2 bottom-2 gap-1.5 sm:right-4 sm:bottom-2.5"
+                  : "right-3 bottom-3 gap-2 sm:right-5 sm:bottom-2.5 sm:gap-1.5",
+              )}
+            >
               <button
                 type="button"
                 aria-label={settings.previousLabel}
                 title={settings.previousLabel}
                 onClick={() => swiperRef.current?.slidePrev()}
-                className="grid size-11 place-items-center rounded-full bg-black/45 text-white backdrop-blur-xs ring-1 ring-white/25 transition-colors hover:bg-black/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className={cn(
+                  "grid place-items-center rounded-full bg-black/45 text-white backdrop-blur-xs ring-1 ring-white/25 transition-colors hover:bg-black/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+                  isImageOnly ? "size-8 sm:size-10" : "size-11",
+                )}
               >
-                <span aria-hidden className="text-lg leading-none">‹</span>
+                <span aria-hidden className={isImageOnly ? "text-base leading-none sm:text-lg" : "text-lg leading-none"}>‹</span>
               </button>
               <button
                 type="button"
                 aria-label={settings.nextLabel}
                 title={settings.nextLabel}
                 onClick={() => swiperRef.current?.slideNext()}
-                className="grid size-11 place-items-center rounded-full bg-black/45 text-white backdrop-blur-xs ring-1 ring-white/25 transition-colors hover:bg-black/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+                className={cn(
+                  "grid place-items-center rounded-full bg-black/45 text-white backdrop-blur-xs ring-1 ring-white/25 transition-colors hover:bg-black/65 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white",
+                  isImageOnly ? "size-8 sm:size-10" : "size-11",
+                )}
               >
-                <span aria-hidden className="text-lg leading-none">›</span>
+                <span aria-hidden className={isImageOnly ? "text-base leading-none sm:text-lg" : "text-lg leading-none"}>›</span>
               </button>
             </div>
           ) : null}
 
-          <div className="pointer-events-auto absolute bottom-[0.875rem] left-2 z-10 flex items-center sm:bottom-2 sm:left-5 lg:left-6">
+          <div
+            className={cn(
+              "pointer-events-auto absolute z-10 flex items-center",
+              isImageOnly
+                ? "bottom-1 left-2 sm:bottom-2 sm:left-5 lg:left-6"
+                : "bottom-[0.875rem] left-2 sm:bottom-2 sm:left-5 lg:left-6",
+            )}
+          >
             {slides.map((slide, index) => (
               <button
                 key={slide.id}
@@ -228,7 +248,10 @@ function HeroCarousel({
                     ? swiperRef.current?.slideToLoop(index)
                     : swiperRef.current?.slideTo(index)
                 }
-                className="group grid h-10 min-w-6 place-items-center rounded-full px-1 focus-visible:outline-2 focus-visible:outline-white"
+                className={cn(
+                  "group grid min-w-6 place-items-center rounded-full px-1 focus-visible:outline-2 focus-visible:outline-white",
+                  isImageOnly ? "h-8 sm:h-10" : "h-10",
+                )}
               >
                 <span
                   aria-hidden
@@ -334,7 +357,7 @@ function ClassicHeroSlide({
   );
 }
 
-/** Pure image-only banner template: zero visible text inside the banner, full-bleed cover artwork. */
+/** Pure image-only banner template: zero visible text inside the banner, uncropped responsive artwork. */
 function ImageOnlyHeroSlide({
   slide,
   imageSrc,
@@ -354,6 +377,16 @@ function ImageOnlyHeroSlide({
 
   const artwork = (
     <>
+      {/* Ambient blurred edge-fill seamlessly blends any non-5:2 artwork without cropping edges. */}
+      <Image
+        src={imageSrc}
+        onError={onImageError}
+        alt=""
+        aria-hidden
+        fill
+        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, calc(100vw - 22rem)"
+        className="scale-110 object-cover opacity-55 blur-2xl"
+      />
       <Image
         src={imageSrc}
         onError={onImageError}
@@ -362,7 +395,7 @@ function ImageOnlyHeroSlide({
         priority={priority}
         sizes="(max-width: 640px) 100vw, (max-width: 1024px) 100vw, calc(100vw - 22rem)"
         className={cn(
-          "object-cover object-center",
+          "object-contain object-center",
           hasLink &&
             "transition-transform duration-500 ease-out group-hover:scale-[1.015] motion-reduce:transition-none motion-reduce:group-hover:scale-100",
         )}
@@ -370,7 +403,7 @@ function ImageOnlyHeroSlide({
       {/* Subtle bottom scrim keeps carousel dots and arrows legible over bright artwork without adding text. */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-black/35 via-black/10 to-transparent"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-black/35 via-black/10 to-transparent sm:h-14"
       />
     </>
   );
@@ -378,7 +411,7 @@ function ImageOnlyHeroSlide({
   return (
     <article
       className={cn(
-        "relative h-full w-full overflow-hidden",
+        "relative aspect-[5/2] w-full overflow-hidden lg:aspect-auto lg:h-full",
         bannerTone[slide.accent],
       )}
     >

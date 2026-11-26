@@ -15,6 +15,7 @@ import { fetchSuppliers, type Supplier } from "@/lib/mart-api/inventory";
 import { percentText } from "@/lib/mart-api/pricing";
 import {
   deleteMartProduct,
+  duplicateMartProduct,
   bulkDeleteMartProducts,
   listMartProducts,
   MartApiError,
@@ -104,6 +105,11 @@ function ProductsView() {
   const [list, setList] = useState<ProductListResult | null>(null);
   const [settledKey, setSettledKey] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [duplicatedCopy, setDuplicatedCopy] = useState<{
+    id: string;
+    title: string;
+    sourceTitle: string;
+  } | null>(null);
   const [pendingId, setPendingId] = useState<string | null>(null);
   // Picks belong to one page of one filter; a new page or filter starts empty.
   const [selection, setSelection] = useState<{ key: string; ids: Set<string> }>({
@@ -235,6 +241,46 @@ function ProductsView() {
           : "The product could not be updated.";
       setError(message);
       if (patch.published !== undefined) notify(message, "error");
+    } finally {
+      setPendingId(null);
+    }
+  }
+
+  async function duplicateRow(product: AdminProduct) {
+    const id = product.id;
+    if (!id || pendingId || bulkBusy) return;
+    setPendingId(id);
+    setError("");
+    setDuplicatedCopy(null);
+    try {
+      const copy = await duplicateMartProduct(id);
+      notify(`Duplicated as “${copy.title}” (Draft)`, "ok");
+      if (copy.id) {
+        setDuplicatedCopy({
+          id: copy.id,
+          title: copy.title,
+          sourceTitle: product.title,
+        });
+      }
+      const result = await listMartProducts({
+        q: debouncedQuery,
+        category,
+        supplierId,
+        status,
+        visibility,
+        minPrice,
+        maxPrice,
+        sort,
+        page: page + 1,
+      });
+      setList(result);
+    } catch (duplicateError) {
+      const message =
+        duplicateError instanceof MartApiError
+          ? duplicateError.message
+          : "The product could not be duplicated.";
+      setError(message);
+      notify(message, "error");
     } finally {
       setPendingId(null);
     }
@@ -759,6 +805,39 @@ function ProductsView() {
     </div>
   ) : null}
 
+  {duplicatedCopy ? (
+    <div
+      role="status"
+      className="flex flex-wrap items-center gap-2 border-b border-emerald-100 bg-emerald-50/75 px-4 py-2.5 text-sm text-emerald-900 sm:px-5"
+    >
+      <MaterialIcon
+        name="content_copy"
+        className="shrink-0 text-[18px] text-emerald-700"
+      />
+      <p className="min-w-0 flex-1">
+        Duplicated{" "}
+        <span className="font-semibold">“{duplicatedCopy.sourceTitle}”</span> as
+        draft{" "}
+        <span className="font-semibold">“{duplicatedCopy.title}”</span>.
+      </p>
+      <Link
+        href={`/admin/products/${duplicatedCopy.id}`}
+        className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-emerald-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
+      >
+        <MaterialIcon name="edit" className="text-[15px]" />
+        Edit duplicate
+      </Link>
+      <button
+        type="button"
+        aria-label="Dismiss duplicate notice"
+        onClick={() => setDuplicatedCopy(null)}
+        className="inline-grid size-7 shrink-0 place-items-center rounded-full text-emerald-700 hover:bg-emerald-100"
+      >
+        <MaterialIcon name="close" className="text-[16px]" />
+      </button>
+    </div>
+  ) : null}
+
   {/* ─── Empty vs Table ─────────────────────────────────────── */}
   {total === 0 ? (
     <div className="p-6 sm:p-8">
@@ -834,6 +913,7 @@ function ProductsView() {
             }
             onStock={(status) => updateRow(product, { status })}
             onPublished={(published) => updateRow(product, { published })}
+            onDuplicate={() => void duplicateRow(product)}
             onDelete={() => removeRow(product)}
           />
         ))}
@@ -870,10 +950,10 @@ function ProductsView() {
               <th className="min-w-[10.5rem] border-b-2 border-neutral-200 bg-neutral-50/80 px-3 py-3 font-medium lg:min-w-0 lg:w-[9.5rem] xl:px-4">
                 Stock
               </th>
-              <th className="w-[7.5rem] border-b-2 border-neutral-200 bg-neutral-50/80 px-3 py-3 font-medium xl:px-4">
+              <th className="w-24 border-b-2 border-neutral-200 bg-neutral-50/80 px-3 py-3 text-center font-medium xl:px-4">
                 Published
               </th>
-              <th className="w-32 border-b-2 border-neutral-200 bg-neutral-50/95 px-3 py-3 text-right font-medium xl:sticky xl:right-0 xl:z-20 xl:border-l xl:border-neutral-200 xl:backdrop-blur">
+              <th className="w-36 border-b-2 border-neutral-200 bg-neutral-50/95 px-3 py-3 text-right font-medium xl:sticky xl:right-0 xl:z-20 xl:border-l xl:border-neutral-200 xl:backdrop-blur">
                 Actions
               </th>
             </tr>
@@ -895,6 +975,7 @@ function ProductsView() {
                 onPublished={(published) =>
                   updateRow(product, { published })
                 }
+                onDuplicate={() => void duplicateRow(product)}
                 onDelete={() => removeRow(product)}
               />
             ))}
@@ -1300,6 +1381,7 @@ function ProductRow({
   pending,
   onStock,
   onPublished,
+  onDuplicate,
   onDelete,
 }: {
   product: AdminProduct;
@@ -1310,6 +1392,7 @@ function ProductRow({
   pending: boolean;
   onStock: (status: StockStatus) => void;
   onPublished: (published: boolean) => void;
+  onDuplicate: () => void;
   onDelete: () => void;
 }) {
   const router = useRouter();
@@ -1396,7 +1479,7 @@ function ProductRow({
       <td className="min-w-[10.5rem] border-b border-neutral-100 px-3 py-3 whitespace-nowrap lg:min-w-0 xl:px-4">
         <StockSelect product={product} pending={pending} onChange={onStock} />
       </td>
-      <td className="border-b border-neutral-100 px-3 py-3 whitespace-nowrap xl:px-4">
+      <td className="border-b border-neutral-100 px-3 py-3 text-center whitespace-nowrap xl:px-4">
         <PublishSwitch
           product={product}
           pending={pending}
@@ -1415,6 +1498,7 @@ function ProductRow({
           viewHref={viewHref}
           editHref={editHref}
           pending={pending}
+          onDuplicate={onDuplicate}
           onDelete={onDelete}
         />
       </td>
@@ -1431,6 +1515,7 @@ function ProductCard({
   pending,
   onStock,
   onPublished,
+  onDuplicate,
   onDelete,
 }: {
   product: AdminProduct;
@@ -1441,6 +1526,7 @@ function ProductCard({
   pending: boolean;
   onStock: (status: StockStatus) => void;
   onPublished: (published: boolean) => void;
+  onDuplicate: () => void;
   onDelete: () => void;
 }) {
   const viewHref = `/admin/products/${product.id}/view`;
@@ -1498,6 +1584,7 @@ function ProductCard({
               viewHref={viewHref}
               editHref={editHref}
               pending={pending}
+              onDuplicate={onDuplicate}
               onDelete={onDelete}
             />
           </span>
@@ -1565,12 +1652,14 @@ function ProductRowActions({
   viewHref,
   editHref,
   pending,
+  onDuplicate,
   onDelete,
 }: {
   product: AdminProduct;
   viewHref: string;
   editHref: string;
   pending: boolean;
+  onDuplicate: () => void;
   onDelete: () => void;
 }) {
   return (
@@ -1593,6 +1682,20 @@ function ProductRowActions({
       >
         <MaterialIcon name="edit" className="text-[18px]" />
       </Link>
+      <button
+        type="button"
+        aria-label={`Duplicate ${product.title}`}
+        title="Duplicate product"
+        disabled={pending}
+        onClick={(event) => {
+          event.preventDefault();
+          event.stopPropagation();
+          onDuplicate();
+        }}
+        className="inline-grid size-8 place-items-center rounded-lg text-neutral-500 transition-colors hover:bg-teal-50 hover:text-teal-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-teal-300 disabled:opacity-40"
+      >
+        <MaterialIcon name="content_copy" className="text-[17px]" />
+      </button>
       <button
         type="button"
         aria-label={`Delete ${product.title}`}
@@ -1710,6 +1813,7 @@ function PublishSwitch({
       type="button"
       role="switch"
       aria-checked={product.published}
+      title={product.published ? "Published — click to move to draft" : "Draft — click to publish"}
       aria-label={
         product.published
           ? `Move ${product.title} to draft`
@@ -1720,7 +1824,7 @@ function PublishSwitch({
         event.stopPropagation();
         onChange(!product.published);
       }}
-      className="group/switch inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 rounded-full"
+      className="group/switch inline-flex cursor-pointer items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50"
     >
       <span
         className={cn(
@@ -1734,16 +1838,6 @@ function PublishSwitch({
             product.published ? "left-4" : "left-0.5",
           )}
         />
-      </span>
-      <span
-        className={cn(
-          "rounded-full px-2 py-0.5 text-xs font-semibold transition-colors",
-          product.published
-            ? "bg-emerald-50 text-emerald-800"
-            : "bg-neutral-100 text-neutral-600",
-        )}
-      >
-        {product.published ? "Published" : "Draft"}
       </span>
     </button>
   );

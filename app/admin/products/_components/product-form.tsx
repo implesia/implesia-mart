@@ -2001,7 +2001,7 @@ function FormSection({
     <section
       id={id}
       className={cn(
-        "scroll-mt-32 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 transition-shadow sm:shadow-none sm:hover:shadow-sm",
+        "scroll-mt-32 rounded-2xl bg-white shadow-sm ring-1 transition-shadow sm:shadow-none sm:hover:shadow-sm",
         invalid
           ? "ring-2 ring-red-300/80 shadow-red-100/50"
           : "ring-neutral-200/90",
@@ -2009,7 +2009,7 @@ function FormSection({
     >
       <header
         className={cn(
-          "border-b px-4 pb-3 pt-4 sm:px-5",
+          "rounded-t-2xl border-b px-4 pb-3 pt-4 sm:px-5",
           invalid
             ? "border-red-100 bg-red-50/40"
             : "border-neutral-100 bg-white",

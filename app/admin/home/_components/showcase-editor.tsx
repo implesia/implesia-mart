@@ -15,6 +15,7 @@ import {
   reorderShowcaseItems,
   updateShowcaseItem,
   updateShowcaseRow,
+  type ShowcaseItem,
   type ShowcaseRow,
   type ShowcaseSection,
 } from "@/lib/mart-api/showcase";
@@ -24,15 +25,19 @@ import { cn } from "@/lib/utils";
 
 import { AdminFormModal } from "../../_components/admin-form-modal";
 import { FormCloseGuard } from "../../_components/form-close-guard";
-import {
-  adminButtonClass,
-  adminFieldClass,
-  FieldError,
-  FieldLabel,
-} from "../../_components/admin-ui";
+import { adminButtonClass, FieldError } from "../../_components/admin-ui";
+import { useAdminNotify, useConfirmDelete } from "../../_components/confirm-delete";
 import { HomeCmsHeader } from "./home-cms-header";
 import { SectionCopyForm } from "./section-copy-form";
-import { useConfirmDelete } from "../../_components/confirm-delete";
+
+type RowDraft = {
+  /** Single selected product id when editing an existing slot. */
+  single: string | null;
+  /** Multiple selected product ids when adding new products to a row. */
+  multi: string[];
+};
+
+const EMPTY_DRAFT: RowDraft = { single: null, multi: [] };
 
 export function ShowcaseRows() {
   const params = useSearchParams();
@@ -41,14 +46,15 @@ export function ShowcaseRows() {
   const [section, setSection] = useState<ShowcaseSection | null>(null);
   const [loadError, setLoadError] = useState("");
   const [openKey, setOpenKey] = useState("");
-  const [drafts, setDrafts] = useState<Record<string, string | null>>({});
-  const [baselines, setBaselines] = useState<Record<string, string | null>>({});
+  const [drafts, setDrafts] = useState<Record<string, RowDraft>>({});
+  const [baselines, setBaselines] = useState<Record<string, RowDraft>>({});
   const [formError, setFormError] = useState<{ key: string; message: string } | null>(null);
   const [savingKey, setSavingKey] = useState<string | null>(null);
-  const [notice, setNotice] = useState<{ key: string; message: string } | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
   const confirmDelete = useConfirmDelete();
+  const notify = useAdminNotify();
   const focusId = useRef<string | null>(null);
+
   // Trending is shown right under the hero on the website, so it is listed first here too.
   const rows = [...(section?.rows ?? [])].sort(
     (a, b) => Number(b.key === TRENDING_ROW_KEY) - Number(a.key === TRENDING_ROW_KEY),
@@ -74,15 +80,16 @@ export function ShowcaseRows() {
   }, []);
 
   if (section && selection !== openKey) {
-    const next: Record<string, string | null> = {};
+    const next: Record<string, RowDraft> = {};
     for (const row of section.rows) {
       const selected = params.get(`row-${row.key}`);
-      if (!selected) next[row.key] = null;
-      else if (selected === "new") {
-        const used = new Set(row.items.map((item) => item.productId));
-        next[row.key] = row.choices.find((choice) => !used.has(choice.id))?.id ?? null;
+      if (!selected) {
+        next[row.key] = EMPTY_DRAFT;
+      } else if (selected === "new") {
+        next[row.key] = { single: null, multi: [] };
       } else {
-        next[row.key] = row.items.find((item) => item.id === selected)?.productId ?? null;
+        const currentProductId = row.items.find((item) => item.id === selected)?.productId ?? null;
+        next[row.key] = { single: currentProductId, multi: [] };
       }
     }
     setOpenKey(selection);
@@ -107,12 +114,9 @@ export function ShowcaseRows() {
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }
 
-  function flash(key: string, message: string) {
-    setNotice({ key, message });
-    window.setTimeout(() => {
-      setNotice(null);
-      setSavedId(null);
-    }, 1600);
+  function highlightSaved(id: string) {
+    setSavedId(id);
+    window.setTimeout(() => setSavedId(null), 1600);
   }
 
   function replaceRow(next: ShowcaseSection, key: string) {
@@ -130,40 +134,95 @@ export function ShowcaseRows() {
   }
 
   async function saveItem(row: ShowcaseRow) {
-    const productId = drafts[row.key];
+    const draft = drafts[row.key] ?? EMPTY_DRAFT;
     const selected = params.get(`row-${row.key}`);
-    if (!productId || !selected || savingKey) return;
+    if (!selected || savingKey) return;
+
+    if (selected === "new") {
+      if (draft.multi.length === 0) {
+        setFormError({ key: row.key, message: "Select at least one product to add." });
+        return;
+      }
+      setSavingKey(row.key);
+      setFormError(null);
+      const createdItems: ShowcaseItem[] = [];
+      let failureMessage = "";
+      for (const productId of draft.multi) {
+        try {
+          createdItems.push(await createShowcaseItem(row.key, productId));
+        } catch (error) {
+          failureMessage =
+            error instanceof MartApiError ? error.message : "Could not add one of the products.";
+          break;
+        }
+      }
+      if (createdItems.length > 0) {
+        setSection((current) =>
+          current
+            ? {
+                ...current,
+                rows: current.rows.map((entry) =>
+                  entry.key === row.key
+                    ? { ...entry, items: [...entry.items, ...createdItems] }
+                    : entry,
+                ),
+              }
+            : current,
+        );
+        const last = createdItems[createdItems.length - 1];
+        if (last) {
+          highlightSaved(last.id);
+          focusId.current = `showcase-${row.key}-${last.id}`;
+        }
+      }
+      setSavingKey(null);
+      if (failureMessage) {
+        const addedSet = new Set(createdItems.map((item) => item.productId));
+        setDrafts((current) => ({
+          ...current,
+          [row.key]: {
+            single: null,
+            multi: draft.multi.filter((id) => !addedSet.has(id)),
+          },
+        }));
+        setFormError({ key: row.key, message: failureMessage });
+        return;
+      }
+      notify(
+        createdItems.length === 1
+          ? "Product added to showcase"
+          : `${createdItems.length} products added to showcase`,
+        "ok",
+      );
+      setRowEdit(row.key, null);
+      return;
+    }
+
+    const productId = draft.single;
+    if (!productId) return;
     setSavingKey(row.key);
     setFormError(null);
     try {
-      if (selected === "new") {
-        const created = await createShowcaseItem(row.key, productId);
-        setSection({
-          ...section!,
-          rows: section!.rows.map((entry) =>
-            entry.key === row.key ? { ...entry, items: [...entry.items, created] } : entry,
-          ),
-        });
-        setSavedId(created.id);
-        focusId.current = `showcase-${row.key}-${created.id}`;
-      } else {
-        const updated = await updateShowcaseItem(row.key, selected, productId);
-        setSection({
-          ...section!,
-          rows: section!.rows.map((entry) =>
-            entry.key === row.key
-              ? {
-                  ...entry,
-                  items: entry.items.map((item) => (item.id === selected ? updated : item)),
-                }
-              : entry,
-          ),
-        });
-        setSavedId(selected);
-        focusId.current = `showcase-${row.key}-${selected}`;
-      }
+      const updated = await updateShowcaseItem(row.key, selected, productId);
+      setSection((current) =>
+        current
+          ? {
+              ...current,
+              rows: current.rows.map((entry) =>
+                entry.key === row.key
+                  ? {
+                      ...entry,
+                      items: entry.items.map((item) => (item.id === selected ? updated : item)),
+                    }
+                  : entry,
+              ),
+            }
+          : current,
+      );
+      highlightSaved(selected);
+      focusId.current = `showcase-${row.key}-${selected}`;
       setSavingKey(null);
-      flash(row.key, "Saved");
+      notify("Showcase product updated", "ok");
       setRowEdit(row.key, null);
     } catch (error) {
       setSavingKey(null);
@@ -179,18 +238,22 @@ export function ShowcaseRows() {
     void confirmDelete({
       title: "Remove this product from the row?",
       description: "It stays in your catalog. Only this home page spot is removed.",
-      successMessage: "Removed",
+      successMessage: "Removed from row",
       errorMessage: "Could not remove the product.",
       onConfirm: async () => {
         await deleteShowcaseItem(row.key, id);
-        setSection({
-          ...section!,
-          rows: section!.rows.map((entry) =>
-            entry.key === row.key
-              ? { ...entry, items: entry.items.filter((item) => item.id !== id) }
-              : entry,
-          ),
-        });
+        setSection((current) =>
+          current
+            ? {
+                ...current,
+                rows: current.rows.map((entry) =>
+                  entry.key === row.key
+                    ? { ...entry, items: entry.items.filter((item) => item.id !== id) }
+                    : entry,
+                ),
+              }
+            : current,
+        );
         if (params.get(`row-${row.key}`) === id) setRowEdit(row.key, null);
       },
     });
@@ -230,7 +293,12 @@ export function ShowcaseRows() {
   }
 
   if (!section && !loadError) {
-    return <div className="h-40 animate-pulse rounded-2xl bg-white ring-1 ring-neutral-200/90" />;
+    return (
+      <div className="space-y-4">
+        <div className="h-36 animate-pulse rounded-2xl bg-white ring-1 ring-neutral-200/90" />
+        <div className="h-36 animate-pulse rounded-2xl bg-white ring-1 ring-neutral-200/90" />
+      </div>
+    );
   }
   if (!section) {
     return (
@@ -241,20 +309,22 @@ export function ShowcaseRows() {
   }
 
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="min-w-0 space-y-5">
       <HomeCmsHeader
         title="Showcase"
-        description="Trending appears right under the hero on the home page; the other row sits further down. Only published products can be added."
+        description="Manage which products appear in each home page row and their display order. Only published products are shown to visitors."
         sectionId="showcase"
       />
       {loadError ? (
-        <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{loadError}</p>
+        <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+          {loadError}
+        </p>
       ) : null}
+
       {rows.map((row) => (
-        <ShowcaseRowBlock
+        <ShowcaseRowCard
           key={row.key}
           row={row}
-          notice={notice?.key === row.key ? notice.message : ""}
           savedId={savedId}
           onSaveCopy={(values) => saveCopy(row, values)}
           onRemove={(id) => remove(row, id)}
@@ -263,20 +333,29 @@ export function ShowcaseRows() {
           onEdit={(id) => setRowEdit(row.key, id)}
         />
       ))}
+
       {openRows.length > 0 ? (
-        <FormCloseGuard baseline={baselines} value={drafts} onClose={() => {
-          for (const row of openRows) setRowEdit(row.key, null);
-        }}>
+        <FormCloseGuard
+          baseline={baselines}
+          value={drafts}
+          onClose={() => {
+            for (const row of openRows) setRowEdit(row.key, null);
+          }}
+        >
           <AdminFormModal titleId="showcase-drawer-title" size="md">
             <div className="flex shrink-0 items-start justify-between gap-3 border-b border-neutral-100 px-5 py-4">
               <div className="min-w-0">
-                <h2 id="showcase-drawer-title" className="text-lg font-semibold text-neutral-950">
-                  {openRows.length === 1 ? "Edit product" : "Edit products"}
-                </h2>
-                <p className="mt-1 text-sm text-neutral-500">
+                <h2 id="showcase-drawer-title" className="text-base font-semibold text-neutral-950">
                   {openRows.length === 1
-                    ? `Choose the product for ${openRows[0]?.heading || "this row"}.`
-                    : "Choose a product for each open row."}
+                    ? params.get(`row-${openRows[0]?.key}`) === "new"
+                      ? `Add products to ${openRows[0]?.heading || "row"}`
+                      : `Change product in ${openRows[0]?.heading || "row"}`
+                    : "Edit showcase products"}
+                </h2>
+                <p className="mt-0.5 text-xs text-neutral-500">
+                  {openRows.length === 1 && params.get(`row-${openRows[0]?.key}`) === "new"
+                    ? "Search and select one or more published products to pin to this row."
+                    : "Choose a published product for this slot."}
                 </p>
               </div>
               <button
@@ -287,23 +366,23 @@ export function ShowcaseRows() {
                 onClick={() => {
                   for (const row of openRows) setRowEdit(row.key, null);
                 }}
-                className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                className="grid size-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <MaterialIcon name="close" className="text-[20px]" />
               </button>
             </div>
             <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-4">
               {openRows.map((row, index) => (
-                <ShowcaseProductForm
+                <ShowcaseProductPicker
                   key={row.key}
                   row={row}
                   selected={params.get(`row-${row.key}`)}
-                  draft={drafts[row.key] ?? null}
+                  draft={drafts[row.key] ?? EMPTY_DRAFT}
                   autoFocus={index === 0}
                   saving={savingKey === row.key}
                   error={formError?.key === row.key ? formError.message : ""}
-                  onDraft={(productId) => {
-                    setDrafts((current) => ({ ...current, [row.key]: productId }));
+                  onDraft={(nextDraft) => {
+                    setDrafts((current) => ({ ...current, [row.key]: nextDraft }));
                     setFormError(null);
                   }}
                   onSave={() => void saveItem(row)}
@@ -318,9 +397,8 @@ export function ShowcaseRows() {
   );
 }
 
-function ShowcaseRowBlock({
+function ShowcaseRowCard({
   row,
-  notice,
   savedId,
   onSaveCopy,
   onRemove,
@@ -329,7 +407,6 @@ function ShowcaseRowBlock({
   onEdit,
 }: {
   row: ShowcaseRow;
-  notice: string;
   savedId: string | null;
   onSaveCopy: (values: Record<string, string>) => Promise<void>;
   onRemove: (id: string) => void;
@@ -341,198 +418,374 @@ function ShowcaseRowBlock({
   const selected = params.get(`row-${row.key}`);
   const byId = new Map(row.choices.map((item) => [item.id, item]));
   const used = new Set(row.items.map((item) => item.productId));
-  const unused = row.choices.filter((item) => !used.has(item.id));
+  const unusedCount = row.choices.filter((item) => !used.has(item.id)).length;
+  const hiddenCount = row.items.filter((item) => {
+    const product = item.product ?? byId.get(item.productId);
+    return product ? !product.published : true;
+  }).length;
+
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+  const [filterQuery, setFilterQuery] = useState("");
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
 
+  const needle = filterQuery.trim().toLowerCase();
+  const canReorder = !needle;
+  const visibleItems = row.items
+    .map((item, index) => ({
+      item,
+      index,
+      product: item.product ?? byId.get(item.productId),
+    }))
+    .filter(({ product }) => {
+      if (!needle) return true;
+      return (product?.title ?? "").toLowerCase().includes(needle);
+    });
+
   return (
-    <section className="space-y-4" aria-labelledby={`showcase-row-${row.key}`}>
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
-        <h2 id={`showcase-row-${row.key}`} className="text-lg font-semibold text-neutral-950">
-          {row.heading || "Category row"}
-          {row.key === TRENDING_ROW_KEY ? (
-            <span className="ml-2 align-middle text-xs font-medium text-neutral-500">Under the hero</span>
-          ) : null}
-        </h2>
-        <button
-          type="button"
-          onClick={() => onEdit("new")}
-          disabled={unused.length === 0}
-          title={unused.length === 0 ? "Every published product is already in this row." : undefined}
-          className={adminButtonClass.primary}
-        >
-          <MaterialIcon name="add" className="text-[18px]" />
-          Add product
-        </button>
-      </div>
-      {notice && !selected ? (
-        <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice}. This row is up to date.
-        </p>
-      ) : null}
-      <div className="overflow-hidden rounded-2xl bg-[#f5f6f8] ring-1 ring-neutral-200/90">
-        <div className="px-4 py-4 sm:px-5">
-          <div className="rounded-2xl border border-neutral-200/90 bg-white px-4 py-4 sm:px-5 sm:py-5">
-            <SectionCopyForm
-              values={{ heading: row.heading, href: row.href }}
-              fields={[
-                { name: "heading", label: "Heading" },
-                { name: "href", label: "View all link" },
-              ]}
-              saveLabel="Save heading"
-              onSave={onSaveCopy}
-            />
-            <p className="mt-3 text-sm text-neutral-500">
-              Shown on the home page, in this order. Hidden products stay off the home page.
-            </p>
-            {row.items.length === 0 ? (
-              <div className="px-2 py-10 text-center">
-                <p className="text-sm font-semibold text-neutral-950">No products in this row yet</p>
-                <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">
-                  Add a published product so it appears in this row on the home page.
-                </p>
-              </div>
-            ) : (
-              <ul className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-                {row.items.map((item) => {
-                  const product = item.product ?? byId.get(item.productId);
-                  return (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        onClick={() => onEdit(item.id)}
-                        className={cn(
-                          "flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white text-left ring-1 ring-neutral-200",
-                          selected === item.id && "ring-2 ring-primary",
-                        )}
-                      >
-                        <ProductThumb product={product} sizes="(max-width: 1280px) 40vw, 20vw" />
-                        <span className="min-w-0 px-2.5 py-2.5">
-                          <span className="block truncate text-sm font-semibold text-neutral-950">
-                            {product?.title || "Product unavailable"}
-                          </span>
-                          {product ? (
-                            <span className="mt-0.5 block text-xs text-neutral-500">
-                              {formatTaka(product.price)}
-                              {product.published ? "" : " · Hidden"}
-                            </span>
-                          ) : null}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
+    <section
+      aria-labelledby={`showcase-row-${row.key}`}
+      className="overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-neutral-200/90"
+    >
+      {/* Clean Card Header */}
+      <div className="flex flex-col gap-3 border-b border-neutral-100 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="min-w-0">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2
+              id={`showcase-row-${row.key}`}
+              className="truncate text-base font-semibold text-neutral-950"
+            >
+              {row.heading || "Category row"}
+            </h2>
+            <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium text-neutral-600">
+              {row.key === TRENDING_ROW_KEY ? "Under hero" : "Home row"}
+            </span>
+            <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-primary">
+              {row.items.length === 1 ? "1 product" : `${row.items.length} products`}
+            </span>
+            {hiddenCount > 0 ? (
+              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                {hiddenCount} hidden
+              </span>
+            ) : null}
           </div>
+          <p className="mt-0.5 truncate text-xs text-neutral-500">
+            View all link: <span className="font-mono text-neutral-600">{row.href || "/products"}</span>
+          </p>
+        </div>
+
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <button
+            type="button"
+            aria-expanded={settingsOpen}
+            onClick={() => setSettingsOpen((open) => !open)}
+            className={cn(
+              adminButtonClass.secondary,
+              "h-9 px-3 text-xs",
+              settingsOpen && "bg-neutral-100 text-neutral-950",
+            )}
+          >
+            <MaterialIcon name="tune" className="text-[16px]" />
+            Heading &amp; link
+          </button>
+          <button
+            type="button"
+            onClick={() => onEdit("new")}
+            disabled={unusedCount === 0}
+            title={unusedCount === 0 ? "Every published product is already in this row." : undefined}
+            className={cn(adminButtonClass.primary, "h-9 px-3.5 text-xs")}
+          >
+            <MaterialIcon name="add" className="text-[17px]" />
+            Add products
+          </button>
         </div>
       </div>
+
+      {/* Collapsible Row Heading & Link Settings */}
+      {settingsOpen ? (
+        <div className="border-b border-neutral-100 bg-[#fafbfc] px-4 py-4 sm:px-5">
+          <SectionCopyForm
+            values={{ heading: row.heading, href: row.href }}
+            fields={[
+              { name: "heading", label: "Row heading" },
+              { name: "href", label: "View all link" },
+            ]}
+            saveLabel="Save heading"
+            onSave={onSaveCopy}
+          />
+        </div>
+      ) : null}
+
+      {/* Compact Toolbar (Search + List/Grid toggle) */}
       {row.items.length > 0 ? (
-        <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200/90">
-          <div className="border-b border-neutral-100 px-4 py-3 sm:px-5">
-            <h3 className="text-sm font-semibold text-neutral-950">
-              {row.items.length === 1 ? "1 product" : `${row.items.length} products`}
-            </h3>
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-neutral-100 bg-neutral-50/60 px-4 py-2.5 sm:px-5">
+          {row.items.length > 5 ? (
+            <label className="relative block w-full sm:w-64">
+              <MaterialIcon
+                name="search"
+                className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[16px] text-neutral-400"
+              />
+              <input
+                value={filterQuery}
+                onChange={(event) => setFilterQuery(event.target.value)}
+                placeholder="Filter products in this row…"
+                aria-label={`Filter products in ${row.heading || "this row"}`}
+                className="h-8 w-full rounded-lg border border-neutral-200 bg-white pr-7 pl-8 text-xs text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
+              />
+              {filterQuery ? (
+                <button
+                  type="button"
+                  aria-label="Clear filter"
+                  onClick={() => setFilterQuery("")}
+                  className="absolute top-1/2 right-1.5 grid size-5 -translate-y-1/2 place-items-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                >
+                  <MaterialIcon name="close" className="text-[14px]" />
+                </button>
+              ) : null}
+            </label>
+          ) : (
+            <p className="text-xs text-neutral-500">
+              Drag rows or use arrows to set the order on the home page.
+            </p>
+          )}
+
+          <div className="ml-auto flex items-center gap-2">
+            {!canReorder ? (
+              <span className="text-[11px] text-neutral-500">Clear filter to reorder</span>
+            ) : null}
+            <div
+              className="inline-flex rounded-lg bg-neutral-200/70 p-0.5"
+              role="group"
+              aria-label="Layout view"
+            >
+              <button
+                type="button"
+                aria-pressed={viewMode === "list"}
+                onClick={() => setViewMode("list")}
+                title="Compact list view"
+                className={cn(
+                  "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors",
+                  viewMode === "list"
+                    ? "bg-white text-neutral-950 shadow-2xs"
+                    : "text-neutral-600 hover:text-neutral-900",
+                )}
+              >
+                <MaterialIcon name="view_list" className="text-[16px]" />
+                <span className="hidden sm:inline">List</span>
+              </button>
+              <button
+                type="button"
+                aria-pressed={viewMode === "grid"}
+                onClick={() => setViewMode("grid")}
+                title="Compact grid view"
+                className={cn(
+                  "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors",
+                  viewMode === "grid"
+                    ? "bg-white text-neutral-950 shadow-2xs"
+                    : "text-neutral-600 hover:text-neutral-900",
+                )}
+              >
+                <MaterialIcon name="grid_view" className="text-[16px]" />
+                <span className="hidden sm:inline">Grid</span>
+              </button>
+            </div>
           </div>
-          <ol>
-            {row.items.map((item, index) => {
-              const product = item.product ?? byId.get(item.productId);
-              return (
-                <li
-                  key={item.id}
-                  onDragOver={(event) => {
-                    event.preventDefault();
-                    setOverId(item.id);
+        </div>
+      ) : null}
+
+      {/* Products Body */}
+      {row.items.length === 0 ? (
+        <div className="px-4 py-10 text-center">
+          <span className="mx-auto grid size-10 place-items-center rounded-xl bg-neutral-100 text-neutral-400">
+            <MaterialIcon name="inventory_2" className="text-[20px]" />
+          </span>
+          <p className="mt-2.5 text-sm font-semibold text-neutral-950">No products in this row yet</p>
+          <p className="mx-auto mt-1 max-w-sm text-xs text-neutral-500">
+            Add published products to display them in this section on the home page.
+          </p>
+          <button
+            type="button"
+            onClick={() => onEdit("new")}
+            disabled={unusedCount === 0}
+            className={cn(adminButtonClass.primary, "mt-4 h-9 px-3.5 text-xs")}
+          >
+            <MaterialIcon name="add" className="text-[17px]" />
+            Add products
+          </button>
+        </div>
+      ) : visibleItems.length === 0 ? (
+        <div className="px-4 py-8 text-center text-xs text-neutral-500">
+          No products in this row match “{filterQuery}”.
+        </div>
+      ) : viewMode === "grid" ? (
+        <ul className="grid grid-cols-1 gap-2.5 p-4 sm:grid-cols-2 xl:grid-cols-3 sm:p-5">
+          {visibleItems.map(({ item, index, product }) => (
+            <li
+              key={item.id}
+              onDragOver={(event) => {
+                if (!canReorder) return;
+                event.preventDefault();
+                setOverId(item.id);
+              }}
+              onDrop={(event) => {
+                if (!canReorder) return;
+                event.preventDefault();
+                const from = dragId;
+                setDragId(null);
+                setOverId(null);
+                if (from) void onDrop(item.id, from);
+              }}
+              className={cn(
+                "flex items-center gap-2.5 rounded-xl border border-neutral-200/80 bg-white p-2.5 transition-colors",
+                selected === item.id && "border-primary bg-primary/[0.03]",
+                savedId === item.id && "border-emerald-300 bg-emerald-50/70",
+                overId === item.id && dragId && dragId !== item.id && "border-primary bg-primary/10",
+                dragId === item.id && "opacity-60",
+              )}
+            >
+              <span className="w-5 shrink-0 text-center text-[11px] font-semibold tabular-nums text-neutral-400">
+                {index + 1}
+              </span>
+              <CompactThumb product={product} size="md" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-medium text-neutral-950">
+                  {product?.title || "Product unavailable"}
+                </p>
+                <div className="mt-0.5 flex items-center gap-1.5 text-xs text-neutral-500">
+                  {product ? <span className="tabular-nums">{formatTaka(product.price)}</span> : null}
+                  {product && !product.published ? (
+                    <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+                      Hidden
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-0.5">
+                <IconButton
+                  label="Change product"
+                  icon="swap_horiz"
+                  onClick={() => onEdit(item.id)}
+                />
+                <IconButton
+                  label="Remove product"
+                  icon="delete"
+                  danger
+                  onClick={() => onRemove(item.id)}
+                />
+              </div>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <ol className="divide-y divide-neutral-100">
+          {visibleItems.map(({ item, index, product }) => (
+            <li
+              key={item.id}
+              onDragOver={(event) => {
+                if (!canReorder) return;
+                event.preventDefault();
+                setOverId(item.id);
+              }}
+              onDrop={(event) => {
+                if (!canReorder) return;
+                event.preventDefault();
+                const from = dragId;
+                setDragId(null);
+                setOverId(null);
+                if (from) void onDrop(item.id, from);
+              }}
+              className={cn(
+                "transition-colors hover:bg-neutral-50/70",
+                selected === item.id && "bg-primary/[0.04]",
+                savedId === item.id && "bg-emerald-50/70",
+                overId === item.id && dragId && dragId !== item.id && "bg-primary/10",
+                dragId === item.id && "opacity-50",
+              )}
+            >
+              <div className="flex items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4">
+                <button
+                  type="button"
+                  draggable={canReorder}
+                  disabled={!canReorder}
+                  aria-label={`Drag to reorder ${product?.title || "product"}`}
+                  onDragStart={(event) => {
+                    event.dataTransfer.setData("text/plain", item.id);
+                    event.dataTransfer.effectAllowed = "move";
+                    setDragId(item.id);
                   }}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    const from = dragId;
+                  onDragEnd={() => {
                     setDragId(null);
                     setOverId(null);
-                    if (from) void onDrop(item.id, from);
                   }}
-                  className={cn(
-                    "border-t border-neutral-100 first:border-t-0",
-                    selected === item.id && "bg-primary/5",
-                    savedId === item.id && "bg-emerald-50",
-                    overId === item.id && dragId && dragId !== item.id && "bg-primary/10",
-                    dragId === item.id && "opacity-60",
-                  )}
+                  className="grid size-7 shrink-0 cursor-grab place-items-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-30"
                 >
-                  <div className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:px-4">
-                    <div className="flex min-w-0 flex-1 items-center gap-2">
-                      <button
-                        type="button"
-                        draggable
-                        aria-label={`Reorder ${product?.title || "product"}`}
-                        onDragStart={(event) => {
-                          event.dataTransfer.setData("text/plain", item.id);
-                          event.dataTransfer.effectAllowed = "move";
-                          setDragId(item.id);
-                        }}
-                        onDragEnd={() => {
-                          setDragId(null);
-                          setOverId(null);
-                        }}
-                        className="grid size-9 shrink-0 cursor-grab place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                      >
-                        <MaterialIcon name="drag_indicator" className="text-[18px]" />
-                      </button>
-                      <button
-                        id={`showcase-${row.key}-${item.id}`}
-                        type="button"
-                        onClick={() => onEdit(item.id)}
-                        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                      >
-                        <span className="w-5 shrink-0 text-right text-xs text-neutral-500 tabular-nums">
-                          {index + 1}
+                  <MaterialIcon name="drag_indicator" className="text-[18px]" />
+                </button>
+
+                <span className="w-5 shrink-0 text-right text-xs font-medium tabular-nums text-neutral-400">
+                  {index + 1}
+                </span>
+
+                <button
+                  id={`showcase-${row.key}-${item.id}`}
+                  type="button"
+                  onClick={() => onEdit(item.id)}
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                >
+                  <CompactThumb product={product} size="sm" />
+                  <span className="min-w-0 flex-1">
+                    <span className="flex items-center gap-2">
+                      <span className="truncate text-sm font-medium text-neutral-950">
+                        {product?.title || "Product unavailable"}
+                      </span>
+                      {product && !product.published ? (
+                        <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                          Hidden
                         </span>
-                        <span className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
-                          {product?.imageSrc ? (
-                            <Image src={featuredImage(product.imageSrc)} alt="" fill sizes="48px" className="object-cover" />
-                          ) : (
-                            <span className="grid size-full place-items-center text-neutral-500">
-                              <MaterialIcon name="image" className="text-[18px]" />
-                            </span>
-                          )}
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm font-semibold text-neutral-950">
-                            {product?.title || "Product unavailable"}
-                          </span>
-                          <span className="block truncate text-xs text-neutral-500">
-                            {product
-                              ? `${formatTaka(product.price)}${product.published ? "" : " · Hidden"}`
-                              : "Product unavailable"}
-                          </span>
-                        </span>
-                      </button>
-                    </div>
-                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 pl-11 sm:pl-0">
-                      <IconButton label="Move earlier" icon="arrow_upward" disabled={index === 0} onClick={() => void onMove(item.id, -1)} />
-                      <IconButton
-                        label="Move later"
-                        icon="arrow_downward"
-                        disabled={index === row.items.length - 1}
-                        onClick={() => void onMove(item.id, 1)}
-                      />
-                      <button type="button" onClick={() => onEdit(item.id)} className={adminButtonClass.quiet}>
-                        Edit
-                      </button>
-                      <IconButton label="Remove product" icon="delete" danger onClick={() => onRemove(item.id)} />
-                    </div>
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        </div>
-      ) : null}
+                      ) : null}
+                    </span>
+                    <span className="mt-0.5 block truncate text-xs tabular-nums text-neutral-500">
+                      {product ? formatTaka(product.price) : "Product no longer in catalog"}
+                    </span>
+                  </span>
+                </button>
+
+                <div className="flex shrink-0 items-center gap-0.5">
+                  <IconButton
+                    label="Move up"
+                    icon="arrow_upward"
+                    disabled={!canReorder || index === 0}
+                    onClick={() => void onMove(item.id, -1)}
+                  />
+                  <IconButton
+                    label="Move down"
+                    icon="arrow_downward"
+                    disabled={!canReorder || index === row.items.length - 1}
+                    onClick={() => void onMove(item.id, 1)}
+                  />
+                  <IconButton
+                    label="Change product"
+                    icon="swap_horiz"
+                    onClick={() => onEdit(item.id)}
+                  />
+                  <IconButton
+                    label="Remove product"
+                    icon="delete"
+                    danger
+                    onClick={() => onRemove(item.id)}
+                  />
+                </div>
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
     </section>
   );
 }
 
-function ShowcaseProductForm({
+function ShowcaseProductPicker({
   row,
   selected,
   draft,
@@ -545,27 +798,28 @@ function ShowcaseProductForm({
 }: {
   row: ShowcaseRow;
   selected: string | null;
-  draft: string | null;
+  draft: RowDraft;
   autoFocus: boolean;
   saving: boolean;
   error: string;
-  onDraft: (productId: string) => void;
+  onDraft: (next: RowDraft) => void;
   onSave: () => void;
   onClose: () => void;
 }) {
-  const productFieldId = useId();
+  const searchId = useId();
+  const [query, setQuery] = useState("");
   const creating = selected === "new";
   const byId = new Map(row.choices.map((item) => [item.id, item]));
   const used = new Set(row.items.map((item) => item.productId));
   const kept = creating ? "" : (row.items.find((item) => item.id === selected)?.productId ?? "");
   const keptItem = creating ? undefined : row.items.find((item) => item.id === selected);
   // A pinned product that was hidden later is not in `choices` (published only); keep it
-  // selectable in its own slot so the form shows the real current product.
+  // selectable in its own slot so the picker shows the real current product.
   const keptHidden =
     keptItem?.product && !byId.has(keptItem.productId) ? keptItem.product : undefined;
   if (keptHidden) byId.set(keptHidden.id, keptHidden);
-  const product = draft ? byId.get(draft) : undefined;
-  const missing = Boolean(selected && selected !== "new" && draft === null);
+
+  const missing = Boolean(selected && selected !== "new" && draft.single === null);
   const heading = row.heading || "Category row";
 
   if (missing) {
@@ -578,83 +832,209 @@ function ShowcaseProductForm({
       </p>
     );
   }
-  if (!draft) return null;
+
+  const needle = query.trim().toLowerCase();
+  const allOptions = keptHidden ? [keptHidden, ...row.choices] : row.choices;
+  const filteredOptions = allOptions.filter((item) => {
+    if (creating && used.has(item.id)) return false;
+    if (!needle) return true;
+    return item.title.toLowerCase().includes(needle);
+  });
+
+  const selectedSet = new Set(draft.multi);
+  const currentSingle = draft.single ? byId.get(draft.single) : undefined;
+
+  function toggleMulti(productId: string) {
+    const next = selectedSet.has(productId)
+      ? draft.multi.filter((id) => id !== productId)
+      : [...draft.multi, productId];
+    onDraft({ single: null, multi: next });
+  }
+
+  function selectAllVisible() {
+    const merged = new Set(draft.multi);
+    for (const option of filteredOptions) merged.add(option.id);
+    onDraft({ single: null, multi: Array.from(merged) });
+  }
 
   return (
-    <div className="space-y-4">
-      <div>
-        <p className="text-xs font-medium tracking-wide text-neutral-500 uppercase">
-          {creating ? "Add product" : "Edit product"}
-        </p>
-        <h3 className="mt-1 text-base font-semibold text-neutral-950">
-          {creating ? "New product" : product?.title || heading}
-        </h3>
-        <p className="mt-0.5 text-sm text-neutral-500">{heading}</p>
-      </div>
-      {product ? <ProductPreview product={product} /> : null}
-      <div>
-        <FieldLabel htmlFor={productFieldId}>
-          Product <span className="text-red-700">*</span>
-        </FieldLabel>
-        <select
-          id={productFieldId}
+    <div className="space-y-3.5">
+      {!creating && currentSingle ? (
+        <div className="flex items-center gap-3 rounded-xl bg-neutral-50 p-2.5 ring-1 ring-neutral-200/80">
+          <CompactThumb product={currentSingle} size="md" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium text-neutral-500">Selected product</p>
+            <p className="truncate text-sm font-semibold text-neutral-950">{currentSingle.title}</p>
+            <p className="text-xs tabular-nums text-neutral-500">
+              {formatTaka(currentSingle.price)}
+              {currentSingle.published ? "" : " · Hidden"}
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Search input */}
+      <div className="relative">
+        <MaterialIcon
+          name="search"
+          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[18px] text-neutral-400"
+        />
+        <input
+          id={searchId}
+          type="search"
           autoFocus={autoFocus}
-          value={draft}
-          onChange={(event) => onDraft(event.target.value)}
-          className={adminFieldClass}
-        >
-          {keptHidden ? (
-            <option value={keptHidden.id}>{keptHidden.title} (Hidden)</option>
-          ) : null}
-          {row.choices.map((item) => (
-            <option key={item.id} value={item.id} disabled={used.has(item.id) && item.id !== kept}>
-              {item.title}
-            </option>
-          ))}
-        </select>
-        <p className="mt-1.5 text-xs text-neutral-500">
-          Only published products. Ones already in the row stay unavailable.{" "}
-          {product && !product.published
-            ? "This product is hidden, so it stays off the website until you publish it on the product page."
-            : "Visibility follows the product’s Live or Hidden status."}
-        </p>
-        {error ? <FieldError message={error} /> : null}
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search published products…"
+          className="h-10 w-full rounded-xl border border-neutral-200 bg-white pr-3 pl-9 text-sm text-neutral-950 outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
+        />
       </div>
-      <div className="flex items-center justify-end gap-2">
-        <button type="button" data-form-dismiss="" onClick={onClose} className={adminButtonClass.secondary}>
+
+      {/* Multi-select toolbar */}
+      {creating ? (
+        <div className="flex items-center justify-between gap-2 text-xs text-neutral-500">
+          <span>
+            {draft.multi.length > 0 ? (
+              <strong className="font-semibold text-neutral-900">
+                {draft.multi.length} selected
+              </strong>
+            ) : (
+              `${filteredOptions.length} available to add`
+            )}
+          </span>
+          <div className="flex items-center gap-3">
+            {filteredOptions.length > 0 ? (
+              <button
+                type="button"
+                onClick={selectAllVisible}
+                className="font-medium text-primary hover:underline"
+              >
+                Select all ({filteredOptions.length})
+              </button>
+            ) : null}
+            {draft.multi.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => onDraft({ single: null, multi: [] })}
+                className="font-medium text-neutral-500 hover:text-neutral-900"
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Compact searchable product list */}
+      <div className="max-h-72 overflow-y-auto rounded-xl border border-neutral-200/90 bg-white divide-y divide-neutral-100">
+        {filteredOptions.length === 0 ? (
+          <p className="px-4 py-8 text-center text-xs text-neutral-500">
+            {needle
+              ? `No published products match “${query}”.`
+              : "Every published product is already in this row."}
+          </p>
+        ) : (
+          filteredOptions.map((item) => {
+            const alreadyUsed = !creating && used.has(item.id) && item.id !== kept;
+            const checked = creating ? selectedSet.has(item.id) : draft.single === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                disabled={alreadyUsed}
+                onClick={() => {
+                  if (creating) toggleMulti(item.id);
+                  else onDraft({ single: item.id, multi: [] });
+                }}
+                className={cn(
+                  "flex w-full items-center gap-3 px-3 py-2 text-left transition-colors",
+                  checked ? "bg-primary/[0.06]" : "hover:bg-neutral-50",
+                  alreadyUsed && "cursor-not-allowed opacity-45 hover:bg-white",
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "grid size-4.5 shrink-0 place-items-center border transition-colors",
+                    creating ? "rounded-md" : "rounded-full",
+                    checked
+                      ? "border-primary bg-primary text-white"
+                      : "border-neutral-300 bg-white text-transparent",
+                  )}
+                >
+                  <MaterialIcon name="check" className="text-[13px]" />
+                </span>
+                <CompactThumb product={item} size="sm" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-neutral-950">
+                    {item.title}
+                  </span>
+                  <span className="block text-xs tabular-nums text-neutral-500">
+                    {formatTaka(item.price)}
+                    {!item.published ? " · Hidden" : ""}
+                    {alreadyUsed ? " · Already in row" : ""}
+                  </span>
+                </span>
+              </button>
+            );
+          })
+        )}
+      </div>
+
+      {error ? <FieldError message={error} /> : null}
+
+      <div className="flex items-center justify-end gap-2 pt-1">
+        <button
+          type="button"
+          data-form-dismiss=""
+          onClick={onClose}
+          className={adminButtonClass.secondary}
+        >
           Cancel
         </button>
-        <button type="button" onClick={onSave} disabled={saving} className={adminButtonClass.primary}>
-          {saving ? "Saving…" : creating ? "Save product" : "Save changes"}
+        <button
+          type="button"
+          onClick={onSave}
+          disabled={saving || (creating ? draft.multi.length === 0 : !draft.single)}
+          className={adminButtonClass.primary}
+        >
+          {saving
+            ? "Saving…"
+            : creating
+              ? draft.multi.length > 1
+                ? `Add ${draft.multi.length} products`
+                : "Add product"
+              : "Save changes"}
         </button>
       </div>
     </div>
   );
 }
 
-function ProductThumb({ product, sizes }: { product: FeaturedProduct | undefined; sizes: string }) {
+function CompactThumb({
+  product,
+  size,
+}: {
+  product: FeaturedProduct | undefined;
+  size: "sm" | "md";
+}) {
+  const dim = size === "sm" ? "size-10 rounded-lg" : "size-12 rounded-xl";
+  const px = size === "sm" ? "40px" : "48px";
   return (
-    <span className="relative aspect-4/5 bg-neutral-100">
+    <span
+      className={cn(
+        "relative shrink-0 overflow-hidden bg-neutral-100 ring-1 ring-neutral-200/70",
+        dim,
+      )}
+    >
       {product?.imageSrc ? (
-        <Image src={featuredImage(product.imageSrc)} alt="" fill sizes={sizes} className="object-cover" />
-      ) : null}
+        <Image src={featuredImage(product.imageSrc)} alt="" fill sizes={px} className="object-cover" />
+      ) : (
+        <span className="grid size-full place-items-center text-neutral-400">
+          <MaterialIcon name="image" className="text-[18px]" />
+        </span>
+      )}
     </span>
-  );
-}
-
-function ProductPreview({ product }: { product: FeaturedProduct }) {
-  return (
-    <div className="flex items-center gap-3 rounded-2xl bg-[#f5f6f8] p-3">
-      <span className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-white">
-        {product.imageSrc ? (
-          <Image src={featuredImage(product.imageSrc)} alt="" fill sizes="64px" className="object-cover" />
-        ) : null}
-      </span>
-      <span className="min-w-0">
-        <span className="block truncate text-sm font-semibold text-neutral-950">{product.title}</span>
-        <span className="mt-0.5 block text-xs text-neutral-500">{formatTaka(product.price)}</span>
-      </span>
-    </div>
   );
 }
 
@@ -679,7 +1059,7 @@ function IconButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "grid size-9 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-30",
+        "grid size-8 place-items-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:pointer-events-none disabled:opacity-30",
         danger && "hover:bg-red-50 hover:text-red-600",
       )}
     >

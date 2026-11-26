@@ -2,6 +2,19 @@
 
 Newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Unified Simplified Home CMS Editors, Mobile Hero Fix & Products Polish (2026-11-26).**
+  - **Home CMS Editors (`/admin/home/hero`, `/admin/home/categories`, `/admin/home/showcase`, `/admin/home/featured`, `/admin/home/reviews`, `/admin/home/faq`, `/admin/home/newsletter`):** Removed redundant giant preview image grids and always-open boilerplate forms across all 7 editors (`banner-settings-editor.tsx`, `hero/page.tsx`, `categories-editor.tsx`, `showcase-editor.tsx`, `featured-editor.tsx`, `reviews-editor.tsx`, `faq-editor.tsx`, `newsletter-editor.tsx`) in favor of unified compact cards with crisp `40×40 px` thumbnails, 1-click template/visibility switches, collapsible section heading/settings panels, inline search/filter bars, optional compact List/Grid toggles, and searchable multi-select product pickers on Showcase and Featured.
+  - **Mobile Hero Image-Only Fix (`app/(client)/_components/home/hero-section.tsx`, `app/admin/home/hero/[id]/page.tsx`):** Updated `image_only` banners to `aspect-[5/2]` on mobile/tablet (`lg:h-[24rem]` desktop) with `object-contain` + soft blurred ambient backdrop and sleeker mobile carousel controls so promotional banner artwork never crops on phones.
+  - **Products Table & Gallery Dropdown (`app/admin/products/page.tsx`, `product-content-fields.tsx`, `product-form.tsx`):** Removed text pill next to the Published toggle switch while keeping the `Published` column header; rendered Gallery `+ Add` dropdown via a viewport-clamped `createPortal` (`fixed z-50`) and removed `overflow-hidden` clipping on section cards.
+  - Files touched: `app/(client)/_components/home/hero-section.tsx`, `app/admin/home/_components/banner-settings-editor.tsx`, `app/admin/home/hero/page.tsx`, `app/admin/home/hero/[id]/page.tsx`, `app/admin/home/_components/categories-editor.tsx`, `app/admin/home/_components/showcase-editor.tsx`, `app/admin/home/_components/featured-editor.tsx`, `app/admin/home/_components/reviews-editor.tsx`, `app/admin/home/_components/faq-editor.tsx`, `app/admin/home/_components/newsletter-editor.tsx`, `app/admin/products/page.tsx`, `app/admin/products/_components/product-content-fields.tsx`, `app/admin/products/_components/product-form.tsx`, `docs/CHANGELOG.md`.
+
+- **Admin Product Duplication on `/admin/products` (2026-11-26).**
+  - Added `duplicateMartProduct(id)` in `lib/mart-api/products.ts` calling `POST /api/v1/admin/products/{id}/duplicate`.
+  - Added a **Duplicate** (`content_copy`) action button to every desktop table row and mobile card on `/admin/products`, refreshing the list and showing a toast plus a dismissible banner with a 1-click **"Edit duplicate"** link to `/admin/products/{newId}`.
+  - Added a **Duplicate** button to `/admin/products/[id]/view` header that creates a Draft copy and opens it directly in the editor.
+  - Files touched: `lib/mart-api/products.ts`, `app/admin/products/page.tsx`, `app/admin/products/[id]/view/page.tsx`, `docs/CHANGELOG.md`.
+  - Backend (`implesia-mart-backend`): consumes `POST /api/v1/admin/products/{id}/duplicate`.
+
 - **Home Hero Multi-Template Selector (`classic` & `image_only`) (2026-11-26).**
   - **Storefront Hero (`app/(client)/_components/home/hero-section.tsx`, `lib/mart-api/hero-settings.ts`, `lib/mart-api/hero.ts`):**
     - Added `HeroBannerTemplate` (`"classic" | "image_only"`) and `HERO_BANNER_TEMPLATES` metadata. Kept the existing `"classic"` split hero layout 100% unchanged and added `"image_only"` (`ImageOnlyHeroSlide`): pure edge-to-edge full-bleed banner artwork (`object-cover`) with **zero text inside the banner**, optional safe click-through `<Link>` using the slide's link URL (accessible `aria-label`), subtle bottom scrim for high-contrast carousel dots/arrows, responsive mobile/desktop heights aligned with `CategoryRail`, and LCP `priority` on slide 0.
