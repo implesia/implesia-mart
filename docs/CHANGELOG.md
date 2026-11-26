@@ -2,6 +2,15 @@
 
 Newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Home Hero Multi-Template Selector (`classic` & `image_only`) (2026-11-26).**
+  - **Storefront Hero (`app/(client)/_components/home/hero-section.tsx`, `lib/mart-api/hero-settings.ts`, `lib/mart-api/hero.ts`):**
+    - Added `HeroBannerTemplate` (`"classic" | "image_only"`) and `HERO_BANNER_TEMPLATES` metadata. Kept the existing `"classic"` split hero layout 100% unchanged and added `"image_only"` (`ImageOnlyHeroSlide`): pure edge-to-edge full-bleed banner artwork (`object-cover`) with **zero text inside the banner**, optional safe click-through `<Link>` using the slide's link URL (accessible `aria-label`), subtle bottom scrim for high-contrast carousel dots/arrows, responsive mobile/desktop heights aligned with `CategoryRail`, and LCP `priority` on slide 0.
+  - **Admin Template Selector & Live Previews (`app/admin/home/_components/banner-settings-editor.tsx`, `app/admin/home/hero/page.tsx`, `app/admin/home/hero/[id]/page.tsx`):**
+    - Added visual wireframe **Hero template** radio-card selector (`Classic Split Banner` vs `Full-Bleed Image Banner`) with live badge, recommended image specs (`1600×640 px`), and instant right-hand preview switching in `/admin/home/hero`.
+    - Synced active template awareness to the slide list (full-bleed thumbnails + click link display) and slide editor (`/admin/home/hero/[id]`) with a `Classic Split` / `Image Only` preview toggle and non-destructive notice confirming slide text stays preserved when switching templates.
+  - Files touched: `lib/mart-api/hero-settings.ts`, `lib/mart-api/hero.ts`, `app/(client)/_components/home/hero-section.tsx`, `app/admin/home/_components/banner-settings-editor.tsx`, `app/admin/home/hero/page.tsx`, `app/admin/home/hero/[id]/page.tsx`, `tests/hero-settings.test.ts`, `docs/CHANGELOG.md`.
+  - Backend (`implesia-mart-backend`): consumes migration `0113` `template` field (`"classic" | "image_only"`) on `GET /api/v1/home/banner` and `GET/PATCH /api/v1/admin/home/banner`.
+
 - **Phase 26 Customer Live Courier Tracking & Smart Location Autocomplete (2026-11-25).**
   - **Customer & Public Live Tracking Timelines (`lib/mart-api/orders.ts`, `app/(client)/dashboard/tracking/page.tsx`, `app/(client)/order-status/_components/order-status-view.tsx`):**
     - Decoded `tracking_url` and `live_events` on `PublicOrder` (`lookupPublicOrder`) and added defense-in-depth `sanitizePublicCourierEvents` so raw `*_approval_pending`, `fraud_score`, `merchant_reports`, and internal notes never render to customers.

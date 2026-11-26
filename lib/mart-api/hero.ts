@@ -10,12 +10,26 @@ import {
 } from "@/lib/mart-api/products";
 import {
   DEFAULT_HERO_SETTINGS,
+  HERO_BANNER_TEMPLATES,
+  isSafeSlideHref,
   mapHeroSettings,
+  parseHeroTemplate,
   type ApiBannerSettings,
+  type HeroBannerTemplate,
+  type HeroBannerTemplateOption,
   type HeroCarouselSettings,
 } from "@/lib/mart-api/hero-settings";
 
-export { DEFAULT_HERO_SETTINGS, mapHeroSettings, type HeroCarouselSettings };
+export {
+  DEFAULT_HERO_SETTINGS,
+  HERO_BANNER_TEMPLATES,
+  isSafeSlideHref,
+  mapHeroSettings,
+  parseHeroTemplate,
+  type HeroBannerTemplate,
+  type HeroBannerTemplateOption,
+  type HeroCarouselSettings,
+};
 
 export type HeroSlideInput = {
   eyebrow: string;
@@ -225,6 +239,7 @@ export async function listPublicHeroSlides(): Promise<HeroSlide[] | null> {
 
 /** Banner settings exactly as stored, for the admin editor (no storefront fallbacks). */
 export type BannerSettingsInput = {
+  template: HeroBannerTemplate;
   brandName: string;
   trustLine: string;
   ariaLabel: string;
@@ -240,10 +255,14 @@ export type BannerSettingsInput = {
   crossFade: boolean;
 };
 
-type ApiBannerRead = Required<ApiBannerSettings> & { slide_label: string };
+type ApiBannerRead = Omit<Required<ApiBannerSettings>, "template"> & {
+  template?: string;
+  slide_label: string;
+};
 
 function toBannerSettings(body: ApiBannerRead): BannerSettingsInput {
   return {
+    template: parseHeroTemplate(body.template),
     brandName: body.brand_name,
     trustLine: body.trust_line,
     ariaLabel: body.aria_label,
@@ -273,6 +292,7 @@ export async function updateBannerSettings(input: BannerSettingsInput): Promise<
     method: "PATCH",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
+      template: input.template,
       brand_name: input.brandName.trim(),
       trust_line: input.trustLine.trim(),
       aria_label: input.ariaLabel.trim(),

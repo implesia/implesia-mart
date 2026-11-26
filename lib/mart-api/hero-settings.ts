@@ -1,5 +1,47 @@
+export type HeroBannerTemplate = "classic" | "image_only";
+
+export type HeroBannerTemplateOption = {
+  id: HeroBannerTemplate;
+  name: string;
+  badge: string;
+  description: string;
+  recommendedSize: string;
+};
+
+export const HERO_BANNER_TEMPLATES: readonly HeroBannerTemplateOption[] = [
+  {
+    id: "classic",
+    name: "Classic Split Banner",
+    badge: "Text + Image",
+    description: "Split layout with eyebrow, headline, description, CTA button, price, and framed image.",
+    recommendedSize: "1000×800 px (5:4)",
+  },
+  {
+    id: "image_only",
+    name: "Full-Bleed Image Banner",
+    badge: "Image Only · No Text",
+    description: "Pure edge-to-edge banner image with zero text inside. Clicking the banner opens the slide link.",
+    recommendedSize: "1600×640 px (5:2)",
+  },
+] as const;
+
+export function parseHeroTemplate(value: unknown): HeroBannerTemplate {
+  return value === "image_only" ? "image_only" : "classic";
+}
+
+export function isSafeSlideHref(href: string | null | undefined): boolean {
+  if (!href) return false;
+  const trimmed = href.trim();
+  return (
+    trimmed.startsWith("/") ||
+    trimmed.startsWith("http://") ||
+    trimmed.startsWith("https://")
+  );
+}
+
 /** Carousel behaviour editable in the admin banner settings. */
 export type HeroCarouselSettings = {
+  template: HeroBannerTemplate;
   brandName: string;
   trustLine: string;
   previousLabel: string;
@@ -16,6 +58,7 @@ export type HeroCarouselSettings = {
 };
 
 export const DEFAULT_HERO_SETTINGS: HeroCarouselSettings = {
+  template: "classic",
   brandName: "Implesia Mart",
   trustLine: "সারাদেশে ক্যাশ অন ডেলিভারি · ৩ দিনের ইজি রিটার্ন",
   previousLabel: "আগের স্লাইড",
@@ -32,6 +75,7 @@ export const DEFAULT_HERO_SETTINGS: HeroCarouselSettings = {
 };
 
 export type ApiBannerSettings = {
+  template?: string;
   brand_name?: string;
   trust_line?: string;
   previous_label?: string;
@@ -62,6 +106,7 @@ function text(value: unknown, fallback: string) {
 export function mapHeroSettings(body: ApiBannerSettings): HeroCarouselSettings {
   const base = DEFAULT_HERO_SETTINGS;
   return {
+    template: parseHeroTemplate(body.template),
     brandName: text(body.brand_name, base.brandName),
     trustLine: text(body.trust_line, base.trustLine),
     previousLabel: text(body.previous_label, base.previousLabel),

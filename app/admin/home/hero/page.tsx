@@ -13,6 +13,7 @@ import {
   moveHeroSlide,
   updateHeroSlide,
   type AdminHeroSlide,
+  type HeroBannerTemplate,
 } from "@/lib/mart-api/hero";
 import { MartApiError } from "@/lib/mart-api/products";
 import { type HeroAccent } from "@/lib/mart-mock/store";
@@ -46,6 +47,7 @@ function HeroSlidesView() {
   const raw = params.get("status");
   const filter: PublishFilter = isFilter(raw) ? raw : "all";
   const [banners, setBanners] = useState<AdminHeroSlide[] | null>(null);
+  const [activeTemplate, setActiveTemplate] = useState<HeroBannerTemplate>("classic");
   const [error, setError] = useState("");
   const [reloadKey, setReloadKey] = useState(0);
   const confirmDelete = useConfirmDelete();
@@ -143,11 +145,20 @@ function HeroSlidesView() {
         }
       />
 
-      <BannerSettingsEditor />
+      <BannerSettingsEditor onTemplateChange={setActiveTemplate} />
 
       {error ? <p className="mb-3 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
 
       <section className="overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200/90">
+        {activeTemplate === "image_only" ? (
+          <div className="flex flex-wrap items-center gap-2 border-b border-primary/15 bg-primary/[0.05] px-4 py-2.5 text-xs text-neutral-700 sm:px-5">
+            <MaterialIcon name="panorama" className="text-[16px] text-primary" />
+            <span>
+              <strong className="font-semibold text-neutral-950">Full-Bleed Image template active:</strong>{" "}
+              Only each slide&apos;s image, alt text, and link URL appear on the home page (recommended 1600×640 px). Text fields are safely preserved.
+            </span>
+          </div>
+        ) : null}
         <div className="flex flex-col gap-3 border-b border-neutral-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-5">
           <div className="flex rounded-full bg-[#f5f6f8] p-1" role="tablist" aria-label="Filter slides">
             <FilterPill href={heroHref("all")} label="All" count={counts.all} active={filter === "all"} />
@@ -183,6 +194,7 @@ function HeroSlidesView() {
               <SlideRow
                 key={banner.id}
                 banner={banner}
+                template={activeTemplate}
                 position={position}
                 showsFirst={banner.id === firstLiveId}
                 canReorder={canReorder}
@@ -229,6 +241,7 @@ function FilterPill({
 
 function SlideRow({
   banner,
+  template,
   position,
   showsFirst,
   canReorder,
@@ -239,6 +252,7 @@ function SlideRow({
   onDelete,
 }: {
   banner: AdminHeroSlide;
+  template: HeroBannerTemplate;
   position: number;
   showsFirst: boolean;
   canReorder: boolean;
@@ -248,6 +262,7 @@ function SlideRow({
   onMove: (direction: "earlier" | "later") => void;
   onDelete: () => void;
 }) {
+  const isImageOnly = template === "image_only";
   return (
     <li className="border-t border-neutral-100 first:border-t-0">
       <div className="flex flex-col gap-3 px-4 py-4 sm:px-5 lg:flex-row lg:items-center">
@@ -263,7 +278,13 @@ function SlideRow({
             )}
           >
             {banner.imageSrc ? (
-              <Image src={heroImage(banner.imageSrc)} alt="" fill sizes="144px" className="object-contain p-1.5" />
+              <Image
+                src={heroImage(banner.imageSrc)}
+                alt=""
+                fill
+                sizes="144px"
+                className={isImageOnly ? "object-cover object-center" : "object-contain p-1.5"}
+              />
             ) : (
               <span className="grid h-full place-items-center text-[11px] text-white/50">No image</span>
             )}
@@ -291,10 +312,12 @@ function SlideRow({
               href={`/admin/home/hero/${banner.id}`}
               className="mt-1 block truncate text-sm font-semibold text-neutral-950 hover:text-primary"
             >
-              {banner.title || "Untitled slide"}
+              {banner.title || banner.imageAlt || "Untitled slide"}
             </Link>
             <p className="mt-0.5 truncate text-xs text-neutral-500">
-              {[banner.priceLabel, banner.primaryCtaLabel].filter(Boolean).join(" · ") || "Add a price and button"}
+              {isImageOnly
+                ? `Click link: ${banner.primaryCtaHref || "/products"}`
+                : [banner.priceLabel, banner.primaryCtaLabel].filter(Boolean).join(" · ") || "Add a price and button"}
             </p>
           </div>
         </div>
