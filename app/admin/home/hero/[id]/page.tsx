@@ -333,15 +333,25 @@ export default function EditHomeHeroSlidePage() {
           </div>
 
           {previewTemplate === "image_only" ? (
-            <div className={cn("relative h-56 overflow-hidden rounded-2xl text-white sm:h-72 lg:h-80", accent.banner)}>
+            <div className={cn("relative aspect-[5/2] w-full overflow-hidden rounded-2xl text-white", accent.banner)}>
               {banner.imageSrc ? (
-                <Image
-                  src={heroImage(banner.imageSrc)}
-                  alt={banner.imageAlt || banner.title || "Hero banner preview"}
-                  fill
-                  sizes="(max-width: 1280px) 100vw, 50vw"
-                  className="object-cover object-center"
-                />
+                <>
+                  <Image
+                    src={heroImage(banner.imageSrc)}
+                    alt=""
+                    aria-hidden
+                    fill
+                    sizes="(max-width: 1280px) 100vw, 50vw"
+                    className="scale-110 object-cover opacity-55 blur-2xl"
+                  />
+                  <Image
+                    src={heroImage(banner.imageSrc)}
+                    alt={banner.imageAlt || banner.title || "Hero banner preview"}
+                    fill
+                    sizes="(max-width: 1280px) 100vw, 50vw"
+                    className="object-contain object-center"
+                  />
+                </>
               ) : (
                 <div className="grid h-full place-items-center text-white/45">
                   <div className="flex flex-col items-center gap-1.5">

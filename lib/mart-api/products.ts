@@ -841,6 +841,16 @@ export async function bulkDeleteMartProducts(ids: string[]): Promise<ProductBulk
   return parseBulkDeleteResult(await response.json().catch(() => null));
 }
 
+export async function duplicateMartProduct(id: string): Promise<AdminProduct> {
+  const response = await apiFetch(`/api/v1/admin/products/${id}/duplicate`, {
+    method: "POST",
+  });
+  if (!response.ok) {
+    throw new MartApiError(await readError(response, "The product could not be duplicated."));
+  }
+  return cardToProduct((await response.json()) as ApiCard);
+}
+
 export async function deleteMartProduct(id: string) {
   const response = await apiFetch(`/api/v1/admin/products/${id}`, { method: "DELETE" });
   if (!response.ok && response.status !== 204) {
