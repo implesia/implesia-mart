@@ -2,10 +2,14 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 
 import type { CategoryTile } from "@/lib/mart-api/categories";
 import { categoryTrail } from "@/lib/mart-api/category-tree";
+import {
+  fetchClientCatalogPage,
+  mergeUniqueProducts,
+} from "@/lib/mart-api/catalog-client";
 import {
   CATALOG_PAGE_SIZE,
   catalogHref,
@@ -67,6 +71,79 @@ export function ProductsCatalog({
   const [mobileFiltersOpen, setMobileFiltersOpen] = useState(false);
   const unfiltered = isUnfilteredCatalog(search);
 
+  // Infinite scroll state (initialized from SSR page 1, resets cleanly via key on filter change).
+  const [items, setItems] = useState<Product[]>(products);
+  const [loadedPage, setLoadedPage] = useState(page);
+  const [totalCount, setTotalCount] = useState(total);
+  const [totalPages, setTotalPages] = useState(pages);
+  const [loadingMore, setLoadingMore] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
+
+  const sentinelRef = useRef<HTMLDivElement | null>(null);
+  const inFlightRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const loadedPageRef = useRef(page);
+
+  const hasMore = loadedPage < totalPages && items.length < totalCount;
+
+  useEffect(() => {
+    return () => {
+      abortRef.current?.abort();
+    };
+  }, []);
+
+  const loadNextPage = useCallback(async () => {
+    if (inFlightRef.current) return;
+    const nextPage = loadedPageRef.current + 1;
+    if (nextPage > totalPages) return;
+
+    inFlightRef.current = true;
+    setLoadingMore(true);
+    setLoadError(null);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+
+    try {
+      const batch = await fetchClientCatalogPage(search, nextPage, controller.signal);
+      if (controller.signal.aborted) return;
+      loadedPageRef.current = batch.page;
+      setItems((prev) => mergeUniqueProducts(prev, batch.products));
+      setLoadedPage(batch.page);
+      setTotalCount(batch.total);
+      setTotalPages(batch.pages);
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      setLoadError(
+        error instanceof Error && error.message
+          ? "Couldn't load more products. Please try again."
+          : "Couldn't load more products.",
+      );
+    } finally {
+      if (!controller.signal.aborted) {
+        inFlightRef.current = false;
+        setLoadingMore(false);
+      }
+    }
+  }, [search, totalPages]);
+
+  useEffect(() => {
+    if (!hasMore || loadError || loadingMore) return;
+    const node = sentinelRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          void loadNextPage();
+        }
+      },
+      { rootMargin: "320px 0px" },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasMore, loadError, loadingMore, loadNextPage]);
+
   function go(next: CatalogSearch) {
     startTransition(() => {
       router.push(catalogHref(next));
@@ -124,11 +201,13 @@ export function ProductsCatalog({
 
   const showActiveFilters = activeFilterCount > 0;
 
-  const from = products.length === 0 ? 0 : (page - 1) * CATALOG_PAGE_SIZE + 1;
+  const from = items.length === 0 ? 0 : (page - 1) * CATALOG_PAGE_SIZE + 1;
   const to =
-    products.length === 0
+    items.length === 0
       ? 0
-      : (page - 1) * CATALOG_PAGE_SIZE + products.length;
+      : Math.min(totalCount, (page - 1) * CATALOG_PAGE_SIZE + items.length);
+  const loadedProgress =
+    totalCount > 0 ? Math.min(100, Math.round((items.length / totalCount) * 100)) : 0;
 
   const cleared: CatalogSearch = {
     category: undefined,
@@ -184,7 +263,11 @@ export function ProductsCatalog({
         className="min-w-0 w-full flex-1 scroll-mt-[7.25rem] sm:scroll-mt-[8.75rem] lg:scroll-mt-[10rem]"
       >
         <div className="sr-only" aria-live="polite">
-          {pending ? "Loading products…" : `${total} products found`}
+          {pending
+            ? "Loading products…"
+            : loadingMore
+              ? "Loading more products…"
+              : `Showing ${items.length} of ${totalCount} products`}
         </div>
 
         {/* Breadcrumb Trail */}
@@ -196,9 +279,9 @@ export function ProductsCatalog({
         <ProductsToolbar
           title={title}
           totalLabel={
-            total === 0
+            totalCount === 0
               ? "0 products"
-              : `Showing ${from}–${to} of ${total.toLocaleString("en-US")} products`
+              : `Showing ${from}–${to} of ${totalCount.toLocaleString("en-US")} products`
           }
           sort={search.sort}
           onSortChange={(sort) => patch({ sort })}
@@ -299,51 +382,93 @@ export function ProductsCatalog({
 
         {/* Content State: Products or Empty */}
         <div className={cn("transition-opacity duration-200", pending && "opacity-60 pointer-events-none")}>
-          {products.length > 0 ? (
+          {items.length > 0 ? (
             <>
-              <ProductsGrid products={products} />
+              <ProductsGrid products={items} />
 
-              {/* Modern Pagination */}
-              {pages > 1 ? (
-                <nav
-                  aria-label="Pagination"
-                  className="mt-6 flex flex-wrap items-center justify-center gap-2 sm:mt-8"
-                >
-                  {page > 1 ? (
-                    <Link
-                      href={catalogHref({ ...search, page: page - 1 })}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-neutral-200/90 bg-white px-4 text-xs font-bold text-neutral-900 shadow-2xs transition-all hover:border-primary hover:text-primary dark:border-white/10 dark:bg-[#121a19] dark:text-white"
-                    >
-                      <MaterialIcon name="chevron_left" className="text-[16px]" />
-                      <span>Previous</span>
-                    </Link>
-                  ) : (
-                    <span className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-neutral-200/50 bg-neutral-100/60 px-4 text-xs font-medium text-neutral-400 dark:border-white/5 dark:bg-white/5 dark:text-neutral-500">
-                      <MaterialIcon name="chevron_left" className="text-[16px]" />
-                      <span>Previous</span>
-                    </span>
-                  )}
-
-                  <div className="inline-flex h-10 items-center rounded-xl border border-neutral-200/90 bg-white px-3.5 text-xs font-bold text-neutral-700 shadow-2xs dark:border-white/10 dark:bg-[#121a19] dark:text-neutral-200">
-                    Page {page} of {pages}
+              {/* Infinite Scroll Loader, Retry, & End-of-Catalog Footer */}
+              <div className="mt-5 sm:mt-6">
+                {loadingMore ? (
+                  <div className="space-y-4" aria-label="Loading more products">
+                    <div className="grid w-full min-w-0 grid-cols-2 gap-3 sm:gap-3.5 md:gap-4 md:grid-cols-3 xl:grid-cols-4">
+                      {Array.from({ length: 4 }).map((_, idx) => (
+                        <div
+                          key={idx}
+                          className="overflow-hidden rounded-2xl border border-neutral-200/80 bg-white p-2.5 shadow-2xs"
+                        >
+                          <div className="aspect-square w-full animate-pulse rounded-xl bg-neutral-200/75" />
+                          <div className="mt-3 space-y-2 px-1">
+                            <div className="h-3.5 w-4/5 animate-pulse rounded bg-neutral-200/80" />
+                            <div className="h-3 w-1/2 animate-pulse rounded bg-neutral-200/60" />
+                            <div className="mt-2 h-4 w-2/5 animate-pulse rounded bg-neutral-200/80" />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <div className="flex justify-center">
+                      <span className="inline-flex items-center gap-2 rounded-full border border-neutral-200/90 bg-white px-4 py-2 text-xs font-semibold text-neutral-700 shadow-2xs">
+                        <span className="size-3.5 animate-spin rounded-full border-2 border-primary/30 border-t-primary" />
+                        Loading more products…
+                      </span>
+                    </div>
                   </div>
-
-                  {page < pages ? (
-                    <Link
-                      href={catalogHref({ ...search, page: page + 1 })}
-                      className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-neutral-200/90 bg-white px-4 text-xs font-bold text-neutral-900 shadow-2xs transition-all hover:border-primary hover:text-primary dark:border-white/10 dark:bg-[#121a19] dark:text-white"
+                ) : loadError ? (
+                  <div className="flex flex-col items-center justify-center gap-2.5 rounded-2xl border border-rose-200/80 bg-white px-4 py-5 text-center shadow-2xs">
+                    <p className="text-xs font-medium text-neutral-700">{loadError}</p>
+                    <button
+                      type="button"
+                      onClick={() => void loadNextPage()}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-primary-ink px-4 text-xs font-semibold text-white shadow-2xs transition-opacity hover:opacity-95"
                     >
-                      <span>Next</span>
-                      <MaterialIcon name="chevron_right" className="text-[16px]" />
-                    </Link>
-                  ) : (
-                    <span className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-neutral-200/50 bg-neutral-100/60 px-4 text-xs font-medium text-neutral-400 dark:border-white/5 dark:bg-white/5 dark:text-neutral-500">
-                      <span>Next</span>
-                      <MaterialIcon name="chevron_right" className="text-[16px]" />
+                      <MaterialIcon name="refresh" className="text-[15px]" />
+                      <span>Try again</span>
+                    </button>
+                  </div>
+                ) : hasMore ? (
+                  <div ref={sentinelRef} className="flex flex-col items-center gap-2.5 py-2">
+                    <div className="w-full max-w-xs">
+                      <div className="mb-1.5 flex items-center justify-between text-[11px] font-medium text-neutral-500">
+                        <span>
+                          Showing {items.length.toLocaleString("en-US")} of{" "}
+                          {totalCount.toLocaleString("en-US")}
+                        </span>
+                        <span>{loadedProgress}%</span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-200/80">
+                        <div
+                          className="h-full rounded-full bg-primary transition-all duration-300"
+                          style={{ width: `${loadedProgress}%` }}
+                        />
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void loadNextPage()}
+                      className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-neutral-200/90 bg-white px-4 text-xs font-semibold text-neutral-800 shadow-2xs transition-colors hover:border-primary hover:text-primary"
+                    >
+                      <span>Load more products</span>
+                      <MaterialIcon name="expand_more" className="text-[16px]" />
+                    </button>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-center gap-3 pt-2 text-xs text-neutral-500">
+                    <span>
+                      You&apos;ve viewed all {totalCount.toLocaleString("en-US")}{" "}
+                      {totalCount === 1 ? "product" : "products"}
                     </span>
-                  )}
-                </nav>
-              ) : null}
+                    {items.length > CATALOG_PAGE_SIZE ? (
+                      <button
+                        type="button"
+                        onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+                        className="inline-flex h-8 items-center gap-1 rounded-full border border-neutral-200/90 bg-white px-3 text-xs font-semibold text-neutral-700 shadow-2xs transition-colors hover:border-primary hover:text-primary"
+                      >
+                        <MaterialIcon name="arrow_upward" className="text-[14px]" />
+                        <span>Back to top</span>
+                      </button>
+                    ) : null}
+                  </div>
+                )}
+              </div>
             </>
           ) : unfiltered ? (
             <div className="rounded-2xl border border-neutral-200/90 bg-white px-6 py-14 text-center shadow-xs dark:border-white/10 dark:bg-[#121a19]">
