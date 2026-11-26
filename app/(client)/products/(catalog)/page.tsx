@@ -131,6 +131,7 @@ export default async function ProductsPage({
             <CatalogUnavailable />
           ) : (
             <ProductsCatalog
+              key={catalogHref(search)}
               search={search}
               title={title}
               products={result.products}

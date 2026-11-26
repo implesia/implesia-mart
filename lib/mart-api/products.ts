@@ -326,11 +326,9 @@ function productFields(draft: ProductDraft, sendMainFile: boolean, updating: boo
 async function imageParts(draft: ProductDraft) {
   const files: File[] = [];
   const alts: string[] = [];
+  const imagePositions: number[] = [];
   const mainIsFile = isLocalImage(draft.imageSrc);
-  if (mainIsFile) {
-    files.push(await fileFromSrc(draft.imageSrc, "image"));
-    alts.push(draft.content.imageAlt || draft.title);
-  }
+  const mainFile = mainIsFile ? await fileFromSrc(draft.imageSrc, "image") : null;
   const videos: File[] = [];
   const videoAlts: string[] = [];
   const thumbnails: File[] = [];
@@ -350,6 +348,7 @@ async function imageParts(draft: ProductDraft) {
     }
     files.push(await fileFromSrc(item.src, `gallery-${index + 1}`));
     alts.push(item.alt);
+    imagePositions.push(index);
   }
   if (files.length > 12) {
     throw new MartApiError("A product can have at most 12 uploaded images.");
@@ -360,7 +359,17 @@ async function imageParts(draft: ProductDraft) {
       "Too many new videos to upload at once. Save with up to 100 MB of new video, then add the rest.",
     );
   }
-  return { files, alts, videos, videoAlts, thumbnails, thumbnailTargets, mainIsFile };
+  return {
+    mainFile,
+    files,
+    alts,
+    imagePositions,
+    videos,
+    videoAlts,
+    thumbnails,
+    thumbnailTargets,
+    mainIsFile,
+  };
 }
 
 /** Per save. The admin proxy accepts a little more (see next.config.ts). */
@@ -386,11 +395,15 @@ function formDataFor(
   videoAlts: string[] = [],
   thumbnails: File[] = [],
   thumbnailTargets: string[] = [],
+  mainFile: File | null = null,
+  imagePositions: number[] = [],
 ) {
   const body = new FormData();
   body.set("payload", JSON.stringify(payload));
   body.set("image_alts", JSON.stringify(alts));
   body.set("quality_image_alt", "");
+  if (mainFile) body.set("main_image", mainFile);
+  if (imagePositions.length) body.set("image_positions", JSON.stringify(imagePositions));
   for (const file of files) body.append("images", file);
   if (videos.length) {
     body.set("video_alts", JSON.stringify(videoAlts));
@@ -488,11 +501,30 @@ export async function logoutMart() {
 }
 
 export async function saveMartProduct(productId: string | undefined, draft: ProductDraft) {
-  const { files, alts, videos, videoAlts, thumbnails, thumbnailTargets, mainIsFile } =
-    await imageParts(draft);
+  const {
+    mainFile,
+    files,
+    alts,
+    imagePositions,
+    videos,
+    videoAlts,
+    thumbnails,
+    thumbnailTargets,
+    mainIsFile,
+  } = await imageParts(draft);
   const fields = productFields(draft, mainIsFile, Boolean(productId));
   const payload = productId ? fields : { ...fields, slug: null };
-  const body = formDataFor(payload, files, alts, videos, videoAlts, thumbnails, thumbnailTargets);
+  const body = formDataFor(
+    payload,
+    files,
+    alts,
+    videos,
+    videoAlts,
+    thumbnails,
+    thumbnailTargets,
+    mainFile,
+    imagePositions,
+  );
   if (productId) {
     return sendProduct(`/api/v1/admin/products/${productId}`, "PATCH", body);
   }

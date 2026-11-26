@@ -1785,6 +1785,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                 src={form.imageSrc}
                 alt=""
                 fill
+                unoptimized={form.imageSrc.startsWith("blob:") || form.imageSrc.startsWith("data:")}
                 sizes="320px"
                 className="object-contain p-4"
               />
