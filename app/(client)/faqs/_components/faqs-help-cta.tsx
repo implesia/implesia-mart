@@ -26,13 +26,17 @@ export function FaqsHelpCta({
     <div className={cn("mt-8", className)}>
       <div
         className={cn(
-          "relative overflow-hidden rounded-2xl px-4 py-7 sm:px-7 sm:py-8",
-          "bg-[linear-gradient(100deg,#071820_0%,#070c14_46%,#05060a_100%)]",
+          "relative isolate overflow-hidden rounded-3xl px-5 py-7 shadow-[0_22px_52px_-26px_rgba(4,24,22,0.65)] ring-1 ring-white/10 sm:px-7 sm:py-8",
+          "bg-[linear-gradient(125deg,#072422_0%,#061018_52%,#05070c_100%)]",
         )}
       >
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_0%,rgba(43,192,181,0.22),transparent_55%)]"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(36rem_16rem_at_15%_0%,rgba(43,192,181,0.28),transparent_60%)]"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-10 opacity-[0.07] [background-image:radial-gradient(#ffffff_1px,transparent_1px)] [background-size:20px_20px]"
         />
         <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-md">

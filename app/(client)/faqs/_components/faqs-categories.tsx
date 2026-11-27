@@ -66,8 +66,12 @@ export function FaqsCategories({
         </div>
       </div>
 
-      <div className="sticky top-28 hidden overflow-hidden rounded-2xl border border-neutral-200/90 bg-white lg:block">
-        <div className="border-b border-neutral-200 px-4 py-3.5">
+      <div className="relative sticky top-28 hidden overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] lg:block">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-primary/70 via-teal-400/50 to-transparent"
+        />
+        <div className="border-b border-neutral-100 px-4 py-3.5">
           {categories.title.trim() ? (
             <h2 className="text-base font-semibold text-neutral-950">{categories.title}</h2>
           ) : null}
