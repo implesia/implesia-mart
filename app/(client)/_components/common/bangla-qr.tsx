@@ -17,31 +17,60 @@ function QrDialog({ src, dialogRef }: { src: string; dialogRef: RefObject<HTMLDi
       onClick={(event) => {
         if (event.target === event.currentTarget) event.currentTarget.close();
       }}
-      className="m-auto w-[min(92vw,24rem)] rounded-3xl bg-white p-0 text-on-background shadow-2xl backdrop:bg-black/60"
+      className="m-auto max-h-[96vh] w-[min(96vw,46rem)] overflow-hidden rounded-2xl bg-white p-0 text-on-background shadow-2xl backdrop:bg-black/75 backdrop:backdrop-blur-xs sm:rounded-3xl"
     >
-      <div className="p-4 sm:p-5">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <p className="text-base font-semibold">Bangla QR</p>
-          <button
-            type="button"
-            onClick={() => dialogRef.current?.close()}
-            className="inline-flex size-10 items-center justify-center rounded-full text-neutral-700 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b5e56]"
-            aria-label="বন্ধ করুন"
-          >
-            <MaterialIcon name="close" className="text-[22px]" />
-          </button>
+      <div className="flex max-h-[96vh] flex-col">
+        {/* Compact header so maximum vertical space goes to the QR image */}
+        <div className="flex shrink-0 items-center justify-between gap-2 border-b border-neutral-100 px-4 py-2.5 sm:px-5 sm:py-3">
+          <div className="flex min-w-0 items-center gap-2">
+            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-[#0b5e56]/10 text-[#0b5e56]">
+              <MaterialIcon name="qr_code_2" className="text-[20px]" />
+            </span>
+            <p className="truncate text-base font-semibold tracking-tight text-neutral-950 sm:text-lg">
+              Bangla QR
+            </p>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <a
+              href={src}
+              download="bangla-qr.png"
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex h-9 items-center gap-1.5 rounded-full bg-neutral-100 px-3 text-xs font-semibold text-neutral-800 transition-colors hover:bg-neutral-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b5e56]"
+              title="QR ছবি সেভ বা ফুল স্ক্রিনে দেখুন"
+            >
+              <MaterialIcon name="download" className="text-[17px]" />
+              <span className="hidden min-[380px]:inline">সেভ করুন</span>
+            </a>
+            <button
+              type="button"
+              onClick={() => dialogRef.current?.close()}
+              className="inline-flex size-9 items-center justify-center rounded-full text-neutral-700 hover:bg-neutral-100 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0b5e56]"
+              aria-label="বন্ধ করুন"
+            >
+              <MaterialIcon name="close" className="text-[22px]" />
+            </button>
+          </div>
         </div>
-        <div className="relative mx-auto aspect-square w-full max-h-[70vh] overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200">
-          <Image
-            src={src}
-            alt="Bangla QR কোড"
-            fill
-            unoptimized
-            sizes="24rem"
-            className="object-contain p-2"
-          />
+
+        {/* Full-height adaptive image stage: scales both portrait standees and square QR codes to maximum scannable size */}
+        <div className="flex min-h-0 flex-1 items-center justify-center bg-neutral-50/70 p-2 sm:p-4">
+          <div className="relative h-[72vh] w-full sm:h-[80vh]">
+            <Image
+              src={src}
+              alt="Bangla QR কোড"
+              fill
+              unoptimized
+              sizes="(max-width: 640px) 94vw, 44rem"
+              className="object-contain"
+            />
+          </div>
         </div>
-        <p className="mt-3 text-center text-sm leading-relaxed text-neutral-700">{BANGLA_QR_HINT}</p>
+
+        {/* Compact footer hint */}
+        <p className="shrink-0 border-t border-neutral-100 bg-white px-4 py-2.5 text-center text-xs leading-snug text-neutral-700 sm:px-5 sm:py-3 sm:text-sm">
+          {BANGLA_QR_HINT}
+        </p>
       </div>
     </dialog>
   );
