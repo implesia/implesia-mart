@@ -136,7 +136,7 @@ export function SustainabilityCtaEditor() {
             ref={focusEdit}
             type="button"
             onClick={() => setEditing(true)}
-            className={adminButtonClass.primary}
+            className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="edit" className="text-[18px]" />
             Edit CTA
@@ -194,16 +194,19 @@ export function SustainabilityCtaEditor() {
 
 function CtaPreview({ cta }: { cta: SustainabilityCta }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(100deg,#071820_0%,#070c14_46%,#05060a_100%)] px-4 py-8 text-center sm:px-8">
+    <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(125deg,#072422_0%,#061018_52%,#05070c_100%)] px-4 py-8 text-center sm:px-8">
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_0%,rgba(43,192,181,0.22),transparent_55%)]"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(43,192,181,0.28),transparent_60%)]"
       />
       <div className="relative z-10 mx-auto max-w-lg">
+        <span className="mx-auto mb-3 flex size-10 items-center justify-center rounded-xl bg-primary/15 text-[#7de0cf] ring-1 ring-primary/30">
+          <MaterialIcon name="eco" className="text-[22px]" />
+        </span>
         <p className="text-xl font-semibold tracking-tight text-white">
           {cta.title.trim() || "Title"}
         </p>
-        <p className="mt-2 text-sm leading-relaxed text-white/70">
+        <p className="mt-2 text-sm leading-relaxed text-white/75">
           {cta.subtitle.trim() || "Subtitle"}
         </p>
         <div className="mt-6 flex w-full flex-col gap-2 sm:flex-row sm:justify-center sm:gap-3">
@@ -418,12 +421,12 @@ function CtaFormModal({
             </div>
           </section>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-neutral-100 px-5 py-3">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-neutral-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
           <button
             type="button"
             data-form-dismiss=""
             onClick={onClose}
-            className={adminButtonClass.secondary}
+            className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
           >
             Cancel
           </button>
@@ -431,7 +434,7 @@ function CtaFormModal({
             type="button"
             onClick={save}
             disabled={saving}
-            className={adminButtonClass.primary}
+            className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
           >
             {saving ? "Saving…" : "Save changes"}
           </button>

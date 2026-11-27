@@ -142,7 +142,7 @@ export function SustainabilityOriginEditor() {
             ref={focusEdit}
             type="button"
             onClick={() => setEditing(true)}
-            className={adminButtonClass.primary}
+            className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="edit" className="text-[18px]" />
             Edit point of view
@@ -425,12 +425,12 @@ function OriginFormModal({
             </div>
           ) : null}
         </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-neutral-100 px-5 py-3">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-neutral-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
           <button
             type="button"
             data-form-dismiss=""
             onClick={onClose}
-            className={adminButtonClass.secondary}
+            className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
           >
             Cancel
           </button>
@@ -438,7 +438,7 @@ function OriginFormModal({
             type="button"
             onClick={save}
             disabled={saving || uploading > 0}
-            className={adminButtonClass.primary}
+            className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
           >
             {saving ? "Saving…" : uploading > 0 ? "Uploading…" : "Save changes"}
           </button>

@@ -147,7 +147,7 @@ export function SustainabilityHeroEditor() {
             ref={focusEdit}
             type="button"
             onClick={() => setEditing(true)}
-            className={adminButtonClass.primary}
+            className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="edit" className="text-[18px]" />
             Edit hero
@@ -238,15 +238,19 @@ export function SustainabilityHeroEditor() {
 
 function HeroPreview({ hero }: { hero: SustainHero }) {
   return (
-    <div className="grid overflow-hidden rounded-2xl bg-[linear-gradient(100deg,#071820_0%,#070c14_46%,#05060a_100%)] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
-      <div className="px-5 py-6 sm:px-7 sm:py-7">
-        <p className="text-xs font-medium text-primary">
+    <div className="relative grid overflow-hidden rounded-2xl bg-[linear-gradient(125deg,#072422_0%,#061018_52%,#05070c_100%)] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_0%,rgba(43,192,181,0.2),transparent_55%)]"
+      />
+      <div className="relative z-10 px-4 py-5 sm:px-7 sm:py-7">
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3 py-1 text-xs font-medium text-primary ring-1 ring-primary/25">
           {hero.eyebrow.trim() || "Eyebrow"}
         </p>
-        <p className="mt-2 text-xl leading-snug font-semibold text-white sm:text-2xl">
+        <p className="mt-2.5 text-xl leading-snug font-semibold text-white sm:text-2xl">
           {hero.title.trim() || "Title"}
         </p>
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/70">
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/75">
           {hero.subtitle.trim() || "Subtitle"}
         </p>
         <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -263,24 +267,22 @@ function HeroPreview({ hero }: { hero: SustainHero }) {
           ) : null}
         </div>
       </div>
-      <div className="p-4 sm:p-5">
-          <div
-            className="relative aspect-[4/3] max-w-xs overflow-hidden rounded-xl bg-white/5 ring-1 ring-white/10"
-          >
-            {hero.image.src ? (
-              <Image
-                src={hero.image.src}
-                alt={hero.image.alt}
-                fill
-                sizes="180px"
-                className="object-cover"
-              />
-            ) : (
-              <span className="grid size-full place-items-center px-2 text-center text-xs text-white/60">
-                No photo — text-only layout
-              </span>
-            )}
-          </div>
+      <div className="relative z-10 p-4 pt-0 sm:p-5 lg:pt-5">
+        <div className="relative mx-auto aspect-[4/3] w-full max-w-xs overflow-hidden rounded-xl bg-white/5 ring-1 ring-white/15 lg:mx-0">
+          {hero.image.src ? (
+            <Image
+              src={hero.image.src}
+              alt={hero.image.alt}
+              fill
+              sizes="320px"
+              className="object-cover"
+            />
+          ) : (
+            <span className="grid size-full place-items-center px-2 text-center text-xs text-white/60">
+              No photo — text-only layout
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -538,12 +540,12 @@ function HeroFormModal({
             </div>
           ) : null}
         </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-neutral-100 px-5 py-3">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-neutral-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
           <button
             type="button"
             data-form-dismiss=""
             onClick={onClose}
-            className={adminButtonClass.secondary}
+            className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
           >
             Cancel
           </button>
@@ -551,7 +553,7 @@ function HeroFormModal({
             type="button"
             onClick={save}
             disabled={saving || uploading > 0}
-            className={adminButtonClass.primary}
+            className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
           >
             {saving ? "Saving…" : uploading > 0 ? "Uploading…" : "Save changes"}
           </button>
