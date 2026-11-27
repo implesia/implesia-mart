@@ -261,23 +261,31 @@ function NavLink({
   );
 }
 
+function navItemKey(item: AdminNavItem) {
+  return item.id ?? item.href;
+}
+
 function NavBranch({
   item,
   pathname,
   collapsed,
   onNavigate,
-  open,
+  openMap,
   onToggle,
+  nested = false,
 }: {
   item: AdminNavItem;
   pathname: string;
   collapsed: boolean;
   onNavigate?: () => void;
-  open: boolean;
-  onToggle: () => void;
+  openMap: Record<string, boolean>;
+  onToggle: (key: string) => void;
+  nested?: boolean;
 }) {
   const children = item.children ?? [];
   const branchActive = isAdminBranchActive(pathname, item);
+  const key = navItemKey(item);
+  const open = Boolean(openMap[key]);
 
   if (children.length === 0 || collapsed) {
     return (
@@ -286,6 +294,7 @@ function NavBranch({
         pathname={pathname}
         collapsed={collapsed}
         onNavigate={onNavigate}
+        nested={nested}
         forceActive={branchActive}
       />
     );
@@ -293,54 +302,81 @@ function NavBranch({
 
   return (
     <div>
-      <div
-        className={cn(
-          "flex items-center rounded-xl",
-          branchActive && "bg-neutral-50",
-        )}
-      >
-        <Link
-          href={item.href}
-          title={item.label}
-          onClick={onNavigate}
-          className={cn(
-            "flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-medium transition-colors",
-            isAdminNavActive(pathname, item)
-              ? "text-primary"
-              : branchActive
-                ? "text-neutral-950"
-                : "text-neutral-600 hover:text-neutral-950",
-          )}
-        >
-          <MaterialIcon name={item.icon} className="text-[20px]" />
-          <span className="truncate">{item.label}</span>
-          {item.badge === "inquiries" ? <InquiryBadge collapsed={false} /> : null}
-          {item.badge === "orders" ? <OrderAlertBadge collapsed={false} /> : null}
-        </Link>
+      {item.toggleOnly ? (
         <button
           type="button"
-          onClick={onToggle}
+          onClick={() => onToggle(key)}
           aria-expanded={open}
-          aria-label={
-            open ? `Hide ${item.label} sections` : `Show ${item.label} sections`
-          }
-          className="mr-1 grid size-8 shrink-0 place-items-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
+          className={cn(
+            "flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-left text-sm font-medium transition-colors",
+            branchActive
+              ? "bg-indigo-50/80 text-indigo-700"
+              : "text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950",
+          )}
         >
           <MaterialIcon
+            name={item.icon}
+            className={cn("text-[20px]", branchActive ? "text-indigo-600" : "text-slate-400")}
+          />
+          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          <MaterialIcon
             name={open ? "expand_less" : "expand_more"}
-            className="text-[20px]"
+            className="text-[20px] shrink-0 text-neutral-500"
           />
         </button>
-      </div>
+      ) : (
+        <div
+          className={cn(
+            "flex items-center rounded-xl",
+            branchActive && "bg-neutral-50",
+          )}
+        >
+          <Link
+            href={item.href}
+            title={item.label}
+            onClick={onNavigate}
+            className={cn(
+              "flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-3 font-medium transition-colors",
+              nested ? "py-1.5 text-[13px]" : "py-2 text-sm",
+              isAdminNavActive(pathname, item)
+                ? "text-primary"
+                : branchActive
+                  ? "text-neutral-950"
+                  : "text-neutral-600 hover:text-neutral-950",
+            )}
+          >
+            <MaterialIcon name={item.icon} className={nested ? "text-[18px]" : "text-[20px]"} />
+            <span className="truncate">{item.label}</span>
+            {item.badge === "inquiries" ? <InquiryBadge collapsed={false} /> : null}
+            {item.badge === "orders" ? <OrderAlertBadge collapsed={false} /> : null}
+          </Link>
+          <button
+            type="button"
+            onClick={() => onToggle(key)}
+            aria-expanded={open}
+            aria-label={
+              open ? `Hide ${item.label} sections` : `Show ${item.label} sections`
+            }
+            className="mr-1 grid size-8 shrink-0 place-items-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
+          >
+            <MaterialIcon
+              name={open ? "expand_less" : "expand_more"}
+              className="text-[20px]"
+            />
+          </button>
+        </div>
+      )}
       {open ? (
         <div className="mt-0.5 ml-4 flex flex-col gap-0.5 border-l border-neutral-200 pl-2">
           {children.map((child) => (
-            <NavLink
-              key={child.href}
+            <NavBranch
+              key={navItemKey(child)}
               item={child}
               pathname={pathname}
               collapsed={false}
               onNavigate={onNavigate}
+              openMap={openMap}
+              onToggle={onToggle}
               nested
             />
           ))}
@@ -350,16 +386,40 @@ function NavBranch({
   );
 }
 
+function collectOpenBranches(
+  pathname: string,
+  items: AdminNavItem[],
+  acc: Record<string, boolean>,
+) {
+  for (const item of items) {
+    if (item.children?.length && isAdminBranchActive(pathname, item)) {
+      acc[navItemKey(item)] = true;
+      collectOpenBranches(pathname, item.children, acc);
+    }
+  }
+}
+
 function openMapForPath(pathname: string) {
   const next: Record<string, boolean> = {};
   for (const group of ADMIN_NAV) {
-    for (const item of group.items) {
-      if (item.children?.length && isAdminBranchActive(pathname, item)) {
-        next[item.href] = true;
-      }
-    }
+    collectOpenBranches(pathname, group.items, next);
   }
   return next;
+}
+
+function filterNavItems(
+  items: AdminNavItem[],
+  role: AdminSession["role"],
+  permissions: ModulePermissionsMap | null | undefined,
+): AdminNavItem[] {
+  return items
+    .filter((item) => canSeeNavItem(item, role, permissions))
+    .map((item) => ({
+      ...item,
+      children: item.children
+        ? filterNavItems(item.children, role, permissions)
+        : undefined,
+    }));
 }
 
 function canSeeNavItem(
@@ -403,14 +463,7 @@ function SidebarNav({
   )
     .map((group) => ({
       ...group,
-      items: group.items
-        .filter((item) => canSeeNavItem(item, role, permissions))
-        .map((item) => ({
-          ...item,
-          children: item.children?.filter((child) =>
-            canSeeNavItem(child, role, permissions),
-          ),
-        })),
+      items: filterNavItems(group.items, role, permissions),
     }))
     .filter((group) => group.items.length > 0);
 
@@ -469,16 +522,16 @@ function SidebarNav({
               >
                 {group.items.map((item) => (
                   <NavBranch
-                    key={item.href}
+                    key={navItemKey(item)}
                     item={item}
                     pathname={pathname}
                     collapsed={collapsed}
                     onNavigate={onNavigate}
-                    open={Boolean(openMap[item.href])}
-                    onToggle={() =>
+                    openMap={openMap}
+                    onToggle={(key) =>
                       setOpenMap((prev) => ({
                         ...prev,
-                        [item.href]: !prev[item.href],
+                        [key]: !prev[key],
                       }))
                     }
                   />

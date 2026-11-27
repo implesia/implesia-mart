@@ -10,9 +10,12 @@ import type { FeaturedProduct } from "@/lib/mart-api/featured";
 import { MartApiError } from "@/lib/mart-api/products";
 import {
   createShowcaseItem,
+  createShowcaseRow,
   deleteShowcaseItem,
+  deleteShowcaseRow,
   getShowcaseSection,
   reorderShowcaseItems,
+  reorderShowcaseRows,
   updateShowcaseItem,
   updateShowcaseRow,
   type ShowcaseItem,
@@ -25,7 +28,7 @@ import { cn } from "@/lib/utils";
 
 import { AdminFormModal } from "../../_components/admin-form-modal";
 import { FormCloseGuard } from "../../_components/form-close-guard";
-import { adminButtonClass, FieldError } from "../../_components/admin-ui";
+import { adminButtonClass, adminFieldClass, FieldError, FieldLabel } from "../../_components/admin-ui";
 import { useAdminNotify, useConfirmDelete } from "../../_components/confirm-delete";
 import { HomeCmsHeader } from "./home-cms-header";
 import { SectionCopyForm } from "./section-copy-form";
@@ -51,6 +54,12 @@ export function ShowcaseRows() {
   const [formError, setFormError] = useState<{ key: string; message: string } | null>(null);
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [newSectionOpen, setNewSectionOpen] = useState(false);
+  const [newHeading, setNewHeading] = useState("");
+  const [newHref, setNewHref] = useState("/products");
+  const [newSectionError, setNewSectionError] = useState("");
+  const [creatingSection, setCreatingSection] = useState(false);
+  const [reorderingRows, setReorderingRows] = useState(false);
   const confirmDelete = useConfirmDelete();
   const notify = useAdminNotify();
   const focusId = useRef<string | null>(null);
@@ -59,6 +68,7 @@ export function ShowcaseRows() {
   const rows = [...(section?.rows ?? [])].sort(
     (a, b) => Number(b.key === TRENDING_ROW_KEY) - Number(a.key === TRENDING_ROW_KEY),
   );
+  const customRows = rows.filter((row) => row.key !== TRENDING_ROW_KEY);
   const selection = rows
     .map((row) => `${row.key}:${params.get(`row-${row.key}`) ?? ""}`)
     .join("|");
@@ -131,6 +141,76 @@ export function ShowcaseRows() {
       href: values.href ?? "",
     });
     setSection(next);
+  }
+
+  async function handleCreateSection(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const heading = newHeading.trim();
+    if (!heading) {
+      setNewSectionError("Enter a section heading.");
+      return;
+    }
+    setCreatingSection(true);
+    setNewSectionError("");
+    try {
+      const next = await createShowcaseRow({ heading, href: newHref.trim() });
+      setSection(next);
+      setNewSectionOpen(false);
+      setNewHeading("");
+      setNewHref("/products");
+      notify(`Section "${heading}" created`, "ok");
+    } catch (error) {
+      setNewSectionError(
+        error instanceof MartApiError ? error.message : "Could not create the section.",
+      );
+    } finally {
+      setCreatingSection(false);
+    }
+  }
+
+  function handleDeleteSection(row: ShowcaseRow) {
+    if (row.key === TRENDING_ROW_KEY) return;
+    setLoadError("");
+    void confirmDelete({
+      title: `Delete "${row.heading || "this section"}"?`,
+      description:
+        "This removes the section from the home page. Products stay untouched in your catalog.",
+      successMessage: "Section deleted",
+      errorMessage: "Could not delete the section.",
+      onConfirm: async () => {
+        const next = await deleteShowcaseRow(row.key);
+        setSection(next);
+        if (params.get(`row-${row.key}`)) setRowEdit(row.key, null);
+      },
+    });
+  }
+
+  async function moveSection(rowKey: string, direction: -1 | 1) {
+    if (reorderingRows || !section) return;
+    const orderedCustom = [...customRows];
+    const index = orderedCustom.findIndex((entry) => entry.key === rowKey);
+    const target = index + direction;
+    if (index < 0 || target < 0 || target >= orderedCustom.length) return;
+    const [moved] = orderedCustom.splice(index, 1);
+    if (!moved) return;
+    orderedCustom.splice(target, 0, moved);
+    const trending = rows.find((entry) => entry.key === TRENDING_ROW_KEY);
+    const nextKeys = [
+      ...(trending ? [trending.key] : []),
+      ...orderedCustom.map((entry) => entry.key),
+    ];
+    setReorderingRows(true);
+    setLoadError("");
+    try {
+      setSection(await reorderShowcaseRows(nextKeys));
+      notify("Section order updated", "ok");
+    } catch (error) {
+      setLoadError(
+        error instanceof MartApiError ? error.message : "Could not reorder the sections.",
+      );
+    } finally {
+      setReorderingRows(false);
+    }
   }
 
   async function saveItem(row: ShowcaseRow) {
@@ -312,8 +392,23 @@ export function ShowcaseRows() {
     <div className="min-w-0 space-y-5">
       <HomeCmsHeader
         title="Showcase"
-        description="Manage which products appear in each home page row and their display order. Only published products are shown to visitors."
+        description="Create and manage dynamic home page product sections (like Hot Deals & Combos) and their display order. Only published products are shown to visitors."
         sectionId="showcase"
+        extra={
+          <button
+            type="button"
+            onClick={() => {
+              setNewHeading("");
+              setNewHref("/products");
+              setNewSectionError("");
+              setNewSectionOpen(true);
+            }}
+            className={adminButtonClass.primary}
+          >
+            <MaterialIcon name="add" className="text-[18px]" />
+            Add section
+          </button>
+        }
       />
       {loadError ? (
         <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
@@ -321,18 +416,119 @@ export function ShowcaseRows() {
         </p>
       ) : null}
 
-      {rows.map((row) => (
-        <ShowcaseRowCard
-          key={row.key}
-          row={row}
-          savedId={savedId}
-          onSaveCopy={(values) => saveCopy(row, values)}
-          onRemove={(id) => remove(row, id)}
-          onMove={(id, direction) => move(row, id, direction)}
-          onDrop={(targetId, dragId) => dropOn(row, targetId, dragId)}
-          onEdit={(id) => setRowEdit(row.key, id)}
-        />
-      ))}
+      {rows.map((row) => {
+        const isTrending = row.key === TRENDING_ROW_KEY;
+        const customIndex = isTrending
+          ? -1
+          : customRows.findIndex((entry) => entry.key === row.key);
+        return (
+          <ShowcaseRowCard
+            key={row.key}
+            row={row}
+            savedId={savedId}
+            isTrending={isTrending}
+            sectionPosition={customIndex >= 0 ? customIndex + 1 : null}
+            canMoveUp={!isTrending && customIndex > 0 && !reorderingRows}
+            canMoveDown={
+              !isTrending &&
+              customIndex >= 0 &&
+              customIndex < customRows.length - 1 &&
+              !reorderingRows
+            }
+            onMoveSection={(direction) => void moveSection(row.key, direction)}
+            onDeleteSection={() => handleDeleteSection(row)}
+            onSaveCopy={(values) => saveCopy(row, values)}
+            onRemove={(id) => remove(row, id)}
+            onMove={(id, direction) => move(row, id, direction)}
+            onDrop={(targetId, dragId) => dropOn(row, targetId, dragId)}
+            onEdit={(id) => setRowEdit(row.key, id)}
+          />
+        );
+      })}
+
+      {newSectionOpen ? (
+        <AdminFormModal titleId="new-showcase-section-title" size="sm">
+          <form onSubmit={(event) => void handleCreateSection(event)} className="flex flex-col">
+            <div className="flex shrink-0 items-start justify-between gap-3 border-b border-neutral-100 px-5 py-4">
+              <div className="min-w-0">
+                <h2
+                  id="new-showcase-section-title"
+                  className="text-base font-semibold text-neutral-950"
+                >
+                  Add home page section
+                </h2>
+                <p className="mt-0.5 text-xs text-neutral-500">
+                  Appears on the home page right below Trending Products once you add products.
+                </p>
+              </div>
+              <button
+                type="button"
+                aria-label="Close"
+                onClick={() => setNewSectionOpen(false)}
+                className="grid size-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100"
+              >
+                <MaterialIcon name="close" className="text-[20px]" />
+              </button>
+            </div>
+            <div className="space-y-4 px-5 py-4">
+              <div>
+                <FieldLabel htmlFor="new-section-heading">Section heading</FieldLabel>
+                <input
+                  id="new-section-heading"
+                  type="text"
+                  autoFocus
+                  required
+                  maxLength={120}
+                  value={newHeading}
+                  onChange={(event) => {
+                    setNewHeading(event.target.value);
+                    setNewSectionError("");
+                  }}
+                  placeholder="e.g. Hot Deals & Combos, Eid Special, New Arrivals"
+                  className={adminFieldClass}
+                />
+              </div>
+              <div>
+                <FieldLabel htmlFor="new-section-href">View all link</FieldLabel>
+                <input
+                  id="new-section-href"
+                  type="text"
+                  maxLength={255}
+                  value={newHref}
+                  onChange={(event) => {
+                    setNewHref(event.target.value);
+                    setNewSectionError("");
+                  }}
+                  placeholder="/products"
+                  className={adminFieldClass}
+                />
+                <p className="mt-1 text-xs text-neutral-500">
+                  Relative path like <span className="font-mono">/products?view=new</span> or{" "}
+                  <span className="font-mono">/products?category=gadgets</span>.
+                </p>
+              </div>
+              {newSectionError ? <FieldError message={newSectionError} /> : null}
+            </div>
+            <div className="flex items-center justify-end gap-2 border-t border-neutral-100 px-5 py-3.5">
+              <button
+                type="button"
+                onClick={() => setNewSectionOpen(false)}
+                disabled={creatingSection}
+                className={adminButtonClass.secondary}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={creatingSection}
+                className={adminButtonClass.primary}
+              >
+                {creatingSection ? "Creating…" : "Create section"}
+              </button>
+            </div>
+          </form>
+        </AdminFormModal>
+      ) : null}
 
       {openRows.length > 0 ? (
         <FormCloseGuard
@@ -400,6 +596,12 @@ export function ShowcaseRows() {
 function ShowcaseRowCard({
   row,
   savedId,
+  isTrending,
+  sectionPosition,
+  canMoveUp,
+  canMoveDown,
+  onMoveSection,
+  onDeleteSection,
   onSaveCopy,
   onRemove,
   onMove,
@@ -408,6 +610,12 @@ function ShowcaseRowCard({
 }: {
   row: ShowcaseRow;
   savedId: string | null;
+  isTrending: boolean;
+  sectionPosition: number | null;
+  canMoveUp: boolean;
+  canMoveDown: boolean;
+  onMoveSection: (direction: -1 | 1) => void;
+  onDeleteSection: () => void;
   onSaveCopy: (values: Record<string, string>) => Promise<void>;
   onRemove: (id: string) => void;
   onMove: (id: string, direction: -1 | 1) => Promise<void>;
@@ -459,7 +667,11 @@ function ShowcaseRowCard({
               {row.heading || "Category row"}
             </h2>
             <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium text-neutral-600">
-              {row.key === TRENDING_ROW_KEY ? "Under hero" : "Home row"}
+              {isTrending
+                ? "Under hero"
+                : sectionPosition != null
+                  ? `Home section #${sectionPosition}`
+                  : "Home section"}
             </span>
             <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-primary">
               {row.items.length === 1 ? "1 product" : `${row.items.length} products`}
@@ -476,6 +688,30 @@ function ShowcaseRowCard({
         </div>
 
         <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {!isTrending ? (
+            <div className="inline-flex items-center rounded-xl border border-neutral-200 bg-white p-0.5">
+              <button
+                type="button"
+                aria-label={`Move ${row.heading || "section"} up`}
+                title="Move section up"
+                disabled={!canMoveUp}
+                onClick={() => onMoveSection(-1)}
+                className="grid size-8 place-items-center rounded-lg text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-950 disabled:pointer-events-none disabled:opacity-35"
+              >
+                <MaterialIcon name="arrow_upward" className="text-[16px]" />
+              </button>
+              <button
+                type="button"
+                aria-label={`Move ${row.heading || "section"} down`}
+                title="Move section down"
+                disabled={!canMoveDown}
+                onClick={() => onMoveSection(1)}
+                className="grid size-8 place-items-center rounded-lg text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-950 disabled:pointer-events-none disabled:opacity-35"
+              >
+                <MaterialIcon name="arrow_downward" className="text-[16px]" />
+              </button>
+            </div>
+          ) : null}
           <button
             type="button"
             aria-expanded={settingsOpen}
@@ -499,6 +735,17 @@ function ShowcaseRowCard({
             <MaterialIcon name="add" className="text-[17px]" />
             Add products
           </button>
+          {!isTrending ? (
+            <button
+              type="button"
+              aria-label={`Delete ${row.heading || "section"}`}
+              title="Delete section"
+              onClick={onDeleteSection}
+              className="grid size-9 place-items-center rounded-xl border border-neutral-200 bg-white text-neutral-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+            >
+              <MaterialIcon name="delete_outline" className="text-[18px]" />
+            </button>
+          ) : null}
         </div>
       </div>
 
