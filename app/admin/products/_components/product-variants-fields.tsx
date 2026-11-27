@@ -190,7 +190,7 @@ export function ProductVariantsFields({
                       {errors.options}
                     </p>
                   ) : null}
-                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
+                  <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-6">
                     <Field
                       id={`${id}-price`}
                       label="Price (৳)"
@@ -225,6 +225,15 @@ export function ProductVariantsFields({
                       placeholder="Blank = unlimited"
                       error={errors.quantity}
                       onChange={(quantity) => patch(row.key, { quantity })}
+                    />
+                    <Field
+                      id={`${id}-weight`}
+                      label="Weight (g)"
+                      value={row.weightGrams ?? ""}
+                      inputMode="numeric"
+                      placeholder="Inherits product weight"
+                      error={errors.weightGrams}
+                      onChange={(weightGrams) => patch(row.key, { weightGrams })}
                     />
                     <Field
                       id={`${id}-sku`}

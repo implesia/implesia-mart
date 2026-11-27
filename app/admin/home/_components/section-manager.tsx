@@ -7,6 +7,7 @@ import { FeaturedProducts } from "./featured-editor";
 import { HomeCmsHeader } from "./home-cms-header";
 import { HomeMediaEditor } from "./media-editor";
 import { HomeNewsletter } from "./newsletter-editor";
+import { HomePopupEditor } from "./popup-editor";
 import { HomePromo } from "./promo-editor";
 import { CustomerReviews } from "./reviews-editor";
 import { ShowcaseRows } from "./showcase-editor";
@@ -23,6 +24,7 @@ export function HomeSectionManager({ sectionId }: { sectionId: string }) {
   if (sectionId === "reviews") return <CustomerReviews />;
   if (sectionId === "faq") return <HomeFaq />;
   if (sectionId === "promo") return <HomePromo />;
+  if (sectionId === "popup") return <HomePopupEditor />;
   if (sectionId === "media") return <HomeMediaEditor />;
   if (sectionId === "newsletter") return <HomeNewsletter />;
 

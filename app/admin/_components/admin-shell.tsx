@@ -149,12 +149,23 @@ function InquiryBadge({ collapsed }: { collapsed: boolean }) {
 }
 
 /** Count of unread live communication threads; synced via admin WS + fallback polling. */
-function CommunicationBadge({ collapsed }: { collapsed: boolean }) {
+function CommunicationBadge({
+  collapsed,
+  channel = "all",
+}: {
+  collapsed: boolean;
+  channel?: "all" | "customer" | "seller" | "dropshipper";
+}) {
   const [count, setCount] = useState(0);
+
+  const pickCount = (summary: Awaited<ReturnType<typeof getAdminCommunicationSummary>>) => {
+    if (channel === "all") return summary.unreadConversationsCount;
+    return summary.byChannel?.[channel]?.unreadConversations ?? 0;
+  };
 
   const load = () => {
     void getAdminCommunicationSummary()
-      .then((summary) => setCount(summary.unreadConversationsCount))
+      .then((summary) => setCount(pickCount(summary)))
       .catch(() => undefined);
   };
 
@@ -166,7 +177,7 @@ function CommunicationBadge({ collapsed }: { collapsed: boolean }) {
     const sync = () => {
       void getAdminCommunicationSummary()
         .then((summary) => {
-          if (alive) setCount(summary.unreadConversationsCount);
+          if (alive) setCount(pickCount(summary));
         })
         .catch(() => undefined);
     };
@@ -180,7 +191,8 @@ function CommunicationBadge({ collapsed }: { collapsed: boolean }) {
       window.removeEventListener(ADMIN_COMMUNICATION_CHANGED, sync);
       window.removeEventListener("focus", sync);
     };
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [channel]);
 
   if (!count) return null;
   const label = count > 99 ? "99+" : String(count);
@@ -197,6 +209,23 @@ function CommunicationBadge({ collapsed }: { collapsed: boolean }) {
       {label}
     </span>
   );
+}
+
+function renderNavBadge(badge: AdminNavItem["badge"], collapsed: boolean) {
+  if (!badge) return null;
+  if (badge === "inquiries") return <InquiryBadge collapsed={collapsed} />;
+  if (badge === "orders") return <OrderAlertBadge collapsed={collapsed} />;
+  if (badge === "communication") return <CommunicationBadge collapsed={collapsed} channel="all" />;
+  if (badge === "communication_customer") {
+    return <CommunicationBadge collapsed={collapsed} channel="customer" />;
+  }
+  if (badge === "communication_seller") {
+    return <CommunicationBadge collapsed={collapsed} channel="seller" />;
+  }
+  if (badge === "communication_dropshipper") {
+    return <CommunicationBadge collapsed={collapsed} channel="dropshipper" />;
+  }
+  return null;
 }
 
 // dashbaord sidebar link
@@ -254,9 +283,7 @@ function NavLink({
       </span>
 
       {/* Badges */}
-      {item.badge === "inquiries" ? <InquiryBadge collapsed={collapsed} /> : null}
-      {item.badge === "orders" ? <OrderAlertBadge collapsed={collapsed} /> : null}
-      {item.badge === "communication" ? <CommunicationBadge collapsed={collapsed} /> : null}
+      {renderNavBadge(item.badge, collapsed)}
     </Link>
   );
 }
@@ -347,8 +374,7 @@ function NavBranch({
           >
             <MaterialIcon name={item.icon} className={nested ? "text-[18px]" : "text-[20px]"} />
             <span className="truncate">{item.label}</span>
-            {item.badge === "inquiries" ? <InquiryBadge collapsed={false} /> : null}
-            {item.badge === "orders" ? <OrderAlertBadge collapsed={false} /> : null}
+            {renderNavBadge(item.badge, false)}
           </Link>
           <button
             type="button"

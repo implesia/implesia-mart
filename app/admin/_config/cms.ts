@@ -69,6 +69,13 @@ export const HOME_CMS: CmsPage = {
       fields: ["image", "heading", "cta"],
     },
     {
+      id: "popup",
+      label: "Promo popup",
+      icon: "web_asset",
+      description: "Scroll-triggered promotional popup modal shown to visitors.",
+      fields: ["active", "heading", "body", "coupon", "cta", "image", "delay", "cooldown"],
+    },
+    {
       id: "media",
       label: "Video / media",
       icon: "smart_display",

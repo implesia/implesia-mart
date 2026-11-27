@@ -28,6 +28,7 @@ import type { MartOrder, MartOrderItem } from "@/lib/mart-api/orders";
 import { MartApiError } from "@/lib/mart-api/products";
 import { formatTaka, whatsappHref, type OrderStatus } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
+import { formatWeight } from "@/lib/weight";
 
 import {
   ADMIN_ORDER_STATUS_LABEL,
@@ -273,6 +274,12 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{order.number}</h1>
               <OrderStatusBadge status={order.status} />
               <OriginBadge origin={order.origin} />
+              {order.totalWeightGrams != null && order.totalWeightGrams > 0 ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-700 ring-1 ring-inset ring-slate-200/80">
+                  <MaterialIcon name="scale" className="text-[14px] text-slate-500" />
+                  Parcel Weight: {formatWeight(order.totalWeightGrams)}
+                </span>
+              ) : null}
             </div>
             <p className="mt-1 text-sm font-medium text-slate-500">{placed}</p>
             {order.printedAt ? <p className="mt-1 text-[11px] font-medium text-slate-400">Printed {formatDhakaDateTime(order.printedAt)}</p> : null}
@@ -461,6 +468,9 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               <Info label="Subtotal" value={formatTaka(order.subtotal)} />
               {order.couponDiscount ? <Info label="Coupon" value={`−${formatTaka(order.couponDiscount)}`} /> : null}
               <Info label="Discount" value={formatTaka(order.manualDiscount)} />
+              {order.totalWeightGrams != null && order.totalWeightGrams > 0 ? (
+                <Info label="Parcel Weight" value={formatWeight(order.totalWeightGrams)} />
+              ) : null}
               <Info label="Delivery" value={formatTaka(order.shipping)} />
               <Info label="Total" value={formatTaka(order.total)} />
               <Info label="Paid" value={formatTaka(order.paidAmount)} />

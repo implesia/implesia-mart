@@ -5,16 +5,20 @@ import { usePathname } from "next/navigation";
 import {
   useCallback,
   useEffect,
+  useMemo,
   useRef,
   useState,
   type ChangeEvent,
+  type ClipboardEvent,
   type KeyboardEvent,
 } from "react";
 
+import { ChatAvatar, ChatImageLightbox } from "@/components/realtime/chat-avatar";
 import {
   CUSTOMER_MESSAGES_CHANGED,
   createOrReuseCustomerConversation,
   formatChatTime,
+  groupThreadMessages,
   listCustomerConversations,
   listCustomerMessages,
   markCustomerConversationRead,
@@ -60,6 +64,8 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
   );
   const [error, setError] = useState<string | null>(null);
   const [staffTyping, setStaffTyping] = useState(false);
+  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
+  const groupedMessages = useMemo(() => groupThreadMessages(messages), [messages]);
   const [toast, setToast] = useState<{
     id: string;
     conversationId: string;
@@ -236,10 +242,8 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
 
   if (!visible) return null;
 
-  async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0];
-    e.target.value = "";
-    if (!file || !conversation) return;
+  async function uploadImageFile(file: File) {
+    if (!conversation) return;
     setUploading(true);
     setError(null);
     try {
@@ -250,6 +254,24 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
     } finally {
       setUploading(false);
     }
+  }
+
+  async function handleFileChange(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file || !conversation) return;
+    await uploadImageFile(file);
+  }
+
+  async function handlePaste(e: ClipboardEvent<HTMLTextAreaElement>) {
+    if (!conversation || uploading) return;
+    const items = Array.from(e.clipboardData?.items ?? []);
+    const imageItem = items.find((item) => item.type.startsWith("image/"));
+    if (!imageItem) return;
+    const file = imageItem.getAsFile();
+    if (!file) return;
+    e.preventDefault();
+    await uploadImageFile(file);
   }
 
   function emitTyping() {
@@ -303,12 +325,15 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
           {/* Header */}
           <div className="flex items-center justify-between gap-2 bg-emerald-700 px-4 py-3 text-white">
             <div className="flex min-w-0 items-center gap-2.5">
-              <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-white/15">
-                <MaterialIcon name="support_agent" className="text-[18px]" />
-              </span>
+              <ChatAvatar
+                name={conversation?.assignedStaff?.fullName || "Implesia Support"}
+                avatarUrl={conversation?.assignedStaff?.avatarUrl}
+                size="sm"
+                isOnline={wsState === "connected"}
+              />
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold leading-tight">
-                  Live Support
+                  {conversation?.assignedStaff?.fullName || "Live Support"}
                 </p>
                 <p className="flex items-center gap-1.5 text-[11px] text-emerald-100">
                   <span
@@ -406,12 +431,12 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
                 </div>
               ) : null}
 
-              <div className="flex h-72 flex-col gap-2.5 overflow-y-auto bg-neutral-50/50 p-3.5 dark:bg-[#0e1514]">
+              <div className="flex h-72 flex-col gap-1 overflow-y-auto bg-neutral-50/50 p-3.5 dark:bg-[#0e1514]">
                 {loading ? (
                   <div className="flex flex-1 items-center justify-center text-xs text-neutral-500">
                     Loading conversation...
                   </div>
-                ) : messages.length === 0 ? (
+                ) : groupedMessages.length === 0 ? (
                   <div className="flex flex-1 flex-col items-center justify-center text-center text-xs text-neutral-500">
                     <MaterialIcon
                       name="chat_bubble_outline"
@@ -425,51 +450,121 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
                     </p>
                   </div>
                 ) : (
-                  messages.map((msg) => {
+                  groupedMessages.map((entry) => {
+                    if (entry.kind === "date") {
+                      return (
+                        <div key={entry.key} className="my-2 flex items-center justify-center">
+                          <span className="rounded-full bg-neutral-200/75 px-2.5 py-0.5 text-[10px] font-semibold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
+                            {entry.label}
+                          </span>
+                        </div>
+                      );
+                    }
+                    const { message: msg, isFirstInGroup, isLastInGroup, showAvatar } = entry;
                     const mine = msg.senderId === customer?.id;
+                    const bubbleRadius = mine
+                      ? cn(
+                          "rounded-2xl",
+                          !isFirstInGroup && "rounded-tr-md",
+                          !isLastInGroup && "rounded-br-md",
+                        )
+                      : cn(
+                          "rounded-2xl",
+                          !isFirstInGroup && "rounded-tl-md",
+                          !isLastInGroup && "rounded-bl-md",
+                        );
                     return (
                       <div
                         key={msg.id}
-                        className={cn("flex flex-col", mine ? "items-end" : "items-start")}
+                        className={cn(
+                          "flex items-end gap-1.5",
+                          mine ? "justify-end" : "justify-start",
+                          isFirstInGroup ? "mt-2" : "mt-0.5",
+                        )}
                       >
+                        {!mine ? (
+                          <div className="w-6 shrink-0">
+                            {showAvatar ? (
+                              <ChatAvatar
+                                name={msg.senderName || "Support"}
+                                avatarUrl={
+                                  msg.senderAvatarUrl ?? conversation?.assignedStaff?.avatarUrl
+                                }
+                                size="xs"
+                              />
+                            ) : null}
+                          </div>
+                        ) : null}
                         <div
                           className={cn(
-                            "max-w-[85%] rounded-2xl px-3 py-2 text-xs leading-relaxed shadow-2xs",
-                            mine
-                              ? "rounded-br-sm bg-emerald-700 text-white"
-                              : "rounded-bl-sm border border-neutral-200/80 bg-white text-neutral-800 dark:border-white/10 dark:bg-[#192423] dark:text-neutral-100",
+                            "flex max-w-[80%] flex-col",
+                            mine ? "items-end" : "items-start",
                           )}
                         >
-                          {msg.attachmentUrl ? (
-                            <a
-                              href={msg.attachmentUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="mb-1.5 block overflow-hidden rounded-lg"
-                            >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={msg.attachmentUrl}
-                                alt="Chat attachment"
-                                className="max-h-40 w-auto rounded-lg object-cover"
-                              />
-                            </a>
+                          <div
+                            className={cn(
+                              "px-3 py-2 text-xs leading-relaxed shadow-2xs",
+                              bubbleRadius,
+                              mine
+                                ? "bg-emerald-700 text-white"
+                                : "border border-neutral-200/80 bg-white text-neutral-800 dark:border-white/10 dark:bg-[#192423] dark:text-neutral-100",
+                            )}
+                          >
+                            {msg.attachmentUrl ? (
+                              <button
+                                type="button"
+                                onClick={() => setLightboxSrc(msg.attachmentUrl)}
+                                className="mb-1.5 block overflow-hidden rounded-lg"
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={msg.attachmentUrl}
+                                  alt="Chat attachment"
+                                  className="max-h-40 w-auto rounded-lg object-cover"
+                                />
+                              </button>
+                            ) : null}
+                            {msg.body ? (
+                              <p className="whitespace-pre-wrap break-words">{msg.body}</p>
+                            ) : null}
+                          </div>
+                          {isLastInGroup ? (
+                            <span className="mt-0.5 px-1 text-[10px] text-neutral-400">
+                              {mine ? "You" : msg.senderName || "Support"} ·{" "}
+                              {formatChatTime(msg.createdAt)}
+                            </span>
                           ) : null}
-                          {msg.body ? <p className="whitespace-pre-wrap break-words">{msg.body}</p> : null}
                         </div>
-                        <span className="mt-0.5 px-1 text-[10px] text-neutral-400">
-                          {mine ? "You" : msg.senderName || "Support"} ·{" "}
-                          {formatChatTime(msg.createdAt)}
-                        </span>
+                        {mine ? (
+                          <div className="w-6 shrink-0">
+                            {showAvatar ? (
+                              <ChatAvatar
+                                name={customer?.fullName || "You"}
+                                avatarUrl={msg.senderAvatarUrl ?? customer?.avatarUrl}
+                                size="xs"
+                              />
+                            ) : null}
+                          </div>
+                        ) : null}
                       </div>
                     );
                   })
                 )}
 
                 {staffTyping ? (
-                  <p className="text-[11px] italic text-emerald-700 dark:text-emerald-400">
-                    Support is typing...
-                  </p>
+                  <div className="mt-1.5 flex items-end gap-1.5">
+                    <ChatAvatar
+                      name={conversation?.assignedStaff?.fullName || "Support"}
+                      avatarUrl={conversation?.assignedStaff?.avatarUrl}
+                      size="xs"
+                      isOnline
+                    />
+                    <div className="inline-flex items-center gap-1 rounded-2xl rounded-bl-md border border-neutral-200 bg-white px-2.5 py-2 dark:border-white/10 dark:bg-[#192423]">
+                      <span className="size-1.5 animate-bounce rounded-full bg-emerald-600 [animation-delay:-0.2s]" />
+                      <span className="size-1.5 animate-bounce rounded-full bg-emerald-600 [animation-delay:-0.1s]" />
+                      <span className="size-1.5 animate-bounce rounded-full bg-emerald-600" />
+                    </div>
+                  </div>
                 ) : null}
                 <div ref={bottomRef} />
               </div>
@@ -530,6 +625,7 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
                     emitTyping();
                   }}
                   onKeyDown={handleKeyDown}
+                  onPaste={(e) => void handlePaste(e)}
                   placeholder="Write a message..."
                   maxLength={2000}
                   className="max-h-24 min-h-8 flex-1 resize-none rounded-lg border border-neutral-200 bg-neutral-50 px-2.5 py-1.5 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-white"
@@ -601,6 +697,7 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
       ) : null}
 
       {/* Floating Launcher Button */}
+      <ChatImageLightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
       <button
         type="button"
         onClick={() => {

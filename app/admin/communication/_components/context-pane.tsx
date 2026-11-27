@@ -4,8 +4,11 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
+import { ChatAvatar, ChatRoleBadge } from "@/components/realtime/chat-avatar";
 import {
   formatChatTime,
+  formatPresenceStatus,
+  primaryParticipant,
   type AdminConversationDetail,
   type ConversationStatus,
 } from "@/lib/mart-api/communication";
@@ -22,6 +25,7 @@ import { cn } from "@/lib/utils";
 
 type Props = {
   conversation: AdminConversationDetail | null;
+  now?: Date;
   staffUsers: AdminUser[];
   canWrite: boolean;
   updating: boolean;
@@ -32,6 +36,7 @@ type Props = {
 
 export function ContextPane({
   conversation,
+  now,
   staffUsers,
   canWrite,
   updating,
@@ -39,15 +44,28 @@ export function ContextPane({
   onAssignStaff,
   onCloseMobile,
 }: Props) {
+  const [copiedField, setCopiedField] = useState<"phone" | "email" | null>(null);
+
   if (!conversation) {
     return (
       <aside className="hidden h-full flex-col items-center justify-center border-l border-slate-200 bg-white p-6 text-center text-xs text-slate-400 xl:flex">
-        Select a conversation to view customer & order details.
+        Select a conversation to view participant &amp; order details.
       </aside>
     );
   }
 
-  const person = conversation.customer ?? conversation.seller;
+  const { participant: person, roleLabel } = primaryParticipant(conversation);
+  const isOnline = conversation.isOnline || conversation.customerIsOnline;
+
+  async function copyContact(field: "phone" | "email", value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(field);
+      window.setTimeout(() => setCopiedField(null), 1600);
+    } catch {
+      /* ignore clipboard failures */
+    }
+  }
 
   return (
     <aside className="flex h-full min-h-0 flex-col overflow-y-auto border-l border-slate-200 bg-white">
@@ -68,52 +86,76 @@ export function ContextPane({
       </div>
 
       <div className="space-y-5 p-4">
-        {/* Customer / Participant Profile */}
+        {/* Participant Profile */}
         {person ? (
           <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
             <div className="flex items-center gap-3">
-              {person.avatarUrl ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={person.avatarUrl}
-                  alt={person.fullName}
-                  className="size-10 rounded-full object-cover ring-2 ring-white"
-                />
-              ) : (
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700">
-                  {person.fullName.slice(0, 1).toUpperCase()}
-                </div>
-              )}
+              <ChatAvatar
+                name={person.fullName}
+                avatarUrl={person.avatarUrl}
+                size="lg"
+                isOnline={isOnline}
+              />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-slate-900">
                   {person.fullName}
                 </p>
-                <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
-                    <MaterialIcon name="verified" className="text-[12px]" />
-                    <span>Verified {person.role}</span>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <ChatRoleBadge role={roleLabel} />
+                  <span
+                    className={cn(
+                      "text-[10px] font-semibold",
+                      isOnline ? "text-emerald-600" : "text-slate-500",
+                    )}
+                  >
+                    {isOnline
+                      ? "● Active now"
+                      : formatPresenceStatus(false, conversation.lastSeenAt, now)}
                   </span>
-                  {conversation.customerIsOnline ? (
-                    <span className="text-[10px] font-semibold text-emerald-600">
-                      ● Online
-                    </span>
-                  ) : null}
                 </div>
               </div>
             </div>
 
             <div className="mt-3 space-y-1.5 border-t border-slate-200/70 pt-2.5 text-xs text-slate-600">
               {person.phone ? (
-                <p className="flex items-center gap-2">
-                  <MaterialIcon name="call" className="text-[15px] text-slate-400" />
-                  <span className="font-medium">{person.phone}</span>
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <MaterialIcon name="call" className="text-[15px] shrink-0 text-slate-400" />
+                    <span className="truncate font-medium">{person.phone}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void copyContact("phone", person.phone!)}
+                    className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200 hover:text-slate-900"
+                    title="Copy phone number"
+                  >
+                    <MaterialIcon
+                      name={copiedField === "phone" ? "check" : "content_copy"}
+                      className="text-[12px]"
+                    />
+                    {copiedField === "phone" ? "Copied" : "Copy"}
+                  </button>
+                </div>
               ) : null}
               {person.email ? (
-                <p className="flex items-center gap-2 truncate">
-                  <MaterialIcon name="mail" className="text-[15px] text-slate-400" />
-                  <span className="truncate">{person.email}</span>
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <MaterialIcon name="mail" className="text-[15px] shrink-0 text-slate-400" />
+                    <span className="truncate">{person.email}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void copyContact("email", person.email!)}
+                    className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200 hover:text-slate-900"
+                    title="Copy email"
+                  >
+                    <MaterialIcon
+                      name={copiedField === "email" ? "check" : "content_copy"}
+                      className="text-[12px]"
+                    />
+                    {copiedField === "email" ? "Copied" : "Copy"}
+                  </button>
+                </div>
               ) : null}
             </div>
           </div>

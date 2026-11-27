@@ -128,6 +128,14 @@ export async function getPublicDeliveryLocations(): Promise<DeliveryLocationsCat
   return locationsInflight;
 }
 
+export const DEFAULT_SUBURBAN_PLACES = [
+  "Savar",
+  "Ashulia",
+  "Gazipur",
+  "Keraniganj",
+  "Narayanganj",
+] as const;
+
 export type DeliveryRates = {
   insideDhaka: number;
   dhakaSuburban: number;
@@ -135,6 +143,15 @@ export type DeliveryRates = {
   insideEnabled: boolean;
   suburbanEnabled: boolean;
   outsideEnabled: boolean;
+  weightPricingEnabled: boolean;
+  baseWeightGrams: number;
+  extraWeightStepGrams: number;
+  extraFeeInside: number;
+  extraFeeSuburban: number;
+  extraFeeOutside: number;
+  packagingWeightGrams: number;
+  defaultProductWeightGrams: number;
+  suburbanPlaces?: string[];
 };
 
 type ApiRates = {
@@ -144,6 +161,15 @@ type ApiRates = {
   inside_enabled?: boolean;
   suburban_enabled?: boolean;
   outside_enabled?: boolean;
+  weight_pricing_enabled?: boolean;
+  base_weight_grams?: number;
+  extra_weight_step_grams?: number;
+  extra_fee_inside?: number;
+  extra_fee_suburban?: number;
+  extra_fee_outside?: number;
+  packaging_weight_grams?: number;
+  default_product_weight_grams?: number;
+  suburban_places?: string[];
 };
 
 export function zoneEnabled(rates: DeliveryRates, zone: DeliveryZone) {
@@ -160,6 +186,17 @@ function mapRates(body: ApiRates): DeliveryRates {
     insideEnabled: body.inside_enabled ?? true,
     suburbanEnabled: body.suburban_enabled ?? true,
     outsideEnabled: body.outside_enabled ?? true,
+    weightPricingEnabled: body.weight_pricing_enabled ?? true,
+    baseWeightGrams: body.base_weight_grams ?? 1000,
+    extraWeightStepGrams: body.extra_weight_step_grams ?? 1000,
+    extraFeeInside: body.extra_fee_inside ?? 20,
+    extraFeeSuburban: body.extra_fee_suburban ?? 20,
+    extraFeeOutside: body.extra_fee_outside ?? 20,
+    packagingWeightGrams: body.packaging_weight_grams ?? 0,
+    defaultProductWeightGrams: body.default_product_weight_grams ?? 500,
+    suburbanPlaces: Array.isArray(body.suburban_places)
+      ? body.suburban_places.filter((p): p is string => typeof p === "string" && p.trim().length > 0)
+      : [...DEFAULT_SUBURBAN_PLACES],
   };
 }
 
@@ -205,6 +242,17 @@ export async function saveAdminDeliveryRates(rates: DeliveryRates) {
       inside_enabled: rates.insideEnabled,
       suburban_enabled: rates.suburbanEnabled,
       outside_enabled: rates.outsideEnabled,
+      weight_pricing_enabled: rates.weightPricingEnabled,
+      base_weight_grams: rates.baseWeightGrams,
+      extra_weight_step_grams: rates.extraWeightStepGrams,
+      extra_fee_inside: rates.extraFeeInside,
+      extra_fee_suburban: rates.extraFeeSuburban,
+      extra_fee_outside: rates.extraFeeOutside,
+      packaging_weight_grams: rates.packagingWeightGrams,
+      default_product_weight_grams: rates.defaultProductWeightGrams,
+      ...(rates.suburbanPlaces !== undefined
+        ? { suburban_places: rates.suburbanPlaces }
+        : {}),
     }),
   });
   if (!response.ok) {

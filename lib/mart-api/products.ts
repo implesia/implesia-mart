@@ -259,6 +259,7 @@ function productFields(draft: ProductDraft, sendMainFile: boolean, updating: boo
             price: variant.price,
             compare_at_price: variant.compareAtPrice,
             ...(variant.costPrice !== undefined ? { cost_price: variant.costPrice } : {}),
+            ...(variant.weightGrams !== undefined ? { weight_grams: variant.weightGrams } : {}),
             quantity: variant.quantity,
             is_active: variant.isActive,
           })),
@@ -299,6 +300,7 @@ function productFields(draft: ProductDraft, sendMainFile: boolean, updating: boo
     // Admin product JSON only. PATCH: omit keeps the stored numeric(12, 2); null clears it.
     // The form always sends the current field (a number, or null when empty).
     ...(draft.costPrice !== undefined ? { cost_price: draft.costPrice } : {}),
+    ...(draft.weightGrams !== undefined ? { weight_grams: draft.weightGrams } : {}),
     ...(draft.supplierId !== undefined ? { supplier_id: draft.supplierId } : {}),
     min_order_quantity: draft.minOrderQuantity ?? 1,
     max_order_quantity: draft.maxOrderQuantity ?? null,
@@ -599,6 +601,7 @@ type ApiCard = {
   price: number;
   compare_at_price: number | null;
   quantity: number | null;
+  weight_grams?: number | null;
   status: StockStatus;
   badge: AdminProduct["badge"];
   badges?: unknown[];
@@ -637,6 +640,7 @@ type ApiVariant = {
   compare_at_price: number | null;
   cost_price?: number | null;
   quantity: number | null;
+  weight_grams?: number | null;
   is_active: boolean;
 };
 
@@ -658,6 +662,7 @@ export type ProductListQuery = {
   visibility?: "live" | "hidden" | null;
   minPrice?: string;
   maxPrice?: string;
+  missingWeight?: boolean;
   sort?: string;
   page: number;
   pageSize?: number;
@@ -741,6 +746,7 @@ function cardToProduct(item: ApiCard): AdminProduct {
     price: item.price,
     compareAtPrice: item.compare_at_price,
     quantity: item.quantity,
+    weightGrams: item.weight_grams ?? null,
     status: item.status,
     badge: item.badge,
     badges: Array.isArray(item.badges)
@@ -769,6 +775,7 @@ function cardToProduct(item: ApiCard): AdminProduct {
       compareAtPrice: variant.compare_at_price,
       ...(variant.cost_price !== undefined ? { costPrice: readCostPrice(variant.cost_price) } : {}),
       quantity: variant.quantity,
+      weightGrams: variant.weight_grams ?? null,
       isActive: variant.is_active,
     })),
     ...(typeof item.regular_price === "number"
@@ -811,6 +818,8 @@ export async function listMartProducts(query: ProductListQuery): Promise<Product
   const maxPrice = wholeNumber(query.maxPrice);
   if (minPrice) search.set("min_price", minPrice);
   if (maxPrice) search.set("max_price", maxPrice);
+  if (query.missingWeight === true) search.set("missing_weight", "true");
+  else if (query.missingWeight === false) search.set("missing_weight", "false");
   if (query.sort && query.sort !== "catalog") search.set("sort", query.sort);
   search.set("page", String(query.page));
   search.set("page_size", String(query.pageSize ?? 10));

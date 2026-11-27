@@ -101,6 +101,8 @@ export type AdminProduct = {
   price: number;
   compareAtPrice: number | null;
   quantity: number | null;
+  /** Exact unit weight in integer grams for courier slab delivery pricing. */
+  weightGrams?: number | null;
   status: StockStatus;
   badge: ProductBadge | null;
   /** Admin badges in display order (API products). Absent = only the legacy `badge`. */

@@ -54,6 +54,7 @@ export type CartLine = {
   unitPrice: number;
   quantity: number;
   lineTotal: number;
+  unitWeightGrams?: number;
   /** Price before any discount, and the total discount % the server applied. */
   regularPrice: number;
   totalPercent: number;
@@ -76,6 +77,10 @@ export type ShopCart = {
   itemCount: number;
   subtotal: number;
   shipping: number;
+  baseShipping?: number;
+  extraWeightShipping?: number;
+  extraWeightSteps?: number;
+  totalWeightGrams?: number;
   total: number;
   insideDhaka: number;
   dhakaSuburban: number;
@@ -100,6 +105,10 @@ export type SavedCart = {
   itemCount: number;
   subtotal: number;
   shipping: number;
+  baseShipping?: number;
+  extraWeightShipping?: number;
+  extraWeightSteps?: number;
+  totalWeightGrams?: number;
   total: number;
   insideDhaka: number;
   dhakaSuburban: number;
@@ -135,6 +144,7 @@ type ApiLine = {
   unit_price: number;
   quantity: number;
   line_total: number;
+  unit_weight_grams?: number;
   regular_price?: number;
   total_discount_percent?: number;
   quantity_discount_percent?: number;
@@ -154,6 +164,14 @@ type ApiShopCart = {
   item_count: number;
   subtotal: number;
   shipping: number;
+  base_shipping?: number;
+  extra_weight_shipping?: number;
+  extra_weight_steps?: number;
+  total_weight_grams?: number;
+  baseShipping?: number;
+  extraWeightShipping?: number;
+  extraWeightSteps?: number;
+  totalWeightGrams?: number;
   total: number;
   inside_dhaka: number;
   dhaka_suburban: number;
@@ -176,6 +194,14 @@ type ApiSavedCart = {
   item_count: number;
   subtotal: number;
   shipping: number;
+  base_shipping?: number;
+  extra_weight_shipping?: number;
+  extra_weight_steps?: number;
+  total_weight_grams?: number;
+  baseShipping?: number;
+  extraWeightShipping?: number;
+  extraWeightSteps?: number;
+  totalWeightGrams?: number;
   total: number;
   inside_dhaka: number;
   dhaka_suburban: number;
@@ -220,6 +246,7 @@ function mapLine(item: ApiLine): CartLine {
     unitPrice: item.unit_price,
     quantity: item.quantity,
     lineTotal: item.line_total,
+    unitWeightGrams: item.unit_weight_grams ?? 0,
     regularPrice: Math.max(item.regular_price ?? 0, item.unit_price),
     totalPercent: item.total_discount_percent ?? 0,
     quantityPercent: item.quantity_discount_percent ?? 0,
@@ -245,6 +272,10 @@ function mapShop(body: ApiShopCart): ShopCart {
     itemCount: body.item_count,
     subtotal: body.subtotal,
     shipping: body.shipping,
+    baseShipping: body.base_shipping ?? body.shipping,
+    extraWeightShipping: body.extra_weight_shipping ?? 0,
+    extraWeightSteps: body.extra_weight_steps ?? 0,
+    totalWeightGrams: body.total_weight_grams ?? 0,
     total: body.total,
     insideDhaka: body.inside_dhaka,
     dhakaSuburban: body.dhaka_suburban,
@@ -269,6 +300,10 @@ function mapSaved(body: ApiSavedCart): SavedCart {
     itemCount: body.item_count,
     subtotal: body.subtotal,
     shipping: body.shipping,
+    baseShipping: body.base_shipping ?? body.shipping,
+    extraWeightShipping: body.extra_weight_shipping ?? 0,
+    extraWeightSteps: body.extra_weight_steps ?? 0,
+    totalWeightGrams: body.total_weight_grams ?? 0,
     total: body.total,
     insideDhaka: body.inside_dhaka,
     dhakaSuburban: body.dhaka_suburban,

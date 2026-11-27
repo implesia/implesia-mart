@@ -22,6 +22,7 @@ import { useCart } from "../../_providers/cart-provider";
 import { MaterialIcon } from "../common/material-icon";
 import { lineDiscount, maxQuantityText, percentText } from "@/lib/mart-api/pricing";
 import { productPath } from "@/lib/mart-api/product-url";
+import { formatShippingBreakdownNote, formatWeight } from "@/lib/weight";
 
 export function CartDrawer() {
   const {
@@ -223,9 +224,25 @@ export function CartDrawer() {
                 {formatCartMoney(pricing.subtotal)}
               </span>
             </div>
-            <div className="mb-3 flex items-center justify-between text-body-md">
-              <span className="text-on-surface-variant">ডেলিভারি</span>
-              <span className="font-medium text-on-surface">
+            <div className="mb-3 flex items-start justify-between gap-2 text-body-md">
+              <span className="min-w-0 text-on-surface-variant">
+                Delivery
+                {formatWeight(pricing.totalWeightGrams) ? (
+                  <span className="text-xs text-outline">
+                    {" "}
+                    · {formatWeight(pricing.totalWeightGrams)}
+                  </span>
+                ) : null}
+                {(pricing.extraWeightShipping ?? 0) > 0 ? (
+                  <span className="mt-0.5 block text-[11px] text-outline">
+                    {formatShippingBreakdownNote({
+                      baseShipping: pricing.baseShipping ?? pricing.shipping,
+                      extraWeightShipping: pricing.extraWeightShipping ?? 0,
+                    })}
+                  </span>
+                ) : null}
+              </span>
+              <span className="shrink-0 font-medium text-on-surface">
                 {offeredDeliveryLabel(pricing)}
               </span>
             </div>

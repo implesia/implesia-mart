@@ -28,6 +28,7 @@ import {
 } from "@/lib/mart-api/steadfast";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
+import { formatWeight } from "@/lib/weight";
 
 import { adminFieldClass } from "../../_components/admin-ui";
 import { useAdminPermissions } from "../../_components/use-admin-permissions";
@@ -222,9 +223,19 @@ export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
         </div>
       ) : !shipment ? (
         <div className="mt-3 space-y-3">
-          <div className="flex items-center justify-between rounded-lg bg-slate-50 px-3 py-2 text-xs">
-            <span className="font-medium text-slate-600">COD Amount to Collect</span>
-            <span className="font-bold tabular-nums text-slate-900">{formatTaka(order.dueAmount)}</span>
+          <div className="space-y-1.5 rounded-lg bg-slate-50 px-3 py-2 text-xs">
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-medium text-slate-600">COD Amount to Collect</span>
+              <span className="font-bold tabular-nums text-slate-900">{formatTaka(order.dueAmount)}</span>
+            </div>
+            {order.totalWeightGrams != null && order.totalWeightGrams > 0 ? (
+              <div className="flex items-center justify-between gap-2 border-t border-slate-200/70 pt-1.5">
+                <span className="font-medium text-slate-600">Parcel Weight</span>
+                <span className="font-semibold tabular-nums text-slate-900">
+                  {formatWeight(order.totalWeightGrams)}
+                </span>
+              </div>
+            ) : null}
           </div>
           {canBook ? (
             <>
@@ -315,6 +326,14 @@ export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
                 {formatTaka(shipment.codAmount)}
               </dd>
             </div>
+            {order.totalWeightGrams != null && order.totalWeightGrams > 0 ? (
+              <div className="flex items-center justify-between gap-2">
+                <dt className="font-medium text-slate-500">Parcel Weight</dt>
+                <dd className="font-semibold tabular-nums text-slate-900">
+                  {formatWeight(order.totalWeightGrams)}
+                </dd>
+              </div>
+            ) : null}
             {shipment.lastSyncedAt ? (
               <div className="flex items-center justify-between gap-2">
                 <dt className="font-medium text-slate-500">Last Synced</dt>

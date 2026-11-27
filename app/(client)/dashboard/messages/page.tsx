@@ -9,16 +9,23 @@ import {
   useRef,
   useState,
   type ChangeEvent,
+  type ClipboardEvent,
   type FormEvent,
   type KeyboardEvent,
 } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import { useCustomerAuth } from "@/app/(client)/_providers/customer-auth-provider";
+import {
+  ChatAvatar,
+  ChatImageLightbox,
+  ChatRoleBadge,
+} from "@/components/realtime/chat-avatar";
 import { WebPushToggle } from "@/components/realtime/web-push-toggle";
 import {
   createOrReuseCustomerConversation,
   formatChatTime,
+  groupThreadMessages,
   listCustomerConversations,
   listCustomerMessages,
   markCustomerConversationRead,
@@ -109,6 +116,7 @@ function CustomerMessagesContent() {
   );
   const [error, setError] = useState<string | null>(null);
   const [staffTyping, setStaffTyping] = useState(false);
+  const [lightboxSrc, setLightboxSrc] = useState<string | null>(null);
 
   // "Start New Support Chat" modal state
   const [modalOpen, setModalOpen] = useState(false);
@@ -134,6 +142,7 @@ function CustomerMessagesContent() {
     () => conversations.find((c) => c.id === activeId) ?? null,
     [conversations, activeId],
   );
+  const groupedMessages = useMemo(() => groupThreadMessages(messages), [messages]);
 
   const loadConversations = useCallback(
     async (selectFirstIfEmpty = false) => {
@@ -366,6 +375,11 @@ function CustomerMessagesContent() {
     const file = e.target.files?.[0];
     e.target.value = "";
     if (!file || !activeId) return;
+    await uploadImageFile(file);
+  }
+
+  async function uploadImageFile(file: File) {
+    if (!activeId) return;
     setUploading(true);
     setError(null);
     try {
@@ -376,6 +390,17 @@ function CustomerMessagesContent() {
     } finally {
       setUploading(false);
     }
+  }
+
+  async function handlePaste(e: ClipboardEvent<HTMLTextAreaElement>) {
+    if (!activeId || uploading) return;
+    const items = Array.from(e.clipboardData?.items ?? []);
+    const imageItem = items.find((item) => item.type.startsWith("image/"));
+    if (!imageItem) return;
+    const file = imageItem.getAsFile();
+    if (!file) return;
+    e.preventDefault();
+    await uploadImageFile(file);
   }
 
   function emitTyping() {
@@ -550,6 +575,8 @@ function CustomerMessagesContent() {
               conversations.map((conv) => {
                 const selected = conv.id === activeId;
                 const badge = statusBadgeMeta(conv.status);
+                const supportName = conv.assignedStaff?.fullName || "Implesia Support";
+                const unread = conv.unreadCount > 0;
                 return (
                   <button
                     key={conv.id}
@@ -559,37 +586,57 @@ function CustomerMessagesContent() {
                       setMobileShowThread(true);
                     }}
                     className={cn(
-                      "flex w-full flex-col gap-1.5 px-4 py-3.5 text-left transition",
+                      "flex w-full items-start gap-3 px-4 py-3.5 text-left transition",
                       selected
                         ? "bg-emerald-50/70 dark:bg-emerald-950/30"
                         : "hover:bg-neutral-50 dark:hover:bg-white/[0.03]",
                     )}
                   >
-                    <div className="flex items-center justify-between gap-2">
-                      <span className="truncate text-sm font-bold text-neutral-900 dark:text-white">
-                        {conv.subject || "Support Conversation"}
-                      </span>
-                      <span className="shrink-0 text-[11px] text-neutral-400">
-                        {formatChatTime(conv.lastMessageAt || conv.createdAt)}
-                      </span>
-                    </div>
-                    <p className="line-clamp-1 text-xs text-neutral-500 dark:text-neutral-400">
-                      {conv.lastMessagePreview || "No messages yet"}
-                    </p>
-                    <div className="flex items-center justify-between gap-2 pt-0.5">
-                      <span
+                    <ChatAvatar
+                      name={supportName}
+                      avatarUrl={conv.assignedStaff?.avatarUrl}
+                      size="md"
+                      isOnline={wsState === "connected"}
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-2">
+                        <span
+                          className={cn(
+                            "truncate text-sm text-neutral-900 dark:text-white",
+                            unread ? "font-extrabold" : "font-bold",
+                          )}
+                        >
+                          {conv.subject || "Support Conversation"}
+                        </span>
+                        <span className="shrink-0 text-[11px] text-neutral-400">
+                          {formatChatTime(conv.lastMessageAt || conv.createdAt)}
+                        </span>
+                      </div>
+                      <p
                         className={cn(
-                          "inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold",
-                          badge.className,
+                          "mt-0.5 line-clamp-1 text-xs",
+                          unread
+                            ? "font-semibold text-neutral-900 dark:text-white"
+                            : "text-neutral-500 dark:text-neutral-400",
                         )}
                       >
-                        {badge.label}
-                      </span>
-                      {conv.unreadCount > 0 ? (
-                        <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
-                          {conv.unreadCount}
+                        {conv.lastMessagePreview || "No messages yet"}
+                      </p>
+                      <div className="mt-1.5 flex items-center justify-between gap-2">
+                        <span
+                          className={cn(
+                            "inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold",
+                            badge.className,
+                          )}
+                        >
+                          {badge.label}
                         </span>
-                      ) : null}
+                        {unread ? (
+                          <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-indigo-600 px-1.5 py-0.5 text-[10px] font-bold text-white tabular-nums">
+                            {conv.unreadCount}
+                          </span>
+                        ) : null}
+                      </div>
                     </div>
                   </button>
                 );
@@ -623,19 +670,32 @@ function CustomerMessagesContent() {
                   <button
                     type="button"
                     onClick={() => setMobileShowThread(false)}
-                    className="inline-flex size-8 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 md:hidden dark:border-white/10 dark:text-neutral-300"
+                    className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 md:hidden dark:border-white/10 dark:text-neutral-300"
                     aria-label="Back to conversations"
                   >
                     <MaterialIcon name="arrow_back" className="text-[18px]" />
                   </button>
+                  <ChatAvatar
+                    name={activeConversation.assignedStaff?.fullName || "Implesia Support"}
+                    avatarUrl={activeConversation.assignedStaff?.avatarUrl}
+                    size="md"
+                    isOnline={wsState === "connected"}
+                  />
                   <div className="min-w-0">
-                    <h3 className="truncate text-sm font-bold text-neutral-950 dark:text-white">
-                      {activeConversation.subject || "Support Conversation"}
-                    </h3>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <h3 className="truncate text-sm font-bold text-neutral-950 dark:text-white">
+                        {activeConversation.subject || "Support Conversation"}
+                      </h3>
+                      <ChatRoleBadge role="Staff" />
+                    </div>
                     <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
                       {activeConversation.assignedStaff
                         ? `Handled by ${activeConversation.assignedStaff.fullName}`
                         : "Implesia Mart Support Team"}
+                      {" · "}
+                      <span className="font-medium text-emerald-600 dark:text-emerald-400">
+                        {wsState === "connected" ? "Active now" : "Online"}
+                      </span>
                     </p>
                   </div>
                 </div>
@@ -650,9 +710,9 @@ function CustomerMessagesContent() {
               </div>
 
               {/* Message Feed */}
-              <div className="flex flex-1 flex-col gap-3 overflow-y-auto bg-neutral-50/60 p-4 dark:bg-[#0e1514]">
+              <div className="flex flex-1 flex-col gap-1 overflow-y-auto bg-neutral-50/60 p-4 dark:bg-[#0e1514]">
                 {hasMore ? (
-                  <div className="flex justify-center">
+                  <div className="mb-2 flex justify-center">
                     <button
                       type="button"
                       disabled={loadingOlder}
@@ -668,58 +728,126 @@ function CustomerMessagesContent() {
                   <div className="flex flex-1 items-center justify-center text-xs text-neutral-500">
                     Loading messages...
                   </div>
-                ) : messages.length === 0 ? (
+                ) : groupedMessages.length === 0 ? (
                   <div className="flex flex-1 items-center justify-center text-xs text-neutral-500">
                     Send your first message below to connect with support.
                   </div>
                 ) : (
-                  messages.map((msg) => {
+                  groupedMessages.map((entry) => {
+                    if (entry.kind === "date") {
+                      return (
+                        <div key={entry.key} className="my-2.5 flex items-center justify-center">
+                          <span className="rounded-full bg-neutral-200/75 px-3 py-0.5 text-[11px] font-semibold text-neutral-600 dark:bg-white/10 dark:text-neutral-300">
+                            {entry.label}
+                          </span>
+                        </div>
+                      );
+                    }
+                    const { message: msg, isFirstInGroup, isLastInGroup, showAvatar } = entry;
                     const mine = msg.senderId === customer?.id;
+                    const bubbleRadius = mine
+                      ? cn(
+                          "rounded-2xl",
+                          !isFirstInGroup && "rounded-tr-md",
+                          !isLastInGroup && "rounded-br-md",
+                        )
+                      : cn(
+                          "rounded-2xl",
+                          !isFirstInGroup && "rounded-tl-md",
+                          !isLastInGroup && "rounded-bl-md",
+                        );
                     return (
                       <div
                         key={msg.id}
-                        className={cn("flex flex-col", mine ? "items-end" : "items-start")}
+                        className={cn(
+                          "flex items-end gap-2",
+                          mine ? "justify-end" : "justify-start",
+                          isFirstInGroup ? "mt-2.5" : "mt-0.5",
+                        )}
                       >
+                        {!mine ? (
+                          <div className="w-6 shrink-0">
+                            {showAvatar ? (
+                              <ChatAvatar
+                                name={msg.senderName || "Support"}
+                                avatarUrl={
+                                  msg.senderAvatarUrl ??
+                                  activeConversation.assignedStaff?.avatarUrl
+                                }
+                                size="xs"
+                              />
+                            ) : null}
+                          </div>
+                        ) : null}
                         <div
                           className={cn(
-                            "max-w-[80%] rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-2xs",
-                            mine
-                              ? "rounded-br-sm bg-emerald-700 text-white"
-                              : "rounded-bl-sm border border-neutral-200/80 bg-white text-neutral-900 dark:border-white/10 dark:bg-[#192423] dark:text-neutral-100",
+                            "flex max-w-[78%] flex-col",
+                            mine ? "items-end" : "items-start",
                           )}
                         >
-                          {msg.attachmentUrl ? (
-                            <a
-                              href={msg.attachmentUrl}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="mb-2 block overflow-hidden rounded-xl"
-                            >
-                              {/* eslint-disable-next-line @next/next/no-img-element */}
-                              <img
-                                src={msg.attachmentUrl}
-                                alt="Message attachment"
-                                className="max-h-56 w-auto rounded-xl object-cover"
-                              />
-                            </a>
-                          ) : null}
-                          {msg.body ? (
-                            <p className="whitespace-pre-wrap break-words">{msg.body}</p>
+                          <div
+                            className={cn(
+                              "px-3.5 py-2 text-sm leading-relaxed shadow-2xs",
+                              bubbleRadius,
+                              mine
+                                ? "bg-emerald-700 text-white"
+                                : "border border-neutral-200/80 bg-white text-neutral-900 dark:border-white/10 dark:bg-[#192423] dark:text-neutral-100",
+                            )}
+                          >
+                            {msg.attachmentUrl ? (
+                              <button
+                                type="button"
+                                onClick={() => setLightboxSrc(msg.attachmentUrl)}
+                                className="mb-1.5 block overflow-hidden rounded-xl"
+                              >
+                                {/* eslint-disable-next-line @next/next/no-img-element */}
+                                <img
+                                  src={msg.attachmentUrl}
+                                  alt="Message attachment"
+                                  className="max-h-56 w-auto rounded-xl object-cover"
+                                />
+                              </button>
+                            ) : null}
+                            {msg.body ? (
+                              <p className="whitespace-pre-wrap break-words">{msg.body}</p>
+                            ) : null}
+                          </div>
+                          {isLastInGroup ? (
+                            <span className="mt-1 px-1 text-[10px] text-neutral-400">
+                              {mine ? "You" : msg.senderName || "Support"} ·{" "}
+                              {formatChatTime(msg.createdAt)}
+                            </span>
                           ) : null}
                         </div>
-                        <span className="mt-1 px-1 text-[11px] text-neutral-400">
-                          {mine ? "You" : msg.senderName || "Support"} ·{" "}
-                          {formatChatTime(msg.createdAt)}
-                        </span>
+                        {mine ? (
+                          <div className="w-6 shrink-0">
+                            {showAvatar ? (
+                              <ChatAvatar
+                                name={customer?.fullName || "You"}
+                                avatarUrl={msg.senderAvatarUrl ?? customer?.avatarUrl}
+                                size="xs"
+                              />
+                            ) : null}
+                          </div>
+                        ) : null}
                       </div>
                     );
                   })
                 )}
 
                 {staffTyping ? (
-                  <div className="flex items-center gap-1.5 text-xs italic text-emerald-700 dark:text-emerald-400">
-                    <MaterialIcon name="more_horiz" className="text-[16px] animate-pulse" />
-                    <span>Support is typing...</span>
+                  <div className="mt-2 flex items-end gap-2">
+                    <ChatAvatar
+                      name={activeConversation.assignedStaff?.fullName || "Support"}
+                      avatarUrl={activeConversation.assignedStaff?.avatarUrl}
+                      size="xs"
+                      isOnline
+                    />
+                    <div className="inline-flex items-center gap-1 rounded-2xl rounded-bl-md border border-neutral-200 bg-white px-3 py-2 dark:border-white/10 dark:bg-[#192423]">
+                      <span className="size-1.5 animate-bounce rounded-full bg-emerald-600 [animation-delay:-0.2s]" />
+                      <span className="size-1.5 animate-bounce rounded-full bg-emerald-600 [animation-delay:-0.1s]" />
+                      <span className="size-1.5 animate-bounce rounded-full bg-emerald-600" />
+                    </div>
                   </div>
                 ) : null}
                 <div ref={bottomRef} />
@@ -778,7 +906,8 @@ function CustomerMessagesContent() {
                     emitTyping();
                   }}
                   onKeyDown={handleKeyDown}
-                  placeholder="Type your message... (Enter to send, Shift+Enter for new line)"
+                  onPaste={(e) => void handlePaste(e)}
+                  placeholder="Type your message... (Enter to send, Ctrl+V to paste image)"
                   maxLength={2000}
                   className="max-h-32 min-h-10 flex-1 resize-none rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-white"
                 />
@@ -798,6 +927,7 @@ function CustomerMessagesContent() {
       </div>
 
       {/* Start New Support Chat Modal */}
+      <ChatImageLightbox src={lightboxSrc} onClose={() => setLightboxSrc(null)} />
       {modalOpen ? (
         <div
           role="dialog"

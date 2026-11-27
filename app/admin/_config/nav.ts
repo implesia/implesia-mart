@@ -13,7 +13,13 @@ export type AdminNavItem = {
   aliases?: string[];
   children?: AdminNavItem[];
   /** Live count shown next to the label. */
-  badge?: "inquiries" | "orders" | "communication";
+  badge?:
+    | "inquiries"
+    | "orders"
+    | "communication"
+    | "communication_customer"
+    | "communication_seller"
+    | "communication_dropshipper";
   /** Minimum staff role required to display this item in the sidebar. */
   minRole?: SystemStaffRole;
   /** Dynamic RBAC module key controlling visibility. */
@@ -230,11 +236,46 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         ],
       },
       {
+        id: "communication-management",
         href: "/admin/communication",
-        label: "Communication",
+        label: "Communication Management",
         icon: "chat",
+        exact: true,
         badge: "communication",
         module: "communication",
+        children: [
+          {
+            href: "/admin/communication",
+            label: "All Inbox",
+            icon: "inbox",
+            exact: true,
+            module: "communication",
+          },
+          {
+            href: "/admin/communication/customers",
+            label: "Customer Chats",
+            icon: "support_agent",
+            exact: true,
+            badge: "communication_customer",
+            module: "communication",
+          },
+          {
+            href: "/admin/communication/sellers",
+            label: "Seller Chats",
+            icon: "storefront",
+            exact: true,
+            badge: "communication_seller",
+            module: "communication",
+          },
+          {
+            href: "/admin/communication/dropshippers",
+            label: "Dropshipper Chats",
+            icon: "local_shipping",
+            exact: true,
+            badge: "communication_dropshipper",
+            module: "communication",
+          },
+        ],
       },
       { href: "/admin/inquiries", label: "Inquiries", icon: "forum", badge: "inquiries", module: "inquiries" },
       { href: "/admin/cart", label: "Cart Management", icon: "shopping_cart", module: "cart" },
@@ -367,6 +408,18 @@ export function currentAdminPage(pathname: string) {
   }
   if (pathname.startsWith("/admin/inventory/purchases/")) {
     return { group: "Inventory Management", label: "Purchase details" };
+  }
+  if (pathname === "/admin/communication" || pathname.startsWith("/admin/communication/")) {
+    const pages: Record<string, string> = {
+      "/admin/communication": "All Inbox",
+      "/admin/communication/customers": "Customer Chats",
+      "/admin/communication/sellers": "Seller Chats",
+      "/admin/communication/dropshippers": "Dropshipper Chats",
+    };
+    return {
+      group: "Communication Management",
+      label: pages[pathname] ?? "Communication",
+    };
   }
   if (pathname === "/admin/reviews" || pathname.startsWith("/admin/reviews/")) {
     const pages: Record<string, string> = {

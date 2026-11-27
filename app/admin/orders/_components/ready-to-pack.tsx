@@ -23,6 +23,7 @@ import {
 } from "@/lib/mart-api/steadfast";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
+import { formatWeight } from "@/lib/weight";
 
 import { AdminNotice, AdminPageHeader, adminFieldClass } from "../../_components/admin-ui";
 import { useAdminPermissions } from "../../_components/use-admin-permissions";
@@ -403,9 +404,16 @@ export function ReadyToPack() {
                         </span>
                       </td>
                       <td className="px-4 py-3">
-                        <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600 ring-1 ring-inset ring-slate-200/60">
-                          {totalItems} {totalItems === 1 ? "item" : "items"}
-                        </span>
+                        <div className="flex flex-col items-start gap-1">
+                          <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-1 text-[11px] font-semibold text-slate-600 ring-1 ring-inset ring-slate-200/60">
+                            {totalItems} {totalItems === 1 ? "item" : "items"}
+                          </span>
+                          {order.totalWeightGrams != null && order.totalWeightGrams > 0 ? (
+                            <span className="text-[11px] font-medium tabular-nums text-slate-500">
+                              Parcel Weight: {formatWeight(order.totalWeightGrams)}
+                            </span>
+                          ) : null}
+                        </div>
                       </td>
                       <td className="px-4 py-3 text-right">
                         <span className="text-sm font-semibold tabular-nums text-slate-900">

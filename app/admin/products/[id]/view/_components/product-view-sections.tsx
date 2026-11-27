@@ -15,6 +15,7 @@ import { badgeToneClass } from "@/lib/mart-api/badge-rules";
 import { percentText } from "@/lib/mart-api/pricing";
 import { formatTaka, type AdminProduct } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
+import { formatWeight } from "@/lib/weight";
 
 export function ProductKpiStrip({
   product,
@@ -237,6 +238,7 @@ export function VariantsBreakdownTable({ product }: { product: AdminProduct }) {
               <th className="px-4 py-2.5 text-right font-semibold">Cost Price</th>
               <th className="px-4 py-2.5 text-right font-semibold">Profit / Margin</th>
               <th className="px-4 py-2.5 text-right font-semibold">Stock</th>
+              <th className="px-4 py-2.5 text-right font-semibold">Weight</th>
               <th className="px-4 py-2.5 font-semibold">Status</th>
             </tr>
           </thead>
@@ -283,6 +285,19 @@ export function VariantsBreakdownTable({ product }: { product: AdminProduct }) {
                   </td>
                   <td className="px-4 py-3 text-right font-semibold tabular-nums text-slate-900">
                     {variant.quantity == null ? "Unlimited" : variant.quantity}
+                  </td>
+                  <td className="px-4 py-3 text-right text-xs tabular-nums text-slate-600">
+                    {variant.weightGrams != null ? (
+                      formatWeight(variant.weightGrams)
+                    ) : product.weightGrams != null ? (
+                      <span className="text-slate-400">
+                        {formatWeight(product.weightGrams)} (base)
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700">
+                        Missing
+                      </span>
+                    )}
                   </td>
                   <td className="px-4 py-3">
                     <span

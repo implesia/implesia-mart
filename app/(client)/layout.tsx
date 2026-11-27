@@ -8,6 +8,7 @@ import {
 import { StoreAnalytics } from "@/lib/analytics/store-analytics";
 import { CouponCapture } from "./_components/common/coupon-capture";
 import { JsonLd } from "./_components/common/json-ld";
+import { PromoPopup } from "./_components/common/promo-popup";
 import { StorefrontFrame } from "./_components/common/storefront-frame";
 import Footer from "./_components/common/footer";
 import { FloatingActions } from "./_components/common/floating-actions";
@@ -23,6 +24,7 @@ import {
 import { listPublicCategoryTree } from "@/lib/mart-api/categories";
 import { listPublicFooter } from "@/lib/mart-api/footer";
 import { listPublicHeader } from "@/lib/mart-api/header";
+import { listPublicPopup } from "@/lib/mart-api/popup";
 import { DEFAULT_FOOTER } from "@/lib/footer-view";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 
@@ -111,6 +113,12 @@ async function ContactFloating() {
   );
 }
 
+async function StorefrontPopupSlot() {
+  const popup = await listPublicPopup();
+  if (!popup) return null;
+  return <PromoPopup popup={popup} />;
+}
+
 async function StoreAnalyticsSlot() {
   // Runtime read: ids set on the Worker show up without a rebuild, and an
   // empty id renders nothing. This slot is not mounted under /admin.
@@ -146,6 +154,9 @@ export default function ClientLayout({
         </Suspense>
         <Suspense fallback={null}>
           <CouponCapture />
+        </Suspense>
+        <Suspense fallback={null}>
+          <StorefrontPopupSlot />
         </Suspense>
         <JsonLd data={websiteJsonLd} />
         <StorefrontFrame

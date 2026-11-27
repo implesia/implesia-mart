@@ -31,6 +31,10 @@ export type CartLineResolved = {
 export type CartPricing = {
   subtotal: number;
   shipping: number;
+  baseShipping?: number;
+  extraWeightShipping?: number;
+  extraWeightSteps?: number;
+  totalWeightGrams?: number;
   tax: number;
   total: number;
   insideDhaka: number;

@@ -61,6 +61,7 @@ export type QuoteLine = {
   unitPrice: number;
   quantity: number;
   lineTotal: number;
+  unitWeightGrams?: number;
   /** Price before discount and the total discount % the server applied. */
   regularPrice: number;
   totalPercent: number;
@@ -76,6 +77,10 @@ export type OrderQuote = {
   itemCount: number;
   subtotal: number;
   shipping: number;
+  baseShipping?: number;
+  extraWeightShipping?: number;
+  extraWeightSteps?: number;
+  totalWeightGrams?: number | null;
   total: number;
   deliveryZone: DeliveryZone;
   deliveryAvailable: boolean;
@@ -98,6 +103,7 @@ export type MartOrderItem = {
   unitPrice: number;
   quantity: number;
   lineTotal: number;
+  unitWeightGrams?: number | null;
   selection: { name: string; label: string; swatch: string }[];
   /** Discount snapshot from order time. Null on orders placed before it was recorded. */
   regularPrice: number | null;
@@ -142,6 +148,10 @@ export type MartOrder = {
   deliveryZone: DeliveryZone;
   subtotal: number;
   shipping: number;
+  baseShipping?: number;
+  extraWeightShipping?: number;
+  extraWeightSteps?: number;
+  totalWeightGrams?: number | null;
   total: number;
   /** Null on orders placed before coupons, and when no coupon was used. */
   couponCode: string | null;
@@ -227,6 +237,14 @@ type ApiQuote = {
   item_count: number;
   subtotal: number;
   shipping: number;
+  base_shipping?: number;
+  extra_weight_shipping?: number;
+  extra_weight_steps?: number;
+  total_weight_grams?: number;
+  baseShipping?: number;
+  extraWeightShipping?: number;
+  extraWeightSteps?: number;
+  totalWeightGrams?: number | null;
   total: number;
   delivery_zone: DeliveryZone;
   delivery_available?: boolean;
@@ -276,6 +294,11 @@ type ApiOrder = {
   delivery_zone: DeliveryZone;
   subtotal: number;
   shipping: number;
+  total_weight_grams?: number | null;
+  baseShipping?: number;
+  extraWeightShipping?: number;
+  extraWeightSteps?: number;
+  totalWeightGrams?: number | null;
   total: number;
   coupon_code?: string | null;
   coupon_discount?: number | null;
@@ -382,6 +405,10 @@ function mapQuote(
     itemCount: body.item_count,
     subtotal: body.subtotal,
     shipping: body.shipping,
+    baseShipping: body.base_shipping ?? body.shipping,
+    extraWeightShipping: body.extra_weight_shipping ?? 0,
+    extraWeightSteps: body.extra_weight_steps ?? 0,
+    totalWeightGrams: body.total_weight_grams ?? 0,
     total: body.total,
     deliveryZone: body.delivery_zone,
     deliveryAvailable: body.delivery_available !== false,
@@ -433,6 +460,7 @@ export function mapOrder(body: ApiOrder): MartOrder {
     deliveryZone: body.delivery_zone,
     subtotal: body.subtotal,
     shipping: body.shipping,
+    totalWeightGrams: body.total_weight_grams ?? null,
     total: body.total,
     couponCode:
       typeof body.coupon_code === "string" && body.coupon_code.trim()
@@ -944,6 +972,10 @@ export type PublicOrder = {
   deliveryZone: DeliveryZone;
   subtotal: number;
   shipping: number;
+  baseShipping?: number;
+  extraWeightShipping?: number;
+  extraWeightSteps?: number;
+  totalWeightGrams?: number | null;
   total: number;
   couponCode: string | null;
   couponDiscount: number | null;
@@ -981,6 +1013,11 @@ type ApiPublicOrder = {
   delivery_zone: DeliveryZone;
   subtotal: number;
   shipping: number;
+  total_weight_grams?: number | null;
+  baseShipping?: number;
+  extraWeightShipping?: number;
+  extraWeightSteps?: number;
+  totalWeightGrams?: number | null;
   total: number;
   courier_name: string;
   tracking_number: string;
@@ -1006,6 +1043,7 @@ function mapPublicOrder(body: ApiPublicOrder): PublicOrder {
     deliveryZone: body.delivery_zone,
     subtotal: body.subtotal,
     shipping: body.shipping,
+    totalWeightGrams: body.total_weight_grams ?? null,
     total: body.total,
     courierName: body.courier_name,
     trackingNumber: body.tracking_number,

@@ -34,6 +34,7 @@ import {
   type ProductBulkDeleteResult,
 } from "@/lib/mart-api/product-bulk-delete";
 import { cn } from "@/lib/utils";
+import { formatWeight } from "@/lib/weight";
 
 import {
   ADMIN_STOCK_STATUS_LABEL,
@@ -96,6 +97,7 @@ function ProductsView() {
     : "catalog";
   const minPrice = params.get("min") ?? "";
   const maxPrice = params.get("max") ?? "";
+  const missingWeight = params.get("missing_weight") === "true";
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [filtersOpen, setFiltersOpen] = useState(
@@ -159,6 +161,7 @@ function ProductsView() {
     visibility,
     minPrice,
     maxPrice,
+    missingWeight,
     sort,
     page,
   ]);
@@ -175,6 +178,7 @@ function ProductsView() {
       visibility,
       minPrice,
       maxPrice,
+      missingWeight: missingWeight || undefined,
       sort,
       page: page + 1,
     })
@@ -205,6 +209,7 @@ function ProductsView() {
     visibility,
     minPrice,
     maxPrice,
+    missingWeight,
     sort,
     page,
     requestKey,
@@ -230,6 +235,7 @@ function ProductsView() {
         visibility,
         minPrice,
         maxPrice,
+        missingWeight: missingWeight || undefined,
         sort,
         page: page + 1,
       });
@@ -270,6 +276,7 @@ function ProductsView() {
         visibility,
         minPrice,
         maxPrice,
+        missingWeight: missingWeight || undefined,
         sort,
         page: page + 1,
       });
@@ -323,6 +330,7 @@ function ProductsView() {
               visibility,
               minPrice,
               maxPrice,
+              missingWeight: missingWeight || undefined,
               sort,
               page: page + 1,
             }),
@@ -393,6 +401,7 @@ function ProductsView() {
                   visibility,
                   minPrice,
                   maxPrice,
+                  missingWeight: missingWeight || undefined,
                   sort,
                   page: page + 1,
                 }),
@@ -454,12 +463,14 @@ function ProductsView() {
     !visibility &&
     !minPrice &&
     !maxPrice &&
+    !missingWeight &&
     !debouncedQuery;
   const advanced = Boolean(
     supplierId ||
     minPrice ||
     maxPrice ||
     visibility ||
+    missingWeight ||
     sort !== "catalog" ||
     status ||
     category,
@@ -559,6 +570,21 @@ function ProductsView() {
 
       {/* Controls */}
       <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          aria-pressed={missingWeight}
+          onClick={() => setParam("missing_weight", missingWeight ? null : "true")}
+          className={cn(
+            "inline-flex h-10 items-center gap-1.5 rounded-xl border px-3 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
+            missingWeight
+              ? "border-amber-300 bg-amber-50 text-amber-800 shadow-sm ring-1 ring-amber-200/80"
+              : "border-neutral-200 bg-white text-neutral-700 shadow-sm hover:border-neutral-300 hover:bg-neutral-50",
+          )}
+        >
+          <MaterialIcon name="scale" className="text-[17px]" />
+          Missing Weight
+        </button>
+
         <button
           type="button"
           aria-expanded={filtersOpen}
@@ -683,6 +709,7 @@ function ProductsView() {
       visibility={visibility}
       minPrice={minPrice}
       maxPrice={maxPrice}
+      missingWeight={missingWeight}
       onClear={setParam}
     />
   </div>
@@ -1101,6 +1128,7 @@ function ActiveFilters({
   visibility,
   minPrice,
   maxPrice,
+  missingWeight,
   onClear,
 }: {
   category: ProductCategoryId | null;
@@ -1111,6 +1139,7 @@ function ActiveFilters({
   visibility: Visibility | null;
   minPrice: string;
   maxPrice: string;
+  missingWeight: boolean;
   onClear: (key: string, value: string | null) => void;
 }) {
   type FilterChip = {
@@ -1118,7 +1147,7 @@ function ActiveFilters({
     label: string;
     caption: string;
     icon: string;
-    tone: "neutral" | "emerald" | "blue" | "violet";
+    tone: "neutral" | "emerald" | "blue" | "violet" | "amber";
   };
 
   const chips: FilterChip[] = (
@@ -1177,6 +1206,15 @@ function ActiveFilters({
             tone: "violet" as const,
           }
         : null,
+      missingWeight
+        ? {
+            key: "missing_weight",
+            label: "Missing Weight",
+            caption: "Weight",
+            icon: "scale",
+            tone: "amber" as const,
+          }
+        : null,
     ] as (FilterChip | null)[]
   ).filter((chip): chip is FilterChip => Boolean(chip));
 
@@ -1202,6 +1240,11 @@ function ActiveFilters({
       chip: "bg-violet-50/60 ring-violet-200/70 hover:ring-violet-300",
       icon: "bg-violet-100 text-violet-700",
       hoverRemove: "group-hover/chip:bg-violet-600 group-hover/chip:text-white",
+    },
+    amber: {
+      chip: "bg-amber-50/80 ring-amber-200/80 hover:ring-amber-300",
+      icon: "bg-amber-100 text-amber-700",
+      hoverRemove: "group-hover/chip:bg-amber-600 group-hover/chip:text-white",
     },
   } as const;
 
@@ -1461,6 +1504,15 @@ function ProductRow({
                   Featured
                 </span>
               ) : null}
+              {product.weightGrams != null ? (
+                <span className="shrink-0 rounded-full bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-neutral-600">
+                  {formatWeight(product.weightGrams)}
+                </span>
+              ) : (
+                <span className="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-200/70">
+                  Weight Missing
+                </span>
+              )}
             </span>
           </span>
         </span>
@@ -1550,10 +1602,21 @@ function ProductCard({
                 #{index}
               </span>
             </span>
-            <span className="mt-0.5 block truncate text-xs text-neutral-500">
-              {product.categoryPath?.map((node) => node.name).join(" › ") || product.categoryName || categoryLabel(product.categoryId)}
-              {product.supplierName ? ` · ${product.supplierName}` : ""}
-              {product.featured ? " · Featured" : ""}
+            <span className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-neutral-500">
+              <span className="truncate">
+                {product.categoryPath?.map((node) => node.name).join(" › ") || product.categoryName || categoryLabel(product.categoryId)}
+                {product.supplierName ? ` · ${product.supplierName}` : ""}
+                {product.featured ? " · Featured" : ""}
+              </span>
+              {product.weightGrams != null ? (
+                <span className="shrink-0 rounded-full bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium tabular-nums text-neutral-600">
+                  {formatWeight(product.weightGrams)}
+                </span>
+              ) : (
+                <span className="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-200/70">
+                  Weight Missing
+                </span>
+              )}
             </span>
             <span className="mt-2 flex items-end justify-between gap-3">
               <PriceStack product={product} />

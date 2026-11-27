@@ -18,6 +18,7 @@ import { productPath } from "@/lib/mart-api/product-url";
 import { fetchProductAnalytics } from "@/lib/mart-api/reports";
 import type { AdminProduct } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
+import { formatWeight } from "@/lib/weight";
 
 import {
   adminButtonClass,
@@ -193,6 +194,18 @@ export default function AdminProductViewPage() {
               <span className="font-mono">{product.slug}</span>
               <span className="text-slate-300">•</span>
               <span>{categoryTrailText}</span>
+              <span className="text-slate-300">•</span>
+              {product.weightGrams != null ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 font-semibold tabular-nums text-slate-700">
+                  <MaterialIcon name="scale" className="text-[13px]" />
+                  {formatWeight(product.weightGrams)}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 ring-1 ring-amber-200/70">
+                  <MaterialIcon name="scale" className="text-[13px]" />
+                  Weight Missing
+                </span>
+              )}
               {supplierName ? (
                 <>
                   <span className="text-slate-300">•</span>
