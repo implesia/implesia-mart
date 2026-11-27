@@ -190,6 +190,14 @@ export type MartOrder = {
   /** Statuses the backend will accept next; empty once the order is final. */
   /** Null when the payload omitted `next_statuses` (the UI then uses the known map). */
   nextStatuses: OrderStatus[] | null;
+  /** Dropshipping partner attribution & white-label branding (null on retail orders). */
+  dropshipperId?: string | null;
+  dropshipWholesaleTotal?: number | null;
+  dropshipProfitAmount?: number | null;
+  dropshipPlatformFee?: number | null;
+  whiteLabelShopName?: string | null;
+  whiteLabelShopPhone?: string | null;
+  whiteLabelLogoUrl?: string | null;
 };
 
 export type OrderDirectory = {
@@ -333,6 +341,13 @@ type ApiOrder = {
   next_statuses?: OrderStatus[];
   /** Present on order create once the API emits the CAPI event id. */
   analytics_event_id?: string | null;
+  dropshipper_id?: string | null;
+  dropship_wholesale_total?: number | null;
+  dropship_profit_amount?: number | null;
+  dropship_platform_fee?: number | null;
+  white_label_shop_name?: string | null;
+  white_label_shop_phone?: string | null;
+  white_label_logo_url?: string | null;
 };
 
 function readAnalyticsEventId(value: unknown): string | null {
@@ -491,6 +506,25 @@ export function mapOrder(body: ApiOrder): MartOrder {
     deliveredAt: readOrderTimestamp(body.delivered_at),
     returnedAt: readOrderTimestamp(body.returned_at),
     analyticsEventId: readAnalyticsEventId(body.analytics_event_id),
+    dropshipperId: typeof body.dropshipper_id === "string" ? body.dropshipper_id : null,
+    dropshipWholesaleTotal:
+      typeof body.dropship_wholesale_total === "number" ? body.dropship_wholesale_total : null,
+    dropshipProfitAmount:
+      typeof body.dropship_profit_amount === "number" ? body.dropship_profit_amount : null,
+    dropshipPlatformFee:
+      typeof body.dropship_platform_fee === "number" ? body.dropship_platform_fee : null,
+    whiteLabelShopName:
+      typeof body.white_label_shop_name === "string" && body.white_label_shop_name.trim()
+        ? body.white_label_shop_name.trim()
+        : null,
+    whiteLabelShopPhone:
+      typeof body.white_label_shop_phone === "string" && body.white_label_shop_phone.trim()
+        ? body.white_label_shop_phone.trim()
+        : null,
+    whiteLabelLogoUrl:
+      typeof body.white_label_logo_url === "string" && body.white_label_logo_url.trim()
+        ? mediaUrl(body.white_label_logo_url.trim())
+        : null,
     nextStatuses: Array.isArray(body.next_statuses)
       ? nextOrderStatuses(
           status,

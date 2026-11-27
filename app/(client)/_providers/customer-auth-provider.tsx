@@ -31,10 +31,16 @@ import {
   type CustomerRegisterInput,
 } from "@/lib/mart-api/customer";
 
+import {
+  getDropshipperMe,
+  type DropshipperStatus,
+} from "@/lib/mart-api/dropshipper";
+
 export type CustomerAuthContextValue = {
   customer: CustomerProfile | null;
   isAuthenticated: boolean;
   isLoading: boolean;
+  dropshipperStatus: DropshipperStatus | null;
   cartSyncVersion: number;
   login: (identifier: string, password: string) => Promise<CustomerProfile>;
   register: (input: CustomerRegisterInput) => Promise<CustomerProfile>;
@@ -82,7 +88,24 @@ async function mergeGuestCartIfPresent(): Promise<void> {
 export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const [customer, setCustomer] = useState<CustomerProfile | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [dropshipperStatus, setDropshipperStatus] = useState<DropshipperStatus | null>(null);
   const [cartSyncVersion, setCartSyncVersion] = useState(0);
+
+  // Lazily check dropshipper status in the background so regular shoppers are never slowed down.
+  useEffect(() => {
+    if (!customer?.id) return;
+    let cancelled = false;
+    void getDropshipperMe()
+      .then((res) => {
+        if (!cancelled) setDropshipperStatus(res.profile?.status ?? null);
+      })
+      .catch(() => {
+        if (!cancelled) setDropshipperStatus(null);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [customer?.id]);
 
   useEffect(() => {
     let cancelled = false;
@@ -199,6 +222,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       customer,
       isAuthenticated: Boolean(customer),
       isLoading,
+      dropshipperStatus: customer ? dropshipperStatus : null,
       cartSyncVersion,
       login,
       register,
@@ -212,6 +236,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
     [
       customer,
       isLoading,
+      dropshipperStatus,
       cartSyncVersion,
       login,
       register,

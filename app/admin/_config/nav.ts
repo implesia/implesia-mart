@@ -164,6 +164,56 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     ],
   },
   {
+    title: "Dropshipping",
+    module: "dropshipping",
+    items: [
+      {
+        href: "/admin/dropshipping",
+        label: "Dropshipping",
+        icon: "storefront",
+        exact: true,
+        module: "dropshipping",
+        children: [
+          {
+            href: "/admin/dropshipping",
+            label: "Overview",
+            icon: "dashboard",
+            exact: true,
+            module: "dropshipping",
+          },
+          {
+            href: "/admin/dropshipping/partners",
+            label: "Partners & KYC",
+            icon: "verified_user",
+            exact: true,
+            module: "dropshipping",
+          },
+          {
+            href: "/admin/dropshipping/payouts",
+            label: "Payout Requests",
+            icon: "payments",
+            exact: true,
+            module: "dropshipping",
+          },
+          {
+            href: "/admin/dropshipping/topups",
+            label: "Wallet Top-Ups",
+            icon: "account_balance_wallet",
+            exact: true,
+            module: "dropshipping",
+          },
+          {
+            href: "/admin/dropshipping/settings",
+            label: "Settings",
+            icon: "tune",
+            exact: true,
+            module: "dropshipping",
+          },
+        ],
+      },
+    ],
+  },
+  {
     title: "Product Management",
     module: "products",
     items: [

@@ -19,6 +19,8 @@ export type AdminVariant = {
   compareAtPrice: number | null;
   /** Optional per-variant wholesale cost (admin only). */
   costPrice?: number | null;
+  /** Optional per-variant dropship wholesale price (admin only). */
+  dropshipPrice?: number | null;
   /** null = made to order (no stock limit). */
   quantity: number | null;
   /** Optional per-variant weight override in integer grams. */
@@ -35,6 +37,7 @@ export type VariantRow = {
   price: string;
   compareAtPrice: string;
   costPrice?: string;
+  dropshipPrice?: string;
   quantity: string;
   weightGrams?: string;
   isActive: boolean;

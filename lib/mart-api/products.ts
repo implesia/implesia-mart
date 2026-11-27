@@ -259,6 +259,7 @@ function productFields(draft: ProductDraft, sendMainFile: boolean, updating: boo
             price: variant.price,
             compare_at_price: variant.compareAtPrice,
             ...(variant.costPrice !== undefined ? { cost_price: variant.costPrice } : {}),
+            ...(variant.dropshipPrice !== undefined ? { dropship_price: variant.dropshipPrice } : {}),
             ...(variant.weightGrams !== undefined ? { weight_grams: variant.weightGrams } : {}),
             quantity: variant.quantity,
             is_active: variant.isActive,
@@ -302,6 +303,12 @@ function productFields(draft: ProductDraft, sendMainFile: boolean, updating: boo
     ...(draft.costPrice !== undefined ? { cost_price: draft.costPrice } : {}),
     ...(draft.weightGrams !== undefined ? { weight_grams: draft.weightGrams } : {}),
     ...(draft.supplierId !== undefined ? { supplier_id: draft.supplierId } : {}),
+    ...(draft.allowDropshipping !== undefined
+      ? { allow_dropshipping: draft.allowDropshipping }
+      : {}),
+    ...(draft.dropshipPrice !== undefined ? { dropship_price: draft.dropshipPrice } : {}),
+    ...(draft.minSellPrice !== undefined ? { min_sell_price: draft.minSellPrice } : {}),
+    ...(draft.maxSellPrice !== undefined ? { max_sell_price: draft.maxSellPrice } : {}),
     min_order_quantity: draft.minOrderQuantity ?? 1,
     max_order_quantity: draft.maxOrderQuantity ?? null,
     ...(draft.seoTitle !== undefined
@@ -629,6 +636,10 @@ type ApiCard = {
   supplier_id?: string | null;
   supplier_name?: string | null;
   supplier?: { id: string; name: string } | null;
+  allow_dropshipping?: boolean;
+  dropship_price?: number | null;
+  min_sell_price?: number | null;
+  max_sell_price?: number | null;
 };
 
 type ApiVariant = {
@@ -639,6 +650,7 @@ type ApiVariant = {
   price: number;
   compare_at_price: number | null;
   cost_price?: number | null;
+  dropship_price?: number | null;
   quantity: number | null;
   weight_grams?: number | null;
   is_active: boolean;
@@ -774,6 +786,9 @@ function cardToProduct(item: ApiCard): AdminProduct {
       price: variant.price,
       compareAtPrice: variant.compare_at_price,
       ...(variant.cost_price !== undefined ? { costPrice: readCostPrice(variant.cost_price) } : {}),
+      ...(variant.dropship_price !== undefined
+        ? { dropshipPrice: typeof variant.dropship_price === "number" ? variant.dropship_price : null }
+        : {}),
       quantity: variant.quantity,
       weightGrams: variant.weight_grams ?? null,
       isActive: variant.is_active,
@@ -789,6 +804,10 @@ function cardToProduct(item: ApiCard): AdminProduct {
     costPrice: readCostPrice(item.cost_price),
     supplierId: item.supplier_id ?? item.supplier?.id ?? null,
     supplierName: item.supplier_name ?? item.supplier?.name ?? null,
+    allowDropshipping: item.allow_dropshipping === true,
+    dropshipPrice: typeof item.dropship_price === "number" ? item.dropship_price : null,
+    minSellPrice: typeof item.min_sell_price === "number" ? item.min_sell_price : null,
+    maxSellPrice: typeof item.max_sell_price === "number" ? item.max_sell_price : null,
   };
 }
 

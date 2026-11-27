@@ -1,0 +1,962 @@
+/**
+ * Typed Dropshipper Partner Portal API client (/api/dropshipper/* BFF).
+ * Strictly isolated from Admin APIs; authenticates via customer session cookies.
+ */
+
+import { mediaUrl } from "@/lib/mart-api/media-url";
+
+export type DropshipperStatus = "pending" | "approved" | "rejected" | "suspended";
+export type DropshipperTier = "new" | "trusted" | "pro";
+export type PayoutMethod = "bkash" | "nagad" | "rocket" | "bank";
+export type WalletEntryType =
+  | "credit_pending"
+  | "unlock_available"
+  | "debit_rto"
+  | "debit_withdrawal_lock"
+  | "withdrawal_paid"
+  | "withdrawal_refund"
+  | "credit_topup"
+  | "admin_adjustment";
+
+export type DropshippingSettingsSummary = {
+  enabled: boolean;
+  registrationFee: number;
+  newSellerMaxActiveOrders: number;
+  trustedDeliveryThreshold: number;
+  payoutUnlockDays: number;
+  minWithdrawalAmount: number;
+  rtoChargeMode: "order_shipping" | "fixed";
+  rtoFixedFee: number;
+  platformFeePercent: number;
+  packagingFeeFlat: number;
+};
+
+export type DropshipperProfile = {
+  id: string;
+  userId: string;
+  status: DropshipperStatus;
+  tier: DropshipperTier;
+  shopSlug: string;
+  shopName: string;
+  shopPhone: string;
+  shopLogoUrl: string | null;
+  shopAddress: string;
+  businessUrl: string;
+  nidNumber: string;
+  nidFrontUrl: string | null;
+  nidBackUrl: string | null;
+  payoutMethod: PayoutMethod;
+  payoutAccountNumber: string;
+  payoutAccountName: string;
+  bankName: string | null;
+  bankBranch: string | null;
+  pendingBalance: number;
+  availableBalance: number;
+  lockedWithdrawalBalance: number;
+  totalEarned: number;
+  totalWithdrawn: number;
+  deliveredCount: number;
+  returnedCount: number;
+  rtoRate: number;
+  rejectionReason: string | null;
+  approvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type DropshipperMeResponse = {
+  profile: DropshipperProfile | null;
+  settings: DropshippingSettingsSummary;
+};
+
+export type DropshipperApplyInput = {
+  shopName: string;
+  shopPhone: string;
+  shopSlug?: string;
+  shopLogoUrl?: string | null;
+  shopAddress?: string;
+  businessUrl?: string;
+  nidNumber?: string;
+  nidFrontUrl?: string | null;
+  nidBackUrl?: string | null;
+  payoutMethod: PayoutMethod;
+  payoutAccountNumber: string;
+  payoutAccountName?: string;
+  bankName?: string | null;
+  bankBranch?: string | null;
+};
+
+export type DropshipperProfileUpdateInput = Partial<
+  Omit<DropshipperApplyInput, "shopSlug" | "nidNumber" | "nidFrontUrl" | "nidBackUrl">
+>;
+
+export type DropshipperCatalogVariant = {
+  id: string;
+  options: Record<string, string>;
+  label: string;
+  sku: string;
+  dropshipPrice: number;
+  suggestedRetailPrice: number;
+  stockQuantity: number | null;
+  weightGrams: number | null;
+  isActive: boolean;
+};
+
+export type DropshipperCatalogMediaItem = {
+  kind: "image" | "video" | "youtube";
+  url: string;
+  youtubeId: string;
+  thumbnail: string;
+  alt: string;
+};
+
+export type DropshipperCatalogProduct = {
+  id: string;
+  slug: string;
+  title: string;
+  subtitle: string;
+  categoryId: string | null;
+  categorySlug: string;
+  categoryName: string;
+  dropshipPrice: number;
+  suggestedRetailPrice: number;
+  minSellPrice: number | null;
+  maxSellPrice: number | null;
+  stockQuantity: number | null;
+  weightGrams: number | null;
+  status: string;
+  hasVariants: boolean;
+  imageSrc: string;
+  media: DropshipperCatalogMediaItem[];
+  variants: DropshipperCatalogVariant[];
+};
+
+export type DropshipperCatalogResponse = {
+  items: DropshipperCatalogProduct[];
+  total: number;
+  page: number;
+  pageSize: number;
+  pages: number;
+};
+
+export type DropshipOrderItemInput = {
+  productId: string;
+  variantId?: string | null;
+  quantity: number;
+  sellingPrice: number;
+};
+
+export type DropshipOrderQuoteInput = {
+  items: DropshipOrderItemInput[];
+  district: string;
+  area?: string;
+  deliveryZone?: "inside" | "suburban" | "outside";
+};
+
+export type DropshipOrderQuote = {
+  lines: {
+    productId: string;
+    variantId: string | null;
+    title: string;
+    slug: string;
+    imageSrc: string;
+    sku: string;
+    quantity: number;
+    wholesalePrice: number;
+    sellingPrice: number;
+    wholesaleTotal: number;
+    sellingTotal: number;
+    weightGrams: number;
+  }[];
+  deliveryZone: string;
+  totalWeightGrams: number;
+  shipping: number;
+  weightSurcharge: number;
+  wholesaleTotal: number;
+  platformFee: number;
+  customerSubtotal: number;
+  customerTotal: number;
+  profitAmount: number;
+  canPlaceOrder: boolean;
+  blockedReason: string | null;
+};
+
+export type DropshipOrderCreateInput = DropshipOrderQuoteInput & {
+  customerName: string;
+  phone: string;
+  address: string;
+  note?: string;
+};
+
+export type DropshipOrderSummary = {
+  id: string;
+  number: string;
+  status: string;
+  customerName: string;
+  phone: string;
+  district: string;
+  area: string;
+  customerSubtotal: number;
+  shipping: number;
+  customerTotal: number;
+  wholesaleTotal: number;
+  platformFee: number;
+  profitAmount: number;
+  courierName: string | null;
+  trackingNumber: string | null;
+  itemsCount: number;
+  firstItemTitle: string | null;
+  firstItemImage: string | null;
+  createdAt: string;
+  deliveredAt: string | null;
+  returnedAt: string | null;
+};
+
+export type DropshipOrderDetail = DropshipOrderSummary & {
+  address: string;
+  note: string;
+  deliveryZone: string;
+  whiteLabelShopName: string | null;
+  whiteLabelShopPhone: string | null;
+  whiteLabelLogoUrl: string | null;
+  items: {
+    id: string;
+    productId: string | null;
+    variantId: string | null;
+    title: string;
+    slug: string;
+    imageSrc: string;
+    sku: string;
+    quantity: number;
+    unitPrice: number;
+    lineTotal: number;
+  }[];
+};
+
+export type DropshipOrderTracking = {
+  orderNumber: string;
+  orderStatus: string;
+  courierName: string | null;
+  trackingNumber: string | null;
+  consignmentId: string | null;
+  deliveryStatus: string | null;
+  returnStatus: string | null;
+  isFinal: boolean;
+  isReturnReceived: boolean;
+  lastSyncedAt: string | null;
+  events: {
+    status: string;
+    message: string;
+    timestamp: string | null;
+    source: string;
+  }[];
+};
+
+export type DropshipperFraudCheckResult = {
+  riskLevel: "low" | "medium" | "high" | "unknown";
+  totalParcels: number;
+  delivered: number;
+  cancelled: number;
+  successRate: number | null;
+  stale: boolean;
+};
+
+export type DropshipperWalletSummary = {
+  pendingBalance: number;
+  availableBalance: number;
+  lockedWithdrawalBalance: number;
+  totalEarned: number;
+  totalWithdrawn: number;
+  deliveredCount: number;
+  returnedCount: number;
+  rtoRate: number;
+  tier: DropshipperTier;
+  status: DropshipperStatus;
+  activeOrdersCount: number;
+  newSellerMaxActiveOrders: number;
+  trustedDeliveryThreshold: number;
+  negativeWalletLimit: number;
+  minWithdrawalAmount: number;
+  payoutUnlockDays: number;
+  isBlockedNegativeWallet: boolean;
+  unlockedJustNow: number;
+};
+
+export type DropshipperWalletTransaction = {
+  id: string;
+  orderId: string | null;
+  payoutId: string | null;
+  topupId: string | null;
+  entryType: WalletEntryType;
+  amount: number;
+  balanceBucket: "pending" | "available" | "locked";
+  unlockAt: string | null;
+  unlockedAt: string | null;
+  note: string;
+  createdAt: string;
+};
+
+export type DropshipperPayout = {
+  id: string;
+  amount: number;
+  status: "pending" | "paid" | "rejected";
+  payoutMethod: PayoutMethod;
+  payoutAccountNumber: string;
+  payoutAccountName: string;
+  bankName: string | null;
+  bankBranch: string | null;
+  transactionId: string | null;
+  adminNote: string;
+  processedAt: string | null;
+  createdAt: string;
+};
+
+export type DropshipperTopup = {
+  id: string;
+  amount: number;
+  paymentMethod: string;
+  senderNumber: string;
+  transactionId: string;
+  status: "pending" | "approved" | "rejected";
+  adminNote: string;
+  processedAt: string | null;
+  createdAt: string;
+};
+
+export class DropshipperApiError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = "DropshipperApiError";
+    this.status = status;
+  }
+}
+
+async function bffJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(`/api/dropshipper/${path.replace(/^\/+/, "")}`, {
+    ...init,
+    credentials: "same-origin",
+  });
+  if (!response.ok) {
+    let message = "Request failed";
+    try {
+      const body = (await response.json()) as {
+        detail?: string;
+        message?: string;
+        error?: { message?: string };
+      };
+      message = body.error?.message || body.detail || body.message || message;
+    } catch {
+      /* non-JSON body */
+    }
+    throw new DropshipperApiError(message, response.status);
+  }
+  return (await response.json()) as T;
+}
+
+function mapProfile(raw: Record<string, unknown>): DropshipperProfile {
+  return {
+    id: String(raw.id ?? ""),
+    userId: String(raw.user_id ?? ""),
+    status: (raw.status as DropshipperStatus) ?? "pending",
+    tier: (raw.tier as DropshipperTier) ?? "new",
+    shopSlug: String(raw.shop_slug ?? ""),
+    shopName: String(raw.shop_name ?? ""),
+    shopPhone: String(raw.shop_phone ?? ""),
+    shopLogoUrl:
+      typeof raw.shop_logo_url === "string" && raw.shop_logo_url
+        ? mediaUrl(raw.shop_logo_url)
+        : null,
+    shopAddress: String(raw.shop_address ?? ""),
+    businessUrl: String(raw.business_url ?? ""),
+    nidNumber: String(raw.nid_number ?? ""),
+    nidFrontUrl:
+      typeof raw.nid_front_url === "string" && raw.nid_front_url
+        ? mediaUrl(raw.nid_front_url)
+        : null,
+    nidBackUrl:
+      typeof raw.nid_back_url === "string" && raw.nid_back_url
+        ? mediaUrl(raw.nid_back_url)
+        : null,
+    payoutMethod: (raw.payout_method as PayoutMethod) ?? "bkash",
+    payoutAccountNumber: String(raw.payout_account_number ?? ""),
+    payoutAccountName: String(raw.payout_account_name ?? ""),
+    bankName: typeof raw.bank_name === "string" ? raw.bank_name : null,
+    bankBranch: typeof raw.bank_branch === "string" ? raw.bank_branch : null,
+    pendingBalance: Number(raw.pending_balance ?? 0),
+    availableBalance: Number(raw.available_balance ?? 0),
+    lockedWithdrawalBalance: Number(raw.locked_withdrawal_balance ?? 0),
+    totalEarned: Number(raw.total_earned ?? 0),
+    totalWithdrawn: Number(raw.total_withdrawn ?? 0),
+    deliveredCount: Number(raw.delivered_count ?? 0),
+    returnedCount: Number(raw.returned_count ?? 0),
+    rtoRate: Number(raw.rto_rate ?? 0),
+    rejectionReason: typeof raw.rejection_reason === "string" ? raw.rejection_reason : null,
+    approvedAt: typeof raw.approved_at === "string" ? raw.approved_at : null,
+    createdAt: String(raw.created_at ?? ""),
+    updatedAt: String(raw.updated_at ?? ""),
+  };
+}
+
+function mapOrderSummary(raw: Record<string, unknown>): DropshipOrderSummary {
+  return {
+    id: String(raw.id ?? ""),
+    number: String(raw.number ?? ""),
+    status: String(raw.status ?? "new"),
+    customerName: String(raw.customer_name ?? ""),
+    phone: String(raw.phone ?? ""),
+    district: String(raw.district ?? ""),
+    area: String(raw.area ?? ""),
+    customerSubtotal: Number(raw.customer_subtotal ?? 0),
+    shipping: Number(raw.shipping ?? 0),
+    customerTotal: Number(raw.customer_total ?? 0),
+    wholesaleTotal: Number(raw.wholesale_total ?? 0),
+    platformFee: Number(raw.platform_fee ?? 0),
+    profitAmount: Number(raw.profit_amount ?? 0),
+    courierName: typeof raw.courier_name === "string" ? raw.courier_name : null,
+    trackingNumber: typeof raw.tracking_number === "string" ? raw.tracking_number : null,
+    itemsCount: Number(raw.items_count ?? 0),
+    firstItemTitle: typeof raw.first_item_title === "string" ? raw.first_item_title : null,
+    firstItemImage:
+      typeof raw.first_item_image === "string" && raw.first_item_image
+        ? mediaUrl(raw.first_item_image)
+        : null,
+    createdAt: String(raw.created_at ?? ""),
+    deliveredAt: typeof raw.delivered_at === "string" ? raw.delivered_at : null,
+    returnedAt: typeof raw.returned_at === "string" ? raw.returned_at : null,
+  };
+}
+
+function mapOrderDetail(raw: Record<string, unknown>): DropshipOrderDetail {
+  const items = Array.isArray(raw.items) ? raw.items : [];
+  return {
+    ...mapOrderSummary(raw),
+    address: String(raw.address ?? ""),
+    note: String(raw.note ?? ""),
+    deliveryZone: String(raw.delivery_zone ?? ""),
+    whiteLabelShopName:
+      typeof raw.white_label_shop_name === "string" ? raw.white_label_shop_name : null,
+    whiteLabelShopPhone:
+      typeof raw.white_label_shop_phone === "string" ? raw.white_label_shop_phone : null,
+    whiteLabelLogoUrl:
+      typeof raw.white_label_logo_url === "string" && raw.white_label_logo_url
+        ? mediaUrl(raw.white_label_logo_url)
+        : null,
+    items: items.map((it) => {
+      const r = it as Record<string, unknown>;
+      return {
+        id: String(r.id ?? ""),
+        productId: typeof r.product_id === "string" ? r.product_id : null,
+        variantId: typeof r.variant_id === "string" ? r.variant_id : null,
+        title: String(r.title ?? ""),
+        slug: String(r.slug ?? ""),
+        imageSrc: typeof r.image_src === "string" ? mediaUrl(r.image_src) : "",
+        sku: String(r.sku ?? ""),
+        quantity: Number(r.quantity ?? 0),
+        unitPrice: Number(r.unit_price ?? 0),
+        lineTotal: Number(r.line_total ?? 0),
+      };
+    }),
+  };
+}
+
+export async function getDropshipperMe(): Promise<DropshipperMeResponse> {
+  const raw = await bffJson<Record<string, unknown>>("me");
+  const s = (raw.settings ?? {}) as Record<string, unknown>;
+  return {
+    profile: raw.profile ? mapProfile(raw.profile as Record<string, unknown>) : null,
+    settings: {
+      enabled: Boolean(s.enabled ?? true),
+      registrationFee: Number(s.registration_fee ?? 0),
+      newSellerMaxActiveOrders: Number(s.new_seller_max_active_orders ?? 3),
+      trustedDeliveryThreshold: Number(s.trusted_delivery_threshold ?? 5),
+      payoutUnlockDays: Number(s.payout_unlock_days ?? 3),
+      minWithdrawalAmount: Number(s.min_withdrawal_amount ?? 500),
+      rtoChargeMode: s.rto_charge_mode === "fixed" ? "fixed" : "order_shipping",
+      rtoFixedFee: Number(s.rto_fixed_fee ?? 130),
+      platformFeePercent: Number(s.platform_fee_percent ?? 0),
+      packagingFeeFlat: Number(s.packaging_fee_flat ?? 0),
+    },
+  };
+}
+
+export async function applyDropshipper(input: DropshipperApplyInput): Promise<DropshipperProfile> {
+  const raw = await bffJson<Record<string, unknown>>("apply", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      shop_name: input.shopName,
+      shop_phone: input.shopPhone,
+      ...(input.shopSlug ? { shop_slug: input.shopSlug } : {}),
+      shop_logo_url: input.shopLogoUrl ?? null,
+      shop_address: input.shopAddress ?? "",
+      business_url: input.businessUrl ?? "",
+      nid_number: input.nidNumber ?? "",
+      nid_front_url: input.nidFrontUrl ?? null,
+      nid_back_url: input.nidBackUrl ?? null,
+      payout_method: input.payoutMethod,
+      payout_account_number: input.payoutAccountNumber,
+      payout_account_name: input.payoutAccountName ?? "",
+      bank_name: input.bankName ?? null,
+      bank_branch: input.bankBranch ?? null,
+    }),
+  });
+  return mapProfile(raw);
+}
+
+export async function updateDropshipperProfile(
+  input: DropshipperProfileUpdateInput,
+): Promise<DropshipperProfile> {
+  const body: Record<string, unknown> = {};
+  if (input.shopName !== undefined) body.shop_name = input.shopName;
+  if (input.shopPhone !== undefined) body.shop_phone = input.shopPhone;
+  if (input.shopLogoUrl !== undefined) body.shop_logo_url = input.shopLogoUrl;
+  if (input.shopAddress !== undefined) body.shop_address = input.shopAddress;
+  if (input.businessUrl !== undefined) body.business_url = input.businessUrl;
+  if (input.payoutMethod !== undefined) body.payout_method = input.payoutMethod;
+  if (input.payoutAccountNumber !== undefined) body.payout_account_number = input.payoutAccountNumber;
+  if (input.payoutAccountName !== undefined) body.payout_account_name = input.payoutAccountName;
+  if (input.bankName !== undefined) body.bank_name = input.bankName;
+  if (input.bankBranch !== undefined) body.bank_branch = input.bankBranch;
+
+  const raw = await bffJson<Record<string, unknown>>("profile", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  return mapProfile(raw);
+}
+
+export async function uploadDropshipperMedia(
+  file: File,
+  field: "shop_logo" | "nid_front" | "nid_back",
+): Promise<{ url: string; previewUrl: string; field: string }> {
+  const formData = new FormData();
+  formData.append("file", file);
+  formData.append("field", field);
+  const raw = await bffJson<{ url: string; field: string }>("profile/upload", {
+    method: "POST",
+    body: formData,
+  });
+  return {
+    url: raw.url,
+    previewUrl: mediaUrl(raw.url),
+    field: raw.field,
+  };
+}
+
+export async function getDropshipperCatalog(params: {
+  q?: string;
+  category?: string;
+  page?: number;
+  pageSize?: number;
+} = {}): Promise<DropshipperCatalogResponse> {
+  const qs = new URLSearchParams();
+  if (params.q?.trim()) qs.set("q", params.q.trim());
+  if (params.category?.trim()) qs.set("category", params.category.trim());
+  if (params.page) qs.set("page", String(params.page));
+  if (params.pageSize) qs.set("page_size", String(params.pageSize));
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+
+  const raw = await bffJson<Record<string, unknown>>(`catalog${suffix}`);
+  const rows = Array.isArray(raw.items) ? raw.items : [];
+  return {
+    items: rows.map((row) => {
+      const p = row as Record<string, unknown>;
+      const mediaRows = Array.isArray(p.media) ? p.media : [];
+      const variantRows = Array.isArray(p.variants) ? p.variants : [];
+      return {
+        id: String(p.id ?? ""),
+        slug: String(p.slug ?? ""),
+        title: String(p.title ?? ""),
+        subtitle: String(p.subtitle ?? ""),
+        categoryId: typeof p.category_id === "string" ? p.category_id : null,
+        categorySlug: String(p.category_slug ?? ""),
+        categoryName: String(p.category_name ?? ""),
+        dropshipPrice: Number(p.dropship_price ?? 0),
+        suggestedRetailPrice: Number(p.suggested_retail_price ?? 0),
+        minSellPrice: typeof p.min_sell_price === "number" ? p.min_sell_price : null,
+        maxSellPrice: typeof p.max_sell_price === "number" ? p.max_sell_price : null,
+        stockQuantity: typeof p.stock_quantity === "number" ? p.stock_quantity : null,
+        weightGrams: typeof p.weight_grams === "number" ? p.weight_grams : null,
+        status: String(p.status ?? "available"),
+        hasVariants: Boolean(p.has_variants),
+        imageSrc: typeof p.image_src === "string" ? mediaUrl(p.image_src) : "",
+        media: mediaRows.map((m) => {
+          const mr = m as Record<string, unknown>;
+          return {
+            kind: (mr.kind as "image" | "video" | "youtube") ?? "image",
+            url: typeof mr.url === "string" ? mediaUrl(mr.url) : "",
+            youtubeId: String(mr.youtube_id ?? ""),
+            thumbnail: typeof mr.thumbnail === "string" ? mediaUrl(mr.thumbnail) : "",
+            alt: String(mr.alt ?? ""),
+          };
+        }),
+        variants: variantRows.map((v) => {
+          const vr = v as Record<string, unknown>;
+          return {
+            id: String(vr.id ?? ""),
+            options: (vr.options as Record<string, string>) ?? {},
+            label: String(vr.label ?? ""),
+            sku: String(vr.sku ?? ""),
+            dropshipPrice: Number(vr.dropship_price ?? 0),
+            suggestedRetailPrice: Number(vr.suggested_retail_price ?? 0),
+            stockQuantity: typeof vr.stock_quantity === "number" ? vr.stock_quantity : null,
+            weightGrams: typeof vr.weight_grams === "number" ? vr.weight_grams : null,
+            isActive: Boolean(vr.is_active ?? true),
+          };
+        }),
+      };
+    }),
+    total: Number(raw.total ?? rows.length),
+    page: Number(raw.page ?? 1),
+    pageSize: Number(raw.page_size ?? 24),
+    pages: Number(raw.pages ?? 1),
+  };
+}
+
+export async function quoteDropshipOrder(
+  input: DropshipOrderQuoteInput,
+): Promise<DropshipOrderQuote> {
+  const raw = await bffJson<Record<string, unknown>>("orders/quote", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      items: input.items.map((it) => ({
+        product_id: it.productId,
+        variant_id: it.variantId ?? null,
+        quantity: it.quantity,
+        selling_price: it.sellingPrice,
+      })),
+      district: input.district,
+      area: input.area ?? "",
+      ...(input.deliveryZone ? { delivery_zone: input.deliveryZone } : {}),
+    }),
+  });
+  const lines = Array.isArray(raw.lines) ? raw.lines : [];
+  return {
+    lines: lines.map((l) => {
+      const r = l as Record<string, unknown>;
+      return {
+        productId: String(r.product_id ?? ""),
+        variantId: typeof r.variant_id === "string" ? r.variant_id : null,
+        title: String(r.title ?? ""),
+        slug: String(r.slug ?? ""),
+        imageSrc: typeof r.image_src === "string" ? mediaUrl(r.image_src) : "",
+        sku: String(r.sku ?? ""),
+        quantity: Number(r.quantity ?? 0),
+        wholesalePrice: Number(r.wholesale_price ?? 0),
+        sellingPrice: Number(r.selling_price ?? 0),
+        wholesaleTotal: Number(r.wholesale_total ?? 0),
+        sellingTotal: Number(r.selling_total ?? 0),
+        weightGrams: Number(r.weight_grams ?? 0),
+      };
+    }),
+    deliveryZone: String(raw.delivery_zone ?? "inside"),
+    totalWeightGrams: Number(raw.total_weight_grams ?? 0),
+    shipping: Number(raw.shipping ?? 0),
+    weightSurcharge: Number(raw.weight_surcharge ?? 0),
+    wholesaleTotal: Number(raw.wholesale_total ?? 0),
+    platformFee: Number(raw.platform_fee ?? 0),
+    customerSubtotal: Number(raw.customer_subtotal ?? 0),
+    customerTotal: Number(raw.customer_total ?? 0),
+    profitAmount: Number(raw.profit_amount ?? 0),
+    canPlaceOrder: Boolean(raw.can_place_order ?? true),
+    blockedReason: typeof raw.blocked_reason === "string" ? raw.blocked_reason : null,
+  };
+}
+
+export async function createDropshipOrder(
+  input: DropshipOrderCreateInput,
+  idempotencyKey: string,
+): Promise<DropshipOrderDetail> {
+  const raw = await bffJson<Record<string, unknown>>("orders", {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Idempotency-Key": idempotencyKey,
+    },
+    body: JSON.stringify({
+      items: input.items.map((it) => ({
+        product_id: it.productId,
+        variant_id: it.variantId ?? null,
+        quantity: it.quantity,
+        selling_price: it.sellingPrice,
+      })),
+      district: input.district,
+      area: input.area ?? "",
+      ...(input.deliveryZone ? { delivery_zone: input.deliveryZone } : {}),
+      customer_name: input.customerName,
+      phone: input.phone,
+      address: input.address,
+      note: input.note ?? "",
+    }),
+  });
+  return mapOrderDetail(raw);
+}
+
+export async function listDropshipOrders(params: {
+  status?: string;
+  q?: string;
+  page?: number;
+  pageSize?: number;
+} = {}): Promise<{ items: DropshipOrderSummary[]; total: number; page: number; pages: number }> {
+  const qs = new URLSearchParams();
+  if (params.status) qs.set("status", params.status);
+  if (params.q?.trim()) qs.set("q", params.q.trim());
+  if (params.page) qs.set("page", String(params.page));
+  if (params.pageSize) qs.set("page_size", String(params.pageSize));
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  const raw = await bffJson<Record<string, unknown>>(`orders${suffix}`);
+  const items = Array.isArray(raw.items)
+    ? raw.items.map((r) => mapOrderSummary(r as Record<string, unknown>))
+    : [];
+  return {
+    items,
+    total: Number(raw.total ?? items.length),
+    page: Number(raw.page ?? 1),
+    pages: Number(raw.pages ?? 1),
+  };
+}
+
+export async function getDropshipOrderDetail(orderNumber: string): Promise<DropshipOrderDetail> {
+  const raw = await bffJson<Record<string, unknown>>(
+    `orders/${encodeURIComponent(orderNumber)}`,
+  );
+  return mapOrderDetail(raw);
+}
+
+export async function getDropshipOrderTracking(
+  orderNumber: string,
+): Promise<DropshipOrderTracking> {
+  const raw = await bffJson<Record<string, unknown>>(
+    `orders/${encodeURIComponent(orderNumber)}/tracking`,
+  );
+  const events = Array.isArray(raw.events) ? raw.events : [];
+  return {
+    orderNumber: String(raw.order_number ?? orderNumber),
+    orderStatus: String(raw.order_status ?? ""),
+    courierName: typeof raw.courier_name === "string" ? raw.courier_name : null,
+    trackingNumber: typeof raw.tracking_number === "string" ? raw.tracking_number : null,
+    consignmentId: typeof raw.consignment_id === "string" ? raw.consignment_id : null,
+    deliveryStatus: typeof raw.delivery_status === "string" ? raw.delivery_status : null,
+    returnStatus: typeof raw.return_status === "string" ? raw.return_status : null,
+    isFinal: Boolean(raw.is_final),
+    isReturnReceived: Boolean(raw.is_return_received),
+    lastSyncedAt: typeof raw.last_synced_at === "string" ? raw.last_synced_at : null,
+    events: events.map((e) => {
+      const er = e as Record<string, unknown>;
+      return {
+        status: String(er.status ?? ""),
+        message: String(er.message ?? ""),
+        timestamp: typeof er.timestamp === "string" ? er.timestamp : null,
+        source: String(er.source ?? "courier"),
+      };
+    }),
+  };
+}
+
+export async function checkDropshipBuyerFraud(
+  phone: string,
+  refresh = false,
+): Promise<DropshipperFraudCheckResult> {
+  const qs = new URLSearchParams({ phone, refresh: refresh ? "true" : "false" });
+  const raw = await bffJson<Record<string, unknown>>(`fraud-check?${qs.toString()}`);
+  const totals = (raw.totals ?? {}) as Record<string, unknown>;
+  const riskRaw = String(raw.risk_level ?? "unknown");
+  const riskLevel =
+    riskRaw === "low" || riskRaw === "medium" || riskRaw === "high" ? riskRaw : "unknown";
+  return {
+    riskLevel,
+    totalParcels: Number(totals.total ?? 0),
+    delivered: Number(totals.delivered ?? 0),
+    cancelled: Number(totals.cancelled ?? 0),
+    successRate: typeof totals.success_rate === "number" ? totals.success_rate : null,
+    stale: Boolean(raw.stale),
+  };
+}
+
+export async function getDropshipperWallet(): Promise<DropshipperWalletSummary> {
+  const raw = await bffJson<Record<string, unknown>>("wallet");
+  return {
+    pendingBalance: Number(raw.pending_balance ?? 0),
+    availableBalance: Number(raw.available_balance ?? 0),
+    lockedWithdrawalBalance: Number(raw.locked_withdrawal_balance ?? 0),
+    totalEarned: Number(raw.total_earned ?? 0),
+    totalWithdrawn: Number(raw.total_withdrawn ?? 0),
+    deliveredCount: Number(raw.delivered_count ?? 0),
+    returnedCount: Number(raw.returned_count ?? 0),
+    rtoRate: Number(raw.rto_rate ?? 0),
+    tier: (raw.tier as DropshipperTier) ?? "new",
+    status: (raw.status as DropshipperStatus) ?? "approved",
+    activeOrdersCount: Number(raw.active_orders_count ?? 0),
+    newSellerMaxActiveOrders: Number(raw.new_seller_max_active_orders ?? 3),
+    trustedDeliveryThreshold: Number(raw.trusted_delivery_threshold ?? 5),
+    negativeWalletLimit: Number(raw.negative_wallet_limit ?? -200),
+    minWithdrawalAmount: Number(raw.min_withdrawal_amount ?? 500),
+    payoutUnlockDays: Number(raw.payout_unlock_days ?? 3),
+    isBlockedNegativeWallet: Boolean(raw.is_blocked_negative_wallet),
+    unlockedJustNow: Number(raw.unlocked_just_now ?? 0),
+  };
+}
+
+export async function listDropshipperWalletTransactions(params: {
+  entryType?: string;
+  page?: number;
+  pageSize?: number;
+} = {}): Promise<{ items: DropshipperWalletTransaction[]; total: number; page: number; pages: number }> {
+  const qs = new URLSearchParams();
+  if (params.entryType) qs.set("entry_type", params.entryType);
+  if (params.page) qs.set("page", String(params.page));
+  if (params.pageSize) qs.set("page_size", String(params.pageSize));
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  const raw = await bffJson<Record<string, unknown>>(`wallet/transactions${suffix}`);
+  const rows = Array.isArray(raw.items) ? raw.items : [];
+  return {
+    items: rows.map((r) => {
+      const tx = r as Record<string, unknown>;
+      return {
+        id: String(tx.id ?? ""),
+        orderId: typeof tx.order_id === "string" ? tx.order_id : null,
+        payoutId: typeof tx.payout_id === "string" ? tx.payout_id : null,
+        topupId: typeof tx.topup_id === "string" ? tx.topup_id : null,
+        entryType: (tx.entry_type as WalletEntryType) ?? "credit_pending",
+        amount: Number(tx.amount ?? 0),
+        balanceBucket: (tx.balance_bucket as "pending" | "available" | "locked") ?? "available",
+        unlockAt: typeof tx.unlock_at === "string" ? tx.unlock_at : null,
+        unlockedAt: typeof tx.unlocked_at === "string" ? tx.unlocked_at : null,
+        note: String(tx.note ?? ""),
+        createdAt: String(tx.created_at ?? ""),
+      };
+    }),
+    total: Number(raw.total ?? rows.length),
+    page: Number(raw.page ?? 1),
+    pages: Number(raw.pages ?? 1),
+  };
+}
+
+export async function createDropshipperPayout(input: {
+  amount: number;
+  payoutMethod?: PayoutMethod;
+  payoutAccountNumber?: string;
+  payoutAccountName?: string;
+  bankName?: string | null;
+  bankBranch?: string | null;
+}): Promise<DropshipperPayout> {
+  const raw = await bffJson<Record<string, unknown>>("payouts", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      amount: input.amount,
+      ...(input.payoutMethod ? { payout_method: input.payoutMethod } : {}),
+      ...(input.payoutAccountNumber ? { payout_account_number: input.payoutAccountNumber } : {}),
+      ...(input.payoutAccountName ? { payout_account_name: input.payoutAccountName } : {}),
+      ...(input.bankName !== undefined ? { bank_name: input.bankName } : {}),
+      ...(input.bankBranch !== undefined ? { bank_branch: input.bankBranch } : {}),
+    }),
+  });
+  return {
+    id: String(raw.id ?? ""),
+    amount: Number(raw.amount ?? 0),
+    status: (raw.status as "pending" | "paid" | "rejected") ?? "pending",
+    payoutMethod: (raw.payout_method as PayoutMethod) ?? "bkash",
+    payoutAccountNumber: String(raw.payout_account_number ?? ""),
+    payoutAccountName: String(raw.payout_account_name ?? ""),
+    bankName: typeof raw.bank_name === "string" ? raw.bank_name : null,
+    bankBranch: typeof raw.bank_branch === "string" ? raw.bank_branch : null,
+    transactionId: typeof raw.transaction_id === "string" ? raw.transaction_id : null,
+    adminNote: String(raw.admin_note ?? ""),
+    processedAt: typeof raw.processed_at === "string" ? raw.processed_at : null,
+    createdAt: String(raw.created_at ?? ""),
+  };
+}
+
+export async function listDropshipperPayouts(page = 1): Promise<{
+  items: DropshipperPayout[];
+  total: number;
+  page: number;
+  pages: number;
+}> {
+  const raw = await bffJson<Record<string, unknown>>(`payouts?page=${page}&page_size=20`);
+  const rows = Array.isArray(raw.items) ? raw.items : [];
+  return {
+    items: rows.map((r) => {
+      const p = r as Record<string, unknown>;
+      return {
+        id: String(p.id ?? ""),
+        amount: Number(p.amount ?? 0),
+        status: (p.status as "pending" | "paid" | "rejected") ?? "pending",
+        payoutMethod: (p.payout_method as PayoutMethod) ?? "bkash",
+        payoutAccountNumber: String(p.payout_account_number ?? ""),
+        payoutAccountName: String(p.payout_account_name ?? ""),
+        bankName: typeof p.bank_name === "string" ? p.bank_name : null,
+        bankBranch: typeof p.bank_branch === "string" ? p.bank_branch : null,
+        transactionId: typeof p.transaction_id === "string" ? p.transaction_id : null,
+        adminNote: String(p.admin_note ?? ""),
+        processedAt: typeof p.processed_at === "string" ? p.processed_at : null,
+        createdAt: String(p.created_at ?? ""),
+      };
+    }),
+    total: Number(raw.total ?? rows.length),
+    page: Number(raw.page ?? 1),
+    pages: Number(raw.pages ?? 1),
+  };
+}
+
+export async function createDropshipperTopup(input: {
+  amount: number;
+  paymentMethod: string;
+  senderNumber: string;
+  transactionId: string;
+}): Promise<DropshipperTopup> {
+  const raw = await bffJson<Record<string, unknown>>("topups", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      amount: input.amount,
+      payment_method: input.paymentMethod,
+      sender_number: input.senderNumber,
+      transaction_id: input.transactionId,
+    }),
+  });
+  return {
+    id: String(raw.id ?? ""),
+    amount: Number(raw.amount ?? 0),
+    paymentMethod: String(raw.payment_method ?? ""),
+    senderNumber: String(raw.sender_number ?? ""),
+    transactionId: String(raw.transaction_id ?? ""),
+    status: (raw.status as "pending" | "approved" | "rejected") ?? "pending",
+    adminNote: String(raw.admin_note ?? ""),
+    processedAt: typeof raw.processed_at === "string" ? raw.processed_at : null,
+    createdAt: String(raw.created_at ?? ""),
+  };
+}
+
+export async function listDropshipperTopups(page = 1): Promise<{
+  items: DropshipperTopup[];
+  total: number;
+  page: number;
+  pages: number;
+}> {
+  const raw = await bffJson<Record<string, unknown>>(`topups?page=${page}&page_size=20`);
+  const rows = Array.isArray(raw.items) ? raw.items : [];
+  return {
+    items: rows.map((r) => {
+      const t = r as Record<string, unknown>;
+      return {
+        id: String(t.id ?? ""),
+        amount: Number(t.amount ?? 0),
+        paymentMethod: String(t.payment_method ?? ""),
+        senderNumber: String(t.sender_number ?? ""),
+        transactionId: String(t.transaction_id ?? ""),
+        status: (t.status as "pending" | "approved" | "rejected") ?? "pending",
+        adminNote: String(t.admin_note ?? ""),
+        processedAt: typeof t.processed_at === "string" ? t.processed_at : null,
+        createdAt: String(t.created_at ?? ""),
+      };
+    }),
+    total: Number(raw.total ?? rows.length),
+    page: Number(raw.page ?? 1),
+    pages: Number(raw.pages ?? 1),
+  };
+}
