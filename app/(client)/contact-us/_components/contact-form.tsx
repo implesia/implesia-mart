@@ -194,16 +194,26 @@ export function ContactForm({ form, whatsappHref, className }: { form: Form | nu
     fieldError(k) ? "border-red-500 focus:border-red-600 focus:ring-red-500/20" : touched[k] && values[k].trim() ? "border-emerald-500/60" : "border-neutral-300";
 
   return (
-    <section aria-labelledby="contact-form-heading" className={cn("rounded-3xl bg-white p-5 shadow-[0_24px_60px_-32px_rgba(15,23,42,0.3)] ring-1 ring-neutral-200/80 sm:p-8", className)}>
+    <section
+      aria-labelledby="contact-form-heading"
+      className={cn(
+        "relative overflow-hidden rounded-3xl bg-white p-5 shadow-[0_18px_46px_-26px_rgba(15,23,42,0.24)] ring-1 ring-neutral-200/85 sm:p-7",
+        className,
+      )}
+    >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary/80 via-teal-400/60 to-transparent"
+      />
       <div className="flex items-start gap-3">
-        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-[#25D366]/15 text-[#128C7E]">
+        <span className="flex size-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-[#25D366]/15 to-primary/15 text-[#128C7E] ring-1 ring-[#25D366]/20">
           <MaterialIcon name="chat" filled className="text-[22px]" />
         </span>
-        <div>
+        <div className="min-w-0">
           <h2 id="contact-form-heading" className="text-xl leading-snug font-bold tracking-tight text-neutral-950 sm:text-2xl">
             {form.title}
           </h2>
-          {form.subtitle.trim() ? <p className="mt-1 text-[15px] leading-relaxed text-neutral-600">{form.subtitle}</p> : null}
+          {form.subtitle.trim() ? <p className="mt-1 text-sm leading-relaxed text-neutral-600 sm:text-[15px]">{form.subtitle}</p> : null}
         </div>
       </div>
 
