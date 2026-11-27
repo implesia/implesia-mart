@@ -81,8 +81,35 @@ export function CustomerReportView() {
     if (!normalized) return;
     let cancelled = false;
     void getCustomerReport(normalized)
-      .then((report) => {
-        if (!cancelled) setLoaded({ phone: normalized, report, error: null });
+      .then(async (report) => {
+        if (cancelled) return;
+        setLoaded({ phone: normalized, report, error: null });
+        // Automatically fetch live Steadfast/courier history on first visit when enabled and not cached yet.
+        const shouldAutoCheck =
+          report.courierCheck.enabled &&
+          !courierCheckIsUnconfigured(report.courierCheck) &&
+          report.courierCheck.checkedAt === null;
+        if (shouldAutoCheck) {
+          setChecking(true);
+          setCheckError(null);
+          try {
+            const fresh = await refreshCustomerCourierCheck(normalized);
+            if (!cancelled) {
+              setLoaded((current) => {
+                if (!current?.report || current.phone !== normalized) return current;
+                return { ...current, report: { ...current.report, courierCheck: fresh } };
+              });
+            }
+          } catch (reason: unknown) {
+            if (!cancelled) {
+              setCheckError(
+                messageOf(reason, "Could not fetch live courier history right now."),
+              );
+            }
+          } finally {
+            if (!cancelled) setChecking(false);
+          }
+        }
       })
       .catch((reason: unknown) => {
         if (!cancelled) {
@@ -410,9 +437,15 @@ function CourierHistory({
             {check.checkedAt ? `Last checked ${formatDhakaDateTime(check.checkedAt)}` : "No courier check stored yet"}
           </p>
         </div>
-        <button type="button" onClick={onCheckAgain} disabled={checking} className={cn(adminButtonClass.secondary, "w-full sm:w-auto")}>
+        <button
+          type="button"
+          onClick={onCheckAgain}
+          disabled={checking || !check.enabled}
+          title={!check.enabled ? "Enable COURIER_CHECK_ENABLED=true on the backend server first" : undefined}
+          className={cn(adminButtonClass.secondary, "w-full sm:w-auto")}
+        >
           <RefreshCw className={cn("h-4 w-4", checking && "animate-spin")} />
-          {checking ? "Checking…" : "Check again"}
+          {checking ? "Checking…" : check.checkedAt ? "Check again" : "Check live now"}
         </button>
       </div>
 
@@ -436,14 +469,21 @@ function CourierHistory({
               {check.totals.totalParcels} parcels · {check.totals.delivered} delivered · {check.totals.returnedOrCancelled} returned or cancelled
             </p>
           </div>
-          {check.stale ? (
+          {!check.enabled ? (
+            <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2.5 text-xs font-medium leading-relaxed text-amber-900 ring-1 ring-amber-200">
+              Live courier API check is currently turned off on the server (<code className="rounded bg-amber-100 px-1 py-0.5 font-mono">COURIER_CHECK_ENABLED=false</code>). Set{" "}
+              <code className="rounded bg-amber-100 px-1 py-0.5 font-mono">COURIER_CHECK_ENABLED=true</code> in the backend environment and restart the API to fetch live Steadfast parcel history.
+            </p>
+          ) : check.stale ? (
             <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 ring-1 ring-amber-200">
-              This courier check is out of date. Check again for a fresh result.
+              {checking
+                ? "Fetching fresh courier history from configured providers…"
+                : "This courier check is out of date. Check again for a fresh result."}
             </p>
           ) : null}
           <ul className="mt-4 space-y-2">
             {check.providers.map((provider) => (
-              <ProviderRow key={provider.provider} row={provider} />
+              <ProviderRow key={provider.provider} row={provider} enabled={check.enabled} checking={checking} />
             ))}
           </ul>
         </>
@@ -452,12 +492,27 @@ function CourierHistory({
   );
 }
 
-function ProviderRow({ row }: { row: CourierProviderRow }) {
+function ProviderRow({
+  row,
+  enabled,
+  checking,
+}: {
+  row: CourierProviderRow;
+  enabled: boolean;
+  checking: boolean;
+}) {
+  const isUncached = row.status === "error" && row.errorMessage === "No cached result";
   return (
     <li className="rounded-lg border border-slate-200 px-3 py-2.5">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-semibold text-slate-900">{row.provider}</p>
-        <ProviderStatus status={row.status} />
+        <p className="text-sm font-semibold capitalize text-slate-900">{row.provider}</p>
+        {isUncached ? (
+          <span className="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
+            {checking ? "Checking…" : enabled ? "Not checked yet" : "Disabled"}
+          </span>
+        ) : (
+          <ProviderStatus status={row.status} />
+        )}
       </div>
       {row.status === "not_configured" ? (
         <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{COURIER_NOT_CONFIGURED_MESSAGE}</p>
@@ -466,7 +521,15 @@ function ProviderRow({ row }: { row: CourierProviderRow }) {
           {row.totalParcels} parcels · {row.delivered} delivered · {row.returnedOrCancelled} returned or cancelled · {formatSuccessRate(row.successRate)}
         </p>
       )}
-      {row.status === "error" ? (
+      {isUncached ? (
+        <p className="mt-1 text-xs font-medium text-slate-500">
+          {checking
+            ? "Requesting live parcel history from Steadfast…"
+            : enabled
+              ? "Click “Check live now” to fetch parcel history from this courier."
+              : "Enable COURIER_CHECK_ENABLED=true on the backend to query this courier."}
+        </p>
+      ) : row.status === "error" ? (
         <p className="mt-1 text-sm font-medium text-rose-700">{row.errorMessage || "This courier check failed."}</p>
       ) : null}
       {row.status === "unverified" ? (

@@ -36,7 +36,9 @@ import {
   adminFieldClass,
 } from "../../_components/admin-ui";
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
+import { useConfirmDelete } from "../../_components/confirm-delete";
 import { ImpactDeleteModal, type ImpactDeleteTarget } from "../../_components/impact-delete-modal";
+import { useOrderAlerts } from "../../_components/order-alerts/order-alerts-provider";
 import { useIsSuperadmin } from "../../_components/use-superadmin";
 import { HistoryBadge, OriginBadge, PaymentStatusBadge } from "./order-badges";
 
@@ -88,6 +90,8 @@ export function OrdersList() {
   const [reload, setReload] = useState(0);
   const [deleteTarget, setDeleteTarget] = useState<ImpactDeleteTarget | null>(null);
   const canDelete = useIsSuperadmin();
+  const confirmAction = useConfirmDelete();
+  const { unreadIds } = useOrderAlerts();
 
   useEffect(() => {
     const wanted = query.trim();
@@ -156,7 +160,20 @@ export function OrdersList() {
   }
 
   async function changeStatus(order: MartOrder, next: OrderStatus) {
-    if ((next === "cancelled" || next === "returned") && !window.confirm(`Mark ${order.number} as ${ADMIN_ORDER_STATUS_LABEL[next]}? Stock goes back. This is not a delete.`)) {
+    if (next === "cancelled" || next === "returned") {
+      const label = ADMIN_ORDER_STATUS_LABEL[next];
+      void confirmAction({
+        title: `Mark ${order.number} as ${label}?`,
+        description: "Stock goes back into inventory automatically. This updates the order status and does not delete the order.",
+        confirmLabel: `Mark ${label}`,
+        successMessage: `${order.number} marked as ${label}.`,
+        errorMessage: "Could not update this order.",
+        onConfirm: async () => {
+          await patchDeskOrder(order.id, { status: next });
+          setReload((value) => value + 1);
+          setError(null);
+        },
+      });
       return;
     }
     try {
@@ -181,7 +198,22 @@ export function OrdersList() {
 
   async function applyBulk() {
     if (selected.length === 0) return;
-    if ((bulkStatus === "cancelled" || bulkStatus === "returned") && !window.confirm(`Mark ${selected.length} orders as ${ADMIN_ORDER_STATUS_LABEL[bulkStatus]}?`)) {
+    if (bulkStatus === "cancelled" || bulkStatus === "returned") {
+      const label = ADMIN_ORDER_STATUS_LABEL[bulkStatus];
+      const ids = [...selected];
+      void confirmAction({
+        title: `Mark ${ids.length} ${ids.length === 1 ? "order" : "orders"} as ${label}?`,
+        description: "Stock for these orders will be restored. This changes the status and does not delete any order.",
+        confirmLabel: `Mark ${label}`,
+        successMessage: `Updated ${ids.length} ${ids.length === 1 ? "order" : "orders"} to ${label}.`,
+        errorMessage: "Could not update these orders.",
+        onConfirm: async () => {
+          const results = await bulkOrderStatus(bulkStatus, ids);
+          const failed = results.filter((row) => !row.ok);
+          setError(failed.length ? failed.map((row) => row.error).filter(Boolean).join(" ") : null);
+          setReload((value) => value + 1);
+        },
+      });
       return;
     }
     try {
@@ -365,6 +397,7 @@ export function OrdersList() {
                     key={order.id}
                     rowNumber={(page - 1) * 20 + index + 1}
                     order={order}
+                    isUnread={unreadIds.includes(order.id)}
                     selected={selected.includes(order.id)}
                     onSelect={(on) => setSelected((current) => on ? [...current, order.id] : current.filter((id) => id !== order.id))}
                     onStatus={changeStatus}
@@ -468,6 +501,7 @@ function statusOptions(order: MartOrder) {
 function OrderRow({
   rowNumber,
   order,
+  isUnread,
   selected,
   onSelect,
   onStatus,
@@ -477,6 +511,7 @@ function OrderRow({
 }: {
   rowNumber: number;
   order: MartOrder;
+  isUnread: boolean;
   selected: boolean;
   onSelect: (on: boolean) => void;
   onStatus: (order: MartOrder, status: OrderStatus) => void;
@@ -484,8 +519,15 @@ function OrderRow({
   canDelete: boolean;
   onDelete: () => void;
 }) {
+  const isNewStatus = order.status === "new" || order.status === "pending";
+  const rowHighlight = isUnread
+    ? "border-l-[3px] border-l-emerald-500 bg-emerald-50/80 hover:bg-emerald-100/60"
+    : isNewStatus
+      ? "border-l-[3px] border-l-sky-400 bg-sky-50/60 hover:bg-sky-100/50"
+      : "border-l-[3px] border-l-transparent hover:bg-slate-50/80";
+
   return (
-    <tr className="group transition-colors hover:bg-slate-50/80">
+    <tr className={cn("group transition-colors", rowHighlight)}>
       <td className="px-4 py-3 text-xs font-medium tabular-nums text-slate-400">
         {rowNumber}
       </td>
@@ -493,7 +535,21 @@ function OrderRow({
         <input type="checkbox" checked={selected} aria-label={`Select ${order.number}`} onChange={(event) => onSelect(event.target.checked)} className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
       </td>
       <td className="px-4 py-3 whitespace-nowrap">
-        <Link href={`/admin/orders/${order.id}`} className="text-sm font-semibold text-slate-900 transition-colors group-hover:text-indigo-600">{order.number}</Link>
+        <div className="flex items-center gap-1.5">
+          <Link href={`/admin/orders/${order.id}`} className="text-sm font-semibold text-slate-900 transition-colors group-hover:text-indigo-600">
+            {order.number}
+          </Link>
+          {isUnread ? (
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
+              <span className="size-1.5 animate-pulse rounded-full bg-white" aria-hidden />
+              New
+            </span>
+          ) : isNewStatus ? (
+            <span className="inline-flex items-center rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800 ring-1 ring-inset ring-sky-200">
+              New
+            </span>
+          ) : null}
+        </div>
         <span className="mt-0.5 block text-[11px] font-medium text-slate-500">{formatDhakaDateTime(order.orderedAt ?? order.createdAt)}</span>
         {order.duplicateWarning ? <span className="mt-1.5 inline-flex items-center rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200/60">Duplicate in 24h</span> : null}
       </td>

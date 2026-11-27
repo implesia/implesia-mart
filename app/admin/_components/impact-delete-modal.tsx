@@ -276,13 +276,13 @@ function ImpactDeleteModalInner({
 
   return (
     <Dialog open={Boolean(target)} onOpenChange={(open) => !open && !submitting && onClose()}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto bg-white sm:max-w-xl">
-        <DialogHeader>
+      <DialogContent className="flex max-h-[calc(100dvh-1.5rem)] flex-col gap-0 overflow-hidden bg-white p-0 sm:max-h-[calc(100dvh-3rem)] sm:max-w-xl">
+        <DialogHeader className="shrink-0 border-b border-slate-100 px-5 pt-5 pr-12 pb-4">
           <div className="flex items-start gap-3">
             <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-600 ring-1 ring-rose-200/80">
               <MaterialIcon name="warning" className="text-[22px]" />
             </span>
-            <div>
+            <div className="min-w-0">
               <DialogTitle className="text-base font-bold text-slate-950">{title}</DialogTitle>
               <DialogDescription className="mt-1 text-xs leading-relaxed text-slate-500">
                 Admin-only safe deletion. Review all affected records and accounting impact before confirming.
@@ -290,6 +290,8 @@ function ImpactDeleteModalInner({
             </div>
           </div>
         </DialogHeader>
+
+        <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
 
         {loading ? (
           <div className="flex items-center gap-3 rounded-xl border border-slate-200 bg-slate-50 p-5 text-sm text-slate-600">
@@ -655,13 +657,14 @@ function ImpactDeleteModalInner({
             {submitError}
           </p>
         ) : null}
+        </div>
 
-        <DialogFooter className="mt-2 gap-2">
+        <DialogFooter className="m-0 shrink-0 gap-2 rounded-b-2xl border-t border-slate-200/80 bg-slate-50/80 px-5 py-3.5">
           <button
             type="button"
             disabled={submitting}
             onClick={onClose}
-            className={adminButtonClass.secondary}
+            className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
           >
             Cancel
           </button>
@@ -669,7 +672,7 @@ function ImpactDeleteModalInner({
             type="button"
             disabled={!canSubmit}
             onClick={() => void handleConfirm()}
-            className="inline-flex h-10 items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50"
+            className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-rose-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-rose-700 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
           >
             <MaterialIcon name="delete_forever" className="text-[18px]" />
             {submitting

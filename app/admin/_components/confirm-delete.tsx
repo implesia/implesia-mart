@@ -262,7 +262,7 @@ function ConfirmDeleteDialog({
 
   return createPortal(
     <div
-      className="fixed inset-0 z-[70] flex items-end justify-center bg-neutral-950/40 p-4 sm:items-center"
+      className="fixed inset-0 z-[80] flex items-center justify-center bg-neutral-950/50 p-3 backdrop-blur-xs sm:p-6"
       role="presentation"
       onMouseDown={(event) => {
         if (event.target === event.currentTarget) onCancel();
@@ -277,7 +277,7 @@ function ConfirmDeleteDialog({
         aria-busy={busy}
         tabIndex={-1}
         onKeyDown={onKeyDown}
-        className="force-light w-full max-w-md rounded-2xl bg-white p-5 shadow-xl outline-none ring-1 ring-neutral-200/80 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-150"
+        className="force-light max-h-[calc(100dvh-1.5rem)] w-full max-w-md overflow-y-auto rounded-2xl bg-white p-5 shadow-2xl outline-none ring-1 ring-neutral-200/90 sm:max-h-[calc(100dvh-3rem)] motion-safe:animate-in motion-safe:fade-in-0 motion-safe:zoom-in-95 motion-safe:duration-150"
       >
         <div className="flex items-start gap-3">
           <span className="grid size-10 shrink-0 place-items-center rounded-full bg-red-50 text-red-700 ring-1 ring-red-100">
