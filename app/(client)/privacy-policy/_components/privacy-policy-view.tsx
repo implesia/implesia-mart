@@ -116,8 +116,12 @@ export function PrivacyPolicyView({
                     ))}
                   </div>
                 </div>
-                <div className="sticky top-28 hidden overflow-hidden rounded-2xl border border-neutral-200/90 bg-white lg:block">
-                  <div className="border-b border-neutral-200 px-4 py-3.5">
+                <div className="relative sticky top-28 hidden overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] lg:block">
+                  <span
+                    aria-hidden
+                    className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-primary/70 via-teal-400/50 to-transparent"
+                  />
+                  <div className="border-b border-neutral-100 px-4 py-3.5">
                     {sidebar?.title.trim() ? (
                       <h2 className="text-base font-semibold text-neutral-950">
                         {sidebar.title}
@@ -198,36 +202,43 @@ function Hero({ hero }: { hero: PrivacyHero }) {
     .filter(Boolean)
     .join(" ");
   return (
-    <section className="w-full bg-[#f5f6f8] pb-5 sm:pb-6">
+    <section className="w-full bg-[#f5f6f8] pt-2 pb-4 sm:pb-6">
       <Container className="w-full px-4 sm:px-6 lg:px-8">
         <div
           className={cn(
-            "relative w-full overflow-hidden rounded-2xl px-4 py-8 text-center sm:px-8 sm:py-10",
-            "bg-[linear-gradient(100deg,#071820_0%,#070c14_46%,#05060a_100%)]",
+            "relative isolate w-full overflow-hidden rounded-3xl px-5 py-8 text-center shadow-[0_24px_56px_-28px_rgba(4,24,22,0.6)] ring-1 ring-white/10 sm:px-8 sm:py-10 lg:py-12",
+            "bg-[linear-gradient(125deg,#072422_0%,#061018_52%,#05070c_100%)]",
           )}
         >
           <div
             aria-hidden
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_0%,rgba(43,192,181,0.22),transparent_55%)]"
+            className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(40rem_18rem_at_50%_0%,rgba(43,192,181,0.28),transparent_65%)]"
           />
-          <div className="relative z-10 mx-auto max-w-lg">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 -z-10 opacity-[0.07] [background-image:radial-gradient(#ffffff_1px,transparent_1px)] [background-size:20px_20px]"
+          />
+          <div className="relative z-10 mx-auto max-w-xl">
             {hero.eyebrow.trim() ? (
-              <p className="mb-1.5 text-[11px] font-medium tracking-wide text-primary sm:text-xs">
+              <p className="mb-2.5 inline-flex items-center rounded-full bg-primary/15 px-3 py-1 text-[11px] font-semibold tracking-wide text-[#7de0cf] uppercase ring-1 ring-primary/25 sm:text-xs">
                 {hero.eyebrow}
               </p>
             ) : null}
             {hero.title.trim() ? (
-              <h1 className="mb-3 text-[1.35rem] leading-[1.2] font-bold tracking-tight text-white sm:mb-4 sm:text-3xl lg:text-[2.15rem]">
+              <h1 className="mb-3 text-[1.45rem] leading-[1.2] font-bold tracking-tight text-white sm:text-3xl lg:text-[2.25rem]">
                 {hero.title}
               </h1>
             ) : null}
             {hero.subtitle.trim() ? (
-              <p className="text-sm leading-relaxed text-white/70 sm:text-base">
+              <p className="text-sm leading-relaxed text-white/75 sm:text-[15px]">
                 {hero.subtitle}
               </p>
             ) : null}
             {hero.lastUpdated.trim() ? (
-              <p className="mt-4 text-xs text-white/50">{updated}</p>
+              <p className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/[0.07] px-3 py-1 text-xs font-medium text-white/70 ring-1 ring-white/12">
+                <MaterialIcon name="schedule" className="text-[14px] text-[#7de0cf]" />
+                {updated}
+              </p>
             ) : null}
           </div>
         </div>
@@ -272,12 +283,12 @@ function Collection({ block }: { block: PrivacyCollection }) {
           {cards.map((card) => (
             <div
               key={card.id}
-              className="rounded-2xl bg-white p-4 ring-1 ring-neutral-200/90 sm:p-5"
+              className="group rounded-2xl bg-white p-4 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] ring-1 ring-neutral-200/85 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-primary/30 sm:p-5"
             >
-              <span className="mb-3 flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <span className="mb-3 flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary-ink transition-colors duration-200 group-hover:bg-primary group-hover:text-on-primary">
                 <MaterialIcon
                   name={card.icon || "info"}
-                  className="text-[22px]"
+                  className="text-[21px]"
                 />
               </span>
               {card.title.trim() ? (
@@ -348,7 +359,7 @@ function Usage({ block }: { block: PrivacyUsage }) {
         </ul>
       ) : null}
       {showProtection ? (
-        <div className="rounded-2xl border-l-4 border-primary bg-white p-4 sm:p-5">
+        <div className="rounded-2xl border-l-4 border-primary bg-gradient-to-r from-[#eefaf7] to-white p-4 shadow-2xs ring-1 ring-primary/15 sm:p-5">
           <div className="mb-3 flex items-center gap-3">
             <span className="flex size-10 items-center justify-center rounded-full bg-primary/10 text-primary">
               <MaterialIcon
@@ -434,13 +445,13 @@ function Rights({ block }: { block: PrivacyRights }) {
           {items.map((item) => (
             <div
               key={item.id}
-              className="rounded-2xl bg-white p-4 ring-1 ring-neutral-200/90 sm:p-5"
+              className="group rounded-2xl bg-white p-4 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] ring-1 ring-neutral-200/85 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md hover:ring-primary/30 sm:p-5"
             >
               <div className="mb-2 flex items-center gap-2.5">
-                <span className="flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary">
+                <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary-ink transition-colors duration-200 group-hover:bg-primary group-hover:text-on-primary">
                   <MaterialIcon
                     name={item.icon || "info"}
-                    className="text-[20px]"
+                    className="text-[19px]"
                   />
                 </span>
                 {item.title.trim() ? (
@@ -491,13 +502,17 @@ function Support({ support }: { support: PrivacySupport }) {
     <section id="support" className="scroll-mt-28">
       <div
         className={cn(
-          "relative overflow-hidden rounded-2xl px-4 py-7 sm:px-7 sm:py-8",
-          "bg-[linear-gradient(100deg,#071820_0%,#070c14_46%,#05060a_100%)]",
+          "relative isolate overflow-hidden rounded-3xl px-5 py-7 shadow-[0_22px_52px_-26px_rgba(4,24,22,0.65)] ring-1 ring-white/10 sm:px-7 sm:py-8",
+          "bg-[linear-gradient(125deg,#072422_0%,#061018_52%,#05070c_100%)]",
         )}
       >
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_0%,rgba(43,192,181,0.22),transparent_55%)]"
+          className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(36rem_16rem_at_15%_0%,rgba(43,192,181,0.28),transparent_60%)]"
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 -z-10 opacity-[0.07] [background-image:radial-gradient(#ffffff_1px,transparent_1px)] [background-size:20px_20px]"
         />
         <div className="relative z-10 flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
           <div className="max-w-md">
