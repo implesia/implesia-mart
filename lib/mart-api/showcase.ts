@@ -1,4 +1,4 @@
-import type { Product, ProductCategoryId } from "@/app/(client)/_data/products/products";
+import type { Product } from "@/app/(client)/_data/products/products";
 import { categoryLabels } from "@/app/(client)/_data/products/products";
 import type { FeaturedProduct } from "@/lib/mart-api/featured";
 import { MartApiError, authorizedFetch } from "@/lib/mart-api/products";
@@ -11,7 +11,7 @@ export type ShowcaseItem = {
 
 export type ShowcaseRow = {
   id: string;
-  key: ProductCategoryId;
+  key: string;
   heading: string;
   href: string;
   items: ShowcaseItem[];
@@ -50,7 +50,7 @@ type ApiItem = {
 
 type ApiRow = {
   id: string;
-  key: ProductCategoryId;
+  key: string;
   heading: string;
   href: string;
   items: ApiItem[];
@@ -132,6 +132,43 @@ export async function getShowcaseSection(): Promise<ShowcaseSection> {
   const response = await authorizedFetch("/api/v1/admin/home/showcase");
   if (!response.ok) {
     throw new MartApiError(await readError(response, "Could not load the showcase."));
+  }
+  return toSection((await response.json()) as { rows: ApiRow[] });
+}
+
+export async function createShowcaseRow(copy: {
+  heading: string;
+  href: string;
+}): Promise<ShowcaseSection> {
+  const response = await authorizedFetch("/api/v1/admin/home/showcase/rows", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(copy),
+  });
+  if (!response.ok) {
+    throw new MartApiError(await readError(response, "Could not create the section."));
+  }
+  return toSection((await response.json()) as { rows: ApiRow[] });
+}
+
+export async function deleteShowcaseRow(key: string): Promise<ShowcaseSection> {
+  const response = await authorizedFetch(`/api/v1/admin/home/showcase/rows/${encodeURIComponent(key)}`, {
+    method: "DELETE",
+  });
+  if (!response.ok) {
+    throw new MartApiError(await readError(response, "Could not delete the section."));
+  }
+  return toSection((await response.json()) as { rows: ApiRow[] });
+}
+
+export async function reorderShowcaseRows(keys: string[]): Promise<ShowcaseSection> {
+  const response = await authorizedFetch("/api/v1/admin/home/showcase/rows/order", {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ keys }),
+  });
+  if (!response.ok) {
+    throw new MartApiError(await readError(response, "Could not reorder the sections."));
   }
   return toSection((await response.json()) as { rows: ApiRow[] });
 }

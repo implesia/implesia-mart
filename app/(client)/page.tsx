@@ -131,6 +131,9 @@ export default async function HomePage() {
           <TrendingSection heading={trending.heading} items={trendingItems} />
         ) : null}
         <HomeTrustStrip items={trust ?? FALLBACK_TRUST} />
+        {showcaseRows ? (
+          <CategoryShowcaseSection section={showcaseRows} products={products} />
+        ) : null}
         {featuredSection ? (
           <FeaturedProductsSection
             section={featuredSection}
@@ -138,9 +141,6 @@ export default async function HomePage() {
           />
         ) : null}
         <PromoBannerSection promo={promo} />
-        {showcaseRows ? (
-          <CategoryShowcaseSection section={showcaseRows} products={products} />
-        ) : null}
         <HomeMediaSection section={media} />
         <TestimonialsSection section={reviews ?? FALLBACK_REVIEWS} />
         <FaqSection section={faqSection} />

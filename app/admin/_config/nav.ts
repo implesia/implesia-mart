@@ -2,10 +2,14 @@ import type { AdminModuleKey, SystemStaffRole } from "@/lib/admin/staff-role";
 import { HOME_CMS, PAGE_CMS, SITE_CMS, findCmsPage, type CmsPage } from "./cms";
 
 export type AdminNavItem = {
+  /** Optional unique key when a parent toggle shares an href with a child item. */
+  id?: string;
   href: string;
   label: string;
   icon: string;
   exact?: boolean;
+  /** When true, clicking the label toggles children open/closed instead of navigating. */
+  toggleOnly?: boolean;
   aliases?: string[];
   children?: AdminNavItem[];
   /** Live count shown next to the label. */
@@ -242,9 +246,20 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { href: "/admin/coupons", label: "Coupons", icon: "confirmation_number", module: "coupons_pricing" },
       { href: "/admin/pricing", label: "Discounts", icon: "percent", module: "coupons_pricing" },
       { href: "/admin/delivery", label: "Delivery Charges", icon: "local_shipping", module: "coupons_pricing" },
-      cmsNavItem(HOME_CMS),
-      ...PAGE_CMS.map(cmsNavItem),
-      ...SITE_CMS.map(cmsNavItem),
+      {
+        id: "website-cms",
+        href: "/admin/home",
+        label: "Website CMS",
+        icon: "web",
+        exact: true,
+        toggleOnly: true,
+        module: "cms",
+        children: [
+          cmsNavItem(HOME_CMS),
+          ...PAGE_CMS.map(cmsNavItem),
+          ...SITE_CMS.map(cmsNavItem),
+        ],
+      },
     ],
   },
   {
@@ -292,16 +307,16 @@ export function isAdminNavActive(pathname: string, item: AdminNavItem) {
   return (item.aliases ?? []).some((alias) => pathMatches(pathname, alias));
 }
 
-export function isAdminBranchActive(pathname: string, item: AdminNavItem) {
-  if (isAdminNavActive(pathname, item)) return true;
-  if ((item.children ?? []).some((child) => isAdminNavActive(pathname, child))) return true;
+export function isAdminBranchActive(pathname: string, item: AdminNavItem): boolean {
+  if (!item.toggleOnly && isAdminNavActive(pathname, item)) return true;
+  if ((item.children ?? []).some((child) => isAdminBranchActive(pathname, child))) return true;
   if (item.href === "/admin/inventory/suppliers" && pathname.startsWith("/admin/inventory/")) {
     return true;
   }
   if (item.href === "/admin/rbac/users" && pathname.startsWith("/admin/rbac/")) {
     return true;
   }
-  return Boolean(item.children?.length) && pathname.startsWith(`${item.href}/`);
+  return !item.toggleOnly && Boolean(item.children?.length) && pathname.startsWith(`${item.href}/`);
 }
 
 export function currentAdminPage(pathname: string) {
