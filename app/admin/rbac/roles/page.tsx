@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
@@ -8,6 +9,7 @@ import {
   AdminNotice,
   AdminPageHeader,
   adminButtonClass,
+  adminFieldClass,
 } from "@/app/admin/_components/admin-ui";
 import { InventoryDialog } from "@/app/admin/inventory/_components/inventory-dialog";
 import type { ModuleAccessLevel } from "@/lib/admin/staff-role";
@@ -102,6 +104,8 @@ export default function RbacRolesPage() {
   const [confirmResetOpen, setConfirmResetOpen] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  const [moduleQuery, setModuleQuery] = useState("");
+  const [mobileRoleSlug, setMobileRoleSlug] = useState<string>("");
 
   // Create Role modal state
   const [createOpen, setCreateOpen] = useState(false);
@@ -137,7 +141,11 @@ export default function RbacRolesPage() {
     let cancelled = false;
     void fetchRolesMatrix()
       .then((data) => {
-        if (!cancelled) setMatrix(data);
+        if (!cancelled) {
+          setMatrix(data);
+          const firstEditable = data.roles.find((r) => r.editable)?.role ?? data.roles[0]?.role ?? "";
+          setMobileRoleSlug((curr) => curr || firstEditable);
+        }
       })
       .catch((err) => {
         if (!cancelled) {
@@ -177,6 +185,14 @@ export default function RbacRolesPage() {
     }
     return list;
   }, [pending, originalMap]);
+
+  const dirtyCountByRole = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const item of dirtyUpdates) {
+      counts[item.role] = (counts[item.role] ?? 0) + 1;
+    }
+    return counts;
+  }, [dirtyUpdates]);
 
   const cloneableRoles = useMemo(() => {
     if (!matrix) return [];
@@ -272,6 +288,7 @@ export default function RbacRolesPage() {
         cloneFromRole: createDraft.cloneFromRole || null,
       });
       await reloadMatrix();
+      setMobileRoleSlug(created.slug);
       setCreateOpen(false);
       setCreateDraft({ label: "", slug: "", description: "", cloneFromRole: "" });
       setNotice(
@@ -389,68 +406,95 @@ export default function RbacRolesPage() {
     return matrix.modules.map((label) => ({ key: label, label, description: "" }));
   }, [matrix]);
 
+  const filteredModules = useMemo(() => {
+    const q = moduleQuery.trim().toLowerCase();
+    if (!q) return modulesList;
+    return modulesList.filter(
+      (mod) =>
+        mod.label.toLowerCase().includes(q) ||
+        mod.key.toLowerCase().includes(q) ||
+        (mod.description && mod.description.toLowerCase().includes(q)),
+    );
+  }, [modulesList, moduleQuery]);
+
+  const activeMobileRole = useMemo(() => {
+    if (!matrix || matrix.roles.length === 0) return null;
+    return (
+      matrix.roles.find((r) => r.role === mobileRoleSlug) ??
+      matrix.roles.find((r) => r.editable) ??
+      matrix.roles[0]
+    );
+  }, [matrix, mobileRoleSlug]);
+
+  const customRolesCount = matrix ? matrix.roles.filter((r) => !r.isSystem).length : 0;
+
   const effectiveSlugPreview =
     createDraft.slug.trim() || slugPreview(createDraft.label) || "custom_role";
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <AdminPageHeader
-          title="Roles & Permissions"
-          description="Create custom staff roles and customize module-level permissions enforced across /api/v1/admin/* and the Admin UI."
-        />
-        {matrix ? (
-          <div className="flex flex-wrap items-center gap-2 self-start">
-            <button
-              type="button"
-              disabled={saving || resetting}
-              onClick={() => {
-                setCreateError("");
-                setCreateOpen(true);
-              }}
-              className={cn(
-                adminButtonClass.primary,
-                "inline-flex shrink-0 items-center gap-1.5",
-              )}
+    <div className="min-w-0 space-y-4 sm:space-y-5">
+      <AdminPageHeader
+        title="Roles & Permissions"
+        description="Create custom staff roles and customize module-level permissions enforced across /api/v1/admin/* and the Admin UI."
+        action={
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
+            <Link
+              href="/admin/rbac/users"
+              className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
             >
-              <MaterialIcon name="add" className="text-[17px]" />
-              <span>Create Role</span>
-            </button>
-            <button
-              type="button"
-              disabled={saving || resetting}
-              onClick={() => setConfirmResetOpen(true)}
-              className={cn(
-                adminButtonClass.secondary,
-                "inline-flex shrink-0 items-center gap-1.5",
-              )}
-            >
-              <MaterialIcon name="restart_alt" className="text-[17px]" />
-              <span>Reset Defaults</span>
-            </button>
+              <MaterialIcon name="group" className="text-[18px]" />
+              Users
+            </Link>
+            {matrix ? (
+              <>
+                <button
+                  type="button"
+                  disabled={saving || resetting}
+                  onClick={() => setConfirmResetOpen(true)}
+                  className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
+                >
+                  <MaterialIcon name="restart_alt" className="text-[17px]" />
+                  <span>Reset Defaults</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={saving || resetting}
+                  onClick={() => {
+                    setCreateError("");
+                    setCreateOpen(true);
+                  }}
+                  className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
+                >
+                  <MaterialIcon name="add" className="text-[17px]" />
+                  <span>Create Role</span>
+                </button>
+              </>
+            ) : null}
           </div>
-        ) : null}
-      </div>
+        }
+      />
 
       {error ? <AdminNotice tone="warning">{error}</AdminNotice> : null}
       {notice ? <AdminNotice tone="success">{notice}</AdminNotice> : null}
 
-      {/* Sticky / Inline Unsaved Changes Bar */}
+      {/* Sticky Unsaved Changes Bar */}
       {dirtyUpdates.length > 0 ? (
-        <div className="sticky top-[72px] z-20 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-indigo-200 bg-indigo-50/95 px-4 py-3 shadow-sm backdrop-blur-sm">
-          <div className="flex items-center gap-2 text-sm font-semibold text-indigo-950">
-            <MaterialIcon name="pending_actions" className="text-[19px] text-indigo-600" />
+        <div className="sticky top-16 z-20 flex flex-col gap-3 rounded-2xl border border-primary/25 bg-white/95 p-3.5 shadow-lg shadow-neutral-950/5 backdrop-blur-md sm:flex-row sm:items-center sm:justify-between sm:px-4">
+          <div className="flex items-center gap-2.5 text-sm font-semibold text-neutral-950">
+            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <MaterialIcon name="pending_actions" className="text-[18px]" />
+            </span>
             <span>
-              {dirtyUpdates.length} unsaved change
+              {dirtyUpdates.length} unsaved permission change
               {dirtyUpdates.length === 1 ? "" : "s"}
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
             <button
               type="button"
               disabled={saving}
               onClick={handleDiscard}
-              className="rounded-lg border border-indigo-200 bg-white px-3.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
+              className={cn(adminButtonClass.secondary, "h-9 w-full justify-center px-3.5 text-xs sm:w-auto")}
             >
               Discard
             </button>
@@ -458,7 +502,7 @@ export default function RbacRolesPage() {
               type="button"
               disabled={saving}
               onClick={() => void handleSave()}
-              className="inline-flex items-center gap-1.5 rounded-lg bg-indigo-600 px-4 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
+              className={cn(adminButtonClass.primary, "h-9 w-full justify-center px-4 text-xs sm:w-auto")}
             >
               {saving ? (
                 <>
@@ -477,114 +521,347 @@ export default function RbacRolesPage() {
       ) : null}
 
       {matrix === null ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8">
+        <div className="rounded-2xl bg-white p-8 ring-1 ring-neutral-200/90">
           <AdminLoading />
         </div>
       ) : (
         <>
-          {/* Role Summary Cards */}
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-            {matrix.roles.map((role) => (
+          {/* Quick Overview Strip */}
+          <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
+            {[
+              {
+                label: "Total Roles",
+                value: matrix.roles.length,
+                icon: "shield_person",
+                accent: "bg-primary/10 text-primary",
+              },
+              {
+                label: "Custom Roles",
+                value: customRolesCount,
+                icon: "tune",
+                accent: "bg-teal-50 text-teal-700",
+              },
+              {
+                label: "Modules Governed",
+                value: modulesList.length,
+                icon: "grid_view",
+                accent: "bg-indigo-50 text-indigo-700",
+              },
+              {
+                label: "Pending Edits",
+                value: dirtyUpdates.length,
+                icon: dirtyUpdates.length > 0 ? "edit_note" : "check_circle",
+                accent:
+                  dirtyUpdates.length > 0
+                    ? "bg-amber-50 text-amber-700"
+                    : "bg-emerald-50 text-emerald-700",
+              },
+            ].map((stat) => (
               <div
-                key={role.role}
-                className="flex flex-col justify-between rounded-xl border border-slate-200 bg-white p-4 shadow-xs"
+                key={stat.label}
+                className="flex items-center justify-between gap-2 rounded-2xl bg-white p-3.5 ring-1 ring-neutral-200/90 sm:p-4"
               >
-                <div>
-                  <div className="flex items-start justify-between gap-2">
-                    <div className="min-w-0">
-                      <h3 className="flex items-center gap-1.5 truncate text-sm font-bold text-slate-900">
-                        <span className="truncate">{role.label}</span>
-                        {!role.editable ? (
-                          <span
-                            title="System-protected role. Permissions cannot be modified."
-                            className="inline-flex shrink-0 items-center text-slate-400"
-                          >
-                            <MaterialIcon name="lock" className="text-[14px]" />
-                          </span>
-                        ) : null}
-                      </h3>
-                      <p className="mt-0.5 font-mono text-[11px] text-slate-400">
-                        {role.role}
-                      </p>
-                    </div>
-                    <span
-                      className={cn(
-                        "shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide",
-                        role.adminAccess
-                          ? role.isSystem
-                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                            : "border-teal-200 bg-teal-50 text-teal-800"
-                          : "border-rose-200 bg-rose-50 text-rose-700",
-                      )}
-                    >
-                      {!role.adminAccess
-                        ? "Storefront"
-                        : role.isSystem
-                          ? "System"
-                          : "Custom"}
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                    {role.description || "Custom staff role with configurable module access."}
+                <div className="min-w-0">
+                  <p className="truncate text-xs font-medium text-neutral-500">{stat.label}</p>
+                  <p className="mt-1 text-xl font-bold tabular-nums text-neutral-950 sm:text-2xl">
+                    {stat.value}
                   </p>
                 </div>
-
-                <div className="mt-3 flex items-center justify-between gap-2 border-t border-slate-100 pt-2.5 text-[11px] font-medium text-slate-500">
-                  <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 font-semibold text-slate-700 tabular-nums">
-                    <MaterialIcon name="group" className="text-[13px] text-slate-500" />
-                    {role.userCount} {role.userCount === 1 ? "user" : "users"}
-                  </span>
-
-                  {!role.isSystem ? (
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => openEditModal(role)}
-                        className="inline-flex items-center gap-0.5 rounded-md px-2 py-1 text-[11px] font-semibold text-slate-600 hover:bg-slate-100 hover:text-slate-900"
-                      >
-                        <MaterialIcon name="edit" className="text-[13px]" />
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void openDeleteModal(role)}
-                        className="inline-flex items-center gap-0.5 rounded-md px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700"
-                      >
-                        <MaterialIcon name="delete" className="text-[13px]" />
-                        Delete
-                      </button>
-                    </div>
-                  ) : (
-                    <span
-                      className={cn(
-                        "font-semibold",
-                        role.editable ? "text-indigo-600" : "text-slate-400",
-                      )}
-                    >
-                      {role.editable ? "Editable" : "Locked"}
-                    </span>
+                <span
+                  className={cn(
+                    "inline-flex size-10 shrink-0 items-center justify-center rounded-xl",
+                    stat.accent,
                   )}
-                </div>
+                >
+                  <MaterialIcon name={stat.icon} className="text-[20px]" />
+                </span>
               </div>
             ))}
           </div>
 
-          {/* Interactive Permission Matrix Table */}
-          <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
-            <div className="border-b border-slate-200 bg-slate-50/70 px-4 py-3">
-              <h2 className="text-sm font-bold text-slate-900">
-                Module Permission Matrix
-              </h2>
-              <p className="text-xs text-slate-500">
-                Customize module access for Editor, Viewer, and all custom staff roles.
-                Superadmin (Full) and Customer (No Admin Access) are locked by security policy.
-              </p>
+          {/* Role Summary Cards */}
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            {matrix.roles.map((role) => {
+              const enabledModules = modulesList.filter((mod) => {
+                const key = cellKey(role.role, mod.key);
+                const perm = role.permissions.find((p) => p.moduleKey === mod.key);
+                const level = (pending[key] ?? perm?.access ?? "none") as ModuleAccessLevel;
+                return level !== "none";
+              }).length;
+              const coveragePct =
+                modulesList.length > 0 ? Math.round((enabledModules / modulesList.length) * 100) : 0;
+              const dirtyForRole = dirtyCountByRole[role.role] ?? 0;
+
+              return (
+                <div
+                  key={role.role}
+                  className={cn(
+                    "flex flex-col justify-between rounded-2xl bg-white p-4 ring-1 transition-all hover:shadow-sm",
+                    dirtyForRole > 0
+                      ? "ring-primary/40 shadow-xs"
+                      : "ring-neutral-200/90 hover:ring-neutral-300",
+                  )}
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h3 className="flex items-center gap-1.5 truncate text-sm font-bold text-neutral-950">
+                          <span className="truncate">{role.label}</span>
+                          {!role.editable ? (
+                            <span
+                              title="System-protected role. Permissions cannot be modified."
+                              className="inline-flex shrink-0 items-center text-neutral-400"
+                            >
+                              <MaterialIcon name="lock" className="text-[14px]" />
+                            </span>
+                          ) : null}
+                        </h3>
+                        <p className="mt-0.5 font-mono text-[11px] text-neutral-400">
+                          {role.role}
+                        </p>
+                      </div>
+                      <span
+                        className={cn(
+                          "shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide",
+                          role.adminAccess
+                            ? role.isSystem
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                              : "border-teal-200 bg-teal-50 text-teal-800"
+                            : "border-rose-200 bg-rose-50 text-rose-700",
+                        )}
+                      >
+                        {!role.adminAccess
+                          ? "Storefront"
+                          : role.isSystem
+                            ? "System"
+                            : "Custom"}
+                      </span>
+                    </div>
+                    <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-neutral-600">
+                      {role.description || "Custom staff role with configurable module access."}
+                    </p>
+
+                    {/* Module access coverage meter */}
+                    <div className="mt-3 space-y-1">
+                      <div className="flex items-center justify-between text-[11px] text-neutral-500">
+                        <span>Module access</span>
+                        <span className="font-semibold text-neutral-700 tabular-nums">
+                          {enabledModules}/{modulesList.length}
+                        </span>
+                      </div>
+                      <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-100">
+                        <div
+                          className={cn(
+                            "h-full rounded-full transition-all",
+                            role.adminAccess ? "bg-primary" : "bg-neutral-300",
+                          )}
+                          style={{ width: `${coveragePct}%` }}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between gap-2 border-t border-neutral-100 pt-2.5 text-[11px] font-medium text-neutral-500">
+                    <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-2 py-0.5 font-semibold text-neutral-700 tabular-nums">
+                      <MaterialIcon name="group" className="text-[13px] text-neutral-500" />
+                      {role.userCount} {role.userCount === 1 ? "user" : "users"}
+                    </span>
+
+                    {!role.isSystem ? (
+                      <div className="flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => openEditModal(role)}
+                          className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 text-[11px] font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
+                        >
+                          <MaterialIcon name="edit" className="text-[13px]" />
+                          Edit
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void openDeleteModal(role)}
+                          className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700"
+                        >
+                          <MaterialIcon name="delete" className="text-[13px]" />
+                          Delete
+                        </button>
+                      </div>
+                    ) : (
+                      <span
+                        className={cn(
+                          "font-semibold",
+                          role.editable ? "text-primary" : "text-neutral-400",
+                        )}
+                      >
+                        {dirtyForRole > 0
+                          ? `${dirtyForRole} edited`
+                          : role.editable
+                            ? "Editable"
+                            : "Locked"}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+
+          {/* Interactive Permission Matrix */}
+          <div className="overflow-hidden rounded-2xl bg-white shadow-2xs ring-1 ring-neutral-200/90">
+            <div className="flex flex-col gap-3 border-b border-neutral-200 bg-neutral-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
+                <h2 className="text-sm font-bold text-neutral-950 sm:text-base">
+                  Module Permission Matrix
+                </h2>
+                <p className="mt-0.5 text-xs text-neutral-500">
+                  Customize access for Editor, Viewer, and custom staff roles. Superadmin and Customer are policy-locked.
+                </p>
+              </div>
+              <div className="relative w-full sm:w-64">
+                <MaterialIcon
+                  name="search"
+                  className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[17px] text-neutral-400"
+                />
+                <input
+                  type="text"
+                  value={moduleQuery}
+                  onChange={(e) => setModuleQuery(e.target.value)}
+                  placeholder="Filter modules..."
+                  className="h-9 w-full rounded-xl border border-neutral-200 bg-white pr-8 pl-9 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-primary focus:outline-none"
+                />
+                {moduleQuery ? (
+                  <button
+                    type="button"
+                    aria-label="Clear module filter"
+                    onClick={() => setModuleQuery("")}
+                    className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-0.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                  >
+                    <MaterialIcon name="close" className="text-[15px]" />
+                  </button>
+                ) : null}
+              </div>
             </div>
-            <div className="overflow-x-auto">
+
+            {/* Mobile & Tablet Role-by-Role Editor (< lg) */}
+            <div className="lg:hidden">
+              <div className="flex items-center gap-1.5 overflow-x-auto border-b border-neutral-100 bg-white px-4 py-3 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+                {matrix.roles.map((role) => {
+                  const selected = activeMobileRole?.role === role.role;
+                  const dirtyCount = dirtyCountByRole[role.role] ?? 0;
+                  return (
+                    <button
+                      key={role.role}
+                      type="button"
+                      onClick={() => setMobileRoleSlug(role.role)}
+                      className={cn(
+                        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors ring-1",
+                        selected
+                          ? "bg-neutral-950 text-white ring-neutral-950"
+                          : "bg-neutral-50 text-neutral-700 ring-neutral-200 hover:bg-neutral-100",
+                      )}
+                    >
+                      {!role.editable ? (
+                        <MaterialIcon name="lock" className="text-[13px] opacity-75" />
+                      ) : null}
+                      <span>{role.label}</span>
+                      {dirtyCount > 0 ? (
+                        <span
+                          className={cn(
+                            "rounded-full px-1.5 py-0.2 text-[10px] font-bold tabular-nums",
+                            selected ? "bg-white/20 text-white" : "bg-primary/15 text-primary",
+                          )}
+                        >
+                          {dirtyCount}
+                        </span>
+                      ) : null}
+                    </button>
+                  );
+                })}
+              </div>
+
+              {activeMobileRole ? (
+                <div className="divide-y divide-neutral-100">
+                  {filteredModules.length === 0 ? (
+                    <p className="p-6 text-center text-sm text-neutral-500">
+                      No modules match &ldquo;{moduleQuery}&rdquo;.
+                    </p>
+                  ) : (
+                    filteredModules.map((mod) => {
+                      const perm = activeMobileRole.permissions.find((p) => p.moduleKey === mod.key);
+                      const key = cellKey(activeMobileRole.role, mod.key);
+                      const currentAccess = (pending[key] ?? perm?.access ?? "none") as ModuleAccessLevel;
+                      const isDirty = key in pending;
+                      const optStyle =
+                        ACCESS_OPTIONS.find((o) => o.value === currentAccess)?.selectClass ??
+                        ACCESS_OPTIONS[0].selectClass;
+                      const badge = ACCESS_BADGE[currentAccess] ?? ACCESS_BADGE.none;
+
+                      return (
+                        <div key={mod.key} className="flex flex-col gap-2.5 p-4 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="min-w-0">
+                            <p className="text-sm font-semibold text-neutral-950">{mod.label}</p>
+                            {mod.description ? (
+                              <p className="mt-0.5 text-xs leading-snug text-neutral-500">
+                                {mod.description}
+                              </p>
+                            ) : null}
+                          </div>
+
+                          <div className="shrink-0 sm:w-44">
+                            {activeMobileRole.editable ? (
+                              <select
+                                aria-label={`${activeMobileRole.label} permission for ${mod.label}`}
+                                value={currentAccess}
+                                disabled={saving || resetting}
+                                onChange={(e) =>
+                                  handleSelectChange(
+                                    activeMobileRole.role,
+                                    mod.key,
+                                    e.target.value as ModuleAccessLevel,
+                                  )
+                                }
+                                className={cn(
+                                  "h-9 w-full cursor-pointer rounded-xl border px-3 text-xs font-semibold outline-none transition focus:ring-2 focus:ring-primary/30 disabled:opacity-60",
+                                  optStyle,
+                                  isDirty && "ring-2 ring-primary/70",
+                                )}
+                              >
+                                {ACCESS_OPTIONS.map((opt) => (
+                                  <option
+                                    key={opt.value}
+                                    value={opt.value}
+                                    className="bg-white text-neutral-900"
+                                  >
+                                    {opt.label}
+                                  </option>
+                                ))}
+                              </select>
+                            ) : (
+                              <span
+                                className={cn(
+                                  "inline-flex w-full items-center justify-center gap-1 rounded-full border px-3 py-1.5 text-xs font-semibold sm:w-auto",
+                                  badge.className,
+                                )}
+                              >
+                                <MaterialIcon name="lock" className="text-[13px] opacity-70" />
+                                {badge.label}
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })
+                  )}
+                </div>
+              ) : null}
+            </div>
+
+            {/* Desktop Full Matrix Table (>= lg) */}
+            <div className="hidden overflow-x-auto lg:block">
               <table className="w-full min-w-[820px] border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/50 text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    <th className="w-[260px] px-4 py-3">Module</th>
+                  <tr className="border-b border-neutral-200 bg-neutral-50/60 text-xs font-semibold uppercase tracking-wider text-neutral-500">
+                    <th className="sticky left-0 z-10 w-[260px] bg-neutral-50 px-4 py-3">Module</th>
                     {matrix.roles.map((role) => (
                       <th key={role.role} className="min-w-[155px] px-4 py-3">
                         <div className="flex items-center gap-1.5">
@@ -596,7 +873,7 @@ export default function RbacRolesPage() {
                                   ? "Superadmin always has Full Access (system-protected)."
                                   : "Customer accounts are permanently blocked from admin modules."
                               }
-                              className="inline-flex text-slate-400"
+                              className="inline-flex text-neutral-400"
                             >
                               <MaterialIcon name="lock" className="text-[13px]" />
                             </span>
@@ -606,100 +883,111 @@ export default function RbacRolesPage() {
                     ))}
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
-                  {modulesList.map((mod) => (
-                    <tr
-                      key={mod.key}
-                      className="transition-colors hover:bg-slate-50/60"
-                    >
-                      <td className="px-4 py-3 align-top">
-                        <p className="font-semibold text-slate-900">{mod.label}</p>
-                        {mod.description ? (
-                          <p className="mt-0.5 text-[11px] leading-snug text-slate-500">
-                            {mod.description}
-                          </p>
-                        ) : null}
+                <tbody className="divide-y divide-neutral-100">
+                  {filteredModules.length === 0 ? (
+                    <tr>
+                      <td
+                        colSpan={matrix.roles.length + 1}
+                        className="px-4 py-8 text-center text-sm text-neutral-500"
+                      >
+                        No modules match &ldquo;{moduleQuery}&rdquo;.
                       </td>
-                      {matrix.roles.map((role) => {
-                        const perm = role.permissions.find(
-                          (p) => p.moduleKey === mod.key,
-                        );
-                        const key = cellKey(role.role, mod.key);
-                        const currentAccess = (pending[key] ??
-                          perm?.access ??
-                          "none") as ModuleAccessLevel;
-                        const isDirty = key in pending;
+                    </tr>
+                  ) : (
+                    filteredModules.map((mod) => (
+                      <tr
+                        key={mod.key}
+                        className="transition-colors hover:bg-neutral-50/70"
+                      >
+                        <td className="sticky left-0 z-10 bg-white px-4 py-3 align-top">
+                          <p className="font-semibold text-neutral-950">{mod.label}</p>
+                          {mod.description ? (
+                            <p className="mt-0.5 text-[11px] leading-snug text-neutral-500">
+                              {mod.description}
+                            </p>
+                          ) : null}
+                        </td>
+                        {matrix.roles.map((role) => {
+                          const perm = role.permissions.find(
+                            (p) => p.moduleKey === mod.key,
+                          );
+                          const key = cellKey(role.role, mod.key);
+                          const currentAccess = (pending[key] ??
+                            perm?.access ??
+                            "none") as ModuleAccessLevel;
+                          const isDirty = key in pending;
 
-                        if (role.editable) {
-                          const optStyle =
-                            ACCESS_OPTIONS.find((o) => o.value === currentAccess)
-                              ?.selectClass ?? ACCESS_OPTIONS[0].selectClass;
+                          if (role.editable) {
+                            const optStyle =
+                              ACCESS_OPTIONS.find((o) => o.value === currentAccess)
+                                ?.selectClass ?? ACCESS_OPTIONS[0].selectClass;
+                            return (
+                              <td
+                                key={`${role.role}-${mod.key}`}
+                                className="px-4 py-3 align-top"
+                              >
+                                <select
+                                  aria-label={`${role.label} permission for ${mod.label}`}
+                                  value={currentAccess}
+                                  disabled={saving || resetting}
+                                  onChange={(e) =>
+                                    handleSelectChange(
+                                      role.role,
+                                      mod.key,
+                                      e.target.value as ModuleAccessLevel,
+                                    )
+                                  }
+                                  className={cn(
+                                    "h-8 w-full max-w-[155px] cursor-pointer rounded-lg border px-2.5 text-xs font-semibold outline-none transition focus:ring-2 focus:ring-primary/30 disabled:opacity-60",
+                                    optStyle,
+                                    isDirty && "ring-2 ring-primary/70",
+                                  )}
+                                >
+                                  {ACCESS_OPTIONS.map((opt) => (
+                                    <option
+                                      key={opt.value}
+                                      value={opt.value}
+                                      className="bg-white text-neutral-900"
+                                    >
+                                      {opt.label}
+                                    </option>
+                                  ))}
+                                </select>
+                              </td>
+                            );
+                          }
+
+                          const badge =
+                            ACCESS_BADGE[currentAccess] ?? ACCESS_BADGE.none;
+                          const lockTooltip =
+                            role.role === "superadmin"
+                              ? "System-protected: Superadmin always retains Full Access."
+                              : "System-protected: Customer accounts are permanently blocked from /admin.";
+
                           return (
                             <td
                               key={`${role.role}-${mod.key}`}
                               className="px-4 py-3 align-top"
                             >
-                              <select
-                                aria-label={`${role.label} permission for ${mod.label}`}
-                                value={currentAccess}
-                                disabled={saving || resetting}
-                                onChange={(e) =>
-                                  handleSelectChange(
-                                    role.role,
-                                    mod.key,
-                                    e.target.value as ModuleAccessLevel,
-                                  )
-                                }
+                              <span
+                                title={lockTooltip}
                                 className={cn(
-                                  "h-8 w-full max-w-[155px] cursor-pointer rounded-lg border px-2.5 text-xs font-semibold outline-none transition focus:ring-2 focus:ring-indigo-500/30 disabled:opacity-60",
-                                  optStyle,
-                                  isDirty && "ring-2 ring-indigo-500/70",
+                                  "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold",
+                                  badge.className,
                                 )}
                               >
-                                {ACCESS_OPTIONS.map((opt) => (
-                                  <option
-                                    key={opt.value}
-                                    value={opt.value}
-                                    className="bg-white text-slate-900"
-                                  >
-                                    {opt.label}
-                                  </option>
-                                ))}
-                              </select>
+                                <MaterialIcon
+                                  name="lock"
+                                  className="text-[12px] opacity-70"
+                                />
+                                {badge.label}
+                              </span>
                             </td>
                           );
-                        }
-
-                        const badge =
-                          ACCESS_BADGE[currentAccess] ?? ACCESS_BADGE.none;
-                        const lockTooltip =
-                          role.role === "superadmin"
-                            ? "System-protected: Superadmin always retains Full Access."
-                            : "System-protected: Customer accounts are permanently blocked from /admin.";
-
-                        return (
-                          <td
-                            key={`${role.role}-${mod.key}`}
-                            className="px-4 py-3 align-top"
-                          >
-                            <span
-                              title={lockTooltip}
-                              className={cn(
-                                "inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-[11px] font-semibold",
-                                badge.className,
-                              )}
-                            >
-                              <MaterialIcon
-                                name="lock"
-                                className="text-[12px] opacity-70"
-                              />
-                              {badge.label}
-                            </span>
-                          </td>
-                        );
-                      })}
-                    </tr>
-                  ))}
+                        })}
+                      </tr>
+                    ))
+                  )}
                 </tbody>
               </table>
             </div>
@@ -719,7 +1007,7 @@ export default function RbacRolesPage() {
             {createError ? <AdminNotice tone="warning">{createError}</AdminNotice> : null}
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-neutral-700">
                 Role Name
               </label>
               <input
@@ -732,18 +1020,18 @@ export default function RbacRolesPage() {
                   setCreateDraft((d) => ({ ...d, label: e.target.value }))
                 }
                 placeholder="e.g. Order Manager, Accountant, Warehouse Staff"
-                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                className={adminFieldClass}
               />
-              <p className="mt-1 text-[11px] text-slate-500">
+              <p className="mt-1.5 text-[11px] text-neutral-500">
                 Slug preview:{" "}
-                <code className="rounded bg-slate-100 px-1.5 py-0.5 font-mono text-slate-700">
+                <code className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-neutral-700">
                   {effectiveSlugPreview}
                 </code>
               </p>
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-neutral-700">
                 Description (optional)
               </label>
               <textarea
@@ -754,12 +1042,12 @@ export default function RbacRolesPage() {
                   setCreateDraft((d) => ({ ...d, description: e.target.value }))
                 }
                 placeholder="Briefly describe what this role is responsible for."
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                className={cn(adminFieldClass, "h-auto py-2.5")}
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-neutral-700">
                 Start permissions from
               </label>
               <select
@@ -767,7 +1055,7 @@ export default function RbacRolesPage() {
                 onChange={(e) =>
                   setCreateDraft((d) => ({ ...d, cloneFromRole: e.target.value }))
                 }
-                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                className={adminFieldClass}
               >
                 <option value="">Blank (No Access on all modules)</option>
                 {cloneableRoles.map((r) => (
@@ -778,19 +1066,19 @@ export default function RbacRolesPage() {
               </select>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 disabled={createBusy}
                 onClick={() => setCreateOpen(false)}
-                className={adminButtonClass.secondary}
+                className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={createBusy}
-                className={adminButtonClass.primary}
+                className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               >
                 {createBusy ? "Creating..." : "Create Role"}
               </button>
@@ -811,7 +1099,7 @@ export default function RbacRolesPage() {
             {editError ? <AdminNotice tone="warning">{editError}</AdminNotice> : null}
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-neutral-700">
                 Role Name
               </label>
               <input
@@ -823,12 +1111,12 @@ export default function RbacRolesPage() {
                 onChange={(e) =>
                   setEditDraft((d) => ({ ...d, label: e.target.value }))
                 }
-                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                className={adminFieldClass}
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-neutral-700">
                 Description
               </label>
               <textarea
@@ -838,23 +1126,23 @@ export default function RbacRolesPage() {
                 onChange={(e) =>
                   setEditDraft((d) => ({ ...d, description: e.target.value }))
                 }
-                className="w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                className={cn(adminFieldClass, "h-auto py-2.5")}
               />
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 disabled={editBusy}
                 onClick={() => setEditingRole(null)}
-                className={adminButtonClass.secondary}
+                className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={editBusy}
-                className={adminButtonClass.primary}
+                className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               >
                 {editBusy ? "Saving..." : "Save Role"}
               </button>
@@ -882,7 +1170,7 @@ export default function RbacRolesPage() {
               <>
                 {deleteImpact.assignedUsersCount > 0 ? (
                   <div className="space-y-3">
-                    <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
+                    <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
                       <strong>
                         {deleteImpact.assignedUsersCount} user
                         {deleteImpact.assignedUsersCount === 1 ? "" : "s"}
@@ -891,13 +1179,13 @@ export default function RbacRolesPage() {
                       sessions will be revoked so the new permissions apply immediately.
                     </div>
                     <div>
-                      <label className="mb-1 block text-xs font-semibold text-slate-700">
+                      <label className="mb-1 block text-xs font-semibold text-neutral-700">
                         Reassign users to
                       </label>
                       <select
                         value={reassignTo}
                         onChange={(e) => setReassignTo(e.target.value)}
-                        className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                        className={adminFieldClass}
                       >
                         {deleteImpact.reassignmentTargets.map((target) => (
                           <option key={target.slug} value={target.slug}>
@@ -908,18 +1196,18 @@ export default function RbacRolesPage() {
                     </div>
                   </div>
                 ) : (
-                  <p className="text-xs leading-relaxed text-slate-600">
+                  <p className="text-xs leading-relaxed text-neutral-600">
                     No users are currently assigned to <strong>{deletingRole.label}</strong>.
                     Deleting it will permanently remove the role and its permission rules.
                   </p>
                 )}
 
-                <div className="flex justify-end gap-2 pt-2">
+                <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
                   <button
                     type="button"
                     disabled={deleteBusy}
                     onClick={() => setDeletingRole(null)}
-                    className={adminButtonClass.secondary}
+                    className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
                   >
                     Cancel
                   </button>
@@ -927,7 +1215,7 @@ export default function RbacRolesPage() {
                     type="button"
                     disabled={deleteBusy || !deleteImpact.canDelete}
                     onClick={() => void handleConfirmDelete()}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-rose-600 px-4 py-2 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
+                    className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-rose-600 px-5 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50 sm:w-auto"
                   >
                     {deleteBusy ? "Deleting..." : "Confirm Delete"}
                   </button>
@@ -951,28 +1239,28 @@ export default function RbacRolesPage() {
             }
           }}
         >
-          <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl">
+          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-5 shadow-2xl sm:p-6">
             <div className="flex items-start gap-3">
               <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-amber-50 text-amber-700">
                 <MaterialIcon name="restart_alt" className="text-[22px]" />
               </span>
               <div>
-                <h3 className="text-base font-bold text-slate-900">
+                <h3 className="text-base font-bold text-neutral-950">
                   Reset system defaults?
                 </h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-600">
+                <p className="mt-1 text-xs leading-relaxed text-neutral-600">
                   This will restore all module permissions for <strong>Editor</strong> and{" "}
                   <strong>Viewer</strong> back to the built-in defaults. Custom roles,
                   Superadmin, and Customer remain untouched.
                 </p>
               </div>
             </div>
-            <div className="mt-5 flex items-center justify-end gap-2">
+            <div className="mt-5 flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-end">
               <button
                 type="button"
                 disabled={resetting}
                 onClick={() => setConfirmResetOpen(false)}
-                className="rounded-lg border border-slate-200 px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+                className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
               >
                 Cancel
               </button>
@@ -980,7 +1268,7 @@ export default function RbacRolesPage() {
                 type="button"
                 disabled={resetting}
                 onClick={() => void handleConfirmReset()}
-                className="inline-flex items-center gap-1.5 rounded-lg bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 disabled:opacity-50"
+                className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-amber-600 px-5 text-sm font-semibold text-white transition hover:bg-amber-700 disabled:opacity-50 sm:w-auto"
               >
                 {resetting ? "Resetting…" : "Confirm Reset"}
               </button>
