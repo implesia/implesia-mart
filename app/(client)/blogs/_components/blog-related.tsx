@@ -29,10 +29,14 @@ export function BlogRelatedProducts({
   if (!related?.isActive || !items.length) return null;
 
   return (
-    <div className="mt-8 overflow-hidden rounded-2xl border border-neutral-200/90 bg-white">
-      <div className="border-b border-neutral-200 px-4 py-3.5 sm:px-5">
+    <div className="relative mt-8 overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)]">
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-primary/70 via-teal-400/50 to-transparent"
+      />
+      <div className="border-b border-neutral-100 px-4 py-3.5 sm:px-5">
         {related.productsTitle.trim() ? (
-          <h3 className="text-base font-semibold text-neutral-950 sm:text-lg">
+          <h3 className="text-base font-bold text-neutral-950 sm:text-lg">
             {related.productsTitle}
           </h3>
         ) : null}
@@ -49,8 +53,8 @@ export function BlogRelatedProducts({
               key={product.slug}
               href={productPath(product)}
               className={cn(
-                "group flex items-center gap-3 rounded-xl border border-neutral-200/90 p-2.5 sm:p-3",
-                "transition-colors hover:border-primary/40",
+                "group flex items-center gap-3 rounded-xl border border-neutral-200/90 bg-[#fafbfc] p-2.5 sm:p-3",
+                "transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:bg-white hover:shadow-sm",
               )}
             >
               <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-[#f5f6f8] sm:size-[72px]">
