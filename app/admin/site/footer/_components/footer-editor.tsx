@@ -60,38 +60,48 @@ function RowTools({
   onRemove: () => void;
 }) {
   return (
-    <div className="flex items-center gap-1.5">
-      <label className="mr-1 inline-flex min-h-9 items-center gap-1.5 text-sm text-neutral-700">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200/70 pt-2.5">
+      <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium text-neutral-700 ring-1 ring-neutral-200/90 transition-colors hover:bg-neutral-50">
         <input
           type="checkbox"
           checked={enabled}
           onChange={(e) => onEnabled(e.target.checked)}
-          className="size-4"
+          className="size-4 accent-primary"
         />
-        Show
+        <span>{enabled ? "Visible" : "Hidden"}</span>
         <span className="sr-only"> {label}</span>
       </label>
-      <button
-        type="button"
-        className={iconButton}
-        disabled={index === 0}
-        onClick={() => onMove(index - 1)}
-        aria-label={`Move ${label} up`}
-      >
-        <MaterialIcon name="arrow_upward" className="text-[18px]" />
-      </button>
-      <button
-        type="button"
-        className={iconButton}
-        disabled={index === count - 1}
-        onClick={() => onMove(index + 1)}
-        aria-label={`Move ${label} down`}
-      >
-        <MaterialIcon name="arrow_downward" className="text-[18px]" />
-      </button>
-      <button type="button" className={iconButton} onClick={onRemove} aria-label={`Remove ${label}`}>
-        <MaterialIcon name="delete" className="text-[18px]" />
-      </button>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          className={iconButton}
+          disabled={index === 0}
+          onClick={() => onMove(index - 1)}
+          aria-label={`Move ${label} up`}
+          title="Move up"
+        >
+          <MaterialIcon name="arrow_upward" className="text-[18px]" />
+        </button>
+        <button
+          type="button"
+          className={iconButton}
+          disabled={index === count - 1}
+          onClick={() => onMove(index + 1)}
+          aria-label={`Move ${label} down`}
+          title="Move down"
+        >
+          <MaterialIcon name="arrow_downward" className="text-[18px]" />
+        </button>
+        <button
+          type="button"
+          className={cn(iconButton, "hover:bg-red-50 hover:text-red-700 hover:ring-red-200")}
+          onClick={onRemove}
+          aria-label={`Remove ${label}`}
+          title="Remove"
+        >
+          <MaterialIcon name="delete" className="text-[18px]" />
+        </button>
+      </div>
     </div>
   );
 }
@@ -112,24 +122,61 @@ export function LinkList({
     onChange(links.map((item, i) => (i === index ? { ...item, ...change } : item)));
   return (
     <div className="space-y-3">
-      {links.length === 0 ? <p className="text-sm text-neutral-500">No links yet.</p> : null}
+      {links.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50/70 px-4 py-6 text-center text-sm text-neutral-500">
+          No links yet. Add your first link below.
+        </div>
+      ) : null}
       {links.map((item, index) => {
         const label = `${name} link ${index + 1}`;
         return (
-          <div key={index} className="grid gap-2 rounded-xl bg-neutral-50 p-3 ring-1 ring-neutral-200/70">
-            <div className="grid gap-2 sm:grid-cols-2">
-              <div>
+          <div
+            key={index}
+            className={cn(
+              "grid gap-3 rounded-2xl p-3.5 ring-1 transition-all sm:p-4",
+              item.enabled
+                ? "bg-neutral-50/70 ring-neutral-200/80 hover:bg-white hover:shadow-xs hover:ring-neutral-300/80"
+                : "bg-neutral-100/60 opacity-80 ring-neutral-200/60",
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-[11px] font-bold text-white tabular-nums">
+                  {index + 1}
+                </span>
+                <span className="truncate text-xs font-semibold text-neutral-700">
+                  {item.label.trim() || `Untitled ${name.toLowerCase()} link`}
+                </span>
+              </div>
+              <span
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                  item.enabled
+                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20"
+                    : "bg-neutral-200/80 text-neutral-600",
+                )}
+              >
+                <span
+                  className={cn("size-1.5 rounded-full", item.enabled ? "bg-emerald-500" : "bg-neutral-400")}
+                  aria-hidden
+                />
+                {item.enabled ? "Shown" : "Hidden"}
+              </span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="min-w-0">
                 <FieldLabel htmlFor={`${id}-l-${index}`}>Label</FieldLabel>
                 <input
                   id={`${id}-l-${index}`}
                   className={adminFieldClass}
                   value={item.label}
                   maxLength={FOOTER_LIMITS.linkLabel}
+                  placeholder="e.g. Products"
                   onChange={(e) => patch(index, { label: e.target.value })}
                 />
               </div>
-              <div>
-                <FieldLabel htmlFor={`${id}-h-${index}`}>Link</FieldLabel>
+              <div className="min-w-0">
+                <FieldLabel htmlFor={`${id}-h-${index}`}>Link URL or path</FieldLabel>
                 <input
                   id={`${id}-h-${index}`}
                   className={adminFieldClass}
@@ -154,7 +201,7 @@ export function LinkList({
       })}
       <button
         type="button"
-        className={adminButtonClass.secondary}
+        className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
         disabled={links.length >= max}
         onClick={() => onChange([...links, blankLink()])}
       >
@@ -165,12 +212,34 @@ export function LinkList({
   );
 }
 
-export function Card({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+export function Card({
+  title,
+  hint,
+  badge,
+  icon,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  badge?: React.ReactNode;
+  icon?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="grid min-w-0 gap-4 rounded-2xl bg-white p-4 ring-1 ring-neutral-200/90 sm:p-5">
-      <div>
-        <h2 className="text-base font-semibold text-neutral-950">{title}</h2>
-        {hint ? <p className="mt-0.5 text-sm text-neutral-500">{hint}</p> : null}
+    <section className="grid min-w-0 gap-4 rounded-2xl bg-white p-4 shadow-2xs ring-1 ring-neutral-200/90 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          {icon ? (
+            <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <MaterialIcon name={icon} className="text-[20px]" />
+            </span>
+          ) : null}
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold tracking-tight text-neutral-950">{title}</h2>
+            {hint ? <p className="mt-0.5 text-sm leading-relaxed text-neutral-500">{hint}</p> : null}
+          </div>
+        </div>
+        {badge ? <div className="shrink-0">{badge}</div> : null}
       </div>
       {children}
     </section>
