@@ -334,7 +334,11 @@ export function CategoryTiles() {
         description="Manage categories, subcategories, and their order in the storefront menu."
         sectionId="categories"
         extra={
-          <button type="button" onClick={() => addUnder(null)} className={adminButtonClass.primary}>
+          <button
+            type="button"
+            onClick={() => addUnder(null)}
+            className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
+          >
             <MaterialIcon name="add" className="text-[18px]" />
             Add category
           </button>
@@ -390,12 +394,18 @@ export function CategoryTiles() {
             onClick={() => setHeadingOpen((open) => !open)}
             className={cn(
               adminButtonClass.secondary,
-              "h-8 shrink-0 px-3 text-xs",
+              "h-9 w-full shrink-0 justify-between px-3 text-xs sm:h-8 sm:w-auto sm:justify-center",
               headingOpen && "bg-neutral-100 text-neutral-950",
             )}
           >
-            <MaterialIcon name="tune" className="text-[16px]" />
-            Section heading
+            <span className="inline-flex items-center gap-1.5">
+              <MaterialIcon name="tune" className="text-[16px]" />
+              Section heading
+            </span>
+            <MaterialIcon
+              name={headingOpen ? "expand_less" : "expand_more"}
+              className="text-[17px] text-neutral-500"
+            />
           </button>
         </div>
 
@@ -413,8 +423,12 @@ export function CategoryTiles() {
 
         {/* Filter Pills + Search */}
         {tiles.length > 0 ? (
-          <div className="flex flex-col gap-2.5 border-b border-neutral-100 bg-neutral-50/60 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-            <div className="flex rounded-full bg-neutral-200/60 p-0.5" role="tablist" aria-label="Filter by visibility">
+          <div className="flex flex-col gap-2.5 border-b border-neutral-100 bg-neutral-50/60 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div
+              className="grid w-full grid-cols-3 rounded-xl bg-neutral-200/60 p-0.5 sm:inline-flex sm:w-auto sm:rounded-full"
+              role="tablist"
+              aria-label="Filter by visibility"
+            >
               {(
                 [
                   { id: "all", label: "All", count: counts.all },
@@ -431,11 +445,11 @@ export function CategoryTiles() {
                     aria-selected={active}
                     onClick={() => setStatusFilter(tab.id)}
                     className={cn(
-                      "inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors",
+                      "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors sm:h-7 sm:rounded-full sm:px-3",
                       active ? "bg-white text-neutral-950 shadow-2xs" : "text-neutral-600 hover:text-neutral-900",
                     )}
                   >
-                    {tab.label}
+                    <span>{tab.label}</span>
                     <span className={cn("text-[11px] tabular-nums", active ? "text-primary" : "text-neutral-500")}>
                       {tab.count}
                     </span>
@@ -444,7 +458,7 @@ export function CategoryTiles() {
               })}
             </div>
 
-            <label className="relative block w-full sm:w-64">
+            <label className="relative block w-full sm:w-64 md:w-72">
               <MaterialIcon
                 name="search"
                 className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[16px] text-neutral-400"
@@ -455,8 +469,18 @@ export function CategoryTiles() {
                 onChange={(event) => setQuery(event.target.value)}
                 placeholder="Search by name or slug…"
                 aria-label="Search categories"
-                className="h-8 w-full rounded-lg border border-neutral-200 bg-white pr-3 pl-8 text-xs text-neutral-950 outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                className="h-9 w-full rounded-xl border border-neutral-200 bg-white pr-8 pl-8 text-xs text-neutral-950 outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20 sm:h-8 sm:rounded-lg"
               />
+              {query ? (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setQuery("")}
+                  className="absolute top-1/2 right-2 grid size-5 -translate-y-1/2 place-items-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                >
+                  <MaterialIcon name="close" className="text-[14px]" />
+                </button>
+              ) : null}
             </label>
           </div>
         ) : null}
@@ -481,9 +505,19 @@ export function CategoryTiles() {
             </button>
           </div>
         ) : shownRows.length === 0 ? (
-          <p className="px-4 py-8 text-center text-xs text-neutral-500">
-            No categories match this filter.
-          </p>
+          <div className="px-4 py-10 text-center">
+            <p className="text-xs font-medium text-neutral-600">No categories match this filter.</p>
+            <button
+              type="button"
+              onClick={() => {
+                setQuery("");
+                setStatusFilter("all");
+              }}
+              className={cn(adminButtonClass.secondary, "mt-3 h-8 px-3 text-xs")}
+            >
+              Clear filters
+            </button>
+          </div>
         ) : (
           <ol className="divide-y divide-neutral-100">
             {shownRows.map(({ item: tile, depth }) => {
@@ -492,6 +526,7 @@ export function CategoryTiles() {
               );
               const siblingIndex = siblings.findIndex((entry) => entry.id === tile.id);
               const active = isContentActive(tile);
+              const clampedDepth = Math.min(depth, 4);
               return (
                 <li
                   key={tile.id}
@@ -514,86 +549,92 @@ export function CategoryTiles() {
                   )}
                 >
                   <div
-                    className="flex items-center gap-2 py-2.5 pr-3 sm:gap-2.5 sm:pr-4"
-                    style={{ paddingLeft: `calc(${depth} * 1.25rem + 0.75rem)` }}
+                    className="flex flex-col gap-2.5 py-3 pr-3.5 md:flex-row md:items-center md:gap-2.5 md:py-2.5 md:pr-4"
+                    style={{
+                      paddingLeft: `calc(${clampedDepth} * 0.85rem + 0.85rem)`,
+                    }}
                   >
-                    <button
-                      type="button"
-                      draggable={!filtering}
-                      disabled={filtering}
-                      aria-label={`Drag to reorder ${tile.label || "category"}`}
-                      onDragStart={(event) => {
-                        event.dataTransfer.setData("text/plain", tile.id);
-                        event.dataTransfer.effectAllowed = "move";
-                        setDragId(tile.id);
-                      }}
-                      onDragEnd={() => {
-                        setDragId(null);
-                        setOverId(null);
-                      }}
-                      className="grid size-7 shrink-0 cursor-grab place-items-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-30"
-                    >
-                      <MaterialIcon name="drag_indicator" className="text-[18px]" />
-                    </button>
+                    {/* Top / Left: Drag + Index + Image + Info */}
+                    <div className="flex min-w-0 flex-1 items-center gap-2 sm:gap-2.5">
+                      <button
+                        type="button"
+                        draggable={!filtering}
+                        disabled={filtering}
+                        aria-label={`Drag to reorder ${tile.label || "category"}`}
+                        onDragStart={(event) => {
+                          event.dataTransfer.setData("text/plain", tile.id);
+                          event.dataTransfer.effectAllowed = "move";
+                          setDragId(tile.id);
+                        }}
+                        onDragEnd={() => {
+                          setDragId(null);
+                          setOverId(null);
+                        }}
+                        className="hidden size-7 shrink-0 cursor-grab place-items-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-30 md:grid"
+                      >
+                        <MaterialIcon name="drag_indicator" className="text-[18px]" />
+                      </button>
 
-                    {depth > 0 ? (
-                      <span aria-hidden className="text-xs text-neutral-300 select-none">
-                        └
-                      </span>
-                    ) : (
-                      <span className="w-4 shrink-0 text-right text-xs font-medium tabular-nums text-neutral-400">
-                        {siblingIndex + 1}
-                      </span>
-                    )}
-
-                    <button
-                      id={`category-${tile.id}`}
-                      type="button"
-                      onClick={() => setEdit(tile.id)}
-                      className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                    >
-                      <span className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-neutral-200/70">
-                        {tile.imageSrc ? (
-                          <Image
-                            src={categoryImage(tile.imageSrc)}
-                            alt=""
-                            fill
-                            sizes="40px"
-                            className="object-cover"
-                          />
-                        ) : (
-                          <span className="grid size-full place-items-center text-neutral-400">
-                            <MaterialIcon name="image" className="text-[18px]" />
-                          </span>
-                        )}
-                      </span>
-                      <span className="min-w-0 flex-1">
-                        <span className="flex min-w-0 flex-wrap items-center gap-1.5">
-                          <span className="truncate text-sm font-medium text-neutral-950">
-                            {tile.label || "Untitled category"}
-                          </span>
-                          {!active ? (
-                            <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-500">
-                              Hidden
-                            </span>
-                          ) : !tile.visible ? (
-                            <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                              Hidden by parent
-                            </span>
-                          ) : null}
+                      {depth > 0 ? (
+                        <span aria-hidden className="shrink-0 text-xs text-neutral-300 select-none">
+                          └
                         </span>
-                        <span className="mt-0.5 block truncate text-xs text-neutral-500">
-                          {depth > 0 && tile.parentId ? `${labelOf.get(tile.parentId)} › ` : ""}
-                          <span className="font-mono text-[11px] text-neutral-400">/{tile.slug}</span>
-                          {" · "}
-                          {tile.subtreeProductCount === 1
-                            ? "1 product"
-                            : `${tile.subtreeProductCount} products`}
+                      ) : (
+                        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-neutral-100 text-[11px] font-semibold tabular-nums text-neutral-500 md:size-auto md:w-4 md:bg-transparent md:text-right md:text-xs md:text-neutral-400">
+                          {siblingIndex + 1}
                         </span>
-                      </span>
-                    </button>
+                      )}
 
-                    <div className="flex shrink-0 items-center gap-0.5">
+                      <button
+                        id={`category-${tile.id}`}
+                        type="button"
+                        onClick={() => setEdit(tile.id)}
+                        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:gap-3"
+                      >
+                        <span className="relative size-10 shrink-0 overflow-hidden rounded-lg bg-neutral-100 ring-1 ring-neutral-200/70">
+                          {tile.imageSrc ? (
+                            <Image
+                              src={categoryImage(tile.imageSrc)}
+                              alt=""
+                              fill
+                              sizes="40px"
+                              className="object-cover"
+                            />
+                          ) : (
+                            <span className="grid size-full place-items-center text-neutral-400">
+                              <MaterialIcon name="image" className="text-[18px]" />
+                            </span>
+                          )}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="flex min-w-0 flex-wrap items-center gap-1.5">
+                            <span className="truncate text-sm font-semibold text-neutral-950 md:font-medium">
+                              {tile.label || "Untitled category"}
+                            </span>
+                            {!active ? (
+                              <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-500">
+                                Hidden
+                              </span>
+                            ) : !tile.visible ? (
+                              <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                Hidden by parent
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="mt-0.5 block truncate text-xs text-neutral-500">
+                            {depth > 0 && tile.parentId ? `${labelOf.get(tile.parentId)} › ` : ""}
+                            <span className="font-mono text-[11px] text-neutral-400">/{tile.slug}</span>
+                            {" · "}
+                            {tile.subtreeProductCount === 1
+                              ? "1 product"
+                              : `${tile.subtreeProductCount} products`}
+                          </span>
+                        </span>
+                      </button>
+                    </div>
+
+                    {/* Bottom / Right: Visibility Switch + Subcat + Reorder + Edit + Delete */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100/80 pt-2 md:shrink-0 md:justify-end md:gap-0.5 md:border-t-0 md:pt-0">
                       <button
                         type="button"
                         role="switch"
@@ -606,7 +647,7 @@ export function CategoryTiles() {
                             : `Show ${tile.label || "category"}`
                         }
                         onClick={() => void toggleActive(tile)}
-                        className="mr-1 inline-flex cursor-pointer items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:opacity-40"
+                        className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-neutral-100/80 py-1 pr-2.5 pl-1.5 text-xs font-medium transition-colors hover:bg-neutral-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-40 md:mr-1 md:bg-transparent md:p-0 md:hover:bg-transparent"
                       >
                         <span
                           className={cn(
@@ -621,36 +662,47 @@ export function CategoryTiles() {
                             )}
                           />
                         </span>
+                        <span
+                          className={cn(
+                            "text-[11px] font-semibold md:hidden",
+                            active ? "text-emerald-700" : "text-neutral-500",
+                          )}
+                        >
+                          {active ? "Visible" : "Hidden"}
+                        </span>
                       </button>
-                      <IconButton
-                        label={`Add subcategory under ${tile.label || "category"}`}
-                        icon="create_new_folder"
-                        disabled={tile.depth >= maxDepth}
-                        onClick={() => addUnder(tile.id)}
-                      />
-                      <IconButton
-                        label="Move up"
-                        icon="arrow_upward"
-                        disabled={filtering || siblingIndex <= 0}
-                        onClick={() => void move(tile.id, -1)}
-                      />
-                      <IconButton
-                        label="Move down"
-                        icon="arrow_downward"
-                        disabled={filtering || siblingIndex === siblings.length - 1}
-                        onClick={() => void move(tile.id, 1)}
-                      />
-                      <IconButton
-                        label={`Edit ${tile.label || "category"}`}
-                        icon="edit"
-                        onClick={() => setEdit(tile.id)}
-                      />
-                      <IconButton
-                        label="Remove category"
-                        icon="delete"
-                        danger
-                        onClick={() => remove(tile)}
-                      />
+
+                      <div className="flex items-center gap-0.5">
+                        <IconButton
+                          label={`Add subcategory under ${tile.label || "category"}`}
+                          icon="create_new_folder"
+                          disabled={tile.depth >= maxDepth}
+                          onClick={() => addUnder(tile.id)}
+                        />
+                        <IconButton
+                          label="Move up"
+                          icon="arrow_upward"
+                          disabled={filtering || siblingIndex <= 0}
+                          onClick={() => void move(tile.id, -1)}
+                        />
+                        <IconButton
+                          label="Move down"
+                          icon="arrow_downward"
+                          disabled={filtering || siblingIndex === siblings.length - 1}
+                          onClick={() => void move(tile.id, 1)}
+                        />
+                        <IconButton
+                          label={`Edit ${tile.label || "category"}`}
+                          icon="edit"
+                          onClick={() => setEdit(tile.id)}
+                        />
+                        <IconButton
+                          label="Remove category"
+                          icon="delete"
+                          danger
+                          onClick={() => remove(tile)}
+                        />
+                      </div>
                     </div>
                   </div>
                 </li>
@@ -803,13 +855,13 @@ export function CategoryTiles() {
                 ) : null}
               </div>
             </div>
-            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-neutral-100 px-5 py-3">
-              {formError ? <p className="mr-auto text-xs text-red-700">{formError}</p> : null}
+            <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-neutral-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
+              {formError ? <p className="text-xs text-red-700 sm:mr-auto">{formError}</p> : null}
               <button
                 type="button"
                 data-form-dismiss=""
                 onClick={() => setEdit(null)}
-                className={adminButtonClass.secondary}
+                className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
               >
                 Cancel
               </button>
@@ -817,7 +869,7 @@ export function CategoryTiles() {
                 type="button"
                 onClick={() => void save()}
                 disabled={saving || uploading}
-                className={adminButtonClass.primary}
+                className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               >
                 {saving
                   ? "Saving…"

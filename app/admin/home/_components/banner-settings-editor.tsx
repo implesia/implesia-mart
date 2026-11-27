@@ -247,12 +247,18 @@ function BannerSettingsForm({
           onClick={() => setSettingsOpen((open) => !open)}
           className={cn(
             adminButtonClass.secondary,
-            "h-8 shrink-0 px-3 text-xs",
+            "h-9 w-full shrink-0 justify-between px-3 text-xs sm:h-8 sm:w-auto sm:justify-center",
             settingsOpen && "bg-neutral-100 text-neutral-950",
           )}
         >
-          <MaterialIcon name="tune" className="text-[16px]" />
-          Carousel settings
+          <span className="inline-flex items-center gap-1.5">
+            <MaterialIcon name="tune" className="text-[16px]" />
+            Carousel settings
+          </span>
+          <MaterialIcon
+            name={settingsOpen ? "expand_less" : "expand_more"}
+            className="text-[17px] text-neutral-500"
+          />
         </button>
       </div>
 
@@ -261,7 +267,7 @@ function BannerSettingsForm({
         <div
           role="radiogroup"
           aria-label="Hero banner template"
-          className="grid gap-2.5 sm:grid-cols-2"
+          className="grid grid-cols-1 gap-2.5 md:grid-cols-2"
         >
           {HERO_BANNER_TEMPLATES.map((option) => {
             const selected = draft.template === option.id;
@@ -291,7 +297,7 @@ function BannerSettingsForm({
                       </span>
                     ) : null}
                   </div>
-                  <p className="mt-0.5 truncate text-xs text-neutral-500">
+                  <p className="mt-0.5 text-xs leading-snug text-neutral-500">
                     {option.id === "image_only"
                       ? "Pure image only, zero text · 1600×640 px"
                       : "Text, price & button on left + product photo"}
@@ -378,16 +384,19 @@ function BannerSettingsForm({
             })}
           </div>
 
-          <div className="flex flex-wrap gap-x-5 gap-y-2">
+          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
             {FLAG_FIELDS.map((field) => (
-              <label key={field.key} className="flex items-center gap-2 text-xs font-medium text-neutral-700">
+              <label
+                key={field.key}
+                className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-neutral-200/80 bg-white px-3 py-2.5 text-xs font-medium text-neutral-700 transition-colors hover:border-neutral-300"
+              >
                 <input
                   type="checkbox"
                   checked={draft[field.key]}
                   onChange={(event) => set(field.key, event.target.checked)}
-                  className="size-4 rounded accent-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+                  className="size-4 shrink-0 rounded accent-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 />
-                {field.label}
+                <span>{field.label}</span>
               </label>
             ))}
           </div>
@@ -430,11 +439,11 @@ function BannerSettingsForm({
             ) : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-2.5 border-t border-neutral-200/70 pt-3">
+          <div className="flex flex-col gap-2 border-t border-neutral-200/70 pt-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5">
             <button
               type="submit"
               disabled={!dirty || saving || invalid}
-              className={cn(adminButtonClass.primary, "h-9 px-4 text-xs")}
+              className={cn(adminButtonClass.primary, "h-9 w-full justify-center px-4 text-xs sm:w-auto")}
             >
               {saving ? "Saving…" : "Save settings"}
             </button>
@@ -445,13 +454,13 @@ function BannerSettingsForm({
                   setDraft(saved);
                   setTouched(false);
                 }}
-                className={cn(adminButtonClass.secondary, "h-9 px-3 text-xs")}
+                className={cn(adminButtonClass.secondary, "h-9 w-full justify-center px-3 text-xs sm:w-auto")}
               >
                 Discard
               </button>
             ) : null}
             {dirty && !saving ? (
-              <span className="text-xs text-neutral-500">Unsaved changes</span>
+              <span className="text-center text-xs text-neutral-500 sm:text-left">Unsaved changes</span>
             ) : null}
           </div>
         </form>

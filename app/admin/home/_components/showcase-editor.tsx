@@ -403,13 +403,35 @@ export function ShowcaseRows() {
               setNewSectionError("");
               setNewSectionOpen(true);
             }}
-            className={adminButtonClass.primary}
+            className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="add" className="text-[18px]" />
             Add section
           </button>
         }
       />
+
+      {/* Quick Section Jump Strip (helpful when managing multiple sections) */}
+      {rows.length > 2 ? (
+        <div
+          aria-label="Jump to section"
+          className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+        >
+          <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
+            Jump:
+          </span>
+          {rows.map((row) => (
+            <a
+              key={row.key}
+              href={`#showcase-section-${row.key}`}
+              className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-2.5 text-xs font-medium text-neutral-700 transition-colors hover:border-primary/40 hover:bg-primary/[0.04] hover:text-primary"
+            >
+              <span className="max-w-[10rem] truncate">{row.heading || "Section"}</span>
+              <span className="text-[11px] tabular-nums text-neutral-400">{row.items.length}</span>
+            </a>
+          ))}
+        </div>
+      ) : null}
       {loadError ? (
         <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
           {loadError}
@@ -509,19 +531,19 @@ export function ShowcaseRows() {
               </div>
               {newSectionError ? <FieldError message={newSectionError} /> : null}
             </div>
-            <div className="flex items-center justify-end gap-2 border-t border-neutral-100 px-5 py-3.5">
+            <div className="flex flex-col-reverse gap-2 border-t border-neutral-100 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-end sm:px-5">
               <button
                 type="button"
                 onClick={() => setNewSectionOpen(false)}
                 disabled={creatingSection}
-                className={adminButtonClass.secondary}
+                className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={creatingSection}
-                className={adminButtonClass.primary}
+                className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               >
                 {creatingSection ? "Creating…" : "Create section"}
               </button>
@@ -632,6 +654,7 @@ function ShowcaseRowCard({
     return product ? !product.published : true;
   }).length;
 
+  const [collapsed, setCollapsed] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [viewMode, setViewMode] = useState<"list" | "grid">("list");
   const [filterQuery, setFilterQuery] = useState("");
@@ -653,101 +676,129 @@ function ShowcaseRowCard({
 
   return (
     <section
+      id={`showcase-section-${row.key}`}
       aria-labelledby={`showcase-row-${row.key}`}
-      className="overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-neutral-200/90"
+      className="scroll-mt-4 overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-neutral-200/90"
     >
-      {/* Clean Card Header */}
-      <div className="flex flex-col gap-3 border-b border-neutral-100 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h2
-              id={`showcase-row-${row.key}`}
-              className="truncate text-base font-semibold text-neutral-950"
-            >
-              {row.heading || "Category row"}
-            </h2>
-            <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium text-neutral-600">
-              {isTrending
-                ? "Under hero"
-                : sectionPosition != null
-                  ? `Home section #${sectionPosition}`
-                  : "Home section"}
-            </span>
-            <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-primary">
-              {row.items.length === 1 ? "1 product" : `${row.items.length} products`}
-            </span>
-            {hiddenCount > 0 ? (
-              <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                {hiddenCount} hidden
+      {/* Responsive Card Header */}
+      <div className="flex flex-col gap-3 border-b border-neutral-100 px-3.5 py-3.5 sm:px-5 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex min-w-0 items-start gap-2">
+          <button
+            type="button"
+            aria-expanded={!collapsed}
+            aria-label={collapsed ? `Expand ${row.heading || "section"}` : `Collapse ${row.heading || "section"}`}
+            title={collapsed ? "Expand section" : "Collapse section"}
+            onClick={() => setCollapsed((c) => !c)}
+            className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900"
+          >
+            <MaterialIcon
+              name={collapsed ? "chevron_right" : "expand_more"}
+              className="text-[20px]"
+            />
+          </button>
+
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+              <h2
+                id={`showcase-row-${row.key}`}
+                className="truncate text-sm font-semibold text-neutral-950 sm:text-base"
+              >
+                {row.heading || "Category row"}
+              </h2>
+              <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-600">
+                {isTrending
+                  ? "Under hero"
+                  : sectionPosition != null
+                    ? `Section #${sectionPosition}`
+                    : "Home section"}
               </span>
-            ) : null}
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-primary">
+                {row.items.length === 1 ? "1 product" : `${row.items.length} products`}
+              </span>
+              {hiddenCount > 0 ? (
+                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                  {hiddenCount} hidden
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-0.5 truncate text-xs text-neutral-500">
+              Link: <span className="font-mono text-neutral-600">{row.href || "/products"}</span>
+            </p>
           </div>
-          <p className="mt-0.5 truncate text-xs text-neutral-500">
-            View all link: <span className="font-mono text-neutral-600">{row.href || "/products"}</span>
-          </p>
         </div>
 
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {!isTrending ? (
-            <div className="inline-flex items-center rounded-xl border border-neutral-200 bg-white p-0.5">
-              <button
-                type="button"
-                aria-label={`Move ${row.heading || "section"} up`}
-                title="Move section up"
-                disabled={!canMoveUp}
-                onClick={() => onMoveSection(-1)}
-                className="grid size-8 place-items-center rounded-lg text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-950 disabled:pointer-events-none disabled:opacity-35"
-              >
-                <MaterialIcon name="arrow_upward" className="text-[16px]" />
-              </button>
-              <button
-                type="button"
-                aria-label={`Move ${row.heading || "section"} down`}
-                title="Move section down"
-                disabled={!canMoveDown}
-                onClick={() => onMoveSection(1)}
-                className="grid size-8 place-items-center rounded-lg text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-950 disabled:pointer-events-none disabled:opacity-35"
-              >
-                <MaterialIcon name="arrow_downward" className="text-[16px]" />
-              </button>
-            </div>
-          ) : null}
+        {/* Responsive Actions: Clean 2-row wrap on phone, single row on lg+ */}
+        <div className="flex flex-wrap items-center gap-2 pl-9 lg:shrink-0 lg:pl-0">
+          <button
+            type="button"
+            onClick={() => onEdit("new")}
+            disabled={unusedCount === 0}
+            title={unusedCount === 0 ? "Every published product is already in this row." : undefined}
+            className={cn(
+              adminButtonClass.primary,
+              "h-9 flex-1 justify-center px-3 text-xs sm:flex-none sm:px-3.5",
+            )}
+          >
+            <MaterialIcon name="add" className="text-[17px]" />
+            Add products
+          </button>
           <button
             type="button"
             aria-expanded={settingsOpen}
-            onClick={() => setSettingsOpen((open) => !open)}
+            onClick={() => {
+              setSettingsOpen((open) => !open);
+              if (collapsed) setCollapsed(false);
+            }}
             className={cn(
               adminButtonClass.secondary,
-              "h-9 px-3 text-xs",
+              "h-9 flex-1 justify-center px-3 text-xs sm:flex-none",
               settingsOpen && "bg-neutral-100 text-neutral-950",
             )}
           >
             <MaterialIcon name="tune" className="text-[16px]" />
             Heading &amp; link
           </button>
-          <button
-            type="button"
-            onClick={() => onEdit("new")}
-            disabled={unusedCount === 0}
-            title={unusedCount === 0 ? "Every published product is already in this row." : undefined}
-            className={cn(adminButtonClass.primary, "h-9 px-3.5 text-xs")}
-          >
-            <MaterialIcon name="add" className="text-[17px]" />
-            Add products
-          </button>
+
           {!isTrending ? (
-            <button
-              type="button"
-              aria-label={`Delete ${row.heading || "section"}`}
-              title="Delete section"
-              onClick={onDeleteSection}
-              className="grid size-9 place-items-center rounded-xl border border-neutral-200 bg-white text-neutral-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
-            >
-              <MaterialIcon name="delete_outline" className="text-[18px]" />
-            </button>
+            <div className="flex items-center gap-1.5">
+              <div className="inline-flex items-center rounded-xl border border-neutral-200 bg-white p-0.5">
+                <button
+                  type="button"
+                  aria-label={`Move ${row.heading || "section"} up`}
+                  title="Move section up"
+                  disabled={!canMoveUp}
+                  onClick={() => onMoveSection(-1)}
+                  className="grid size-8 place-items-center rounded-lg text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-950 disabled:pointer-events-none disabled:opacity-35"
+                >
+                  <MaterialIcon name="arrow_upward" className="text-[16px]" />
+                </button>
+                <button
+                  type="button"
+                  aria-label={`Move ${row.heading || "section"} down`}
+                  title="Move section down"
+                  disabled={!canMoveDown}
+                  onClick={() => onMoveSection(1)}
+                  className="grid size-8 place-items-center rounded-lg text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-950 disabled:pointer-events-none disabled:opacity-35"
+                >
+                  <MaterialIcon name="arrow_downward" className="text-[16px]" />
+                </button>
+              </div>
+              <button
+                type="button"
+                aria-label={`Delete ${row.heading || "section"}`}
+                title="Delete section"
+                onClick={onDeleteSection}
+                className="grid size-9 place-items-center rounded-xl border border-neutral-200 bg-white text-neutral-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
+              >
+                <MaterialIcon name="delete_outline" className="text-[18px]" />
+              </button>
+            </div>
           ) : null}
         </div>
       </div>
+
+      {collapsed ? null : (
+        <>
 
       {/* Collapsible Row Heading & Link Settings */}
       {settingsOpen ? (
@@ -866,7 +917,7 @@ function ShowcaseRowCard({
           No products in this row match “{filterQuery}”.
         </div>
       ) : viewMode === "grid" ? (
-        <ul className="grid grid-cols-1 gap-2.5 p-4 sm:grid-cols-2 xl:grid-cols-3 sm:p-5">
+        <ul className="grid grid-cols-1 gap-2.5 p-3.5 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
           {visibleItems.map(({ item, index, product }) => (
             <li
               key={item.id}
@@ -884,42 +935,60 @@ function ShowcaseRowCard({
                 if (from) void onDrop(item.id, from);
               }}
               className={cn(
-                "flex items-center gap-2.5 rounded-xl border border-neutral-200/80 bg-white p-2.5 transition-colors",
+                "flex flex-col gap-2 rounded-xl border border-neutral-200/80 bg-white p-2.5 transition-colors",
                 selected === item.id && "border-primary bg-primary/[0.03]",
                 savedId === item.id && "border-emerald-300 bg-emerald-50/70",
                 overId === item.id && dragId && dragId !== item.id && "border-primary bg-primary/10",
                 dragId === item.id && "opacity-60",
               )}
             >
-              <span className="w-5 shrink-0 text-center text-[11px] font-semibold tabular-nums text-neutral-400">
-                {index + 1}
-              </span>
-              <CompactThumb product={product} size="md" />
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-neutral-950">
-                  {product?.title || "Product unavailable"}
-                </p>
-                <div className="mt-0.5 flex items-center gap-1.5 text-xs text-neutral-500">
-                  {product ? <span className="tabular-nums">{formatTaka(product.price)}</span> : null}
-                  {product && !product.published ? (
-                    <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
-                      Hidden
-                    </span>
-                  ) : null}
+              <div className="flex items-center gap-2.5">
+                <span className="grid size-6 shrink-0 place-items-center rounded-full bg-neutral-100 text-[11px] font-semibold tabular-nums text-neutral-500">
+                  {index + 1}
+                </span>
+                <CompactThumb product={product} size="md" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-medium text-neutral-950">
+                    {product?.title || "Product unavailable"}
+                  </p>
+                  <div className="mt-0.5 flex items-center gap-1.5 text-xs text-neutral-500">
+                    {product ? <span className="tabular-nums">{formatTaka(product.price)}</span> : null}
+                    {product && !product.published ? (
+                      <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+                        Hidden
+                      </span>
+                    ) : null}
+                  </div>
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-0.5">
-                <IconButton
-                  label="Change product"
-                  icon="swap_horiz"
-                  onClick={() => onEdit(item.id)}
-                />
-                <IconButton
-                  label="Remove product"
-                  icon="delete"
-                  danger
-                  onClick={() => onRemove(item.id)}
-                />
+              <div className="flex items-center justify-between gap-1 border-t border-neutral-100 pt-1.5">
+                <div className="flex items-center gap-0.5">
+                  <IconButton
+                    label="Move up"
+                    icon="arrow_upward"
+                    disabled={!canReorder || index === 0}
+                    onClick={() => void onMove(item.id, -1)}
+                  />
+                  <IconButton
+                    label="Move down"
+                    icon="arrow_downward"
+                    disabled={!canReorder || index === row.items.length - 1}
+                    onClick={() => void onMove(item.id, 1)}
+                  />
+                </div>
+                <div className="flex items-center gap-0.5">
+                  <IconButton
+                    label="Change product"
+                    icon="swap_horiz"
+                    onClick={() => onEdit(item.id)}
+                  />
+                  <IconButton
+                    label="Remove product"
+                    icon="delete"
+                    danger
+                    onClick={() => onRemove(item.id)}
+                  />
+                </div>
               </div>
             </li>
           ))}
@@ -950,83 +1019,96 @@ function ShowcaseRowCard({
                 dragId === item.id && "opacity-50",
               )}
             >
-              <div className="flex items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4">
-                <button
-                  type="button"
-                  draggable={canReorder}
-                  disabled={!canReorder}
-                  aria-label={`Drag to reorder ${product?.title || "product"}`}
-                  onDragStart={(event) => {
-                    event.dataTransfer.setData("text/plain", item.id);
-                    event.dataTransfer.effectAllowed = "move";
-                    setDragId(item.id);
-                  }}
-                  onDragEnd={() => {
-                    setDragId(null);
-                    setOverId(null);
-                  }}
-                  className="grid size-7 shrink-0 cursor-grab place-items-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-30"
-                >
-                  <MaterialIcon name="drag_indicator" className="text-[18px]" />
-                </button>
+              <div className="flex flex-col gap-2 px-3.5 py-2.5 sm:flex-row sm:items-center sm:gap-3 sm:px-4">
+                <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+                  <button
+                    type="button"
+                    draggable={canReorder}
+                    disabled={!canReorder}
+                    aria-label={`Drag to reorder ${product?.title || "product"}`}
+                    onDragStart={(event) => {
+                      event.dataTransfer.setData("text/plain", item.id);
+                      event.dataTransfer.effectAllowed = "move";
+                      setDragId(item.id);
+                    }}
+                    onDragEnd={() => {
+                      setDragId(null);
+                      setOverId(null);
+                    }}
+                    className="hidden size-7 shrink-0 cursor-grab place-items-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-30 sm:grid"
+                  >
+                    <MaterialIcon name="drag_indicator" className="text-[18px]" />
+                  </button>
 
-                <span className="w-5 shrink-0 text-right text-xs font-medium tabular-nums text-neutral-400">
-                  {index + 1}
-                </span>
-
-                <button
-                  id={`showcase-${row.key}-${item.id}`}
-                  type="button"
-                  onClick={() => onEdit(item.id)}
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                >
-                  <CompactThumb product={product} size="sm" />
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center gap-2">
-                      <span className="truncate text-sm font-medium text-neutral-950">
-                        {product?.title || "Product unavailable"}
-                      </span>
-                      {product && !product.published ? (
-                        <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                          Hidden
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="mt-0.5 block truncate text-xs tabular-nums text-neutral-500">
-                      {product ? formatTaka(product.price) : "Product no longer in catalog"}
-                    </span>
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-neutral-100 text-[11px] font-semibold tabular-nums text-neutral-500 sm:size-auto sm:w-5 sm:bg-transparent sm:text-right sm:text-xs sm:text-neutral-400">
+                    {index + 1}
                   </span>
-                </button>
 
-                <div className="flex shrink-0 items-center gap-0.5">
-                  <IconButton
-                    label="Move up"
-                    icon="arrow_upward"
-                    disabled={!canReorder || index === 0}
-                    onClick={() => void onMove(item.id, -1)}
-                  />
-                  <IconButton
-                    label="Move down"
-                    icon="arrow_downward"
-                    disabled={!canReorder || index === row.items.length - 1}
-                    onClick={() => void onMove(item.id, 1)}
-                  />
-                  <IconButton
-                    label="Change product"
-                    icon="swap_horiz"
+                  <button
+                    id={`showcase-${row.key}-${item.id}`}
+                    type="button"
                     onClick={() => onEdit(item.id)}
-                  />
-                  <IconButton
-                    label="Remove product"
-                    icon="delete"
-                    danger
-                    onClick={() => onRemove(item.id)}
-                  />
+                    className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:gap-3"
+                  >
+                    <CompactThumb product={product} size="sm" />
+                    <span className="min-w-0 flex-1">
+                      <span className="flex items-center gap-1.5">
+                        <span className="truncate text-sm font-medium text-neutral-950">
+                          {product?.title || "Product unavailable"}
+                        </span>
+                        {product && !product.published ? (
+                          <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                            Hidden
+                          </span>
+                        ) : null}
+                      </span>
+                      <span className="mt-0.5 block truncate text-xs tabular-nums text-neutral-500">
+                        {product ? formatTaka(product.price) : "Product no longer in catalog"}
+                      </span>
+                    </span>
+                  </button>
+                </div>
+
+                <div className="flex shrink-0 items-center justify-between gap-1 border-t border-neutral-100/80 pt-1.5 pl-8 sm:justify-end sm:gap-0.5 sm:border-t-0 sm:pt-0 sm:pl-0">
+                  <div className="flex items-center gap-0.5">
+                    <IconButton
+                      label="Move up"
+                      icon="arrow_upward"
+                      disabled={!canReorder || index === 0}
+                      onClick={() => void onMove(item.id, -1)}
+                    />
+                    <IconButton
+                      label="Move down"
+                      icon="arrow_downward"
+                      disabled={!canReorder || index === row.items.length - 1}
+                      onClick={() => void onMove(item.id, 1)}
+                    />
+                  </div>
+                  <div className="flex items-center gap-1 sm:gap-0.5">
+                    <button
+                      type="button"
+                      onClick={() => onEdit(item.id)}
+                      aria-label="Change product"
+                      title="Change product"
+                      className="inline-flex h-8 items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-950 sm:size-8 sm:justify-center sm:border-0 sm:bg-transparent sm:px-0 sm:text-neutral-500"
+                    >
+                      <MaterialIcon name="swap_horiz" className="text-[17px]" />
+                      <span className="sm:hidden">Swap</span>
+                    </button>
+                    <IconButton
+                      label="Remove product"
+                      icon="delete"
+                      danger
+                      onClick={() => onRemove(item.id)}
+                    />
+                  </div>
                 </div>
               </div>
             </li>
           ))}
         </ol>
+      )}
+        </>
       )}
     </section>
   );
@@ -1173,7 +1255,7 @@ function ShowcaseProductPicker({
       ) : null}
 
       {/* Compact searchable product list */}
-      <div className="max-h-72 overflow-y-auto rounded-xl border border-neutral-200/90 bg-white divide-y divide-neutral-100">
+      <div className="max-h-[48vh] divide-y divide-neutral-100 overflow-y-auto rounded-xl border border-neutral-200/90 bg-white sm:max-h-72">
         {filteredOptions.length === 0 ? (
           <p className="px-4 py-8 text-center text-xs text-neutral-500">
             {needle
@@ -1230,12 +1312,12 @@ function ShowcaseProductPicker({
 
       {error ? <FieldError message={error} /> : null}
 
-      <div className="flex items-center justify-end gap-2 pt-1">
+      <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-end">
         <button
           type="button"
           data-form-dismiss=""
           onClick={onClose}
-          className={adminButtonClass.secondary}
+          className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
         >
           Cancel
         </button>
@@ -1243,7 +1325,7 @@ function ShowcaseProductPicker({
           type="button"
           onClick={onSave}
           disabled={saving || (creating ? draft.multi.length === 0 : !draft.single)}
-          className={adminButtonClass.primary}
+          className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
         >
           {saving
             ? "Saving…"

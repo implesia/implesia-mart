@@ -325,7 +325,7 @@ export function HomeFaq() {
           <button
             type="button"
             onClick={() => setEdit("new")}
-            className={adminButtonClass.primary}
+            className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="add" className="text-[18px]" />
             Add question
@@ -384,12 +384,18 @@ export function HomeFaq() {
               onClick={() => setCopyOpen((open) => !open)}
               className={cn(
                 adminButtonClass.secondary,
-                "h-8 shrink-0 px-3 text-xs",
+                "h-9 w-full shrink-0 justify-between px-3 text-xs sm:h-8 sm:w-auto sm:justify-center",
                 copyOpen && "bg-neutral-100 text-neutral-950",
               )}
             >
-              <MaterialIcon name="tune" className="text-[16px]" />
-              Section copy
+              <span className="inline-flex items-center gap-1.5">
+                <MaterialIcon name="tune" className="text-[16px]" />
+                Section copy
+              </span>
+              <MaterialIcon
+                name={copyOpen ? "expand_less" : "expand_more"}
+                className="text-[17px] text-neutral-500"
+              />
             </button>
           </div>
 
@@ -419,9 +425,9 @@ export function HomeFaq() {
 
           {/* Filter Pills + Search */}
           {items.length > 0 ? (
-            <div className="flex flex-col gap-2.5 border-b border-neutral-100 bg-neutral-50/60 px-4 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="flex flex-col gap-2.5 border-b border-neutral-100 bg-neutral-50/60 px-3.5 py-2.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
               <div
-                className="flex w-fit rounded-full bg-neutral-200/60 p-0.5"
+                className="grid w-full grid-cols-3 rounded-xl bg-neutral-200/60 p-0.5 sm:inline-flex sm:w-auto sm:rounded-full"
                 role="tablist"
                 aria-label="Filter questions"
               >
@@ -441,13 +447,13 @@ export function HomeFaq() {
                       aria-selected={active}
                       onClick={() => setStatusFilter(tab.id)}
                       className={cn(
-                        "inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors",
+                        "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors sm:h-7 sm:rounded-full sm:px-3",
                         active
                           ? "bg-white text-neutral-950 shadow-2xs"
                           : "text-neutral-600 hover:text-neutral-900",
                       )}
                     >
-                      {tab.label}
+                      <span>{tab.label}</span>
                       <span
                         className={cn(
                           "text-[11px] tabular-nums",
@@ -463,7 +469,7 @@ export function HomeFaq() {
 
               <div className="flex items-center gap-2">
                 {filtering ? (
-                  <span className="hidden text-[11px] text-neutral-500 sm:inline">
+                  <span className="hidden text-[11px] text-neutral-500 md:inline">
                     Clear filter to reorder
                   </span>
                 ) : null}
@@ -478,8 +484,18 @@ export function HomeFaq() {
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder="Search questions or categories…"
                     aria-label="Search questions"
-                    className="h-8 w-full rounded-lg border border-neutral-200 bg-white pr-3 pl-8 text-xs text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                    className="h-9 w-full rounded-xl border border-neutral-200 bg-white pr-8 pl-8 text-xs text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20 sm:h-8 sm:rounded-lg"
                   />
+                  {query ? (
+                    <button
+                      type="button"
+                      aria-label="Clear search"
+                      onClick={() => setQuery("")}
+                      className="absolute top-1/2 right-2 grid size-5 -translate-y-1/2 place-items-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                    >
+                      <MaterialIcon name="close" className="text-[14px]" />
+                    </button>
+                  ) : null}
                 </label>
               </div>
             </div>
@@ -505,9 +521,19 @@ export function HomeFaq() {
               </button>
             </div>
           ) : shownItems.length === 0 ? (
-            <p className="px-4 py-8 text-center text-xs text-neutral-500">
-              No questions match this filter.
-            </p>
+            <div className="px-4 py-10 text-center">
+              <p className="text-xs font-medium text-neutral-600">No questions match this filter.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setStatusFilter("all");
+                }}
+                className={cn(adminButtonClass.secondary, "mt-3 h-8 px-3 text-xs")}
+              >
+                Clear filters
+              </button>
+            </div>
           ) : (
             <ol className="divide-y divide-neutral-100">
               {shownItems.map(({ item, index }) => {
@@ -533,65 +559,67 @@ export function HomeFaq() {
                       dragId === item.id && "opacity-50",
                     )}
                   >
-                    <div className="flex items-center gap-2 px-3 py-2.5 sm:gap-3 sm:px-4">
-                      <button
-                        type="button"
-                        draggable={!filtering}
-                        disabled={filtering}
-                        aria-label={`Drag to reorder ${item.question || "question"}`}
-                        onDragStart={(event) => {
-                          event.dataTransfer.setData("text/plain", item.id);
-                          event.dataTransfer.effectAllowed = "move";
-                          setDragId(item.id);
-                        }}
-                        onDragEnd={() => {
-                          setDragId(null);
-                          setOverId(null);
-                        }}
-                        className="grid size-7 shrink-0 cursor-grab place-items-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-30"
-                      >
-                        <MaterialIcon name="drag_indicator" className="text-[18px]" />
-                      </button>
+                    <div className="flex flex-col gap-2.5 px-3.5 py-3 sm:flex-row sm:items-center sm:gap-3 sm:px-4 sm:py-2.5">
+                      <div className="flex min-w-0 flex-1 items-start gap-2.5 sm:items-center sm:gap-3">
+                        <button
+                          type="button"
+                          draggable={!filtering}
+                          disabled={filtering}
+                          aria-label={`Drag to reorder ${item.question || "question"}`}
+                          onDragStart={(event) => {
+                            event.dataTransfer.setData("text/plain", item.id);
+                            event.dataTransfer.effectAllowed = "move";
+                            setDragId(item.id);
+                          }}
+                          onDragEnd={() => {
+                            setDragId(null);
+                            setOverId(null);
+                          }}
+                          className="hidden size-7 shrink-0 cursor-grab place-items-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-30 sm:grid"
+                        >
+                          <MaterialIcon name="drag_indicator" className="text-[18px]" />
+                        </button>
 
-                      <span className="w-5 shrink-0 text-right text-xs font-medium tabular-nums text-neutral-400">
-                        {index + 1}
-                      </span>
-
-                      <button
-                        id={`faq-${item.id}`}
-                        type="button"
-                        onClick={() => setEdit(item.id)}
-                        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg py-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                      >
-                        <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-neutral-100 text-neutral-600">
-                          <MaterialIcon
-                            name={CATEGORY_ICONS[item.category] ?? "help_outline"}
-                            className="text-[18px]"
-                          />
+                        <span className="mt-1 grid size-6 shrink-0 place-items-center rounded-full bg-neutral-100 text-[11px] font-semibold tabular-nums text-neutral-500 sm:mt-0 sm:size-auto sm:w-5 sm:bg-transparent sm:text-right sm:text-xs sm:text-neutral-400">
+                          {index + 1}
                         </span>
-                        <span className="min-w-0 flex-1">
-                          <span className="flex flex-wrap items-center gap-1.5">
-                            <span className="truncate text-sm font-medium text-neutral-950">
-                              {item.question || "Untitled question"}
+
+                        <button
+                          id={`faq-${item.id}`}
+                          type="button"
+                          onClick={() => setEdit(item.id)}
+                          className="flex min-w-0 flex-1 items-start gap-2.5 rounded-lg py-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:items-center sm:gap-3"
+                        >
+                          <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-neutral-100 text-neutral-600">
+                            <MaterialIcon
+                              name={CATEGORY_ICONS[item.category] ?? "help_outline"}
+                              className="text-[18px]"
+                            />
+                          </span>
+                          <span className="min-w-0 flex-1">
+                            <span className="flex flex-wrap items-center gap-1.5">
+                              <span className="line-clamp-2 text-sm font-medium text-neutral-950 sm:truncate sm:line-clamp-1">
+                                {item.question || "Untitled question"}
+                              </span>
+                              {item.category ? (
+                                <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-600">
+                                  {item.category}
+                                </span>
+                              ) : null}
+                              {!active ? (
+                                <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                                  Hidden
+                                </span>
+                              ) : null}
                             </span>
-                            {item.category ? (
-                              <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-600">
-                                {item.category}
-                              </span>
-                            ) : null}
-                            {!active ? (
-                              <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                                Hidden
-                              </span>
-                            ) : null}
+                            <span className="mt-0.5 block line-clamp-2 text-xs text-neutral-500 sm:truncate sm:line-clamp-1">
+                              {item.answer || "No answer yet"}
+                            </span>
                           </span>
-                          <span className="mt-0.5 block truncate text-xs text-neutral-500">
-                            {item.answer || "No answer yet"}
-                          </span>
-                        </span>
-                      </button>
+                        </button>
+                      </div>
 
-                      <div className="flex shrink-0 items-center gap-0.5">
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100/80 pt-2 pl-8 sm:shrink-0 sm:justify-end sm:gap-0.5 sm:border-t-0 sm:pt-0 sm:pl-0">
                         <button
                           type="button"
                           role="switch"
@@ -604,7 +632,7 @@ export function HomeFaq() {
                               : `Show ${item.question || "question"}`
                           }
                           onClick={() => void toggleActive(item)}
-                          className="mr-1 inline-flex cursor-pointer items-center rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 focus-visible:ring-offset-2 disabled:opacity-40"
+                          className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-neutral-100/80 py-1 pr-2.5 pl-1.5 text-xs font-medium transition-colors hover:bg-neutral-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-40 sm:mr-1 sm:bg-transparent sm:p-0 sm:hover:bg-transparent"
                         >
                           <span
                             className={cn(
@@ -619,30 +647,41 @@ export function HomeFaq() {
                               )}
                             />
                           </span>
+                          <span
+                            className={cn(
+                              "text-[11px] font-semibold sm:hidden",
+                              active ? "text-emerald-700" : "text-neutral-500",
+                            )}
+                          >
+                            {active ? "Visible" : "Hidden"}
+                          </span>
                         </button>
-                        <IconButton
-                          label="Move up"
-                          icon="arrow_upward"
-                          disabled={filtering || index === 0}
-                          onClick={() => move(item.id, -1)}
-                        />
-                        <IconButton
-                          label="Move down"
-                          icon="arrow_downward"
-                          disabled={filtering || index === items.length - 1}
-                          onClick={() => move(item.id, 1)}
-                        />
-                        <IconButton
-                          label={`Edit ${item.question || "question"}`}
-                          icon="edit"
-                          onClick={() => setEdit(item.id)}
-                        />
-                        <IconButton
-                          label="Remove question"
-                          icon="delete"
-                          danger
-                          onClick={() => remove(item.id)}
-                        />
+
+                        <div className="flex items-center gap-0.5">
+                          <IconButton
+                            label="Move up"
+                            icon="arrow_upward"
+                            disabled={filtering || index === 0}
+                            onClick={() => move(item.id, -1)}
+                          />
+                          <IconButton
+                            label="Move down"
+                            icon="arrow_downward"
+                            disabled={filtering || index === items.length - 1}
+                            onClick={() => move(item.id, 1)}
+                          />
+                          <IconButton
+                            label={`Edit ${item.question || "question"}`}
+                            icon="edit"
+                            onClick={() => setEdit(item.id)}
+                          />
+                          <IconButton
+                            label="Remove question"
+                            icon="delete"
+                            danger
+                            onClick={() => remove(item.id)}
+                          />
+                        </div>
                       </div>
                     </div>
                   </li>
@@ -746,17 +785,35 @@ export function HomeFaq() {
                     <option key={cat} value={cat} />
                   ))}
                 </datalist>
+                <div className="mt-2 flex flex-wrap gap-1.5">
+                  {SUGGESTED_CATEGORIES.map((cat) => (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => setDraft({ ...draft, category: cat })}
+                      className={cn(
+                        "inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors",
+                        draft.category === cat
+                          ? "bg-primary text-white"
+                          : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200",
+                      )}
+                    >
+                      <MaterialIcon name={CATEGORY_ICONS[cat] ?? "help_outline"} className="text-[13px]" />
+                      {cat}
+                    </button>
+                  ))}
+                </div>
               </div>
 
               {formError ? <FieldError message={formError} /> : null}
             </div>
 
-            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-neutral-100 px-5 py-3">
+            <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-neutral-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
               <button
                 type="button"
                 data-form-dismiss=""
                 onClick={() => setEdit(null)}
-                className={adminButtonClass.secondary}
+                className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
               >
                 Cancel
               </button>
@@ -764,7 +821,7 @@ export function HomeFaq() {
                 type="button"
                 onClick={() => void save()}
                 disabled={saving}
-                className={adminButtonClass.primary}
+                className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               >
                 {saving ? "Saving…" : creating ? "Save question" : "Save changes"}
               </button>

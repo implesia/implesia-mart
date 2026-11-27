@@ -120,24 +120,41 @@ export function HomePopupEditor() {
     }
   }
 
+  const formElId = `${formId}-form`;
+
   return (
-    <div className="min-w-0 space-y-5">
+    <div className="min-w-0 space-y-4">
       <HomeCmsHeader
         title="Promo popup"
         description="Configure a scroll-triggered promotional popup for storefront visitors. Turn it off anytime with one click."
         sectionId="popup"
+        extra={
+          <button
+            type="submit"
+            form={formElId}
+            disabled={saving || !dirty}
+            className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
+          >
+            <MaterialIcon name="save" className="text-[18px]" />
+            {saving ? "Saving…" : "Save popup"}
+          </button>
+        }
       />
 
-      <form onSubmit={(event) => void handleSave(event)} className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
-        <div className="min-w-0 space-y-5">
+      <form
+        id={formElId}
+        onSubmit={(event) => void handleSave(event)}
+        className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_380px]"
+      >
+        <div className="order-2 min-w-0 space-y-4 xl:order-1">
           {/* Status & Master Switch */}
-          <div className="flex flex-wrap items-center justify-between gap-4 rounded-2xl bg-white p-5 shadow-xs ring-1 ring-neutral-200/90">
+          <div className="flex flex-col gap-3 rounded-2xl bg-white p-4 shadow-xs ring-1 ring-neutral-200/90 sm:flex-row sm:items-center sm:justify-between sm:p-5">
             <div className="min-w-0">
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-base font-semibold text-neutral-950">Popup status</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-sm font-semibold text-neutral-950 sm:text-base">Popup status</h2>
                 <span
                   className={cn(
-                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold",
+                    "inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
                     draft.isActive
                       ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-200/80"
                       : "bg-neutral-100 text-neutral-600",
@@ -152,13 +169,13 @@ export function HomePopupEditor() {
                   {draft.isActive ? "Active on website" : "Hidden (Off)"}
                 </span>
               </div>
-              <p className="mt-1 text-xs text-neutral-500">
+              <p className="mt-1 text-xs leading-relaxed text-neutral-500">
                 When active, visitors see this popup {draft.delaySeconds}s after scrolling{" "}
                 {draft.minScrollPx}px. Always hidden on Checkout, Login, and Dashboard.
               </p>
             </div>
-            <label className="inline-flex cursor-pointer items-center gap-2.5 select-none">
-              <span className="text-sm font-medium text-neutral-700">
+            <label className="inline-flex shrink-0 cursor-pointer items-center justify-between gap-2.5 rounded-xl bg-neutral-50 px-3 py-2 select-none sm:justify-end sm:bg-transparent sm:p-0">
+              <span className="text-xs font-semibold text-neutral-700 sm:text-sm sm:font-medium">
                 {draft.isActive ? "Enabled" : "Disabled"}
               </span>
               <button
@@ -184,7 +201,7 @@ export function HomePopupEditor() {
           {/* Content */}
           <section
             id="popup-content"
-            className="rounded-2xl bg-white p-5 shadow-xs ring-1 ring-neutral-200/90"
+            className="rounded-2xl bg-white p-4 shadow-xs ring-1 ring-neutral-200/90 sm:p-5"
           >
             <div className="mb-4">
               <h2 className="text-base font-semibold text-neutral-950">Popup content</h2>
@@ -301,10 +318,12 @@ export function HomePopupEditor() {
           {/* Trigger & Frequency Rules */}
           <section
             id="popup-triggers"
-            className="rounded-2xl bg-white p-5 shadow-xs ring-1 ring-neutral-200/90"
+            className="rounded-2xl bg-white p-4 shadow-xs ring-1 ring-neutral-200/90 sm:p-5"
           >
             <div className="mb-4">
-              <h2 className="text-base font-semibold text-neutral-950">Trigger &amp; display rules</h2>
+              <h2 className="text-sm font-semibold text-neutral-950 sm:text-base">
+                Trigger &amp; display rules
+              </h2>
               <p className="mt-0.5 text-xs text-neutral-500">
                 Control when the popup appears after a visitor scrolls and how often it shows to the same visitor.
               </p>
@@ -323,7 +342,28 @@ export function HomePopupEditor() {
                   }
                   className={adminFieldClass}
                 />
-                <p className="mt-1 text-xs text-neutral-500">Recommended: 4–5 seconds.</p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  {[
+                    { v: 0, label: "Instant" },
+                    { v: 3, label: "3s" },
+                    { v: 5, label: "5s" },
+                    { v: 10, label: "10s" },
+                  ].map((preset) => (
+                    <button
+                      key={preset.v}
+                      type="button"
+                      onClick={() => patch({ delaySeconds: preset.v })}
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors",
+                        draft.delaySeconds === preset.v
+                          ? "bg-neutral-900 text-white"
+                          : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200",
+                      )}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div>
                 <FieldLabel htmlFor={`${formId}-scroll`}>Minimum scroll distance (px)</FieldLabel>
@@ -339,7 +379,28 @@ export function HomePopupEditor() {
                   }
                   className={adminFieldClass}
                 />
-                <p className="mt-1 text-xs text-neutral-500">Recommended: 150px (a light scroll).</p>
+                <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+                  {[
+                    { v: 0, label: "Immediate" },
+                    { v: 150, label: "Light (150px)" },
+                    { v: 300, label: "Mid (300px)" },
+                    { v: 600, label: "Deep (600px)" },
+                  ].map((preset) => (
+                    <button
+                      key={preset.v}
+                      type="button"
+                      onClick={() => patch({ minScrollPx: preset.v })}
+                      className={cn(
+                        "rounded-full px-2 py-0.5 text-[11px] font-medium transition-colors",
+                        draft.minScrollPx === preset.v
+                          ? "bg-neutral-900 text-white"
+                          : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200",
+                      )}
+                    >
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
               </div>
               <div>
                 <FieldLabel htmlFor={`${formId}-cooldown`}>Show frequency</FieldLabel>
@@ -373,41 +434,50 @@ export function HomePopupEditor() {
 
           {saveError ? <FieldError message={saveError} /> : null}
 
-          <div className="flex items-center justify-end gap-3">
-            {dirty && baseline ? (
+          <div className="flex flex-col-reverse gap-2.5 rounded-2xl bg-white p-4 shadow-xs ring-1 ring-neutral-200/90 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <span className="text-center text-xs text-neutral-500 sm:text-left">
+              {dirty ? (
+                <span className="font-medium text-amber-700">You have unsaved changes</span>
+              ) : (
+                "All changes saved"
+              )}
+            </span>
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
+              {dirty && baseline ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setDraft(baseline);
+                    setSaveError("");
+                  }}
+                  disabled={saving}
+                  className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
+                >
+                  Discard changes
+                </button>
+              ) : null}
               <button
-                type="button"
-                onClick={() => {
-                  setDraft(baseline);
-                  setSaveError("");
-                }}
-                disabled={saving}
-                className={adminButtonClass.secondary}
+                type="submit"
+                disabled={saving || !dirty}
+                className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               >
-                Discard changes
+                <MaterialIcon name="save" className="text-[18px]" />
+                {saving ? "Saving…" : "Save popup"}
               </button>
-            ) : null}
-            <button
-              type="submit"
-              disabled={saving || !dirty}
-              className={adminButtonClass.primary}
-            >
-              <MaterialIcon name="save" className="text-[18px]" />
-              {saving ? "Saving…" : "Save popup"}
-            </button>
+            </div>
           </div>
         </div>
 
-        {/* Sticky Live Preview */}
-        <aside className="xl:sticky xl:top-20 xl:self-start">
-          <div className="rounded-2xl bg-neutral-900/95 p-4 shadow-sm ring-1 ring-neutral-800">
-            <div className="mb-3 flex items-center justify-between text-xs text-neutral-300">
+        {/* Live Preview: top on mobile/tablet, sticky right on xl+ */}
+        <aside className="order-1 xl:order-2 xl:sticky xl:top-20 xl:self-start">
+          <div className="rounded-2xl bg-neutral-900/95 p-3.5 shadow-sm ring-1 ring-neutral-800 sm:p-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-300">
               <span className="font-semibold tracking-wide uppercase">Live Preview</span>
-              <span className="rounded-full bg-white/10 px-2 py-0.5 text-[11px]">
+              <span className="rounded-full bg-white/10 px-2.5 py-0.5 text-[11px]">
                 {draft.delaySeconds}s after {draft.minScrollPx}px scroll
               </span>
             </div>
-            <div className="relative overflow-hidden rounded-2xl bg-white shadow-xl">
+            <div className="relative mx-auto max-w-sm overflow-hidden rounded-2xl bg-white shadow-xl xl:max-w-none">
               <span className="absolute top-3 right-3 z-10 grid size-7 place-items-center rounded-full bg-white/90 text-neutral-600 shadow-xs">
                 <MaterialIcon name="close" className="text-[16px]" />
               </span>

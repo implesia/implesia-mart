@@ -130,7 +130,11 @@ export default function EditHomeHeroSlidePage() {
         }
         sectionId="hero"
         extra={
-          <button type="submit" disabled={saving} className={adminButtonClass.primary}>
+          <button
+            type="submit"
+            disabled={saving}
+            className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
+          >
             {saving ? "Saving…" : creating ? "Create slide" : "Save"}
           </button>
         }
@@ -150,7 +154,7 @@ export default function EditHomeHeroSlidePage() {
       ) : null}
 
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4">
+        <div className="order-2 flex flex-col gap-4 xl:order-1">
           <Panel
             title="Copy"
             badge={activeTemplate === "image_only" ? "Hidden in Image-Only" : undefined}
@@ -298,9 +302,25 @@ export default function EditHomeHeroSlidePage() {
               </div>
             )}
           </Panel>
+          {/* Mobile / Bottom Action Bar so users don't need to scroll back up to save */}
+          <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-end xl:hidden">
+            <Link
+              href="/admin/home/hero"
+              className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
+            >
+              Cancel
+            </Link>
+            <button
+              type="submit"
+              disabled={saving}
+              className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
+            >
+              {saving ? "Saving…" : creating ? "Create slide" : "Save changes"}
+            </button>
+          </div>
         </div>
 
-        <aside className="xl:sticky xl:top-4">
+        <aside className="order-1 xl:order-2 xl:sticky xl:top-4">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">Preview</p>
             <div className="inline-flex rounded-full bg-neutral-200/75 p-0.5" role="tablist" aria-label="Preview template">
@@ -377,21 +397,21 @@ export default function EditHomeHeroSlidePage() {
             </div>
           ) : (
             <div className={cn("overflow-hidden rounded-2xl text-white", accent.banner)}>
-              <div className="grid h-56 grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] items-center sm:h-72 lg:h-80">
-                <div className="min-w-0 px-5 py-6 sm:px-7">
+              <div className="grid min-h-48 grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] items-center sm:h-72 lg:h-80">
+                <div className="min-w-0 px-4 py-4 sm:px-7 sm:py-6">
                   <p className="text-[11px] font-medium text-primary">{banner.eyebrow || "Eyebrow"}</p>
-                  <p className="mt-2 text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
+                  <p className="mt-1.5 text-lg font-bold leading-tight tracking-tight sm:mt-2 sm:text-3xl">
                     {banner.title || "Slide title"}
                   </p>
-                  <p className="mt-2 line-clamp-2 max-w-[36ch] text-sm leading-relaxed text-white/70">
+                  <p className="mt-1.5 line-clamp-2 max-w-[36ch] text-xs leading-relaxed text-white/70 sm:mt-2 sm:text-sm">
                     {banner.description || "Description shows here."}
                   </p>
-                  <div className="mt-4 flex flex-wrap items-center gap-3">
-                    <span className="inline-flex h-9 items-center rounded-full bg-primary px-4 text-sm font-semibold text-white">
+                  <div className="mt-3 flex flex-wrap items-center gap-2.5 sm:mt-4 sm:gap-3">
+                    <span className="inline-flex h-8 items-center rounded-full bg-primary px-3.5 text-xs font-semibold text-white sm:h-9 sm:px-4 sm:text-sm">
                       {banner.primaryCtaLabel || "Button"}
                     </span>
                     {banner.priceLabel ? (
-                      <span className="text-sm font-semibold text-white/90">{banner.priceLabel}</span>
+                      <span className="text-xs font-semibold text-white/90 sm:text-sm">{banner.priceLabel}</span>
                     ) : null}
                   </div>
                 </div>
