@@ -31,6 +31,7 @@ export function useDropshipperPortal(): DropshipperPortalContextValue {
 
 const NAV_ITEMS = [
   { href: "/dropshipper", label: "Overview", icon: "dashboard", exact: true },
+  { href: "/dropshipper/storefront", label: "My Storefront", icon: "web", exact: false },
   { href: "/dropshipper/catalog", label: "Product Catalog", icon: "inventory_2", exact: false },
   { href: "/dropshipper/orders/new", label: "Quick Order", icon: "add_shopping_cart", exact: true },
   { href: "/dropshipper/orders", label: "My Orders", icon: "receipt_long", exact: true },
@@ -222,24 +223,6 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
             </Link>
           );
         })}
-
-        {/* Milestone B Teaser */}
-        <div
-          className={cn(
-            "mt-3 flex items-center gap-2.5 rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-3 py-2 text-xs text-slate-400 select-none",
-          )}
-          title="My Storefront — Coming Soon"
-        >
-          <MaterialIcon name="web" className="text-[18px] shrink-0 text-slate-400" />
-          {!collapsed || isMobile ? (
-            <div className="min-w-0 flex-1">
-              <p className="truncate font-semibold text-slate-500">My Storefront</p>
-              <span className="inline-block rounded bg-indigo-50 px-1.5 py-0.5 text-[9px] font-bold text-indigo-600 uppercase">
-                Coming Soon
-              </span>
-            </div>
-          ) : null}
-        </div>
       </nav>
 
       {/* Footer Actions */}

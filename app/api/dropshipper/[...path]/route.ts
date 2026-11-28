@@ -18,6 +18,7 @@ const ALLOWED_PATH_PREFIXES = [
   "wallet",
   "payouts",
   "topups",
+  "store",
 ] as const;
 
 function resolveAllowedPath(segments: string[] | undefined): string | null {
