@@ -52,6 +52,11 @@ export type PrintOrder = {
   paidAmount: number;
   dueAmount: number;
   items: PrintLine[];
+  /** Dropshipping white-label fields (null/absent on retail orders). */
+  dropshipperId?: string | null;
+  whiteLabelShopName?: string | null;
+  whiteLabelShopPhone?: string | null;
+  whiteLabelLogoUrl?: string | null;
 };
 
 export function storefrontOrigin(siteUrl = SITE_URL) {
@@ -192,6 +197,19 @@ export function printOrderFromApi(body: Record<string, unknown>): PrintOrder {
         selection,
       };
     }),
+    dropshipperId: typeof body.dropshipper_id === "string" ? body.dropshipper_id : null,
+    whiteLabelShopName:
+      typeof body.white_label_shop_name === "string" && body.white_label_shop_name.trim()
+        ? body.white_label_shop_name.trim()
+        : null,
+    whiteLabelShopPhone:
+      typeof body.white_label_shop_phone === "string" && body.white_label_shop_phone.trim()
+        ? body.white_label_shop_phone.trim()
+        : null,
+    whiteLabelLogoUrl:
+      typeof body.white_label_logo_url === "string" && body.white_label_logo_url.trim()
+        ? body.white_label_logo_url.trim()
+        : null,
   };
 }
 

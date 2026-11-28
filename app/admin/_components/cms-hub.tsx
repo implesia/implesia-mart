@@ -10,7 +10,6 @@ import {
   HOME_CMS,
   PAGE_CMS,
   SITE_CMS,
-  cmsApiPath,
   type CmsPage,
   type CmsSection,
 } from "../_config/cms";
@@ -33,7 +32,11 @@ function matches(query: string, parts: string[]) {
 }
 
 function pageMatches(page: CmsPage, query: string) {
-  return matches(query, [page.label, page.description, ...page.sections.flatMap((section) => [section.label, section.description])]);
+  return matches(query, [
+    page.label,
+    page.description,
+    ...page.sections.flatMap((section) => [section.label, section.description]),
+  ]);
 }
 
 function sectionMatches(section: CmsSection, query: string) {
@@ -45,63 +48,88 @@ export function CmsHub({ page }: { page: CmsPage }) {
   const needle = query.trim().toLowerCase();
   const sectionTotal = ALL_PAGES.reduce((sum, item) => sum + item.sections.length, 0);
   const visibleSections = page.sections.filter((section) => sectionMatches(section, needle));
+  const otherMatchingPages = needle
+    ? ALL_PAGES.filter((item) => item.id !== page.id && pageMatches(item, needle))
+    : [];
 
   return (
     <div className="min-w-0 space-y-4">
       <AdminPageHeader
         title="Content Management"
-        description="Manage website pages, sections, and content from one place."
+        description="Manage website pages, sections, and storefront layout from one place."
         action={
-          <a href={page.publicPath} target="_blank" rel="noreferrer" className={adminButtonClass.secondary}>
+          <a
+            href={page.publicPath}
+            target="_blank"
+            rel="noreferrer"
+            className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
+          >
             View on site
-            <MaterialIcon name="open_in_new" className="text-[18px]" />
+            <MaterialIcon name="open_in_new" className="text-[17px]" />
           </a>
         }
       />
 
-      <p className="text-sm text-neutral-500">
-        {countLabel(ALL_PAGES.length, "page", "pages")} · {countLabel(sectionTotal, "section", "sections")}
-      </p>
+      {/* Search + Quick Stats Row */}
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+        <label className="relative block w-full sm:max-w-md">
+          <MaterialIcon
+            name="search"
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[19px] text-neutral-400"
+          />
+          <input
+            value={query}
+            onChange={(event) => setQuery(event.target.value)}
+            placeholder="Search pages or sections…"
+            aria-label="Search pages or sections"
+            className="h-10 w-full rounded-xl border border-neutral-200 bg-white pr-9 pl-10 text-sm text-neutral-950 shadow-2xs outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
+          />
+          {query ? (
+            <button
+              type="button"
+              aria-label="Clear search"
+              onClick={() => setQuery("")}
+              className="absolute top-1/2 right-2 grid size-6 -translate-y-1/2 place-items-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            >
+              <MaterialIcon name="close" className="text-[15px]" />
+            </button>
+          ) : null}
+        </label>
 
-      <label className="relative block">
-        <MaterialIcon name="search" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[20px] text-neutral-500" />
-        <input
-          value={query}
-          onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search pages or sections"
-          aria-label="Search pages or sections"
-          className="h-10 w-full rounded-xl border border-neutral-200 bg-admin-subtle pr-10 pl-10 text-sm text-neutral-950 outline-none placeholder:text-neutral-500 focus:border-primary focus:ring-3 focus:ring-primary/25"
-        />
-        {query ? (
-          <button
-            type="button"
-            aria-label="Clear search"
-            onClick={() => setQuery("")}
-            className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-neutral-500 hover:bg-neutral-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-          >
-            <MaterialIcon name="close" className="text-[16px]" />
-          </button>
-        ) : null}
-      </label>
+        <div className="flex items-center gap-2 text-xs text-neutral-500">
+          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-medium text-neutral-600 ring-1 ring-neutral-200/80">
+            <MaterialIcon name="layers" className="text-[14px] text-primary" />
+            {countLabel(ALL_PAGES.length, "page", "pages")}
+          </span>
+          <span className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 font-medium text-neutral-600 ring-1 ring-neutral-200/80">
+            <MaterialIcon name="view_agenda" className="text-[14px] text-primary" />
+            {countLabel(sectionTotal, "section", "sections")}
+          </span>
+        </div>
+      </div>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[14.5rem_minmax(0,1fr)]">
+      <div className="grid items-start gap-4 lg:grid-cols-[15rem_minmax(0,1fr)]">
+        {/* Mobile/Tablet Horizontal Page Chips + Desktop Sticky Sidebar */}
         <nav aria-label="Website pages" className="min-w-0 lg:sticky lg:top-20">
-          <div className="flex gap-2 overflow-x-auto pb-1 lg:hidden">
+          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden lg:hidden">
             {ALL_PAGES.filter((item) => pageMatches(item, needle)).map((item) => (
               <PageChip key={item.id} item={item} active={item.id === page.id} />
             ))}
           </div>
           {needle && !ALL_PAGES.some((item) => pageMatches(item, needle)) ? (
-            <p className="text-sm text-neutral-500 lg:hidden">No pages match this search.</p>
+            <p className="text-xs text-neutral-500 lg:hidden">No pages match this search.</p>
           ) : null}
-          <div className="hidden space-y-4 lg:block">
+
+          <div className="hidden space-y-4 rounded-2xl bg-white p-3 shadow-xs ring-1 ring-neutral-200/90 lg:block">
             {PAGE_GROUPS.map((group) => {
               const pages = group.pages.filter((item) => pageMatches(item, needle));
               if (pages.length === 0) return null;
               return (
                 <div key={group.title}>
-                  <p className="px-3 pb-1 text-xs font-medium tracking-wide text-neutral-500 uppercase">{group.title}</p>
-                  <ul className="space-y-1">
+                  <p className="px-2.5 pb-1.5 text-[11px] font-semibold tracking-wider text-neutral-400 uppercase">
+                    {group.title}
+                  </p>
+                  <ul className="space-y-0.5">
                     {pages.map((item) => (
                       <li key={item.id}>
                         <PageLink item={item} active={item.id === page.id} />
@@ -112,55 +140,109 @@ export function CmsHub({ page }: { page: CmsPage }) {
               );
             })}
             {needle && !ALL_PAGES.some((item) => pageMatches(item, needle)) ? (
-              <p className="px-3 text-sm text-neutral-500">No pages match this search.</p>
+              <p className="px-2.5 py-2 text-xs text-neutral-500">No pages match this search.</p>
             ) : null}
           </div>
         </nav>
 
-        <section className="min-w-0 overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200/90" aria-labelledby="cms-page-heading">
-          <div className="border-b border-neutral-100 px-4 py-4 sm:px-5">
-            <div className="flex items-start gap-3">
-              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-admin-subtle text-neutral-700">
+        {/* Active Page Sections */}
+        <section
+          className="min-w-0 overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-neutral-200/90"
+          aria-labelledby="cms-page-heading"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-neutral-100 px-4 py-4 sm:px-5">
+            <div className="flex min-w-0 items-start gap-3">
+              <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-primary/10 text-primary">
                 <MaterialIcon name={page.icon} className="text-[22px]" />
               </span>
               <div className="min-w-0">
-                <h2 id="cms-page-heading" className="text-lg font-semibold text-neutral-950">
-                  {page.label}
-                </h2>
-                <p className="mt-0.5 text-sm leading-relaxed text-neutral-500">{page.description}</p>
-                <p className="mt-1 text-xs text-neutral-500">
-                  {countLabel(page.sections.length, "section", "sections")} · listed in page order
+                <div className="flex flex-wrap items-center gap-2">
+                  <h2 id="cms-page-heading" className="text-base font-semibold text-neutral-950 sm:text-lg">
+                    {page.label}
+                  </h2>
+                  <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-semibold text-neutral-600 tabular-nums">
+                    {countLabel(page.sections.length, "section", "sections")}
+                  </span>
+                </div>
+                <p className="mt-0.5 text-xs leading-relaxed text-neutral-500 sm:text-sm">
+                  {page.description}
                 </p>
               </div>
             </div>
+            <span className="hidden text-[11px] font-medium text-neutral-400 sm:inline">
+              Listed in storefront order
+            </span>
           </div>
 
           {visibleSections.length === 0 ? (
-            <p className="px-5 py-12 text-center text-sm text-neutral-500">
-              {needle ? `No sections on ${page.label} match this search.` : "No sections are configured for this page."}
-            </p>
+            <div className="px-5 py-12 text-center">
+              <span className="mx-auto grid size-11 place-items-center rounded-2xl bg-neutral-100 text-neutral-400">
+                <MaterialIcon name="search_off" className="text-[22px]" />
+              </span>
+              <p className="mt-2.5 text-sm font-semibold text-neutral-900">
+                {needle
+                  ? `No sections on ${page.label} match “${query}”`
+                  : "No sections configured for this page"}
+              </p>
+              {otherMatchingPages.length > 0 ? (
+                <div className="mt-3">
+                  <p className="text-xs text-neutral-500">Found matches on other pages:</p>
+                  <div className="mt-2 flex flex-wrap justify-center gap-1.5">
+                    {otherMatchingPages.map((other) => (
+                      <Link
+                        key={other.id}
+                        href={other.href}
+                        className="inline-flex h-8 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-800 hover:border-primary hover:text-primary"
+                      >
+                        <MaterialIcon name={other.icon} className="text-[15px] text-primary" />
+                        {other.label}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              ) : null}
+              {needle ? (
+                <button
+                  type="button"
+                  onClick={() => setQuery("")}
+                  className={cn(adminButtonClass.secondary, "mt-4 h-8 px-3 text-xs")}
+                >
+                  Clear search
+                </button>
+              ) : null}
+            </div>
           ) : (
-            <ol>
+            <ol className="grid grid-cols-1 gap-2.5 p-3.5 sm:grid-cols-2 sm:p-5">
               {visibleSections.map((section) => {
                 const position = page.sections.findIndex((item) => item.id === section.id) + 1;
                 return (
-                  <li key={section.id} className="border-b border-neutral-100 last:border-b-0">
+                  <li key={section.id}>
                     <Link
                       href={`${page.href}/${section.id}`}
-                      className="flex items-center gap-3 px-4 py-3.5 transition-colors hover:bg-neutral-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/40 sm:px-5"
+                      className="group flex h-full items-start gap-3 rounded-xl border border-neutral-200/85 bg-white p-3.5 transition-all hover:border-primary/40 hover:bg-primary/[0.02] hover:shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:p-4"
                     >
-                      <span className="w-6 shrink-0 text-right text-xs text-neutral-500 tabular-nums">{position}</span>
-                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-admin-subtle text-neutral-700">
-                        <MaterialIcon name={section.icon} className="text-[22px]" />
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-admin-subtle text-neutral-700 transition-colors group-hover:bg-primary/10 group-hover:text-primary">
+                        <MaterialIcon name={section.icon} className="text-[21px]" />
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-semibold text-neutral-950">{section.label}</span>
-                        <span className="mt-0.5 block text-sm leading-relaxed text-neutral-500">{section.description}</span>
-                        <span className="mt-1 block truncate font-mono text-[11px] text-neutral-500">{cmsApiPath(page, section)}</span>
-                      </span>
-                      <span className="inline-flex shrink-0 items-center gap-0.5 text-sm font-medium text-primary">
-                        Edit
-                        <MaterialIcon name="chevron_right" className="text-[18px]" />
+                        <span className="flex items-center justify-between gap-2">
+                          <span className="truncate text-sm font-semibold text-neutral-950 group-hover:text-primary">
+                            {section.label}
+                          </span>
+                          <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold tabular-nums text-neutral-500">
+                            {String(position).padStart(2, "0")}
+                          </span>
+                        </span>
+                        <span className="mt-1 line-clamp-2 block text-xs leading-relaxed text-neutral-500">
+                          {section.description}
+                        </span>
+                        <span className="mt-2.5 inline-flex items-center gap-1 text-xs font-semibold text-primary">
+                          Manage section
+                          <MaterialIcon
+                            name="arrow_forward"
+                            className="text-[14px] transition-transform group-hover:translate-x-0.5"
+                          />
+                        </span>
                       </span>
                     </Link>
                   </li>
@@ -180,16 +262,26 @@ function PageLink({ item, active }: { item: CmsPage; active: boolean }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "flex items-center gap-2.5 rounded-xl px-3 py-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-        active ? "bg-white font-semibold text-neutral-950 ring-1 ring-neutral-200" : "text-neutral-600 hover:bg-white/80 hover:text-neutral-950",
+        "flex items-center gap-2.5 rounded-xl px-2.5 py-2 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+        active
+          ? "bg-primary/10 font-semibold text-primary"
+          : "text-neutral-600 hover:bg-neutral-50 hover:text-neutral-950",
       )}
     >
-      <MaterialIcon name={item.icon} className={cn("text-[20px]", active ? "text-primary" : "text-neutral-500")} />
+      <MaterialIcon
+        name={item.icon}
+        className={cn("text-[19px]", active ? "text-primary" : "text-neutral-400")}
+      />
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm">{item.label}</span>
-        <span className={cn("block text-xs font-normal", active ? "text-neutral-500" : "text-neutral-500")}>
-          {countLabel(item.sections.length, "section", "sections")}
-        </span>
+      </span>
+      <span
+        className={cn(
+          "rounded-full px-1.5 py-0.5 text-[11px] font-medium tabular-nums",
+          active ? "bg-white/80 text-primary" : "text-neutral-400",
+        )}
+      >
+        {item.sections.length}
       </span>
     </Link>
   );
@@ -201,12 +293,17 @@ function PageChip({ item, active }: { item: CmsPage; active: boolean }) {
       href={item.href}
       aria-current={active ? "page" : undefined}
       className={cn(
-        "inline-flex h-9 shrink-0 items-center gap-1.5 rounded-full px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-        active ? "bg-neutral-950 font-medium text-white" : "bg-white font-medium text-neutral-600 ring-1 ring-neutral-200 hover:bg-neutral-50",
+        "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+        active
+          ? "bg-neutral-950 text-white shadow-2xs"
+          : "bg-white text-neutral-600 ring-1 ring-neutral-200 hover:bg-neutral-50",
       )}
     >
-      {item.label}
-      <span className={cn("text-xs tabular-nums", active ? "text-white/70" : "text-neutral-500")}>{item.sections.length}</span>
+      <MaterialIcon name={item.icon} className="text-[15px]" />
+      <span>{item.label}</span>
+      <span className={cn("text-[11px] tabular-nums", active ? "text-white/70" : "text-neutral-400")}>
+        {item.sections.length}
+      </span>
     </Link>
   );
 }

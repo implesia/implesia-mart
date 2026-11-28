@@ -7,6 +7,8 @@ import {
   notifyAdminCommunicationChanged,
   type AdminCommunicationSummary,
   type AdminConversationDetail,
+  type ChannelGroup,
+  type ChannelGroupSummary,
   type ConversationItem,
   type ConversationStatus,
   type ConversationType,
@@ -64,7 +66,23 @@ export async function getAdminCommunicationSummary(): Promise<AdminCommunication
       unread_conversations: number;
       total: number;
     }>;
+    by_channel?: {
+      customer?: { open_count: number; unread_conversations: number; total_unread_messages: number };
+      seller?: { open_count: number; unread_conversations: number; total_unread_messages: number };
+      dropshipper?: {
+        open_count: number;
+        unread_conversations: number;
+        total_unread_messages: number;
+      };
+    };
   };
+  const decodeChannel = (
+    c?: { open_count: number; unread_conversations: number; total_unread_messages: number },
+  ): ChannelGroupSummary => ({
+    openCount: c?.open_count ?? 0,
+    unreadConversations: c?.unread_conversations ?? 0,
+    totalUnreadMessages: c?.total_unread_messages ?? 0,
+  });
   return {
     openCount: raw.open_count,
     pendingCount: raw.pending_count,
@@ -83,12 +101,18 @@ export async function getAdminCommunicationSummary(): Promise<AdminCommunication
       unreadConversations: b.unread_conversations,
       total: b.total,
     })),
+    byChannel: {
+      customer: decodeChannel(raw.by_channel?.customer),
+      seller: decodeChannel(raw.by_channel?.seller),
+      dropshipper: decodeChannel(raw.by_channel?.dropshipper),
+    },
   };
 }
 
 export async function listAdminConversations(
   params: {
     type?: ConversationType | "";
+    channelGroup?: ChannelGroup;
     status?: ConversationStatus | "";
     assigned?: string;
     assignedStaffId?: string;
@@ -99,6 +123,9 @@ export async function listAdminConversations(
 ): Promise<AdminConversationListPage> {
   const qs = new URLSearchParams();
   if (params.type) qs.set("type", params.type);
+  if (params.channelGroup && params.channelGroup !== "all") {
+    qs.set("channel_group", params.channelGroup);
+  }
   if (params.status) qs.set("status", params.status);
   if (params.assigned) qs.set("assigned", params.assigned);
   if (params.assignedStaffId) qs.set("assigned_staff_id", params.assignedStaffId);

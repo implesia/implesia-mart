@@ -9,7 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { track } from "@/lib/analytics";
-import { catalogProductId } from "@/lib/mart-api/catalog";
+import { catalogProductId, type StoreDeliveryRates } from "@/lib/mart-api/catalog";
 import { directCheckoutHref } from "@/lib/mart-api/product-page";
 import { maxQuantityText, percentText, tierOffers } from "@/lib/mart-api/pricing";
 import {
@@ -50,7 +50,38 @@ const TRUST_BADGES = [
   { icon: "verified", label: "100% Quality Checked", subtitle: "Authentic & verified item" },
 ];
 
-export function ProductInfo({ product }: { product: ProductDetail }) {
+function deliveryBadgeText(rates: StoreDeliveryRates | null): string {
+  if (!rates) return "Delivery: Fast Nationwide";
+  const inside = rates.insideEnabled ? rates.insideDhaka : null;
+  const outside = rates.outsideEnabled ? rates.outsideDhaka : null;
+  if (inside === 0 && (outside === 0 || outside === null)) return "Free Delivery";
+  const parts: string[] = [];
+  if (inside !== null) {
+    parts.push(inside === 0 ? "Free Dhaka" : `৳${inside} Dhaka`);
+  }
+  if (outside !== null) {
+    parts.push(outside === 0 ? "Free Outside" : `৳${outside} Outside`);
+  }
+  return parts.length > 0 ? `Delivery: ${parts.join(" · ")}` : "Delivery: Fast Nationwide";
+}
+
+function warrantyBadgeText(product: ProductDetail): string {
+  const warrantySpec = product.materialDetails?.find(
+    (item) => /warranty|ওয়ারেন্টি/i.test(item.label) && item.value?.trim(),
+  );
+  if (warrantySpec?.value?.trim()) {
+    return warrantySpec.value.trim();
+  }
+  return "1 Year Warranty";
+}
+
+export function ProductInfo({
+  product,
+  rates = null,
+}: {
+  product: ProductDetail;
+  rates?: StoreDeliveryRates | null;
+}) {
   const router = useRouter();
   const qrSrc = usePaymentQr();
   const groups = useMemo(
@@ -383,6 +414,25 @@ export function ProductInfo({ product }: { product: ProductDetail }) {
                 {formatPrice(view.lineTotal)}
               </span>
             </div>
+          </div>
+
+          {/* Above-the-Fold Conversion Trust Strip (Mobile + Desktop) */}
+          <div
+            data-testid="product-conversion-trust-strip"
+            className="mb-3.5 flex flex-wrap items-center gap-1.5 rounded-xl border border-emerald-200/80 bg-emerald-50/60 px-3 py-2 text-[11px] font-semibold text-emerald-900 dark:border-emerald-500/20 dark:bg-emerald-950/30 dark:text-emerald-200"
+          >
+            <span className="inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-0.5 text-neutral-800 shadow-2xs dark:bg-white/10 dark:text-white">
+              <MaterialIcon name="local_shipping" className="text-[14px] text-primary" />
+              {deliveryBadgeText(rates)}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-0.5 text-neutral-800 shadow-2xs dark:bg-white/10 dark:text-white">
+              <MaterialIcon name="verified_user" className="text-[14px] text-emerald-600" />
+              {warrantyBadgeText(product)}
+            </span>
+            <span className="inline-flex items-center gap-1 rounded-md bg-white/90 px-2 py-0.5 text-neutral-800 shadow-2xs dark:bg-white/10 dark:text-white">
+              <MaterialIcon name="payments" className="text-[14px] text-emerald-600" />
+              Cash on Delivery
+            </span>
           </div>
 
           {/* Action CTAs */}

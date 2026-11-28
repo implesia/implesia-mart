@@ -38,19 +38,33 @@ export function ContactDetails({ details, overlap = false }: { details: ContactD
   return (
     <section
       aria-labelledby="contact-direct-heading"
-      className={cn("relative z-10 w-full", overlap ? "-mt-16 sm:-mt-20 lg:-mt-24" : "pt-12 sm:pt-16")}
+      className={cn(
+        "relative z-10 w-full",
+        overlap ? "-mt-14 sm:-mt-16 lg:-mt-20" : "pt-8 sm:pt-12",
+      )}
     >
       <Container className="px-4 sm:px-6 lg:px-8">
-        <div className="rounded-3xl bg-white p-5 shadow-[0_24px_60px_-28px_rgba(15,23,42,0.35)] ring-1 ring-neutral-200/80 sm:p-7 lg:p-8">
+        <div className="relative overflow-hidden rounded-3xl bg-white p-5 shadow-[0_20px_50px_-24px_rgba(15,23,42,0.28)] ring-1 ring-neutral-200/85 sm:p-6 lg:p-7">
+          <span
+            aria-hidden
+            className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-teal-400 to-primary/30"
+          />
           <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <h2 id="contact-direct-heading" className="text-xl leading-[1.35] font-bold tracking-tight text-neutral-950 sm:text-2xl">
+              <h2
+                id="contact-direct-heading"
+                className="text-xl leading-[1.3] font-bold tracking-tight text-neutral-950 sm:text-2xl"
+              >
                 {details.title}
               </h2>
-              {details.subtitle.trim() ? <p className="mt-1.5 text-base text-neutral-600">{details.subtitle}</p> : null}
+              {details.subtitle.trim() ? (
+                <p className="mt-1 text-sm text-neutral-600 sm:text-[15px]">
+                  {details.subtitle}
+                </p>
+              ) : null}
             </div>
             {details.badge.trim() ? (
-              <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-primary/10 px-3.5 py-1.5 text-[13px] font-semibold text-primary-ink">
+              <p className="inline-flex w-fit items-center gap-1.5 rounded-full bg-[#eefaf7] px-3.5 py-1.5 text-xs font-semibold text-primary-ink ring-1 ring-primary/20 sm:text-[13px]">
                 <MaterialIcon name="payments" filled className="text-[16px]" />
                 {details.badge}
               </p>
@@ -58,7 +72,13 @@ export function ContactDetails({ details, overlap = false }: { details: ContactD
           </div>
 
           {channels.length ? (
-            <ul className={cn("mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2", channels.length >= 4 && "lg:grid-cols-4", channels.length === 3 && "lg:grid-cols-3")}>
+            <ul
+              className={cn(
+                "mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2",
+                channels.length >= 4 && "lg:grid-cols-4",
+                channels.length === 3 && "lg:grid-cols-3",
+              )}
+            >
               {channels.map((c) => {
                 const copy = copyValueFor(c.href, c.value);
                 const internal = c.href.startsWith("/") && !c.href.startsWith("//");
@@ -66,21 +86,28 @@ export function ContactDetails({ details, overlap = false }: { details: ContactD
                 const linkCls =
                   "after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none";
                 const title = (
-                  <span className="block text-sm font-semibold text-neutral-600">{c.title}</span>
+                  <span className="block text-xs font-semibold tracking-wide text-neutral-500 uppercase">
+                    {c.title}
+                  </span>
                 );
                 return (
                   <li
                     key={c.id}
                     className={cn(
-                      "group relative flex min-h-[5.5rem] items-center gap-3 rounded-2xl border border-neutral-200 bg-[#fafbfc] p-4",
-                      channels.length >= 3 && "lg:flex-col lg:items-start lg:gap-4 lg:p-5",
-                      "transition-[border-color,box-shadow,transform] duration-200 motion-reduce:transition-none",
-                      "hover:border-primary/40 hover:shadow-md motion-safe:hover:-translate-y-0.5",
+                      "group relative flex min-h-[5.25rem] items-center gap-3 rounded-2xl border border-neutral-200/90 bg-[#fafbfc] p-4",
+                      channels.length >= 3 && "lg:flex-col lg:items-start lg:gap-3.5 lg:p-5",
+                      "transition-all duration-200 motion-reduce:transition-none",
+                      "hover:border-primary/40 hover:bg-white hover:shadow-[0_14px_30px_-16px_rgba(15,23,42,0.22)] motion-safe:hover:-translate-y-0.5",
                       "has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-offset-2 has-[a:focus-visible]:outline-primary-ink",
                     )}
                   >
-                    <span className={cn(iconBadge, "transition-colors group-hover:bg-primary group-hover:text-on-primary")}>
-                      <MaterialIcon name={c.icon} filled className="text-[22px]" />
+                    <span
+                      className={cn(
+                        iconBadge,
+                        "transition-colors duration-200 group-hover:bg-primary group-hover:text-on-primary",
+                      )}
+                    >
+                      <MaterialIcon name={c.icon} filled className="text-[21px]" />
                     </span>
                     <span className="min-w-0 flex-1 lg:w-full">
                       {c.href.trim() ? (

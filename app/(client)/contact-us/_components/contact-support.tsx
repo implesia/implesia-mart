@@ -17,11 +17,15 @@ export function ContactSupport({ support, className }: { support: ContactSupport
   const quickLinks = support.quickLinks.filter((l) => l.isActive && l.label.trim());
 
   return (
-    <aside aria-labelledby="contact-support-heading" className={cn("flex flex-col gap-5", className)}>
-      <div className="rounded-3xl bg-white p-5 ring-1 ring-neutral-200/80 sm:p-6">
+    <aside aria-labelledby="contact-support-heading" className={cn("flex flex-col gap-4", className)}>
+      <div className="relative overflow-hidden rounded-3xl bg-white p-5 shadow-[0_14px_36px_-22px_rgba(15,23,42,0.2)] ring-1 ring-neutral-200/85 sm:p-6">
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary/80 via-teal-400/50 to-transparent"
+        />
         <div className="flex items-start gap-3">
           <span className={iconBadge}>
-            <MaterialIcon name="schedule" filled className="text-[22px]" />
+            <MaterialIcon name="schedule" filled className="text-[21px]" />
           </span>
           <div className="min-w-0">
             <h2 id="contact-support-heading" className="text-lg leading-snug font-bold tracking-tight text-neutral-950 sm:text-xl">
@@ -33,21 +37,26 @@ export function ContactSupport({ support, className }: { support: ContactSupport
         {hours.length ? (
           <>
             <OpenBadge rows={hours} className="mt-4" />
-            <dl className="mt-4 divide-y divide-neutral-200 rounded-2xl border border-neutral-200">
+            <dl className="mt-4 divide-y divide-neutral-200/80 overflow-hidden rounded-2xl border border-neutral-200/90">
               {hours.map((h, i) => {
                 const today = status?.todayIndex === i;
                 return (
                   <div
                     key={h.id}
-                    className={cn("flex items-center justify-between gap-3 px-4 py-3 text-sm", today && "bg-primary/[0.07]")}
+                    className={cn(
+                      "flex items-center justify-between gap-3 px-4 py-3 text-sm",
+                      today && "bg-[#eefaf7]",
+                    )}
                   >
                     <dt className="font-semibold text-neutral-950">
                       {h.label}
                       {today ? (
-                        <span className="ml-2 rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-bold text-primary-ink">আজ</span>
+                        <span className="ml-2 inline-flex items-center rounded-full bg-primary/15 px-2 py-0.5 text-[11px] font-bold text-primary-ink">
+                          আজ
+                        </span>
                       ) : null}
                     </dt>
-                    <dd className="text-right text-neutral-700">{h.value}</dd>
+                    <dd className="text-right font-medium text-neutral-700 tabular-nums">{h.value}</dd>
                   </div>
                 );
               })}
@@ -57,25 +66,25 @@ export function ContactSupport({ support, className }: { support: ContactSupport
       </div>
 
       {quickLinks.length ? (
-        <nav aria-label="দরকারি লিংক" className="rounded-3xl bg-white p-3 ring-1 ring-neutral-200/80 sm:p-4">
-          <ul className="flex flex-col">
+        <nav aria-label="দরকারি লিংক" className="rounded-3xl bg-white p-3 shadow-[0_14px_36px_-22px_rgba(15,23,42,0.18)] ring-1 ring-neutral-200/85 sm:p-4">
+          <ul className="flex flex-col gap-1">
             {quickLinks.map((link) => {
               const content = (
                 <>
-                  <span className="flex items-center gap-3">
-                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary-ink">
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary-ink transition-colors duration-200 group-hover:bg-primary group-hover:text-on-primary">
                       <MaterialIcon name={link.icon} className="text-[20px]" />
                     </span>
-                    <span className="text-[15px] font-semibold text-neutral-950">{link.label}</span>
+                    <span className="truncate text-[15px] font-semibold text-neutral-950">{link.label}</span>
                   </span>
                   <MaterialIcon
                     name="arrow_forward"
-                    className="text-[18px] text-neutral-400 transition-transform group-hover:text-primary-ink motion-safe:group-hover:translate-x-0.5"
+                    className="shrink-0 text-[18px] text-neutral-400 transition-transform group-hover:text-primary-ink motion-safe:group-hover:translate-x-0.5"
                   />
                 </>
               );
               const cls =
-                "group flex min-h-12 items-center justify-between gap-3 rounded-2xl px-3 py-2.5 transition-colors hover:bg-[#f5f6f8] focus-visible:outline-2 focus-visible:outline-primary-ink";
+                "group flex min-h-12 items-center justify-between gap-3 rounded-2xl px-3 py-2 transition-colors hover:bg-[#f5faf9] focus-visible:outline-2 focus-visible:outline-primary-ink";
               const internal = link.href.startsWith("/") && !link.href.startsWith("//");
               return (
                 <li key={link.id}>

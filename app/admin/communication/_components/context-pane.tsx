@@ -1,18 +1,31 @@
 "use client";
 
 import Link from "next/link";
+import { useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
+import { ChatAvatar, ChatRoleBadge } from "@/components/realtime/chat-avatar";
 import {
   formatChatTime,
+  formatPresenceStatus,
+  primaryParticipant,
   type AdminConversationDetail,
   type ConversationStatus,
 } from "@/lib/mart-api/communication";
+import { MartApiError } from "@/lib/mart-api/products";
+import {
+  SteadfastApiError,
+  formatReturnStageMeta,
+  formatSteadfastStatusMeta,
+  getOrderCourierTracking,
+  type OrderCourierTrackingResult,
+} from "@/lib/mart-api/steadfast";
 import type { AdminUser } from "@/lib/mart-api/users";
 import { cn } from "@/lib/utils";
 
 type Props = {
   conversation: AdminConversationDetail | null;
+  now?: Date;
   staffUsers: AdminUser[];
   canWrite: boolean;
   updating: boolean;
@@ -23,6 +36,7 @@ type Props = {
 
 export function ContextPane({
   conversation,
+  now,
   staffUsers,
   canWrite,
   updating,
@@ -30,15 +44,28 @@ export function ContextPane({
   onAssignStaff,
   onCloseMobile,
 }: Props) {
+  const [copiedField, setCopiedField] = useState<"phone" | "email" | null>(null);
+
   if (!conversation) {
     return (
       <aside className="hidden h-full flex-col items-center justify-center border-l border-slate-200 bg-white p-6 text-center text-xs text-slate-400 xl:flex">
-        Select a conversation to view customer & order details.
+        Select a conversation to view participant &amp; order details.
       </aside>
     );
   }
 
-  const person = conversation.customer ?? conversation.seller;
+  const { participant: person, roleLabel } = primaryParticipant(conversation);
+  const isOnline = conversation.isOnline || conversation.customerIsOnline;
+
+  async function copyContact(field: "phone" | "email", value: string) {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(field);
+      window.setTimeout(() => setCopiedField(null), 1600);
+    } catch {
+      /* ignore clipboard failures */
+    }
+  }
 
   return (
     <aside className="flex h-full min-h-0 flex-col overflow-y-auto border-l border-slate-200 bg-white">
@@ -59,52 +86,76 @@ export function ContextPane({
       </div>
 
       <div className="space-y-5 p-4">
-        {/* Customer / Participant Profile */}
+        {/* Participant Profile */}
         {person ? (
           <div className="rounded-xl border border-slate-200/80 bg-slate-50/70 p-3.5">
             <div className="flex items-center gap-3">
-              {person.avatarUrl ? (
-                /* eslint-disable-next-line @next/next/no-img-element */
-                <img
-                  src={person.avatarUrl}
-                  alt={person.fullName}
-                  className="size-10 rounded-full object-cover ring-2 ring-white"
-                />
-              ) : (
-                <div className="flex size-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-sm font-bold text-indigo-700">
-                  {person.fullName.slice(0, 1).toUpperCase()}
-                </div>
-              )}
+              <ChatAvatar
+                name={person.fullName}
+                avatarUrl={person.avatarUrl}
+                size="lg"
+                isOnline={isOnline}
+              />
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-bold text-slate-900">
                   {person.fullName}
                 </p>
-                <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
-                  <span className="inline-flex items-center gap-0.5 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20">
-                    <MaterialIcon name="verified" className="text-[12px]" />
-                    <span>Verified {person.role}</span>
+                <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                  <ChatRoleBadge role={roleLabel} />
+                  <span
+                    className={cn(
+                      "text-[10px] font-semibold",
+                      isOnline ? "text-emerald-600" : "text-slate-500",
+                    )}
+                  >
+                    {isOnline
+                      ? "● Active now"
+                      : formatPresenceStatus(false, conversation.lastSeenAt, now)}
                   </span>
-                  {conversation.customerIsOnline ? (
-                    <span className="text-[10px] font-semibold text-emerald-600">
-                      ● Online
-                    </span>
-                  ) : null}
                 </div>
               </div>
             </div>
 
             <div className="mt-3 space-y-1.5 border-t border-slate-200/70 pt-2.5 text-xs text-slate-600">
               {person.phone ? (
-                <p className="flex items-center gap-2">
-                  <MaterialIcon name="call" className="text-[15px] text-slate-400" />
-                  <span className="font-medium">{person.phone}</span>
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <MaterialIcon name="call" className="text-[15px] shrink-0 text-slate-400" />
+                    <span className="truncate font-medium">{person.phone}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void copyContact("phone", person.phone!)}
+                    className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200 hover:text-slate-900"
+                    title="Copy phone number"
+                  >
+                    <MaterialIcon
+                      name={copiedField === "phone" ? "check" : "content_copy"}
+                      className="text-[12px]"
+                    />
+                    {copiedField === "phone" ? "Copied" : "Copy"}
+                  </button>
+                </div>
               ) : null}
               {person.email ? (
-                <p className="flex items-center gap-2 truncate">
-                  <MaterialIcon name="mail" className="text-[15px] text-slate-400" />
-                  <span className="truncate">{person.email}</span>
-                </p>
+                <div className="flex items-center justify-between gap-2">
+                  <span className="flex min-w-0 items-center gap-2">
+                    <MaterialIcon name="mail" className="text-[15px] shrink-0 text-slate-400" />
+                    <span className="truncate">{person.email}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => void copyContact("email", person.email!)}
+                    className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200 hover:text-slate-900"
+                    title="Copy email"
+                  >
+                    <MaterialIcon
+                      name={copiedField === "email" ? "check" : "content_copy"}
+                      className="text-[12px]"
+                    />
+                    {copiedField === "email" ? "Copied" : "Copy"}
+                  </button>
+                </div>
               ) : null}
             </div>
           </div>
@@ -161,25 +212,28 @@ export function ContextPane({
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
               Linked Order
             </p>
-            <Link
-              href={`/admin/orders/${encodeURIComponent(conversation.order.id)}`}
-              className="block rounded-xl border border-indigo-200 bg-indigo-50/50 p-3 transition hover:bg-indigo-50"
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-indigo-800">
-                  #{conversation.order.number}
-                </span>
-                <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-700 ring-1 ring-indigo-200">
-                  {conversation.order.status}
-                </span>
-              </div>
-              <div className="mt-1.5 flex items-center justify-between text-xs text-slate-600">
-                <span className="font-bold text-slate-900">
-                  ৳{conversation.order.total.toLocaleString("en-US")}
-                </span>
-                <span>{formatChatTime(conversation.order.createdAt)}</span>
-              </div>
-            </Link>
+            <div className="overflow-hidden rounded-xl border border-indigo-200 bg-indigo-50/50">
+              <Link
+                href={`/admin/orders/${encodeURIComponent(conversation.order.id)}`}
+                className="block p-3 transition hover:bg-indigo-50"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-xs font-bold text-indigo-800">
+                    #{conversation.order.number}
+                  </span>
+                  <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-bold uppercase text-indigo-700 ring-1 ring-indigo-200">
+                    {conversation.order.status}
+                  </span>
+                </div>
+                <div className="mt-1.5 flex items-center justify-between text-xs text-slate-600">
+                  <span className="font-bold text-slate-900">
+                    ৳{conversation.order.total.toLocaleString("en-US")}
+                  </span>
+                  <span>{formatChatTime(conversation.order.createdAt)}</span>
+                </div>
+              </Link>
+              <LiveSteadfastPreview key={conversation.order.id} orderId={conversation.order.id} />
+            </div>
           </div>
         ) : null}
 
@@ -242,5 +296,125 @@ export function ContextPane({
         ) : null}
       </div>
     </aside>
+  );
+}
+
+const PREVIEW_TONES: Record<"emerald" | "amber" | "rose" | "indigo" | "slate", string> = {
+  emerald: "bg-emerald-50 text-emerald-700 ring-emerald-200",
+  amber: "bg-amber-50 text-amber-800 ring-amber-200",
+  rose: "bg-rose-50 text-rose-700 ring-rose-200",
+  indigo: "bg-indigo-50 text-indigo-700 ring-indigo-200",
+  slate: "bg-slate-100 text-slate-700 ring-slate-200",
+};
+
+function LiveSteadfastPreview({ orderId }: { orderId: string }) {
+  const [open, setOpen] = useState(false);
+  const [loading, setLoading] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const [data, setData] = useState<OrderCourierTrackingResult | null>(null);
+  const [notBooked, setNotBooked] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleToggle() {
+    const nextOpen = !open;
+    setOpen(nextOpen);
+    if (!nextOpen || loaded || loading) return;
+    setLoading(true);
+    setError(null);
+    setNotBooked(false);
+    try {
+      const res = await getOrderCourierTracking(orderId);
+      setData(res);
+      setLoaded(true);
+    } catch (reason: unknown) {
+      setLoaded(true);
+      if (reason instanceof SteadfastApiError && reason.status === 404) {
+        setNotBooked(true);
+      } else {
+        setError(reason instanceof MartApiError ? reason.message : "Could not load tracking.");
+      }
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  const statusMeta = data ? formatSteadfastStatusMeta(data.shipment.deliveryStatus) : null;
+  const returnMeta = data
+    ? formatReturnStageMeta(data.shipment.returnStatus, data.shipment.isReturnReceived)
+    : null;
+
+  return (
+    <div className="border-t border-indigo-200/70 bg-white/80">
+      <button
+        type="button"
+        onClick={() => void handleToggle()}
+        className="flex w-full items-center justify-between gap-2 px-3 py-2 text-[11px] font-semibold text-[#0b3d39] transition hover:bg-teal-50/50"
+      >
+        <span className="inline-flex items-center gap-1.5">
+          <MaterialIcon name="local_shipping" className="text-[14px]" />
+          <span>Live Steadfast Tracking</span>
+        </span>
+        <MaterialIcon name={open ? "expand_less" : "expand_more"} className="text-[16px]" />
+      </button>
+
+      {open ? (
+        <div className="border-t border-slate-100 px-3 py-2.5 text-[11px]">
+          {loading ? (
+            <p className="text-slate-500">Loading Steadfast tracking…</p>
+          ) : notBooked ? (
+            <p className="text-slate-500">No Steadfast shipment booked for this order yet.</p>
+          ) : error ? (
+            <p className="text-rose-600">{error}</p>
+          ) : data ? (
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center gap-1">
+                {statusMeta ? (
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset",
+                      PREVIEW_TONES[statusMeta.tone],
+                    )}
+                  >
+                    {statusMeta.label}
+                  </span>
+                ) : null}
+                {returnMeta ? (
+                  <span
+                    className={cn(
+                      "rounded-full px-2 py-0.5 text-[10px] font-semibold ring-1 ring-inset",
+                      PREVIEW_TONES[returnMeta.tone],
+                    )}
+                  >
+                    {returnMeta.label}
+                  </span>
+                ) : null}
+              </div>
+              <div className="flex items-center justify-between text-slate-600">
+                <span>CID: {data.shipment.consignmentId || "—"}</span>
+                <span className="font-mono font-semibold text-slate-800">
+                  {data.shipment.trackingCode || "—"}
+                </span>
+              </div>
+              {data.trackingEvents.length > 0 ? (
+                <ol className="space-y-1.5 border-l border-slate-200 pl-2.5">
+                  {data.trackingEvents.slice(-4).reverse().map((ev, i) => (
+                    <li key={`${ev.timestamp ?? "ev"}-${i}`}>
+                      <p className="font-medium text-slate-800">
+                        {ev.message || ev.status || "Courier update"}
+                      </p>
+                      {ev.timestamp ? (
+                        <p className="text-[10px] text-slate-400">{ev.timestamp}</p>
+                      ) : null}
+                    </li>
+                  ))}
+                </ol>
+              ) : (
+                <p className="italic text-slate-400">No scan events yet.</p>
+              )}
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+    </div>
   );
 }

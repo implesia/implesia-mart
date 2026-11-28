@@ -475,17 +475,86 @@ function OrderCard({
 
       {order.courierName || order.trackingNumber ? (
         <div className="mt-4 rounded-2xl bg-primary/10 px-3.5 py-3 text-sm">
-          <p className="text-xs font-medium text-primary">কুরিয়ার</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-medium text-primary">Courier</p>
+            {order.liveEvents.length > 0 ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-500/25">
+                <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+                <span>Live courier updates active</span>
+              </span>
+            ) : null}
+          </div>
           {order.courierName ? (
             <p className="mt-1 font-medium text-neutral-950">
               {order.courierName}
             </p>
           ) : null}
           {order.trackingNumber ? (
-            <p className="mt-0.5 font-mono text-neutral-800">
-              {order.trackingNumber}
-            </p>
+            <div className="mt-0.5 flex flex-wrap items-center justify-between gap-2">
+              <p className="font-mono text-neutral-800">
+                {order.trackingNumber}
+              </p>
+              {order.trackingUrl ? (
+                <a
+                  href={order.trackingUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-semibold text-primary hover:underline"
+                >
+                  <span>Track on courier site</span>
+                  <MaterialIcon name="open_in_new" className="text-[13px]" />
+                </a>
+              ) : null}
+            </div>
           ) : null}
+        </div>
+      ) : null}
+
+      {/* Live Steadfast Step-by-Step Courier Events */}
+      {order.liveEvents.length > 0 ? (
+        <div className="mt-4 rounded-2xl border border-neutral-200/80 bg-[#fafbfc] p-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="flex items-center gap-1.5 text-xs font-semibold text-neutral-900">
+              <MaterialIcon name="route" className="text-[16px] text-primary" />
+              <span>Courier Transit Updates</span>
+            </p>
+            {!(order.courierName || order.trackingNumber) ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-500/25">
+                <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
+                <span>Live courier updates active</span>
+              </span>
+            ) : null}
+          </div>
+          <ol className="mt-3 space-y-2.5 border-l-2 border-primary/30 pl-3.5">
+            {[...order.liveEvents].reverse().map((event, idx) => (
+              <li key={`${event.timestamp ?? "ev"}-${idx}`} className="relative text-xs">
+                <span
+                  aria-hidden
+                  className={cn(
+                    "absolute top-1 -left-[19px] size-2 rounded-full ring-4 ring-[#fafbfc]",
+                    idx === 0 ? "bg-primary" : "bg-neutral-300",
+                  )}
+                />
+                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                  <p className="font-semibold text-neutral-900">{event.label}</p>
+                  {event.timestamp ? (
+                    <span className="text-[10px] text-neutral-500">
+                      {formatWhen(event.timestamp) || event.timestamp}
+                    </span>
+                  ) : null}
+                </div>
+                <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-600">
+                  {event.message}
+                </p>
+                {event.location ? (
+                  <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-neutral-500">
+                    <MaterialIcon name="location_on" className="text-[12px]" />
+                    <span>{event.location}</span>
+                  </p>
+                ) : null}
+              </li>
+            ))}
+          </ol>
         </div>
       ) : null}
 

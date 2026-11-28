@@ -126,6 +126,10 @@ function applyCart(cart: ShopCart) {
   const pricing: CartPricing = {
     subtotal: cart.subtotal,
     shipping: cart.shipping,
+    baseShipping: cart.baseShipping,
+    extraWeightShipping: cart.extraWeightShipping,
+    extraWeightSteps: cart.extraWeightSteps,
+    totalWeightGrams: cart.totalWeightGrams,
     tax: 0,
     total: cart.total,
     insideDhaka: cart.insideDhaka,

@@ -10,9 +10,11 @@ import {
   blankHeroSlide,
   createHeroSlide,
   deleteHeroSlide,
+  getBannerSettings,
   getHeroSlide,
   heroImage,
   updateHeroSlide,
+  type HeroBannerTemplate,
   type HeroSlideInput,
 } from "@/lib/mart-api/hero";
 import { MartApiError } from "@/lib/mart-api/products";
@@ -43,10 +45,28 @@ export default function EditHomeHeroSlidePage() {
   const creating = id === "new";
   const router = useRouter();
   const [banner, setBanner] = useState<HeroSlideInput | null>(creating ? blankHeroSlide() : null);
+  const [activeTemplate, setActiveTemplate] = useState<HeroBannerTemplate>("classic");
+  const [previewTemplate, setPreviewTemplate] = useState<HeroBannerTemplate>("classic");
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const confirmDelete = useConfirmDelete();
+
+  useEffect(() => {
+    let cancelled = false;
+    getBannerSettings()
+      .then((settings) => {
+        if (cancelled) return;
+        setActiveTemplate(settings.template);
+        setPreviewTemplate(settings.template);
+      })
+      .catch(() => {
+        /* non-blocking: defaults to classic */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   useEffect(() => {
     if (creating) return;
@@ -110,7 +130,11 @@ export default function EditHomeHeroSlidePage() {
         }
         sectionId="hero"
         extra={
-          <button type="submit" disabled={saving} className={adminButtonClass.primary}>
+          <button
+            type="submit"
+            disabled={saving}
+            className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
+          >
             {saving ? "Saving…" : creating ? "Create slide" : "Save"}
           </button>
         }
@@ -118,9 +142,23 @@ export default function EditHomeHeroSlidePage() {
 
       {error ? <p className="mb-4 rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{error}</p> : null}
 
+      {activeTemplate === "image_only" ? (
+        <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-primary/20 bg-primary/[0.05] px-4 py-3 text-xs leading-relaxed text-neutral-700">
+          <MaterialIcon name="panorama" className="mt-0.5 shrink-0 text-[18px] text-primary" />
+          <p>
+            <strong className="font-semibold text-neutral-950">Full-Bleed Image template is active.</strong>{" "}
+            On the home page, this slide renders purely as a full-bleed image (recommended 1600×640 px) with zero text overlay, and clicking it opens the{" "}
+            <strong className="font-semibold text-neutral-950">Link</strong> URL below. Your headline, description, price, and button label remain saved in case you switch back to Classic.
+          </p>
+        </div>
+      ) : null}
+
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <div className="flex flex-col gap-4">
-          <Panel title="Copy">
+        <div className="order-2 flex flex-col gap-4 xl:order-1">
+          <Panel
+            title="Copy"
+            badge={activeTemplate === "image_only" ? "Hidden in Image-Only" : undefined}
+          >
             <div className="grid gap-4 sm:grid-cols-2">
               <Field
                 id="banner-eyebrow"
@@ -264,42 +302,137 @@ export default function EditHomeHeroSlidePage() {
               </div>
             )}
           </Panel>
+          {/* Mobile / Bottom Action Bar so users don't need to scroll back up to save */}
+          <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-end xl:hidden">
+            <Link
+              href="/admin/home/hero"
+              className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
+            >
+              Cancel
+            </Link>
+            <button
+              type="submit"
+              disabled={saving}
+              className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
+            >
+              {saving ? "Saving…" : creating ? "Create slide" : "Save changes"}
+            </button>
+          </div>
         </div>
 
-        <aside className="xl:sticky xl:top-4">
-          <p className="mb-2 text-xs font-semibold tracking-wide text-neutral-500 uppercase">Preview</p>
-          <div className={cn("overflow-hidden rounded-2xl text-white", accent.banner)}>
-            <div className="grid h-56 grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] items-center sm:h-72 lg:h-80">
-              <div className="min-w-0 px-5 py-6 sm:px-7">
-                <p className="text-[11px] font-medium text-primary">{banner.eyebrow || "Eyebrow"}</p>
-                <p className="mt-2 text-2xl font-bold leading-tight tracking-tight sm:text-3xl">
-                  {banner.title || "Slide title"}
-                </p>
-                <p className="mt-2 line-clamp-2 max-w-[36ch] text-sm leading-relaxed text-white/70">
-                  {banner.description || "Description shows here."}
-                </p>
-                <div className="mt-4 flex flex-wrap items-center gap-3">
-                  <span className="inline-flex h-9 items-center rounded-full bg-primary px-4 text-sm font-semibold text-white">
-                    {banner.primaryCtaLabel || "Button"}
-                  </span>
-                  {banner.priceLabel ? (
-                    <span className="text-sm font-semibold text-white/90">{banner.priceLabel}</span>
-                  ) : null}
-                </div>
-              </div>
-              <div className="relative h-full">
-                {banner.imageSrc ? (
-                  <Image src={heroImage(banner.imageSrc)} alt="" fill sizes="40vw" className="object-contain p-4" />
-                ) : (
-                  <div className="grid h-full place-items-center text-white/40">
-                    <MaterialIcon name="image" className="text-[32px]" />
-                  </div>
-                )}
-              </div>
+        <aside className="order-1 xl:order-2 xl:sticky xl:top-4">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">Preview</p>
+            <div className="inline-flex rounded-full bg-neutral-200/75 p-0.5" role="tablist" aria-label="Preview template">
+              {(
+                [
+                  { id: "classic", label: "Classic Split" },
+                  { id: "image_only", label: "Image Only" },
+                ] as const
+              ).map((tab) => {
+                const selected = previewTemplate === tab.id;
+                const isLive = activeTemplate === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={selected}
+                    onClick={() => setPreviewTemplate(tab.id)}
+                    className={cn(
+                      "inline-flex h-7 items-center gap-1.5 rounded-full px-3 text-xs font-semibold transition-colors",
+                      selected ? "bg-white text-neutral-950 shadow-xs" : "text-neutral-600 hover:text-neutral-900",
+                    )}
+                  >
+                    {isLive ? <span className="size-1.5 rounded-full bg-emerald-500" title="Live on home page" /> : null}
+                    {tab.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
+
+          {previewTemplate === "image_only" ? (
+            <div className={cn("relative aspect-[5/2] w-full overflow-hidden rounded-2xl text-white", accent.banner)}>
+              {banner.imageSrc ? (
+                <>
+                  <Image
+                    src={heroImage(banner.imageSrc)}
+                    alt=""
+                    aria-hidden
+                    fill
+                    sizes="(max-width: 1280px) 100vw, 50vw"
+                    className="scale-110 object-cover opacity-55 blur-2xl"
+                  />
+                  <Image
+                    src={heroImage(banner.imageSrc)}
+                    alt={banner.imageAlt || banner.title || "Hero banner preview"}
+                    fill
+                    sizes="(max-width: 1280px) 100vw, 50vw"
+                    className="object-contain object-center"
+                  />
+                </>
+              ) : (
+                <div className="grid h-full place-items-center text-white/45">
+                  <div className="flex flex-col items-center gap-1.5">
+                    <MaterialIcon name="panorama" className="text-[36px]" />
+                    <span className="text-xs">Upload a 1600×640 px banner image</span>
+                  </div>
+                </div>
+              )}
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-x-0 bottom-0 flex items-center justify-between bg-gradient-to-t from-black/40 via-black/15 to-transparent px-4 pt-6 pb-3"
+              >
+                <span className="flex gap-1.5">
+                  <span className="h-1.5 w-5 rounded-full bg-white shadow-xs" />
+                  <span className="size-1.5 rounded-full bg-white/55" />
+                  <span className="size-1.5 rounded-full bg-white/55" />
+                </span>
+                <span className="flex gap-1.5">
+                  <span className="grid size-8 place-items-center rounded-full bg-black/45 text-white ring-1 ring-white/25">‹</span>
+                  <span className="grid size-8 place-items-center rounded-full bg-black/45 text-white ring-1 ring-white/25">›</span>
+                </span>
+              </div>
+            </div>
+          ) : (
+            <div className={cn("overflow-hidden rounded-2xl text-white", accent.banner)}>
+              <div className="grid min-h-48 grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] items-center sm:h-72 lg:h-80">
+                <div className="min-w-0 px-4 py-4 sm:px-7 sm:py-6">
+                  <p className="text-[11px] font-medium text-primary">{banner.eyebrow || "Eyebrow"}</p>
+                  <p className="mt-1.5 text-lg font-bold leading-tight tracking-tight sm:mt-2 sm:text-3xl">
+                    {banner.title || "Slide title"}
+                  </p>
+                  <p className="mt-1.5 line-clamp-2 max-w-[36ch] text-xs leading-relaxed text-white/70 sm:mt-2 sm:text-sm">
+                    {banner.description || "Description shows here."}
+                  </p>
+                  <div className="mt-3 flex flex-wrap items-center gap-2.5 sm:mt-4 sm:gap-3">
+                    <span className="inline-flex h-8 items-center rounded-full bg-primary px-3.5 text-xs font-semibold text-white sm:h-9 sm:px-4 sm:text-sm">
+                      {banner.primaryCtaLabel || "Button"}
+                    </span>
+                    {banner.priceLabel ? (
+                      <span className="text-xs font-semibold text-white/90 sm:text-sm">{banner.priceLabel}</span>
+                    ) : null}
+                  </div>
+                </div>
+                <div className="relative h-full">
+                  {banner.imageSrc ? (
+                    <Image src={heroImage(banner.imageSrc)} alt="" fill sizes="40vw" className="object-contain p-4" />
+                  ) : (
+                    <div className="grid h-full place-items-center text-white/40">
+                      <MaterialIcon name="image" className="text-[32px]" />
+                    </div>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
           <p className="mt-3 text-xs text-neutral-500">
             {banner.published ? "This preview matches a live slide." : "Hidden slides stay off the home page."}
+            {previewTemplate === "image_only"
+              ? ` Clicking the banner navigates to ${banner.primaryCtaHref.trim() || "/products"}.`
+              : ""}
           </p>
         </aside>
       </div>
@@ -307,10 +440,25 @@ export default function EditHomeHeroSlidePage() {
   );
 }
 
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
+function Panel({
+  title,
+  badge,
+  children,
+}: {
+  title: string;
+  badge?: string;
+  children: React.ReactNode;
+}) {
   return (
     <section className="rounded-2xl bg-white p-4 ring-1 ring-neutral-200/90 sm:p-5">
-      <h2 className="mb-4 text-sm font-semibold text-neutral-950">{title}</h2>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <h2 className="text-sm font-semibold text-neutral-950">{title}</h2>
+        {badge ? (
+          <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium text-neutral-600">
+            {badge}
+          </span>
+        ) : null}
+      </div>
       <div className="flex flex-col gap-4">{children}</div>
     </section>
   );

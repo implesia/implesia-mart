@@ -70,7 +70,10 @@ export function BlogHeader({
         <span className="font-medium text-neutral-950">{title}</span>
       </nav>
       {page ? (
-        <div className="mb-4 flex gap-2 overflow-x-auto pb-1" aria-label="Blog sections">
+        <div
+          className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          aria-label="Blog sections"
+        >
           {page.sections.map((section) => {
             const active = section.id === sectionId;
             return (
@@ -79,10 +82,10 @@ export function BlogHeader({
                 href={`${page.href}/${section.id}`}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-9 shrink-0 items-center rounded-full px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                  "inline-flex h-8 shrink-0 items-center rounded-full px-3 text-xs font-medium transition-colors sm:h-9 sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
                   active
-                    ? "bg-neutral-950 font-medium text-white"
-                    : "bg-white font-medium text-neutral-600 ring-1 ring-neutral-200 hover:bg-neutral-50",
+                    ? "bg-neutral-950 text-white shadow-2xs"
+                    : "bg-white text-neutral-600 ring-1 ring-neutral-200 hover:bg-neutral-50 hover:text-neutral-950",
                 )}
               >
                 {section.label}
@@ -95,23 +98,23 @@ export function BlogHeader({
         title={title}
         description={description}
         action={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <a
               href={viewHref}
               target="_blank"
               rel="noreferrer"
-              className={adminButtonClass.secondary}
+              className={cn(adminButtonClass.secondary, "flex-1 justify-center sm:flex-none")}
             >
               View on site
-              <MaterialIcon name="open_in_new" className="text-[18px]" />
+              <MaterialIcon name="open_in_new" className="text-[17px]" />
             </a>
             <button
               ref={editRef}
               type="button"
               onClick={onEdit}
-              className={adminButtonClass.primary}
+              className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
             >
-              <MaterialIcon name={editLabel.startsWith("Add") ? "add" : "edit"} className="text-[18px]" />
+              <MaterialIcon name={editLabel.startsWith("Add") ? "add" : "edit"} className="text-[17px]" />
               {editLabel}
             </button>
           </div>
@@ -216,7 +219,7 @@ export function BlogModal({
 }) {
   return (
     <AdminFormModal titleId={titleId} size={size}>
-      <div className="flex shrink-0 items-start justify-between gap-3 border-b border-neutral-100 px-5 py-4">
+      <div className="flex shrink-0 items-start justify-between gap-3 border-b border-neutral-100 px-4 py-4 sm:px-5">
         <div className="min-w-0">
           <h2 id={titleId} className="text-lg font-semibold text-neutral-950">
             {title}
@@ -234,7 +237,7 @@ export function BlogModal({
           <MaterialIcon name="close" className="text-[20px]" />
         </button>
       </div>
-      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-5 py-4">{children}</div>
+      <div className="min-h-0 flex-1 space-y-6 overflow-y-auto px-4 py-4 sm:px-5">{children}</div>
       {announce !== undefined ? (
         <p role="status" aria-live="polite" className="sr-only">
           {announce}
@@ -244,17 +247,17 @@ export function BlogModal({
         <p
           role="alert"
           data-testid="form-error"
-          className="shrink-0 border-t border-red-100 bg-red-50 px-5 py-2.5 text-sm font-medium text-red-800"
+          className="shrink-0 border-t border-red-100 bg-red-50 px-4 py-2.5 text-sm font-medium text-red-800 sm:px-5"
         >
           {formError}
         </p>
       ) : null}
-      <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-neutral-100 px-5 py-3">
+      <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-neutral-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
         <button
           type="button"
           data-form-dismiss=""
           onClick={onClose}
-          className={adminButtonClass.secondary}
+          className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
         >
           Cancel
         </button>
@@ -262,7 +265,7 @@ export function BlogModal({
           type="button"
           onClick={onSave}
           disabled={saving}
-          className={adminButtonClass.primary}
+          className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
         >
           {saving ? "Saving…" : saveLabel}
         </button>

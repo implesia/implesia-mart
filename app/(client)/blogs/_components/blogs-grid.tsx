@@ -212,12 +212,12 @@ export function BlogsGrid({
           )}
         </div>
       ) : (
-        <div className="space-y-8 sm:space-y-10">
+        <div className="space-y-6 sm:space-y-8">
           {featured ? (
             <BlogCard post={featured} categories={categoryItems} listing={listing} featured />
           ) : null}
           {shownRest.length > 0 ? (
-            <ul className="grid grid-cols-1 gap-x-5 gap-y-9 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-6">
+            <ul className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:gap-5 lg:grid-cols-3 lg:gap-6">
               {shownRest.map((post) => (
                 <li key={post.id} className="flex min-w-0 [&>article]:w-full">
                   <BlogCard post={post} categories={categoryItems} listing={listing} />
@@ -230,7 +230,7 @@ export function BlogsGrid({
               <button
                 type="button"
                 onClick={() => setShown((count) => nextVisibleCount(count, rest.length))}
-                className="inline-flex h-11 items-center rounded-full border border-neutral-300 bg-white px-6 text-sm font-semibold text-neutral-950 transition-colors hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
+                className="inline-flex h-11 items-center rounded-full border border-neutral-300 bg-white px-6 text-sm font-semibold text-neutral-950 shadow-2xs transition-all hover:-translate-y-0.5 hover:border-primary/60 hover:text-primary-ink focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
               >
                 Show more ({hiddenCount.toLocaleString("en-US")})
               </button>

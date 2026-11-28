@@ -1,0 +1,708 @@
+/**
+ * Typed Admin Dropshipping Management API client (/api/v1/admin/dropshipping/*).
+ * Calls go through the same-origin `/api/proxy` via `authorizedFetch`.
+ */
+
+import { authorizedFetch, MartApiError, mediaUrl } from "@/lib/mart-api/products";
+
+export type DropshipperStatus = "pending" | "approved" | "rejected" | "suspended";
+export type DropshipperTier = "new" | "trusted" | "pro";
+export type PayoutMethod = "bkash" | "nagad" | "rocket" | "bank";
+export type RtoChargeMode = "order_shipping" | "fixed";
+export type PayoutRequestStatus = "pending" | "paid" | "rejected";
+export type TopupRequestStatus = "pending" | "approved" | "rejected";
+
+export type DropshippingSettings = {
+  enabled: boolean;
+  registrationFee: number;
+  newSellerMaxActiveOrders: number;
+  trustedDeliveryThreshold: number;
+  negativeWalletLimit: number;
+  payoutUnlockDays: number;
+  requireCodReconciled: boolean;
+  minWithdrawalAmount: number;
+  rtoChargeMode: RtoChargeMode;
+  rtoFixedFee: number;
+  platformFeePercent: number;
+  packagingFeeFlat: number;
+  updatedAt: string;
+};
+
+export type DropshippingSettingsPatch = Partial<
+  Omit<DropshippingSettings, "updatedAt">
+>;
+
+export type AdminDropshippingOverview = {
+  enabled: boolean;
+  totalPartners: number;
+  pendingCount: number;
+  approvedCount: number;
+  rejectedCount: number;
+  suspendedCount: number;
+  catalogProductsCount: number;
+  totalPendingBalance: number;
+  totalAvailableBalance: number;
+  totalLockedBalance: number;
+};
+
+export type AdminDropshipperPartner = {
+  id: string;
+  userId: string;
+  status: DropshipperStatus;
+  tier: DropshipperTier;
+  shopSlug: string;
+  shopName: string;
+  shopPhone: string;
+  shopLogoUrl: string | null;
+  shopAddress: string;
+  businessUrl: string;
+  nidNumber: string;
+  nidFrontUrl: string | null;
+  nidBackUrl: string | null;
+  payoutMethod: PayoutMethod;
+  payoutAccountNumber: string;
+  payoutAccountName: string;
+  bankName: string | null;
+  bankBranch: string | null;
+  pendingBalance: number;
+  availableBalance: number;
+  lockedWithdrawalBalance: number;
+  totalEarned: number;
+  totalWithdrawn: number;
+  deliveredCount: number;
+  returnedCount: number;
+  rtoRate: number;
+  rejectionReason: string | null;
+  approvedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  userFullName: string;
+  userEmail: string | null;
+  userPhone: string | null;
+  userRole: string;
+};
+
+export type AdminDropshipperListResponse = {
+  items: AdminDropshipperPartner[];
+  total: number;
+  page: number;
+  pageSize: number;
+  pages: number;
+};
+
+export type AdminDropshipperPayout = {
+  id: string;
+  dropshipperId: string;
+  amount: number;
+  status: PayoutRequestStatus;
+  payoutMethod: PayoutMethod;
+  payoutAccountNumber: string;
+  payoutAccountName: string;
+  bankName: string | null;
+  bankBranch: string | null;
+  transactionId: string | null;
+  adminNote: string;
+  processedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  shopName: string;
+  shopPhone: string;
+  userFullName: string;
+};
+
+export type AdminDropshipperPayoutListResponse = {
+  items: AdminDropshipperPayout[];
+  total: number;
+  page: number;
+  pageSize: number;
+  pages: number;
+};
+
+export type AdminDropshipperTopup = {
+  id: string;
+  dropshipperId: string;
+  amount: number;
+  paymentMethod: string;
+  senderNumber: string;
+  transactionId: string;
+  status: TopupRequestStatus;
+  adminNote: string;
+  processedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  shopName: string;
+  shopPhone: string;
+  userFullName: string;
+};
+
+export type AdminDropshipperTopupListResponse = {
+  items: AdminDropshipperTopup[];
+  total: number;
+  page: number;
+  pageSize: number;
+  pages: number;
+};
+
+async function readErrorMessage(response: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await response.json()) as {
+      detail?: string;
+      message?: string;
+      error?: { message?: string };
+    };
+    return body.error?.message || body.detail || body.message || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+async function requestJson<T>(path: string, init?: RequestInit, fallback = "Request failed"): Promise<T> {
+  const response = await authorizedFetch(path, init);
+  if (response.status === 401) {
+    throw new MartApiError("Please sign in again to manage dropshipping.");
+  }
+  if (!response.ok) {
+    throw new MartApiError(await readErrorMessage(response, fallback), {
+      kind: response.status >= 500 ? "server" : "request",
+    });
+  }
+  return (await response.json()) as T;
+}
+
+function mapSettings(raw: Record<string, unknown>): DropshippingSettings {
+  return {
+    enabled: Boolean(raw.enabled),
+    registrationFee: Number(raw.registration_fee ?? 0),
+    newSellerMaxActiveOrders: Number(raw.new_seller_max_active_orders ?? 3),
+    trustedDeliveryThreshold: Number(raw.trusted_delivery_threshold ?? 5),
+    negativeWalletLimit: Number(raw.negative_wallet_limit ?? -200),
+    payoutUnlockDays: Number(raw.payout_unlock_days ?? 3),
+    requireCodReconciled: Boolean(raw.require_cod_reconciled),
+    minWithdrawalAmount: Number(raw.min_withdrawal_amount ?? 500),
+    rtoChargeMode: raw.rto_charge_mode === "fixed" ? "fixed" : "order_shipping",
+    rtoFixedFee: Number(raw.rto_fixed_fee ?? 130),
+    platformFeePercent: Number(raw.platform_fee_percent ?? 0),
+    packagingFeeFlat: Number(raw.packaging_fee_flat ?? 0),
+    updatedAt: String(raw.updated_at ?? ""),
+  };
+}
+
+function mapPartner(raw: Record<string, unknown>): AdminDropshipperPartner {
+  const logo = typeof raw.shop_logo_url === "string" && raw.shop_logo_url ? mediaUrl(raw.shop_logo_url) : null;
+  const nidFront = typeof raw.nid_front_url === "string" && raw.nid_front_url ? mediaUrl(raw.nid_front_url) : null;
+  const nidBack = typeof raw.nid_back_url === "string" && raw.nid_back_url ? mediaUrl(raw.nid_back_url) : null;
+  return {
+    id: String(raw.id ?? ""),
+    userId: String(raw.user_id ?? ""),
+    status: (raw.status as DropshipperStatus) ?? "pending",
+    tier: (raw.tier as DropshipperTier) ?? "new",
+    shopSlug: String(raw.shop_slug ?? ""),
+    shopName: String(raw.shop_name ?? ""),
+    shopPhone: String(raw.shop_phone ?? ""),
+    shopLogoUrl: logo,
+    shopAddress: String(raw.shop_address ?? ""),
+    businessUrl: String(raw.business_url ?? ""),
+    nidNumber: String(raw.nid_number ?? ""),
+    nidFrontUrl: nidFront,
+    nidBackUrl: nidBack,
+    payoutMethod: (raw.payout_method as PayoutMethod) ?? "bkash",
+    payoutAccountNumber: String(raw.payout_account_number ?? ""),
+    payoutAccountName: String(raw.payout_account_name ?? ""),
+    bankName: typeof raw.bank_name === "string" ? raw.bank_name : null,
+    bankBranch: typeof raw.bank_branch === "string" ? raw.bank_branch : null,
+    pendingBalance: Number(raw.pending_balance ?? 0),
+    availableBalance: Number(raw.available_balance ?? 0),
+    lockedWithdrawalBalance: Number(raw.locked_withdrawal_balance ?? 0),
+    totalEarned: Number(raw.total_earned ?? 0),
+    totalWithdrawn: Number(raw.total_withdrawn ?? 0),
+    deliveredCount: Number(raw.delivered_count ?? 0),
+    returnedCount: Number(raw.returned_count ?? 0),
+    rtoRate: Number(raw.rto_rate ?? 0),
+    rejectionReason: typeof raw.rejection_reason === "string" ? raw.rejection_reason : null,
+    approvedAt: typeof raw.approved_at === "string" ? raw.approved_at : null,
+    createdAt: String(raw.created_at ?? ""),
+    updatedAt: String(raw.updated_at ?? ""),
+    userFullName: String(raw.user_full_name ?? ""),
+    userEmail: typeof raw.user_email === "string" ? raw.user_email : null,
+    userPhone: typeof raw.user_phone === "string" ? raw.user_phone : null,
+    userRole: String(raw.user_role ?? ""),
+  };
+}
+
+function mapPayout(raw: Record<string, unknown>): AdminDropshipperPayout {
+  return {
+    id: String(raw.id ?? ""),
+    dropshipperId: String(raw.dropshipper_id ?? ""),
+    amount: Number(raw.amount ?? 0),
+    status: (raw.status as PayoutRequestStatus) ?? "pending",
+    payoutMethod: (raw.payout_method as PayoutMethod) ?? "bkash",
+    payoutAccountNumber: String(raw.payout_account_number ?? ""),
+    payoutAccountName: String(raw.payout_account_name ?? ""),
+    bankName: typeof raw.bank_name === "string" ? raw.bank_name : null,
+    bankBranch: typeof raw.bank_branch === "string" ? raw.bank_branch : null,
+    transactionId: typeof raw.transaction_id === "string" ? raw.transaction_id : null,
+    adminNote: String(raw.admin_note ?? ""),
+    processedAt: typeof raw.processed_at === "string" ? raw.processed_at : null,
+    createdAt: String(raw.created_at ?? ""),
+    updatedAt: String(raw.updated_at ?? ""),
+    shopName: String(raw.shop_name ?? ""),
+    shopPhone: String(raw.shop_phone ?? ""),
+    userFullName: String(raw.user_full_name ?? ""),
+  };
+}
+
+function mapTopup(raw: Record<string, unknown>): AdminDropshipperTopup {
+  return {
+    id: String(raw.id ?? ""),
+    dropshipperId: String(raw.dropshipper_id ?? ""),
+    amount: Number(raw.amount ?? 0),
+    paymentMethod: String(raw.payment_method ?? ""),
+    senderNumber: String(raw.sender_number ?? ""),
+    transactionId: String(raw.transaction_id ?? ""),
+    status: (raw.status as TopupRequestStatus) ?? "pending",
+    adminNote: String(raw.admin_note ?? ""),
+    processedAt: typeof raw.processed_at === "string" ? raw.processed_at : null,
+    createdAt: String(raw.created_at ?? ""),
+    updatedAt: String(raw.updated_at ?? ""),
+    shopName: String(raw.shop_name ?? ""),
+    shopPhone: String(raw.shop_phone ?? ""),
+    userFullName: String(raw.user_full_name ?? ""),
+  };
+}
+
+export async function getAdminDropshippingOverview(): Promise<AdminDropshippingOverview> {
+  const raw = await requestJson<Record<string, unknown>>(
+    "/api/v1/admin/dropshipping/overview",
+    undefined,
+    "Failed to load dropshipping overview.",
+  );
+  return {
+    enabled: Boolean(raw.enabled),
+    totalPartners: Number(raw.total_partners ?? 0),
+    pendingCount: Number(raw.pending_count ?? 0),
+    approvedCount: Number(raw.approved_count ?? 0),
+    rejectedCount: Number(raw.rejected_count ?? 0),
+    suspendedCount: Number(raw.suspended_count ?? 0),
+    catalogProductsCount: Number(raw.catalog_products_count ?? 0),
+    totalPendingBalance: Number(raw.total_pending_balance ?? 0),
+    totalAvailableBalance: Number(raw.total_available_balance ?? 0),
+    totalLockedBalance: Number(raw.total_locked_balance ?? 0),
+  };
+}
+
+export async function getAdminDropshippingSettings(): Promise<DropshippingSettings> {
+  const raw = await requestJson<Record<string, unknown>>(
+    "/api/v1/admin/dropshipping/settings",
+    undefined,
+    "Failed to load dropshipping settings.",
+  );
+  return mapSettings(raw);
+}
+
+export async function updateAdminDropshippingSettings(
+  patch: DropshippingSettingsPatch,
+): Promise<DropshippingSettings> {
+  const payload: Record<string, unknown> = {};
+  if (patch.enabled !== undefined) payload.enabled = patch.enabled;
+  if (patch.registrationFee !== undefined) payload.registration_fee = patch.registrationFee;
+  if (patch.newSellerMaxActiveOrders !== undefined)
+    payload.new_seller_max_active_orders = patch.newSellerMaxActiveOrders;
+  if (patch.trustedDeliveryThreshold !== undefined)
+    payload.trusted_delivery_threshold = patch.trustedDeliveryThreshold;
+  if (patch.negativeWalletLimit !== undefined) payload.negative_wallet_limit = patch.negativeWalletLimit;
+  if (patch.payoutUnlockDays !== undefined) payload.payout_unlock_days = patch.payoutUnlockDays;
+  if (patch.requireCodReconciled !== undefined) payload.require_cod_reconciled = patch.requireCodReconciled;
+  if (patch.minWithdrawalAmount !== undefined) payload.min_withdrawal_amount = patch.minWithdrawalAmount;
+  if (patch.rtoChargeMode !== undefined) payload.rto_charge_mode = patch.rtoChargeMode;
+  if (patch.rtoFixedFee !== undefined) payload.rto_fixed_fee = patch.rtoFixedFee;
+  if (patch.platformFeePercent !== undefined) payload.platform_fee_percent = patch.platformFeePercent;
+  if (patch.packagingFeeFlat !== undefined) payload.packaging_fee_flat = patch.packagingFeeFlat;
+
+  const raw = await requestJson<Record<string, unknown>>(
+    "/api/v1/admin/dropshipping/settings",
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    "Failed to update dropshipping settings.",
+  );
+  return mapSettings(raw);
+}
+
+export async function listAdminDropshippingPartners(params: {
+  status?: DropshipperStatus | null;
+  tier?: DropshipperTier | null;
+  q?: string;
+  page?: number;
+  pageSize?: number;
+} = {}): Promise<AdminDropshipperListResponse> {
+  const qs = new URLSearchParams();
+  if (params.status) qs.set("status", params.status);
+  if (params.tier) qs.set("tier", params.tier);
+  if (params.q?.trim()) qs.set("q", params.q.trim());
+  if (params.page) qs.set("page", String(params.page));
+  if (params.pageSize) qs.set("page_size", String(params.pageSize));
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+
+  const raw = await requestJson<Record<string, unknown>>(
+    `/api/v1/admin/dropshipping/partners${suffix}`,
+    undefined,
+    "Failed to load dropshipping partners.",
+  );
+  const items = Array.isArray(raw.items)
+    ? raw.items.map((item) => mapPartner(item as Record<string, unknown>))
+    : [];
+  return {
+    items,
+    total: Number(raw.total ?? items.length),
+    page: Number(raw.page ?? 1),
+    pageSize: Number(raw.page_size ?? 20),
+    pages: Number(raw.pages ?? 1),
+  };
+}
+
+export async function getAdminDropshippingPartner(profileId: string): Promise<AdminDropshipperPartner> {
+  const raw = await requestJson<Record<string, unknown>>(
+    `/api/v1/admin/dropshipping/partners/${encodeURIComponent(profileId)}`,
+    undefined,
+    "Failed to load partner details.",
+  );
+  return mapPartner(raw);
+}
+
+export async function approveAdminDropshippingPartner(profileId: string): Promise<AdminDropshipperPartner> {
+  const raw = await requestJson<Record<string, unknown>>(
+    `/api/v1/admin/dropshipping/partners/${encodeURIComponent(profileId)}/approve`,
+    { method: "POST" },
+    "Failed to approve partner.",
+  );
+  return mapPartner(raw);
+}
+
+export async function rejectAdminDropshippingPartner(
+  profileId: string,
+  reason: string,
+): Promise<AdminDropshipperPartner> {
+  const raw = await requestJson<Record<string, unknown>>(
+    `/api/v1/admin/dropshipping/partners/${encodeURIComponent(profileId)}/reject`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
+    },
+    "Failed to reject partner.",
+  );
+  return mapPartner(raw);
+}
+
+export async function suspendAdminDropshippingPartner(
+  profileId: string,
+  reason = "",
+): Promise<AdminDropshipperPartner> {
+  const raw = await requestJson<Record<string, unknown>>(
+    `/api/v1/admin/dropshipping/partners/${encodeURIComponent(profileId)}/suspend`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
+    },
+    "Failed to suspend partner.",
+  );
+  return mapPartner(raw);
+}
+
+export async function reactivateAdminDropshippingPartner(
+  profileId: string,
+): Promise<AdminDropshipperPartner> {
+  const raw = await requestJson<Record<string, unknown>>(
+    `/api/v1/admin/dropshipping/partners/${encodeURIComponent(profileId)}/reactivate`,
+    { method: "POST" },
+    "Failed to reactivate partner.",
+  );
+  return mapPartner(raw);
+}
+
+export async function listAdminDropshippingPayouts(params: {
+  status?: PayoutRequestStatus | null;
+  page?: number;
+  pageSize?: number;
+} = {}): Promise<AdminDropshipperPayoutListResponse> {
+  const qs = new URLSearchParams();
+  if (params.status) qs.set("status", params.status);
+  if (params.page) qs.set("page", String(params.page));
+  if (params.pageSize) qs.set("page_size", String(params.pageSize));
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+
+  const raw = await requestJson<Record<string, unknown>>(
+    `/api/v1/admin/dropshipping/payouts${suffix}`,
+    undefined,
+    "Failed to load payout requests.",
+  );
+  const items = Array.isArray(raw.items)
+    ? raw.items.map((item) => mapPayout(item as Record<string, unknown>))
+    : [];
+  return {
+    items,
+    total: Number(raw.total ?? items.length),
+    page: Number(raw.page ?? 1),
+    pageSize: Number(raw.page_size ?? 20),
+    pages: Number(raw.pages ?? 1),
+  };
+}
+
+export async function markAdminDropshippingPayoutPaid(
+  payoutId: string,
+  payload: { transactionId: string; adminNote?: string },
+): Promise<AdminDropshipperPayout> {
+  const raw = await requestJson<Record<string, unknown>>(
+    `/api/v1/admin/dropshipping/payouts/${encodeURIComponent(payoutId)}/mark-paid`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        transaction_id: payload.transactionId,
+        admin_note: payload.adminNote ?? "",
+      }),
+    },
+    "Failed to mark payout as paid.",
+  );
+  return mapPayout(raw);
+}
+
+export async function rejectAdminDropshippingPayout(
+  payoutId: string,
+  reason: string,
+): Promise<AdminDropshipperPayout> {
+  const raw = await requestJson<Record<string, unknown>>(
+    `/api/v1/admin/dropshipping/payouts/${encodeURIComponent(payoutId)}/reject`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
+    },
+    "Failed to reject payout.",
+  );
+  return mapPayout(raw);
+}
+
+export async function listAdminDropshippingTopups(params: {
+  status?: TopupRequestStatus | null;
+  page?: number;
+  pageSize?: number;
+} = {}): Promise<AdminDropshipperTopupListResponse> {
+  const qs = new URLSearchParams();
+  if (params.status) qs.set("status", params.status);
+  if (params.page) qs.set("page", String(params.page));
+  if (params.pageSize) qs.set("page_size", String(params.pageSize));
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+
+  const raw = await requestJson<Record<string, unknown>>(
+    `/api/v1/admin/dropshipping/topups${suffix}`,
+    undefined,
+    "Failed to load top-up requests.",
+  );
+  const items = Array.isArray(raw.items)
+    ? raw.items.map((item) => mapTopup(item as Record<string, unknown>))
+    : [];
+  return {
+    items,
+    total: Number(raw.total ?? items.length),
+    page: Number(raw.page ?? 1),
+    pageSize: Number(raw.page_size ?? 20),
+    pages: Number(raw.pages ?? 1),
+  };
+}
+
+export async function approveAdminDropshippingTopup(
+  topupId: string,
+  adminNote = "",
+): Promise<AdminDropshipperTopup> {
+  const raw = await requestJson<Record<string, unknown>>(
+    `/api/v1/admin/dropshipping/topups/${encodeURIComponent(topupId)}/approve`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ admin_note: adminNote }),
+    },
+    "Failed to approve top-up.",
+  );
+  return mapTopup(raw);
+}
+
+export async function rejectAdminDropshippingTopup(
+  topupId: string,
+  reason: string,
+): Promise<AdminDropshipperTopup> {
+  const raw = await requestJson<Record<string, unknown>>(
+    `/api/v1/admin/dropshipping/topups/${encodeURIComponent(topupId)}/reject`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
+    },
+    "Failed to reject top-up.",
+  );
+  return mapTopup(raw);
+}
+
+export async function adjustAdminDropshipperWallet(
+  profileId: string,
+  payload: { amount: number; reason: string },
+): Promise<AdminDropshipperPartner> {
+  const raw = await requestJson<Record<string, unknown>>(
+    `/api/v1/admin/dropshipping/wallets/${encodeURIComponent(profileId)}/adjust`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    },
+    "Failed to adjust dropshipper wallet.",
+  );
+  return mapPartner(raw);
+}
+
+
+// ---------------------------------------------------------------------------
+// Phase 41: Admin Plans, Manual Plan Payments & 360° Partner Overview
+// ---------------------------------------------------------------------------
+
+export type AdminDropshipperPlan = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  monthly_price: number;
+  yearly_price: number;
+  max_external_products: number | null;
+  max_monthly_offline_orders: number | null;
+  allow_landing_funnel: boolean;
+  allow_incomplete_recovery: boolean;
+  allow_capi_and_gtm: boolean;
+  allow_custom_domain: boolean;
+  allow_own_courier_api: boolean;
+  hide_powered_by: boolean;
+  is_active: boolean;
+  sort_order: number;
+};
+
+export type AdminPlanPaymentRequest = {
+  id: string;
+  dropshipper_id: string;
+  plan_id: string;
+  plan_slug: string;
+  plan_name: string;
+  billing_cycle: "monthly" | "yearly";
+  amount: number;
+  payment_method: string;
+  sender_number: string;
+  transaction_id: string;
+  status: "pending" | "approved" | "rejected";
+  admin_note: string;
+  processed_at: string | null;
+  created_at: string;
+  shop_name?: string;
+  shop_phone?: string;
+};
+
+export type AdminPartner360Overview = {
+  profile_id: string;
+  user_id: string;
+  shop_name: string;
+  shop_slug: string;
+  status: DropshipperStatus;
+  tier: DropshipperTier;
+  auto_forward_orders: boolean;
+  store_slug: string | null;
+  store_url: string | null;
+  store_published: boolean;
+  implesia_orders_count: number;
+  external_orders_count: number;
+  wholesale_revenue_generated_bdt: number;
+  partner_profit_total_bdt: number;
+  delivered_count: number;
+  returned_count: number;
+  rto_rate_percent: number;
+  pending_balance: number;
+  available_balance: number;
+  locked_withdrawal_balance: number;
+  total_earned: number;
+  total_withdrawn: number;
+  top_products: Array<{ title: string; quantity: number; revenue_bdt: number }>;
+};
+
+export async function listAdminDropshipperPlans(): Promise<AdminDropshipperPlan[]> {
+  const raw = await requestJson<{ items: AdminDropshipperPlan[] }>(
+    "/api/v1/admin/dropshipping/plans",
+    undefined,
+    "Failed to load subscription plans.",
+  );
+  return raw.items ?? [];
+}
+
+export async function updateAdminDropshipperPlan(
+  planId: string,
+  patch: Partial<Omit<AdminDropshipperPlan, "id" | "slug">>,
+): Promise<AdminDropshipperPlan> {
+  return requestJson<AdminDropshipperPlan>(
+    `/api/v1/admin/dropshipping/plans/${encodeURIComponent(planId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    },
+    "Failed to update subscription plan.",
+  );
+}
+
+export async function listAdminPlanPayments(
+  status?: "pending" | "approved" | "rejected",
+): Promise<AdminPlanPaymentRequest[]> {
+  const qs = status ? `?status=${encodeURIComponent(status)}` : "";
+  const raw = await requestJson<{ items: AdminPlanPaymentRequest[]; total: number }>(
+    `/api/v1/admin/dropshipping/plan-payments${qs}`,
+    undefined,
+    "Failed to load plan payment requests.",
+  );
+  return raw.items ?? [];
+}
+
+export async function approveAdminPlanPayment(
+  paymentId: string,
+  adminNote = "",
+): Promise<AdminPlanPaymentRequest> {
+  return requestJson<AdminPlanPaymentRequest>(
+    `/api/v1/admin/dropshipping/plan-payments/${encodeURIComponent(paymentId)}/approve`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ admin_note: adminNote }),
+    },
+    "Failed to approve plan payment.",
+  );
+}
+
+export async function rejectAdminPlanPayment(
+  paymentId: string,
+  reason: string,
+): Promise<AdminPlanPaymentRequest> {
+  return requestJson<AdminPlanPaymentRequest>(
+    `/api/v1/admin/dropshipping/plan-payments/${encodeURIComponent(paymentId)}/reject`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
+    },
+    "Failed to reject plan payment.",
+  );
+}
+
+export async function getAdminPartner360Overview(
+  profileId: string,
+): Promise<AdminPartner360Overview> {
+  return requestJson<AdminPartner360Overview>(
+    `/api/v1/admin/dropshipping/partners/${encodeURIComponent(profileId)}/overview`,
+    undefined,
+    "Failed to load 360° partner overview.",
+  );
+}

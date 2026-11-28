@@ -32,6 +32,14 @@ import {
   saveMartProduct,
   type ApiFieldError,
 } from "@/lib/mart-api/products";
+import { getPublicDeliveryRates, type DeliveryRates } from "@/lib/mart-api/delivery";
+import {
+  estimateZoneFeeForWeight,
+  formatWeight,
+  gramsToWeightInput,
+  weightInputToGrams,
+  type WeightUnit,
+} from "@/lib/weight";
 import {
   cleanProductContent,
   emptyProductContent,
@@ -142,6 +150,12 @@ type FormState = {
   seoKeywords: string;
   /** Typed cost price. Empty sends null. */
   costPrice: string;
+  weightValue: string;
+  weightUnit: WeightUnit;
+  allowDropshipping: boolean;
+  dropshipPrice: string;
+  minSellPrice: string;
+  maxSellPrice: string;
 };
 
 type FieldKey =
@@ -153,6 +167,7 @@ type FieldKey =
   | "costPrice"
   | "quantityTiers"
   | "quantity"
+  | "weight"
   | "orderLimits"
   | "variants"
   | "slug";
@@ -170,6 +185,7 @@ const SERVER_FIELD_ORDER = [
   "costPrice",
   "quantityTiers",
   "quantity",
+  "weight_grams",
   "status",
   "orderLimits",
   "variants",
@@ -195,6 +211,7 @@ const SERVER_FIELD_LABEL: Record<string, string> = {
   costPrice: "কেনা দাম",
   quantityTiers: "পরিমাণ অনুযায়ী ছাড়",
   quantity: "স্টকের পরিমাণ",
+  weight_grams: "ওজন",
   status: "স্টক স্ট্যাটাস",
   orderLimits: "অর্ডারের সীমা",
   variants: "ভ্যারিয়েন্ট",
@@ -220,6 +237,7 @@ const SERVER_FIELD_SECTION: Record<string, SectionId> = {
   costPrice: "product-pricing",
   quantityTiers: "product-pricing",
   quantity: "product-inventory",
+  weight_grams: "product-inventory",
   status: "product-inventory",
   orderLimits: "product-inventory",
   variants: "product-variants",
@@ -243,6 +261,7 @@ const SERVER_FIELD_INPUT: Record<string, string> = {
   baseDiscount: "base",
   costPrice: "cost",
   quantity: "qty",
+  weight_grams: "weight",
   orderLimits: "min-order",
 };
 
@@ -262,6 +281,8 @@ const SERVER_FIELDS_FOR: Partial<Record<keyof FormState, string[]>> = {
   tierMode: ["quantityTiers"],
   tiers: ["quantityTiers"],
   quantity: ["quantity"],
+  weightValue: ["weight_grams"],
+  weightUnit: ["weight_grams"],
   status: ["status"],
   minOrder: ["orderLimits"],
   maxOrder: ["orderLimits"],
@@ -339,12 +360,19 @@ function toForm(product?: AdminProduct): FormState {
     seoDescription: "",
     seoKeywords: "",
     costPrice: "",
+    weightValue: "",
+    weightUnit: "g",
+    allowDropshipping: false,
+    dropshipPrice: "",
+    minSellPrice: "",
+    maxSellPrice: "",
   };
 }
   const regular =
     product.regularPrice ?? Math.max(product.compareAtPrice ?? 0, product.price);
   const base = product.baseDiscountPercent ?? derivedBase(regular, product.price);
   const blankPrice = !product.published && product.price === 0 && !product.variants?.length;
+  const initWeight = gramsToWeightInput(product.weightGrams);
   return {
     title: product.title,
     subtitle: product.subtitle,
@@ -381,13 +409,23 @@ function toForm(product?: AdminProduct): FormState {
     seoDescription: product.seoDescription ?? "",
     seoKeywords: product.seoKeywords ?? "",
     costPrice: formatCostPriceInput(product.costPrice),
+    weightValue: initWeight.value,
+    weightUnit: initWeight.unit,
+    allowDropshipping: product.allowDropshipping === true,
+    dropshipPrice: product.dropshipPrice == null ? "" : String(product.dropshipPrice),
+    minSellPrice: product.minSellPrice == null ? "" : String(product.minSellPrice),
+    maxSellPrice: product.maxSellPrice == null ? "" : String(product.maxSellPrice),
   };
 }
 
 /** `draft` saves with only a name; `publish` also needs a category and a price. */
 type SaveIntent = "draft" | "publish";
 
-function validate(form: FormState, intent: SaveIntent = "publish"): FieldErrors {
+function validate(
+  form: FormState,
+  intent: SaveIntent = "publish",
+  isNew = false,
+): FieldErrors {
   const errors: FieldErrors = {};
   const publishing = intent === "publish";
   if (!form.title.trim()) errors.title = "Product name is required.";
@@ -438,6 +476,17 @@ function validate(form: FormState, intent: SaveIntent = "publish"): FieldErrors 
     }
   }
 
+  const parsedWeight = weightInputToGrams(form.weightValue, form.weightUnit);
+  if (isNew) {
+    if (publishing && !form.weightValue.trim()) {
+      errors.weight = "Product weight is required (greater than 0).";
+    } else if (form.weightValue.trim() && (parsedWeight == null || parsedWeight <= 0)) {
+      errors.weight = "Enter a valid weight greater than 0.";
+    }
+  } else if (form.weightValue.trim() && (parsedWeight == null || parsedWeight < 0)) {
+    errors.weight = "Enter a valid weight (0 or more), or leave blank.";
+  }
+
   const min = Number(form.minOrder);
   const max = Number(form.maxOrder);
   if (!Number.isInteger(min) || min < 1 || min > QUANTITY_CEILING) {
@@ -469,7 +518,7 @@ function firstErrorSection(errors: FieldErrors): SectionId | null {
   ) {
     return "product-pricing";
   }
-  if (errors.quantity || errors.orderLimits) return "product-inventory";
+  if (errors.quantity || errors.weight || errors.orderLimits) return "product-inventory";
   if (errors.variants) return "product-variants";
   if (errors.slug) return "product-seo";
   return null;
@@ -496,9 +545,33 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
   const [leaveHref, setLeaveHref] = useState<string | null>(null);
   const bypassLeave = useRef(false);
   const collapsed = useAdminSidebarCollapsed();
+  const [deliveryRates, setDeliveryRates] = useState<DeliveryRates | null>(null);
+  const isNewProduct = !product;
 
-  const issues = validate(form);
-  const errors = showErrors ? validate(form, errorIntent) : {};
+  useEffect(() => {
+    let cancelled = false;
+    getPublicDeliveryRates()
+      .then((rates) => {
+        if (!cancelled) setDeliveryRates(rates);
+      })
+      .catch(() => {
+        /* shipping preview is optional */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  const issues = validate(form, "publish", isNewProduct);
+  const errors = showErrors ? validate(form, errorIntent, isNewProduct) : {};
+  const parsedWeightGrams = weightInputToGrams(form.weightValue, form.weightUnit);
+  const weightShippingPreview =
+    deliveryRates && parsedWeightGrams != null && parsedWeightGrams > 0
+      ? {
+          inside: estimateZoneFeeForWeight("inside", parsedWeightGrams, deliveryRates),
+          outside: estimateZoneFeeForWeight("outside", parsedWeightGrams, deliveryRates),
+        }
+      : null;
   const dirty =
     JSON.stringify({ ...form, categoryTrail: "" }) !==
     JSON.stringify({ ...baseline, categoryTrail: "" });
@@ -702,7 +775,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
     // The pressed button decides. Enter in a field keeps the current status (hidden default button).
     const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement | null;
     const intent: SaveIntent = submitter?.value === "publish" ? "publish" : "draft";
-    const nextErrors = validate(form, intent);
+    const nextErrors = validate(form, intent, isNewProduct);
     if (Object.keys(nextErrors).length > 0) {
       setErrorIntent(intent);
       setShowErrors(true);
@@ -765,7 +838,14 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
       tierMode: form.tierMode,
       quantityTiers: tiers,
       costPrice: costPriceForApi(form.costPrice),
+      allowDropshipping: form.allowDropshipping,
+      dropshipPrice: form.dropshipPrice.trim() ? Number(form.dropshipPrice) : null,
+      minSellPrice: form.minSellPrice.trim() ? Number(form.minSellPrice) : null,
+      maxSellPrice: form.maxSellPrice.trim() ? Number(form.maxSellPrice) : null,
       quantity,
+      weightGrams: form.weightValue.trim()
+        ? weightInputToGrams(form.weightValue, form.weightUnit)
+        : null,
       status: form.status,
       badge: form.badge || null,
       badges: form.badges ?? undefined,
@@ -1414,10 +1494,113 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           </FormSection>
 
           <FormSection
-            invalid={serverFor("quantity", "status", "orderLimits").length > 0}
+            id="product-dropshipping"
+            title="Dropshipping Settings"
+            description="Enable this product for approved dropshipping partners and set wholesale & selling price guardrails."
+          >
+            <div className="space-y-4">
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-neutral-50/70 px-3.5 py-2.5">
+                <div>
+                  <span className="block text-sm font-semibold text-neutral-900">
+                    Allow Dropshipping
+                  </span>
+                  <span className="block text-xs text-neutral-500">
+                    Make this product visible in the partner wholesale catalog.
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={form.allowDropshipping}
+                  onChange={(e) => setField("allowDropshipping", e.target.checked)}
+                  className="h-4 w-4 rounded border-neutral-300 text-indigo-600 focus:ring-indigo-500"
+                />
+              </label>
+
+              {form.allowDropshipping ? (
+                <div className="space-y-3">
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div>
+                      <FieldLabel htmlFor={`${formId}-dropship-price`}>
+                        Dropship Wholesale Price (BDT)
+                      </FieldLabel>
+                      <input
+                        id={`${formId}-dropship-price`}
+                        type="number"
+                        min={0}
+                        step={1}
+                        value={form.dropshipPrice}
+                        onChange={(e) => setField("dropshipPrice", e.target.value)}
+                        className={adminFieldClass}
+                        placeholder="e.g. 500"
+                      />
+                    </div>
+                    <div>
+                      <FieldLabel htmlFor={`${formId}-min-sell-price`}>
+                        Min Selling Price (BDT)
+                      </FieldLabel>
+                      <input
+                        id={`${formId}-min-sell-price`}
+                        type="number"
+                        min={0}
+                        step={1}
+                        value={form.minSellPrice}
+                        onChange={(e) => setField("minSellPrice", e.target.value)}
+                        className={adminFieldClass}
+                        placeholder="Optional floor"
+                      />
+                    </div>
+                    <div>
+                      <FieldLabel htmlFor={`${formId}-max-sell-price`}>
+                        Max Selling Price (BDT)
+                      </FieldLabel>
+                      <input
+                        id={`${formId}-max-sell-price`}
+                        type="number"
+                        min={0}
+                        step={1}
+                        value={form.maxSellPrice}
+                        onChange={(e) => setField("maxSellPrice", e.target.value)}
+                        className={adminFieldClass}
+                        placeholder="Optional ceiling"
+                      />
+                    </div>
+                  </div>
+
+                  {(() => {
+                    const dsVal = Number(form.dropshipPrice);
+                    const hasDs = form.dropshipPrice.trim() !== "" && Number.isFinite(dsVal) && dsVal >= 0;
+                    if (!hasDs || parsedCost == null) return null;
+                    const netMargin = dsVal - parsedCost;
+                    const pct = dsVal > 0 ? Math.round((netMargin / dsVal) * 1000) / 10 : 0;
+                    return (
+                      <div
+                        className={cn(
+                          "flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium",
+                          netMargin >= 0
+                            ? "border-emerald-200 bg-emerald-50/70 text-emerald-800"
+                            : "border-rose-200 bg-rose-50/80 text-rose-700",
+                        )}
+                      >
+                        <span>
+                          Implesia Mart Net Wholesale Margin (Dropship Price − Cost Price):
+                        </span>
+                        <span className="font-bold tabular-nums">
+                          {netMargin >= 0 ? "+" : ""}
+                          {formatTaka(netMargin)} ({pct}%)
+                        </span>
+                      </div>
+                    );
+                  })()}
+                </div>
+              ) : null}
+            </div>
+          </FormSection>
+
+          <FormSection
+            invalid={serverFor("quantity", "weight_grams", "status", "orderLimits").length > 0}
             id="product-inventory"
             title="Inventory"
-            description="Stock status is the availability label. Quantity is optional: leave it blank for made to order."
+            description="Stock status, product weight for delivery calculation, and quantity limits."
           >
             {product?.id ? (
               <ProductStockPanel
@@ -1525,6 +1708,92 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                     : form.quantity.trim()
                       ? `${form.quantity.trim()} in stock in the product list.`
                       : "Blank is saved as made to order."}
+                </p>
+              ) : null}
+            </div>
+            <div className="mt-4">
+              <FieldLabel htmlFor={`${formId}-weight`}>
+                Product Weight {isNewProduct ? <RequiredMark /> : null}
+              </FieldLabel>
+              <div className="flex items-stretch gap-2">
+                <input
+                  id={`${formId}-weight`}
+                  name="weight_grams"
+                  inputMode="decimal"
+                  value={form.weightValue}
+                  onChange={(event) => setField("weightValue", event.target.value)}
+                  placeholder={form.weightUnit === "kg" ? "e.g. 1.5" : "e.g. 500"}
+                  aria-invalid={
+                    errors.weight || serverFor("weight_grams").length ? true : undefined
+                  }
+                  aria-describedby={
+                    errors.weight ? `${formId}-weight-error` : `${formId}-weight-hint`
+                  }
+                  className={cn(
+                    adminFieldClass,
+                    "min-w-0 flex-1",
+                    (errors.weight || serverFor("weight_grams").length > 0) && INVALID_FIELD,
+                  )}
+                />
+                <div
+                  role="group"
+                  aria-label="Weight unit"
+                  className="inline-flex shrink-0 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 p-0.5"
+                >
+                  {(["g", "kg"] as const).map((unit) => {
+                    const activeUnit = form.weightUnit === unit;
+                    return (
+                      <button
+                        key={unit}
+                        type="button"
+                        aria-pressed={activeUnit}
+                        onClick={() => {
+                          if (unit === form.weightUnit) return;
+                          const grams = weightInputToGrams(form.weightValue, form.weightUnit);
+                          clearServer(["weight_grams"]);
+                          setForm((prev) => ({
+                            ...prev,
+                            weightUnit: unit,
+                            weightValue:
+                              grams != null
+                                ? unit === "kg"
+                                  ? Number((grams / 1000).toFixed(3)).toString()
+                                  : String(grams)
+                                : prev.weightValue,
+                          }));
+                        }}
+                        className={cn(
+                          "h-9 min-w-[2.75rem] rounded-[9px] px-3 text-xs font-semibold transition-colors",
+                          activeUnit
+                            ? "bg-neutral-950 text-white shadow-sm"
+                            : "text-neutral-600 hover:text-neutral-900",
+                        )}
+                      >
+                        {unit}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+              <FieldErrorSlot id={`${formId}-weight-error`} message={errors.weight} />
+              <ServerFieldErrors
+                id={`${formId}-server-weight_grams`}
+                items={serverFor("weight_grams")}
+              />
+              {!errors.weight ? (
+                <p id={`${formId}-weight-hint`} className="mt-1.5 text-xs text-neutral-500">
+                  {weightShippingPreview ? (
+                    <span className="font-medium text-neutral-700">
+                      Estimated shipping: Inside Dhaka ৳
+                      {weightShippingPreview.inside.totalFee.toLocaleString("en-US")} · Outside
+                      Dhaka ৳{weightShippingPreview.outside.totalFee.toLocaleString("en-US")}
+                      {deliveryRates && deliveryRates.packagingWeightGrams > 0
+                        ? ` (incl. ${formatWeight(deliveryRates.packagingWeightGrams)} packaging)`
+                        : ""}
+                    </span>
+                  ) : (
+                    "Used for weight-based courier charges (stored in exact grams)."
+                  )}
                 </p>
               ) : null}
             </div>
@@ -1785,6 +2054,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                 src={form.imageSrc}
                 alt=""
                 fill
+                unoptimized={form.imageSrc.startsWith("blob:") || form.imageSrc.startsWith("data:")}
                 sizes="320px"
                 className="object-contain p-4"
               />
@@ -2001,7 +2271,7 @@ function FormSection({
     <section
       id={id}
       className={cn(
-        "scroll-mt-32 overflow-hidden rounded-2xl bg-white shadow-sm ring-1 transition-shadow sm:shadow-none sm:hover:shadow-sm",
+        "scroll-mt-32 rounded-2xl bg-white shadow-sm ring-1 transition-shadow sm:shadow-none sm:hover:shadow-sm",
         invalid
           ? "ring-2 ring-red-300/80 shadow-red-100/50"
           : "ring-neutral-200/90",
@@ -2009,7 +2279,7 @@ function FormSection({
     >
       <header
         className={cn(
-          "border-b px-4 pb-3 pt-4 sm:px-5",
+          "rounded-t-2xl border-b px-4 pb-3 pt-4 sm:px-5",
           invalid
             ? "border-red-100 bg-red-50/40"
             : "border-neutral-100 bg-white",

@@ -61,6 +61,7 @@ export type QuoteLine = {
   unitPrice: number;
   quantity: number;
   lineTotal: number;
+  unitWeightGrams?: number;
   /** Price before discount and the total discount % the server applied. */
   regularPrice: number;
   totalPercent: number;
@@ -76,6 +77,10 @@ export type OrderQuote = {
   itemCount: number;
   subtotal: number;
   shipping: number;
+  baseShipping?: number;
+  extraWeightShipping?: number;
+  extraWeightSteps?: number;
+  totalWeightGrams?: number | null;
   total: number;
   deliveryZone: DeliveryZone;
   deliveryAvailable: boolean;
@@ -98,6 +103,7 @@ export type MartOrderItem = {
   unitPrice: number;
   quantity: number;
   lineTotal: number;
+  unitWeightGrams?: number | null;
   selection: { name: string; label: string; swatch: string }[];
   /** Discount snapshot from order time. Null on orders placed before it was recorded. */
   regularPrice: number | null;
@@ -142,6 +148,10 @@ export type MartOrder = {
   deliveryZone: DeliveryZone;
   subtotal: number;
   shipping: number;
+  baseShipping?: number;
+  extraWeightShipping?: number;
+  extraWeightSteps?: number;
+  totalWeightGrams?: number | null;
   total: number;
   /** Null on orders placed before coupons, and when no coupon was used. */
   couponCode: string | null;
@@ -180,6 +190,14 @@ export type MartOrder = {
   /** Statuses the backend will accept next; empty once the order is final. */
   /** Null when the payload omitted `next_statuses` (the UI then uses the known map). */
   nextStatuses: OrderStatus[] | null;
+  /** Dropshipping partner attribution & white-label branding (null on retail orders). */
+  dropshipperId?: string | null;
+  dropshipWholesaleTotal?: number | null;
+  dropshipProfitAmount?: number | null;
+  dropshipPlatformFee?: number | null;
+  whiteLabelShopName?: string | null;
+  whiteLabelShopPhone?: string | null;
+  whiteLabelLogoUrl?: string | null;
 };
 
 export type OrderDirectory = {
@@ -227,6 +245,14 @@ type ApiQuote = {
   item_count: number;
   subtotal: number;
   shipping: number;
+  base_shipping?: number;
+  extra_weight_shipping?: number;
+  extra_weight_steps?: number;
+  total_weight_grams?: number;
+  baseShipping?: number;
+  extraWeightShipping?: number;
+  extraWeightSteps?: number;
+  totalWeightGrams?: number | null;
   total: number;
   delivery_zone: DeliveryZone;
   delivery_available?: boolean;
@@ -276,6 +302,11 @@ type ApiOrder = {
   delivery_zone: DeliveryZone;
   subtotal: number;
   shipping: number;
+  total_weight_grams?: number | null;
+  baseShipping?: number;
+  extraWeightShipping?: number;
+  extraWeightSteps?: number;
+  totalWeightGrams?: number | null;
   total: number;
   coupon_code?: string | null;
   coupon_discount?: number | null;
@@ -310,6 +341,13 @@ type ApiOrder = {
   next_statuses?: OrderStatus[];
   /** Present on order create once the API emits the CAPI event id. */
   analytics_event_id?: string | null;
+  dropshipper_id?: string | null;
+  dropship_wholesale_total?: number | null;
+  dropship_profit_amount?: number | null;
+  dropship_platform_fee?: number | null;
+  white_label_shop_name?: string | null;
+  white_label_shop_phone?: string | null;
+  white_label_logo_url?: string | null;
 };
 
 function readAnalyticsEventId(value: unknown): string | null {
@@ -382,6 +420,10 @@ function mapQuote(
     itemCount: body.item_count,
     subtotal: body.subtotal,
     shipping: body.shipping,
+    baseShipping: body.base_shipping ?? body.shipping,
+    extraWeightShipping: body.extra_weight_shipping ?? 0,
+    extraWeightSteps: body.extra_weight_steps ?? 0,
+    totalWeightGrams: body.total_weight_grams ?? 0,
     total: body.total,
     deliveryZone: body.delivery_zone,
     deliveryAvailable: body.delivery_available !== false,
@@ -433,6 +475,7 @@ export function mapOrder(body: ApiOrder): MartOrder {
     deliveryZone: body.delivery_zone,
     subtotal: body.subtotal,
     shipping: body.shipping,
+    totalWeightGrams: body.total_weight_grams ?? null,
     total: body.total,
     couponCode:
       typeof body.coupon_code === "string" && body.coupon_code.trim()
@@ -463,6 +506,25 @@ export function mapOrder(body: ApiOrder): MartOrder {
     deliveredAt: readOrderTimestamp(body.delivered_at),
     returnedAt: readOrderTimestamp(body.returned_at),
     analyticsEventId: readAnalyticsEventId(body.analytics_event_id),
+    dropshipperId: typeof body.dropshipper_id === "string" ? body.dropshipper_id : null,
+    dropshipWholesaleTotal:
+      typeof body.dropship_wholesale_total === "number" ? body.dropship_wholesale_total : null,
+    dropshipProfitAmount:
+      typeof body.dropship_profit_amount === "number" ? body.dropship_profit_amount : null,
+    dropshipPlatformFee:
+      typeof body.dropship_platform_fee === "number" ? body.dropship_platform_fee : null,
+    whiteLabelShopName:
+      typeof body.white_label_shop_name === "string" && body.white_label_shop_name.trim()
+        ? body.white_label_shop_name.trim()
+        : null,
+    whiteLabelShopPhone:
+      typeof body.white_label_shop_phone === "string" && body.white_label_shop_phone.trim()
+        ? body.white_label_shop_phone.trim()
+        : null,
+    whiteLabelLogoUrl:
+      typeof body.white_label_logo_url === "string" && body.white_label_logo_url.trim()
+        ? mediaUrl(body.white_label_logo_url.trim())
+        : null,
     nextStatuses: Array.isArray(body.next_statuses)
       ? nextOrderStatuses(
           status,
@@ -838,6 +900,104 @@ export type PublicOrderItem = {
   selection: { name: string; label: string; swatch: string }[];
 };
 
+export type PublicCourierEvent = {
+  status: string;
+  label: string;
+  message: string;
+  location: string | null;
+  timestamp: string | null;
+};
+
+const SENSITIVE_TRACKING_RE =
+  /(?:approval_pending|fraud_score|merchant_reports|internal_note|admin_note|staff_note)/i;
+
+const CUSTOMER_STATUS_LABELS: Record<string, { label: string; fallbackMessage: string }> = {
+  in_review: { label: "Courier Processing", fallbackMessage: "Parcel received by courier for processing." },
+  pending: { label: "Booked with Courier", fallbackMessage: "Parcel is scheduled for courier pickup." },
+  in_transit: { label: "In Transit", fallbackMessage: "Courier is updating parcel transit status." },
+  on_hold: { label: "Held at Courier Hub", fallbackMessage: "Parcel is temporarily held at courier hub." },
+  hold: { label: "Held at Courier Hub", fallbackMessage: "Parcel is temporarily held at courier hub." },
+  delayed: { label: "Delivery Delayed", fallbackMessage: "Courier is reviewing a delivery delay." },
+  exceptional: { label: "Delivery Delayed", fallbackMessage: "Courier is reviewing a delivery delay." },
+  delivered: { label: "Delivered", fallbackMessage: "Parcel has been delivered successfully." },
+  partial_delivered: { label: "Partially Delivered", fallbackMessage: "Parcel was partially delivered." },
+  cancelled: { label: "Delivery Cancelled", fallbackMessage: "Courier delivery was cancelled." },
+  returning: { label: "Returning to Merchant", fallbackMessage: "Parcel is on its way back to merchant." },
+  returned: { label: "Returned to Merchant", fallbackMessage: "Returned parcel received by merchant." },
+};
+
+/**
+ * Defense-in-depth frontend sanitizer for customer & public courier live events.
+ * Guarantees raw `*_approval_pending`, `fraud_score`, `merchant_reports`, or
+ * internal staff notes are never rendered to customers.
+ */
+export function sanitizePublicCourierEvents(rawEvents: unknown): PublicCourierEvent[] {
+  if (!Array.isArray(rawEvents)) return [];
+  const results: PublicCourierEvent[] = [];
+
+  for (const item of rawEvents) {
+    if (!item || typeof item !== "object" || Array.isArray(item)) continue;
+    const rec = item as Record<string, unknown>;
+    const rawStatus =
+      typeof rec.status === "string"
+        ? rec.status.trim().toLowerCase()
+        : typeof rec.delivery_status === "string"
+          ? rec.delivery_status.trim().toLowerCase()
+          : "in_transit";
+
+    const isPendingApproval =
+      rawStatus.endsWith("_approval_pending") || rawStatus.includes("approval_pending");
+    const safeStatus = isPendingApproval
+      ? "in_transit"
+      : rawStatus.includes("return_received")
+        ? "returned"
+        : rawStatus.includes("return")
+          ? "returning"
+          : rawStatus || "in_transit";
+
+    const mapped = CUSTOMER_STATUS_LABELS[safeStatus] ?? {
+      label: isPendingApproval ? "Delivery Update in Progress" : "Courier Update",
+      fallbackMessage: "Parcel status updated by courier.",
+    };
+
+    const rawLabel = typeof rec.label === "string" ? rec.label.trim() : "";
+    const label =
+      rawLabel && !SENSITIVE_TRACKING_RE.test(rawLabel)
+        ? rawLabel
+        : isPendingApproval
+          ? "Delivery Update in Progress"
+          : mapped.label;
+
+    const rawMsg = [rec.message, rec.tracking_message, rec.description, rec.event].find(
+      (v): v is string => typeof v === "string" && v.trim().length > 0,
+    );
+    const message =
+      rawMsg && !SENSITIVE_TRACKING_RE.test(rawMsg)
+        ? rawMsg.trim().slice(0, 240)
+        : mapped.fallbackMessage;
+
+    const rawLocation = [rec.location, rec.hub, rec.hub_name].find(
+      (v): v is string => typeof v === "string" && v.trim().length > 0,
+    );
+    const location =
+      rawLocation && !SENSITIVE_TRACKING_RE.test(rawLocation) ? rawLocation.trim() : null;
+
+    const rawTime = [rec.timestamp, rec.at, rec.created_at, rec.updated_at, rec.time].find(
+      (v): v is string => typeof v === "string" && v.trim().length > 0,
+    );
+
+    results.push({
+      status: safeStatus,
+      label,
+      message,
+      location,
+      timestamp: rawTime ? rawTime.trim() : null,
+    });
+  }
+
+  return results;
+}
+
 export type PublicOrder = {
   number: string;
   status: OrderStatus;
@@ -846,11 +1006,17 @@ export type PublicOrder = {
   deliveryZone: DeliveryZone;
   subtotal: number;
   shipping: number;
+  baseShipping?: number;
+  extraWeightShipping?: number;
+  extraWeightSteps?: number;
+  totalWeightGrams?: number | null;
   total: number;
   couponCode: string | null;
   couponDiscount: number | null;
   courierName: string;
   trackingNumber: string;
+  trackingUrl: string | null;
+  liveEvents: PublicCourierEvent[];
   paymentMethod: AnyPaymentMethod;
   advancePercent: number | null;
   advanceAmount: number;
@@ -881,9 +1047,16 @@ type ApiPublicOrder = {
   delivery_zone: DeliveryZone;
   subtotal: number;
   shipping: number;
+  total_weight_grams?: number | null;
+  baseShipping?: number;
+  extraWeightShipping?: number;
+  extraWeightSteps?: number;
+  totalWeightGrams?: number | null;
   total: number;
   courier_name: string;
   tracking_number: string;
+  tracking_url?: string | null;
+  live_events?: Record<string, unknown>[];
   payment_method: string;
   advance_percent?: number | null;
   advance_amount?: number;
@@ -904,9 +1077,15 @@ function mapPublicOrder(body: ApiPublicOrder): PublicOrder {
     deliveryZone: body.delivery_zone,
     subtotal: body.subtotal,
     shipping: body.shipping,
+    totalWeightGrams: body.total_weight_grams ?? null,
     total: body.total,
     courierName: body.courier_name,
     trackingNumber: body.tracking_number,
+    trackingUrl:
+      typeof body.tracking_url === "string" && body.tracking_url.trim()
+        ? body.tracking_url.trim()
+        : null,
+    liveEvents: sanitizePublicCourierEvents(body.live_events),
     couponCode:
       typeof body.coupon_code === "string" && body.coupon_code.trim()
         ? body.coupon_code.trim()

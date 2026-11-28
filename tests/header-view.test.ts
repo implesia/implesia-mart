@@ -15,7 +15,7 @@ describe("default header menu", () => {
   it("mirrors the storefront menu that existed before it was editable", () => {
     assert.deepEqual(
       DEFAULT_HEADER_ITEMS.map((item) => item.href),
-      ["/", "/products", "/about-us", "/sustainability", "/contact-us", "/blogs"],
+      ["/", "/products", "/dropshipping", "/about-us", "/sustainability", "/contact-us", "/blogs"],
     );
     assert.equal(defaultHeaderAdmin().isDefault, true);
     assert.equal(headerDraftError(DEFAULT_HEADER_ITEMS), "");

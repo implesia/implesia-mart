@@ -41,14 +41,21 @@ export function BlogCard({
   }
 
   return (
-    <article className={cn("group relative flex h-full flex-col", className)}>
+    <article
+      className={cn(
+        "group relative flex h-full flex-col overflow-hidden rounded-2xl bg-white p-3.5 shadow-[0_2px_10px_-4px_rgba(15,23,42,0.06)] ring-1 ring-neutral-200/85 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_16px_36px_-18px_rgba(15,23,42,0.22)] hover:ring-primary/30 motion-reduce:transition-none motion-reduce:hover:translate-y-0",
+        className,
+      )}
+    >
       <CoverBox sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw" post={post} />
 
-      <div className="flex flex-1 flex-col pt-4">
+      <div className="flex flex-1 flex-col pt-3.5">
         {category ? (
-          <p className="mb-1.5 text-xs font-semibold text-primary-ink">{category}</p>
+          <p className="mb-1.5 inline-flex w-fit rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary-ink">
+            {category}
+          </p>
         ) : null}
-        <h3 className="line-clamp-2 text-base leading-snug font-semibold tracking-tight text-neutral-950 transition-colors group-hover:text-primary-ink">
+        <h3 className="line-clamp-2 text-base leading-snug font-bold tracking-tight text-neutral-950 transition-colors group-hover:text-primary-ink">
           <PostLink slug={post.slug}>{post.title}</PostLink>
         </h3>
         {post.excerpt.trim() ? (
@@ -57,12 +64,17 @@ export function BlogCard({
           </p>
         ) : null}
 
-        <div className="mt-auto flex items-center justify-between gap-3 pt-3">
-          <p className="min-w-0 text-xs leading-relaxed text-neutral-500">{metaLine(post)}</p>
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-neutral-100 pt-3 mt-4">
+          <p className="min-w-0 truncate text-xs leading-relaxed text-neutral-500">
+            {metaLine(post)}
+          </p>
           {readLabel ? (
             <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-semibold text-primary-ink">
               {readLabel}
-              <MaterialIcon name="arrow_forward" className="text-[16px]" />
+              <MaterialIcon
+                name="arrow_forward"
+                className="text-[16px] transition-transform group-hover:translate-x-0.5"
+              />
             </span>
           ) : null}
         </div>
@@ -87,10 +99,14 @@ function FeaturedBlogCard({
   return (
     <article
       className={cn(
-        "group relative grid gap-5 lg:grid-cols-12 lg:items-center lg:gap-8",
+        "group relative grid gap-5 overflow-hidden rounded-3xl bg-white p-4 shadow-[0_18px_46px_-26px_rgba(15,23,42,0.22)] ring-1 ring-neutral-200/85 transition-all duration-200 hover:shadow-[0_22px_52px_-26px_rgba(15,23,42,0.28)] hover:ring-primary/30 sm:p-5 lg:grid-cols-12 lg:items-center lg:gap-8 lg:p-6",
         className,
       )}
     >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-teal-400 to-primary/30"
+      />
       <div className="lg:col-span-7">
         <CoverBox sizes="(max-width: 1024px) 100vw, 58vw" post={post} priority />
       </div>
@@ -98,14 +114,18 @@ function FeaturedBlogCard({
       <div className="lg:col-span-5">
         <div className="mb-3 flex flex-wrap items-center gap-2">
           {featuredLabel ? (
-            <span className="rounded-full bg-primary/10 px-2.5 py-1 text-[11px] font-semibold text-primary-ink">
+            <span className="rounded-full bg-primary/12 px-3 py-1 text-[11px] font-bold text-primary-ink ring-1 ring-primary/20">
               {featuredLabel}
             </span>
           ) : null}
-          {category ? <span className="text-xs font-semibold text-primary-ink">{category}</span> : null}
+          {category ? (
+            <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-700">
+              {category}
+            </span>
+          ) : null}
         </div>
 
-        <h2 className="line-clamp-4 text-xl leading-snug font-semibold tracking-tight text-neutral-950 transition-colors group-hover:text-primary-ink sm:text-2xl">
+        <h2 className="line-clamp-4 text-xl leading-snug font-bold tracking-tight text-neutral-950 transition-colors group-hover:text-primary-ink sm:text-2xl">
           <PostLink slug={post.slug}>{post.title}</PostLink>
         </h2>
         {post.excerpt.trim() ? (
@@ -114,14 +134,17 @@ function FeaturedBlogCard({
           </p>
         ) : null}
 
-        <div className="mt-4 flex items-center justify-between gap-3">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 pt-4">
           <p className="min-w-0 text-xs leading-relaxed text-neutral-500 sm:text-sm">
             {metaLine(post)}
           </p>
           {readLabel ? (
-            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-on-primary">
+            <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-xs font-semibold text-on-primary shadow-sm shadow-primary/25 transition-all group-hover:shadow-md">
               {readLabel}
-              <MaterialIcon name="arrow_forward" className="text-[16px]" />
+              <MaterialIcon
+                name="arrow_forward"
+                className="text-[16px] transition-transform group-hover:translate-x-0.5"
+              />
             </span>
           ) : null}
         </div>
@@ -159,7 +182,7 @@ function PostLink({ slug, children }: { slug: string; children: ReactNode }) {
     <Link
       href={`/blogs/${slug}`}
       className={cn(
-        "after:absolute after:inset-0 after:rounded-xl focus-visible:outline-none",
+        "after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none",
         "focus-visible:after:ring-2 focus-visible:after:ring-primary focus-visible:after:ring-offset-2",
       )}
     >

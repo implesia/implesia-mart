@@ -22,6 +22,8 @@ import { useOrderAlerts } from "./order-alerts-provider";
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
+const MAX_VISIBLE_NOTIFICATIONS = 10;
+
 function permissionHint(permission: NotificationPermissionState) {
   if (permission === "granted") return "This browser will show a notification for each new order.";
   if (permission === "denied") return "This browser is blocking notifications. Allow them in site settings.";
@@ -116,6 +118,7 @@ export function OrderAlertBell() {
   }
 
   const countLabel = badgeLabel(unread);
+  const visibleRecent = recent.slice(0, MAX_VISIBLE_NOTIFICATIONS);
 
   return (
     <div className="relative">
@@ -178,9 +181,9 @@ export function OrderAlertBell() {
             </button>
           </div>
 
-          {/* List */}
-          <ul className="min-h-0 flex-1 overflow-y-auto p-1.5 scrollbar-thin">
-            {recent.length === 0 ? (
+          {/* List (capped at 10 latest notifications) */}
+          <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2 scrollbar-thin">
+            {visibleRecent.length === 0 ? (
               <li className="flex flex-col items-center justify-center px-4 py-10 text-center">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 text-slate-400 ring-1 ring-inset ring-slate-100">
                   <Bell className="h-5 w-5" />
@@ -188,7 +191,7 @@ export function OrderAlertBell() {
                 <p className="mt-3 text-xs font-medium text-slate-500">No new orders yet.</p>
               </li>
             ) : (
-              recent.map((order) => {
+              visibleRecent.map((order) => {
                 const unreadOrder = unreadIds.includes(order.id);
                 return (
                   <li key={order.id}>
@@ -196,41 +199,96 @@ export function OrderAlertBell() {
                       href={orderAlertHref(order.id)}
                       onClick={() => setOpen(false)}
                       className={cn(
-                        "group relative flex flex-col gap-1 rounded-lg px-3 py-2.5 transition-colors hover:bg-slate-50",
-                        unreadOrder && "bg-indigo-50/30",
+                        "group relative flex flex-col gap-1 rounded-lg border-l-[3px] px-3 py-2.5 transition-colors",
+                        unreadOrder
+                          ? "border-l-emerald-500 bg-emerald-50/85 hover:bg-emerald-100/70"
+                          : "border-l-transparent bg-slate-50/70 hover:bg-slate-100/80",
                       )}
                     >
-                      {/* Unread Dot */}
-                      {unreadOrder && (
-                        <span className="absolute left-1 top-1/2 h-1.5 w-1.5 -translate-y-1/2 rounded-full bg-indigo-500" />
-                      )}
-                      
-                      <div className="flex items-baseline justify-between gap-3 pl-2">
-                        <span className="text-sm font-bold text-slate-900 group-hover:text-indigo-600">
-                          #{order.number}
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="flex min-w-0 items-center gap-1.5">
+                          {unreadOrder ? (
+                            <span
+                              className="h-2 w-2 shrink-0 rounded-full bg-emerald-500"
+                              aria-hidden="true"
+                            />
+                          ) : (
+                            <span
+                              className="h-1.5 w-1.5 shrink-0 rounded-full bg-slate-300"
+                              aria-hidden="true"
+                            />
+                          )}
+                          <span
+                            className={cn(
+                              "truncate text-sm",
+                              unreadOrder
+                                ? "font-bold text-slate-950 group-hover:text-emerald-800"
+                                : "font-medium text-slate-600 group-hover:text-slate-900",
+                            )}
+                          >
+                            #{order.number}
+                          </span>
+                          {unreadOrder ? (
+                            <span className="shrink-0 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-white uppercase">
+                              New
+                            </span>
+                          ) : null}
                         </span>
                         <span className="shrink-0 text-[10px] font-medium text-slate-400">
                           {relativeTimeDhaka(order.createdAt, now)}
                         </span>
                       </div>
-                      <span className="mt-0.5 block truncate pl-2 text-xs font-medium text-slate-600">
+                      <span
+                        className={cn(
+                          "mt-0.5 block truncate pl-3.5 text-xs",
+                          unreadOrder ? "font-medium text-slate-800" : "text-slate-500",
+                        )}
+                      >
                         {order.customerName}
                       </span>
-                      <div className="mt-0.5 flex items-center justify-between gap-3 pl-2">
-                        <span className="text-sm font-semibold text-slate-900">
+                      <div className="mt-0.5 flex items-center justify-between gap-3 pl-3.5">
+                        <span
+                          className={cn(
+                            "text-sm tabular-nums",
+                            unreadOrder ? "font-bold text-slate-950" : "font-medium text-slate-600",
+                          )}
+                        >
                           {formatAlertTaka(order.total)}
                         </span>
-                        <span className="rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-500">
+                        <span
+                          className={cn(
+                            "rounded-md px-1.5 py-0.5 text-[10px] font-semibold",
+                            unreadOrder
+                              ? "bg-white/90 text-emerald-800 ring-1 ring-emerald-200/80"
+                              : "bg-slate-200/70 text-slate-500",
+                          )}
+                        >
                           {paymentLabel(order.paymentMethod)}
                         </span>
                       </div>
-                      {unreadOrder ? <span className="sr-only">Unread.</span> : null}
+                      {unreadOrder ? <span className="sr-only">Unread.</span> : <span className="sr-only">Read.</span>}
                     </Link>
                   </li>
                 );
               })
             )}
           </ul>
+
+          {recent.length > 0 ? (
+            <div className="flex items-center justify-between border-t border-slate-100 bg-white px-3 py-2 text-[11px]">
+              <span className="text-slate-400">
+                Showing latest {visibleRecent.length}
+                {recent.length > MAX_VISIBLE_NOTIFICATIONS ? ` of ${recent.length}` : ""}
+              </span>
+              <Link
+                href="/admin/orders/list"
+                onClick={() => setOpen(false)}
+                className="font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
+              >
+                View all orders →
+              </Link>
+            </div>
+          ) : null}
 
           {/* Settings Footer */}
           <div className="border-t border-slate-100 bg-slate-50/50 p-3">

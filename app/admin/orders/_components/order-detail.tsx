@@ -28,6 +28,7 @@ import type { MartOrder, MartOrderItem } from "@/lib/mart-api/orders";
 import { MartApiError } from "@/lib/mart-api/products";
 import { formatTaka, whatsappHref, type OrderStatus } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
+import { formatWeight } from "@/lib/weight";
 
 import {
   ADMIN_ORDER_STATUS_LABEL,
@@ -41,6 +42,7 @@ import { useIsSuperadmin } from "../../_components/use-superadmin";
 import { CallStatusBadge, DuplicateWarning, HistoryBadge, OriginBadge, PaymentStatusBadge } from "./order-badges";
 import { CustomerRiskBadge } from "./customer-risk-badge";
 import { ProductPicker } from "./product-picker";
+import { SteadfastOrderCard } from "./steadfast-order-card";
 
 const FLOW: OrderStatus[] = ["new", "confirmed", "packed", "shipped", "delivered"];
 
@@ -272,6 +274,18 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{order.number}</h1>
               <OrderStatusBadge status={order.status} />
               <OriginBadge origin={order.origin} />
+              {order.dropshipperId ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">
+                  <MaterialIcon name="storefront" className="text-[14px] text-indigo-600" />
+                  Dropship · {order.whiteLabelShopName || "Partner"}
+                </span>
+              ) : null}
+              {order.totalWeightGrams != null && order.totalWeightGrams > 0 ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-700 ring-1 ring-inset ring-slate-200/80">
+                  <MaterialIcon name="scale" className="text-[14px] text-slate-500" />
+                  Parcel Weight: {formatWeight(order.totalWeightGrams)}
+                </span>
+              ) : null}
             </div>
             <p className="mt-1 text-sm font-medium text-slate-500">{placed}</p>
             {order.printedAt ? <p className="mt-1 text-[11px] font-medium text-slate-400">Printed {formatDhakaDateTime(order.printedAt)}</p> : null}
@@ -460,6 +474,9 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               <Info label="Subtotal" value={formatTaka(order.subtotal)} />
               {order.couponDiscount ? <Info label="Coupon" value={`−${formatTaka(order.couponDiscount)}`} /> : null}
               <Info label="Discount" value={formatTaka(order.manualDiscount)} />
+              {order.totalWeightGrams != null && order.totalWeightGrams > 0 ? (
+                <Info label="Parcel Weight" value={formatWeight(order.totalWeightGrams)} />
+              ) : null}
               <Info label="Delivery" value={formatTaka(order.shipping)} />
               <Info label="Total" value={formatTaka(order.total)} />
               <Info label="Paid" value={formatTaka(order.paidAmount)} />
@@ -468,6 +485,33 @@ export function OrderDetail({ orderId }: { orderId: string }) {
                 <dt className="font-semibold text-slate-900">Due</dt>
                 <dd className="text-base font-semibold tabular-nums text-slate-900">{formatTaka(order.dueAmount)}</dd>
               </div>
+              {order.dropshipperId ? (
+                <div className="mt-2 space-y-1.5 rounded-lg border border-indigo-200/80 bg-indigo-50/50 p-2.5 text-xs">
+                  <p className="font-semibold text-indigo-900">
+                    Dropship Breakdown ({order.whiteLabelShopName || "Partner"})
+                  </p>
+                  <div className="flex justify-between text-indigo-800">
+                    <span>Wholesale Total</span>
+                    <span className="font-semibold tabular-nums">
+                      {formatTaka(order.dropshipWholesaleTotal ?? 0)}
+                    </span>
+                  </div>
+                  {(order.dropshipPlatformFee ?? 0) > 0 ? (
+                    <div className="flex justify-between text-indigo-800">
+                      <span>Platform &amp; Packaging Fee</span>
+                      <span className="font-semibold tabular-nums">
+                        {formatTaka(order.dropshipPlatformFee ?? 0)}
+                      </span>
+                    </div>
+                  ) : null}
+                  <div className="flex justify-between border-t border-indigo-200/70 pt-1 font-semibold text-emerald-700">
+                    <span>Dropshipper Profit</span>
+                    <span className="tabular-nums">
+                      {formatTaka(order.dropshipProfitAmount ?? 0)}
+                    </span>
+                  </div>
+                </div>
+              ) : null}
               {order.paymentReference ? <Info label="Reference" value={order.paymentReference} /> : null}
             </dl>
 
@@ -556,6 +600,28 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               </div>
             ) : null}
           </section>
+
+          {/* Steadfast Courier Card (Phase 25) */}
+          <SteadfastOrderCard
+            key={order.id}
+            order={order}
+            onOrderSynced={(patch) => {
+              if (patch.courierName !== undefined) {
+                setCourier(patch.courierName);
+                setCustomCourier(false);
+              }
+              if (patch.trackingNumber !== undefined) {
+                setTracking(patch.trackingNumber);
+              }
+              void getDeskOrder(order.id)
+                .then((fresh) => {
+                  setOrder(fresh);
+                  setCourier(fresh.courierName);
+                  setTracking(fresh.trackingNumber);
+                })
+                .catch(() => undefined);
+            }}
+          />
 
           {/* Courier Section */}
           <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] sm:p-5">

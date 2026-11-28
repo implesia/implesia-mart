@@ -23,7 +23,7 @@ test("the built-in footer keeps the previous content and is saveable as is", () 
   assert.equal(DEFAULT_FOOTER.sections.map((s) => s.title).join(","), "Shop,Company,Support");
   assert.deepEqual(
     DEFAULT_FOOTER.sections.map((s) => s.links.length),
-    [4, 4, 5],
+    [4, 5, 5],
   );
   assert.equal(DEFAULT_FOOTER.trustPoints.length, 3);
   assert.equal(DEFAULT_FOOTER.legalLinks.length, 4);

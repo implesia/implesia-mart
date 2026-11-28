@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -18,13 +17,12 @@ import {
   ActiveStatusField,
   adminButtonClass,
   adminFieldClass,
-  AdminPageHeader,
   FieldError,
   FieldLabel,
   VisibilityBadge,
 } from "../../../_components/admin-ui";
 import { FormCloseGuard } from "../../../_components/form-close-guard";
-import { findCmsPage } from "../../../_config/cms";
+import { AboutCmsHeader } from "./about-cms-header";
 
 type Draft = {
   isActive: boolean;
@@ -67,7 +65,6 @@ export function AboutCtaEditor() {
   const [loadError, setLoadError] = useState("");
   const focusEdit = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef(false);
-  const page = findCmsPage("about");
 
   useEffect(() => {
     let cancelled = false;
@@ -129,75 +126,22 @@ export function AboutCtaEditor() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <div>
-        <nav
-          aria-label="Breadcrumb"
-          className="mb-3 flex flex-wrap items-center gap-1 text-sm text-neutral-500"
-        >
-          <Link
-            href="/admin/pages/about"
-            className="font-medium hover:text-neutral-950"
+      <AboutCmsHeader
+        title="CTA"
+        description="The closing block at the bottom of the about page. A hidden block stays off the about page."
+        sectionId="cta"
+        extra={
+          <button
+            ref={focusEdit}
+            type="button"
+            onClick={() => setEditing(true)}
+            className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
-            About
-          </Link>
-          <MaterialIcon
-            name="chevron_right"
-            className="text-[16px] text-neutral-300"
-          />
-          <span className="font-medium text-neutral-950">CTA</span>
-        </nav>
-        {page ? (
-          <div
-            className="mb-4 flex gap-2 overflow-x-auto pb-1"
-            aria-label="About sections"
-          >
-            {page.sections.map((section) => {
-              const active = section.id === "cta";
-              return (
-                <Link
-                  key={section.id}
-                  href={`${page.href}/${section.id}`}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "inline-flex h-9 shrink-0 items-center rounded-full px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-                    active
-                      ? "bg-neutral-950 font-medium text-white"
-                      : "bg-white font-medium text-neutral-600 ring-1 ring-neutral-200 hover:bg-neutral-50",
-                  )}
-                >
-                  {section.label}
-                </Link>
-              );
-            })}
-          </div>
-        ) : null}
-        <AdminPageHeader
-          title="CTA"
-          description="The closing block at the bottom of the about page. A hidden block stays off the about page."
-          action={
-            <div className="flex flex-wrap items-center gap-2">
-              <a
-                href="/about-us"
-                target="_blank"
-                rel="noreferrer"
-                className={adminButtonClass.secondary}
-              >
-                View on site
-                <MaterialIcon name="open_in_new" className="text-[18px]" />
-              </a>
-              <button
-                ref={focusEdit}
-                type="button"
-                onClick={() => setEditing(true)}
-                className={adminButtonClass.primary}
-              >
-                <MaterialIcon name="edit" className="text-[18px]" />
-                Edit CTA
-              </button>
-            </div>
-          }
-        />
-      </div>
+            <MaterialIcon name="edit" className="text-[18px]" />
+            Edit CTA
+          </button>
+        }
+      />
 
       {loadError ? (
         <p role="alert" className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-800">
@@ -478,12 +422,12 @@ function CtaFormModal({
             </div>
           </section>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-neutral-100 px-5 py-3">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-neutral-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
           <button
             type="button"
             data-form-dismiss=""
             onClick={onClose}
-            className={adminButtonClass.secondary}
+            className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
           >
             Cancel
           </button>
@@ -491,7 +435,7 @@ function CtaFormModal({
             type="button"
             onClick={save}
             disabled={saving}
-            className={adminButtonClass.primary}
+            className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
           >
             {saving ? "Saving…" : "Save changes"}
           </button>

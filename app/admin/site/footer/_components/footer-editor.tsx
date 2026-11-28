@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useId, useState } from "react";
 
 import Footer from "@/app/(client)/_components/common/footer";
@@ -10,6 +11,7 @@ import {
   blankLink,
   blankSection,
   blankTrustPoint,
+  copyrightLine,
   footerDraftError,
   moveItem,
   previewFooter,
@@ -60,38 +62,48 @@ function RowTools({
   onRemove: () => void;
 }) {
   return (
-    <div className="flex items-center gap-1.5">
-      <label className="mr-1 inline-flex min-h-9 items-center gap-1.5 text-sm text-neutral-700">
+    <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200/70 pt-2.5">
+      <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium text-neutral-700 ring-1 ring-neutral-200/90 transition-colors hover:bg-neutral-50">
         <input
           type="checkbox"
           checked={enabled}
           onChange={(e) => onEnabled(e.target.checked)}
-          className="size-4"
+          className="size-4 accent-primary"
         />
-        Show
+        <span>{enabled ? "Visible" : "Hidden"}</span>
         <span className="sr-only"> {label}</span>
       </label>
-      <button
-        type="button"
-        className={iconButton}
-        disabled={index === 0}
-        onClick={() => onMove(index - 1)}
-        aria-label={`Move ${label} up`}
-      >
-        <MaterialIcon name="arrow_upward" className="text-[18px]" />
-      </button>
-      <button
-        type="button"
-        className={iconButton}
-        disabled={index === count - 1}
-        onClick={() => onMove(index + 1)}
-        aria-label={`Move ${label} down`}
-      >
-        <MaterialIcon name="arrow_downward" className="text-[18px]" />
-      </button>
-      <button type="button" className={iconButton} onClick={onRemove} aria-label={`Remove ${label}`}>
-        <MaterialIcon name="delete" className="text-[18px]" />
-      </button>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          className={iconButton}
+          disabled={index === 0}
+          onClick={() => onMove(index - 1)}
+          aria-label={`Move ${label} up`}
+          title="Move up"
+        >
+          <MaterialIcon name="arrow_upward" className="text-[18px]" />
+        </button>
+        <button
+          type="button"
+          className={iconButton}
+          disabled={index === count - 1}
+          onClick={() => onMove(index + 1)}
+          aria-label={`Move ${label} down`}
+          title="Move down"
+        >
+          <MaterialIcon name="arrow_downward" className="text-[18px]" />
+        </button>
+        <button
+          type="button"
+          className={cn(iconButton, "hover:bg-red-50 hover:text-red-700 hover:ring-red-200")}
+          onClick={onRemove}
+          aria-label={`Remove ${label}`}
+          title="Remove"
+        >
+          <MaterialIcon name="delete" className="text-[18px]" />
+        </button>
+      </div>
     </div>
   );
 }
@@ -112,24 +124,61 @@ export function LinkList({
     onChange(links.map((item, i) => (i === index ? { ...item, ...change } : item)));
   return (
     <div className="space-y-3">
-      {links.length === 0 ? <p className="text-sm text-neutral-500">No links yet.</p> : null}
+      {links.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50/70 px-4 py-6 text-center text-sm text-neutral-500">
+          No links yet. Add your first link below.
+        </div>
+      ) : null}
       {links.map((item, index) => {
         const label = `${name} link ${index + 1}`;
         return (
-          <div key={index} className="grid gap-2 rounded-xl bg-neutral-50 p-3 ring-1 ring-neutral-200/70">
-            <div className="grid gap-2 sm:grid-cols-2">
-              <div>
+          <div
+            key={index}
+            className={cn(
+              "grid gap-3 rounded-2xl p-3.5 ring-1 transition-all sm:p-4",
+              item.enabled
+                ? "bg-neutral-50/70 ring-neutral-200/80 hover:bg-white hover:shadow-xs hover:ring-neutral-300/80"
+                : "bg-neutral-100/60 opacity-80 ring-neutral-200/60",
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-neutral-900 text-[11px] font-bold text-white tabular-nums">
+                  {index + 1}
+                </span>
+                <span className="truncate text-xs font-semibold text-neutral-700">
+                  {item.label.trim() || `Untitled ${name.toLowerCase()} link`}
+                </span>
+              </div>
+              <span
+                className={cn(
+                  "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                  item.enabled
+                    ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20"
+                    : "bg-neutral-200/80 text-neutral-600",
+                )}
+              >
+                <span
+                  className={cn("size-1.5 rounded-full", item.enabled ? "bg-emerald-500" : "bg-neutral-400")}
+                  aria-hidden
+                />
+                {item.enabled ? "Shown" : "Hidden"}
+              </span>
+            </div>
+            <div className="grid gap-3 sm:grid-cols-2">
+              <div className="min-w-0">
                 <FieldLabel htmlFor={`${id}-l-${index}`}>Label</FieldLabel>
                 <input
                   id={`${id}-l-${index}`}
                   className={adminFieldClass}
                   value={item.label}
                   maxLength={FOOTER_LIMITS.linkLabel}
+                  placeholder="e.g. Products"
                   onChange={(e) => patch(index, { label: e.target.value })}
                 />
               </div>
-              <div>
-                <FieldLabel htmlFor={`${id}-h-${index}`}>Link</FieldLabel>
+              <div className="min-w-0">
+                <FieldLabel htmlFor={`${id}-h-${index}`}>Link URL or path</FieldLabel>
                 <input
                   id={`${id}-h-${index}`}
                   className={adminFieldClass}
@@ -154,7 +203,7 @@ export function LinkList({
       })}
       <button
         type="button"
-        className={adminButtonClass.secondary}
+        className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
         disabled={links.length >= max}
         onClick={() => onChange([...links, blankLink()])}
       >
@@ -165,31 +214,104 @@ export function LinkList({
   );
 }
 
-export function Card({ title, hint, children }: { title: string; hint?: string; children: React.ReactNode }) {
+export function Card({
+  title,
+  hint,
+  badge,
+  icon,
+  children,
+}: {
+  title: string;
+  hint?: string;
+  badge?: React.ReactNode;
+  icon?: string;
+  children: React.ReactNode;
+}) {
   return (
-    <section className="grid min-w-0 gap-4 rounded-2xl bg-white p-4 ring-1 ring-neutral-200/90 sm:p-5">
-      <div>
-        <h2 className="text-base font-semibold text-neutral-950">{title}</h2>
-        {hint ? <p className="mt-0.5 text-sm text-neutral-500">{hint}</p> : null}
+    <section className="grid min-w-0 gap-4 rounded-2xl bg-white p-4 shadow-2xs ring-1 ring-neutral-200/90 sm:p-6">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="flex min-w-0 items-start gap-3">
+          {icon ? (
+            <span className="mt-0.5 inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <MaterialIcon name={icon} className="text-[20px]" />
+            </span>
+          ) : null}
+          <div className="min-w-0">
+            <h2 className="text-base font-semibold tracking-tight text-neutral-950">{title}</h2>
+            {hint ? <p className="mt-0.5 text-sm leading-relaxed text-neutral-500">{hint}</p> : null}
+          </div>
+        </div>
+        {badge ? <div className="shrink-0">{badge}</div> : null}
       </div>
       {children}
     </section>
   );
 }
 
-function Toggle({
+const TRUST_ICON_PRESETS = [
+  "verified",
+  "local_shipping",
+  "payments",
+  "support_agent",
+  "eco",
+  "autorenew",
+  "lock",
+] as const;
+
+const LEGAL_LINK_PRESETS = [
+  { label: "Privacy Policy", href: "/privacy-policy" },
+  { label: "Shipping & Returns", href: "/shipping-returns" },
+  { label: "FAQs", href: "/faqs" },
+  { label: "Contact Us", href: "/contact-us" },
+] as const;
+
+const FOOTER_SECTIONS_NAV = [
+  { id: "footer-preview", label: "Preview", icon: "visibility" },
+  { id: "footer-brand", label: "Brand", icon: "branding_watermark" },
+  { id: "footer-contact", label: "Contact & Social", icon: "contact_phone" },
+  { id: "footer-columns", label: "Link Columns", icon: "view_column" },
+  { id: "footer-trust", label: "Trust Points", icon: "verified" },
+  { id: "footer-legal", label: "Legal Links", icon: "gavel" },
+] as const;
+
+function ToggleCard({
   checked,
   onChange,
-  children,
+  icon,
+  title,
+  description,
 }: {
   checked: boolean;
   onChange: (next: boolean) => void;
-  children: React.ReactNode;
+  icon: string;
+  title: string;
+  description: string;
 }) {
   return (
-    <label className="flex min-h-11 items-center gap-2.5 text-sm text-neutral-800">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="size-4" />
-      {children}
+    <label
+      className={cn(
+        "flex cursor-pointer items-start gap-3 rounded-2xl p-3.5 ring-1 transition-all",
+        checked
+          ? "bg-primary/[0.04] ring-primary/35 shadow-2xs"
+          : "bg-neutral-50/70 ring-neutral-200/80 hover:bg-white hover:ring-neutral-300",
+      )}
+    >
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(e) => onChange(e.target.checked)}
+        className="mt-1 size-4 shrink-0 accent-primary"
+      />
+      <div className="min-w-0 flex-1">
+        <div className="flex items-center gap-1.5">
+          <MaterialIcon
+            name={icon}
+            className={cn("text-[17px]", checked ? "text-primary" : "text-neutral-500")}
+          />
+          <span className="text-sm font-semibold text-neutral-900">{title}</span>
+        </div>
+        <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">{description}</p>
+      </div>
     </label>
   );
 }
@@ -204,6 +326,7 @@ export function FooterEditor() {
   const [busy, setBusy] = useState(false);
   const confirmDelete = useConfirmDelete();
   const [picking, setPicking] = useState(false);
+  const [previewMode, setPreviewMode] = useState<"desktop" | "mobile">("desktop");
   const id = useId();
 
   useEffect(() => {
@@ -230,13 +353,13 @@ export function FooterEditor() {
   const header = (
     <AdminPageHeader
       title="Footer"
-      description="Brand text, link columns, trust points and legal links shown at the bottom of every storefront page. Phone, email, WhatsApp and social links come from the Contact page."
+      description="Manage the brand intro, link columns, trust highlights, and legal links shown at the bottom of every storefront page."
       action={
         <a
           href="/"
           target="_blank"
           rel="noreferrer"
-          className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
+          className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 text-sm font-medium text-neutral-800 ring-1 ring-neutral-200 transition-colors hover:bg-neutral-50 sm:w-auto"
         >
           View on site
           <MaterialIcon name="open_in_new" className="text-[18px]" />
@@ -325,10 +448,95 @@ export function FooterEditor() {
 
   const previewConfig = previewFooter({ ...draft, logoSrc: adminCoverSrc(draft.logoSrc) });
   const problem = footerDraftError(draft);
+  const currentYear = new Date().getFullYear();
+  const visibleColumns = draft.sections.filter((s) => s.enabled).length;
+  const totalColumnLinks = draft.sections.reduce((acc, s) => acc + s.links.length, 0);
+  const visibleTrust = draft.trustPoints.filter((p) => p.enabled).length;
+  const existingLegalHrefs = new Set(draft.legalLinks.map((l) => l.href.trim().toLowerCase()));
+  const availableLegalPresets = LEGAL_LINK_PRESETS.filter(
+    (preset) => !existingLegalHrefs.has(preset.href.toLowerCase()),
+  );
 
   return (
-    <div className="min-w-0 space-y-4">
+    <div className="min-w-0 space-y-4 sm:space-y-5">
       {header}
+
+      {/* Quick overview stats */}
+      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
+        <div className="flex items-center gap-3 rounded-2xl bg-white px-3.5 py-3 ring-1 ring-neutral-200/90 sm:px-4">
+          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <MaterialIcon name="branding_watermark" className="text-[20px]" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium text-neutral-500">Footer logo</p>
+            <p className="truncate text-sm font-semibold text-neutral-950">
+              {draft.logoSrc ? "Custom logo" : "Built-in"}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-2xl bg-white px-3.5 py-3 ring-1 ring-neutral-200/90 sm:px-4">
+          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
+            <MaterialIcon name="view_column" className="text-[20px]" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium text-neutral-500">Link columns</p>
+            <p className="truncate text-sm font-semibold text-neutral-950 tabular-nums">
+              {visibleColumns} visible
+              <span className="ml-1 hidden font-normal text-neutral-500 sm:inline">
+                ({totalColumnLinks} links)
+              </span>
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-2xl bg-white px-3.5 py-3 ring-1 ring-neutral-200/90 sm:px-4">
+          <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-sky-50 text-sky-700">
+            <MaterialIcon name="verified" className="text-[20px]" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium text-neutral-500">Trust points</p>
+            <p className="truncate text-sm font-semibold text-neutral-950 tabular-nums">
+              {visibleTrust} / {FOOTER_LIMITS.trustPoints} shown
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-3 rounded-2xl bg-white px-3.5 py-3 ring-1 ring-neutral-200/90 sm:px-4">
+          <span
+            className={cn(
+              "inline-flex size-9 shrink-0 items-center justify-center rounded-xl",
+              dirty ? "bg-amber-50 text-amber-700" : "bg-neutral-100 text-neutral-700",
+            )}
+          >
+            <MaterialIcon name={dirty ? "edit_note" : "check_circle"} className="text-[20px]" />
+          </span>
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium text-neutral-500">Publish status</p>
+            <p className="truncate text-sm font-semibold text-neutral-950">
+              {dirty ? "Unsaved draft" : saved.isDefault ? "Built-in default" : "Live on site"}
+            </p>
+          </div>
+        </div>
+      </div>
+
+      {/* Horizontal quick-jump section pills */}
+      <nav
+        aria-label="Footer sections"
+        className="flex items-center gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+      >
+        {FOOTER_SECTIONS_NAV.map((sec) => (
+          <a
+            key={sec.id}
+            href={`#${sec.id}`}
+            className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-medium text-neutral-700 ring-1 ring-neutral-200/90 transition-colors hover:bg-primary/5 hover:text-primary hover:ring-primary/30 sm:h-9 sm:px-3.5"
+          >
+            <MaterialIcon name={sec.icon} className="text-[15px]" />
+            {sec.label}
+          </a>
+        ))}
+      </nav>
+
       {saved.isDefault ? (
         <AdminNotice tone="success">
           Showing the built-in footer. Make a change and save to start managing it here.
@@ -339,251 +547,562 @@ export function FooterEditor() {
           The saved logo can no longer be shown on the site. Upload it again and save.
         </AdminNotice>
       ) : null}
-      <form onSubmit={onSubmit} className="grid min-w-0 gap-4" aria-busy={busy}>
-        <Card title="Brand" hint="Shown at the top left of the footer.">
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <FieldLabel htmlFor={`${id}-brand`}>Brand name</FieldLabel>
-              <input
-                id={`${id}-brand`}
-                className={adminFieldClass}
-                value={draft.brandName}
-                maxLength={FOOTER_LIMITS.brandName}
-                onChange={(e) => change({ brandName: e.target.value })}
-              />
-            </div>
-            <div>
-              <FieldLabel htmlFor={`${id}-copy`}>Copyright text</FieldLabel>
-              <input
-                id={`${id}-copy`}
-                className={adminFieldClass}
-                value={draft.copyrightText}
-                maxLength={FOOTER_LIMITS.copyrightText}
-                onChange={(e) => change({ copyrightText: e.target.value })}
-                aria-describedby={`${id}-copy-hint`}
-              />
-              <p id={`${id}-copy-hint`} className="mt-1 text-xs text-neutral-500">
-                Use {"{year}"} for the current year.
+
+      {/* Live interactive storefront preview */}
+      <section
+        id="footer-preview"
+        aria-labelledby={`${id}-preview`}
+        className="scroll-mt-20 overflow-hidden rounded-2xl bg-gradient-to-br from-[#0b2628] via-[#0d3133] to-[#081718] p-4 text-white shadow-sm ring-1 ring-white/10 sm:p-5"
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-white/10 text-emerald-300 ring-1 ring-white/15">
+              <MaterialIcon name="visibility" className="text-[18px]" />
+            </span>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 id={`${id}-preview`} className="text-sm font-semibold tracking-tight text-white sm:text-base">
+                  Live storefront preview
+                </h2>
+                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-200 uppercase ring-1 ring-emerald-300/25">
+                  <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden />
+                  Instant
+                </span>
+              </div>
+              <p className="text-xs text-white/65">
+                What visitors will see once you save (unsaved changes included).
               </p>
             </div>
-            <div className="sm:col-span-2">
-              <FieldLabel htmlFor={`${id}-desc`}>Description</FieldLabel>
-              <textarea
-                id={`${id}-desc`}
-                rows={3}
-                className={`${adminFieldClass} h-auto py-2.5`}
-                value={draft.description}
-                maxLength={FOOTER_LIMITS.description}
-                onChange={(e) => change({ description: e.target.value })}
-              />
-            </div>
-            <div className="sm:col-span-2">
-              <FieldLabel htmlFor={`${id}-address`}>Address or service area (optional)</FieldLabel>
-              <textarea
-                id={`${id}-address`}
-                rows={2}
-                className={`${adminFieldClass} h-auto py-2.5`}
-                value={draft.address}
-                maxLength={FOOTER_LIMITS.address}
-                onChange={(e) => change({ address: e.target.value })}
-              />
-            </div>
           </div>
-          <ImageField
-            label="Logo (optional, replaces the built-in logo)"
-            variant="thumb"
-            value={adminCoverSrc(draft.logoSrc)}
-            onChange={(logoSrc) => change({ logoSrc })}
-            onBusy={setPicking}
-          />
-          {draft.logoSrc ? (
-            <div>
-              <FieldLabel htmlFor={`${id}-logo-alt`}>Logo description (alt text)</FieldLabel>
-              <input
-                id={`${id}-logo-alt`}
-                className={adminFieldClass}
-                value={draft.logoAlt}
-                maxLength={FOOTER_LIMITS.logoAlt}
-                onChange={(e) => change({ logoAlt: e.target.value })}
-              />
-            </div>
-          ) : null}
-        </Card>
 
-        <Card
-          title="Contact and social"
-          hint="The numbers and links themselves are edited on the Contact page, so they are never out of sync."
-        >
-          <div className="grid gap-1 sm:grid-cols-3">
-            <Toggle checked={draft.showContact} onChange={(showContact) => change({ showContact })}>
-              Show phone and email
-            </Toggle>
-            <Toggle checked={draft.showSocial} onChange={(showSocial) => change({ showSocial })}>
-              Show WhatsApp and social icons
-            </Toggle>
-            <Toggle
-              checked={draft.showWhatsappCta}
-              onChange={(showWhatsappCta) => change({ showWhatsappCta })}
-            >
-              Show the WhatsApp chat button
-            </Toggle>
-          </div>
-        </Card>
-
-        <Card
-          title="Link columns"
-          hint="Reorder with the arrows. Hidden columns and links stay saved but are not shown."
-        >
-          {draft.sections.length === 0 ? <p className="text-sm text-neutral-500">No columns.</p> : null}
-          {draft.sections.map((section, index) => {
-            const label = `column ${index + 1}`;
-            return (
-              <fieldset
-                key={index}
-                className={cn(
-                  "grid min-w-0 gap-3 rounded-2xl border border-neutral-200/90 p-3 sm:p-4",
-                  !section.enabled && "bg-neutral-50",
-                )}
-              >
-                <legend className="px-1 text-sm font-semibold text-neutral-950">
-                  Column {index + 1}
-                  {section.enabled ? "" : " (hidden)"}
-                </legend>
-                <div>
-                  <FieldLabel htmlFor={`${id}-s-${index}`}>Column title</FieldLabel>
-                  <input
-                    id={`${id}-s-${index}`}
-                    className={adminFieldClass}
-                    value={section.title}
-                    maxLength={FOOTER_LIMITS.sectionTitle}
-                    onChange={(e) => changeSection(index, { title: e.target.value })}
-                  />
-                </div>
-                <LinkList
-                  name={`Column ${index + 1}`}
-                  links={section.links}
-                  max={FOOTER_LIMITS.linksPerSection}
-                  onChange={(links) => changeSection(index, { links })}
-                />
-                <RowTools
-                  label={label}
-                  index={index}
-                  count={draft.sections.length}
-                  enabled={section.enabled}
-                  onEnabled={(enabled) => changeSection(index, { enabled })}
-                  onMove={(to) => change({ sections: moveItem(draft.sections, index, to) })}
-                  onRemove={() => change({ sections: draft.sections.filter((_, i) => i !== index) })}
-                />
-              </fieldset>
-            );
-          })}
-          <div>
+          <div
+            className="inline-flex w-full rounded-full bg-white/10 p-1 ring-1 ring-white/15 sm:w-auto"
+            role="group"
+            aria-label="Footer preview viewport"
+          >
             <button
               type="button"
-              className={adminButtonClass.secondary}
-              disabled={draft.sections.length >= FOOTER_LIMITS.sections}
-              onClick={() => change({ sections: [...draft.sections, blankSection()] })}
+              onClick={() => setPreviewMode("desktop")}
+              className={cn(
+                "inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors sm:flex-initial",
+                previewMode === "desktop"
+                  ? "bg-white text-neutral-950 shadow-xs"
+                  : "text-white/80 hover:text-white",
+              )}
             >
-              <MaterialIcon name="add" className="text-[18px]" />
-              Add column
+              <MaterialIcon name="desktop_windows" className="text-[16px]" />
+              Desktop
             </button>
-          </div>
-        </Card>
-
-        <Card title="Trust points" hint="Short promises shown above the bottom bar. Only list what the shop really offers.">
-          {draft.trustPoints.map((point, index) => (
-            <div key={index} className="grid gap-2 rounded-xl bg-neutral-50 p-3 ring-1 ring-neutral-200/70">
-              <div className="grid gap-2 sm:grid-cols-[12rem_1fr]">
-                <div>
-                  <FieldLabel htmlFor={`${id}-ti-${index}`}>Icon name</FieldLabel>
-                  <input
-                    id={`${id}-ti-${index}`}
-                    className={adminFieldClass}
-                    value={point.icon}
-                    maxLength={FOOTER_LIMITS.trustIcon}
-                    onChange={(e) => changeTrust(index, { icon: e.target.value })}
-                  />
-                </div>
-                <div>
-                  <FieldLabel htmlFor={`${id}-tl-${index}`}>Text</FieldLabel>
-                  <input
-                    id={`${id}-tl-${index}`}
-                    className={adminFieldClass}
-                    value={point.label}
-                    maxLength={FOOTER_LIMITS.trustLabel}
-                    onChange={(e) => changeTrust(index, { label: e.target.value })}
-                  />
-                </div>
-              </div>
-              <RowTools
-                label={`trust point ${index + 1}`}
-                index={index}
-                count={draft.trustPoints.length}
-                enabled={point.enabled}
-                onEnabled={(enabled) => changeTrust(index, { enabled })}
-                onMove={(to) => change({ trustPoints: moveItem(draft.trustPoints, index, to) })}
-                onRemove={() => change({ trustPoints: draft.trustPoints.filter((_, i) => i !== index) })}
-              />
-            </div>
-          ))}
-          <div>
             <button
               type="button"
-              className={adminButtonClass.secondary}
-              disabled={draft.trustPoints.length >= FOOTER_LIMITS.trustPoints}
-              onClick={() => change({ trustPoints: [...draft.trustPoints, blankTrustPoint()] })}
+              onClick={() => setPreviewMode("mobile")}
+              className={cn(
+                "inline-flex flex-1 items-center justify-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-semibold transition-colors sm:flex-initial",
+                previewMode === "mobile"
+                  ? "bg-white text-neutral-950 shadow-xs"
+                  : "text-white/80 hover:text-white",
+              )}
             >
-              <MaterialIcon name="add" className="text-[18px]" />
-              Add trust point
+              <MaterialIcon name="smartphone" className="text-[16px]" />
+              Mobile
             </button>
           </div>
-        </Card>
+        </div>
 
-        <Card title="Legal and policy links" hint="Shown beside the copyright line.">
-          <LinkList
-            name="Legal"
-            links={draft.legalLinks}
-            max={FOOTER_LIMITS.legalLinks}
-            onChange={(legalLinks) => change({ legalLinks })}
-          />
-        </Card>
-
-        <section aria-labelledby={`${id}-preview`} className="min-w-0">
-          <h2 id={`${id}-preview`} className="mb-1.5 text-base font-semibold text-neutral-950">
-            Preview
-          </h2>
-          <p className="mb-2 text-sm text-neutral-500">What visitors will see once you save (unsaved changes included).</p>
-          <div inert className="overflow-hidden rounded-2xl ring-1 ring-neutral-200/90">
+        <div className="mt-4">
+          <div
+            inert
+            className={cn(
+              "overflow-hidden rounded-xl border border-white/15 bg-neutral-950 shadow-lg transition-all [&>footer]:mt-0",
+              previewMode === "mobile" ? "mx-auto max-w-[360px]" : "w-full",
+            )}
+          >
             <Footer details={contact} config={previewConfig} />
           </div>
-        </section>
+        </div>
+      </section>
 
-        <div className="sticky bottom-0 z-10 -mx-1 flex flex-wrap items-center justify-between gap-3 rounded-2xl bg-white/95 p-3 ring-1 ring-neutral-200/90 backdrop-blur">
+      <form onSubmit={onSubmit} className="grid min-w-0 gap-4 sm:gap-5" aria-busy={busy}>
+        <div id="footer-brand" className="scroll-mt-20">
+          <Card
+            title="Brand & identity"
+            icon="branding_watermark"
+            hint="Shown at the top left of the footer along with your store summary, service area, and copyright notice."
+            badge={
+              <span
+                className={cn(
+                  "inline-flex items-center rounded-full px-2.5 py-1 text-xs font-semibold",
+                  draft.logoSrc ? "bg-primary/10 text-primary" : "bg-neutral-100 text-neutral-600",
+                )}
+              >
+                {draft.logoSrc ? "Custom logo" : "Built-in logo"}
+              </span>
+            }
+          >
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <FieldLabel htmlFor={`${id}-brand`}>Brand name</FieldLabel>
+                  <span className="text-xs text-neutral-400 tabular-nums">
+                    {draft.brandName.length}/{FOOTER_LIMITS.brandName}
+                  </span>
+                </div>
+                <input
+                  id={`${id}-brand`}
+                  className={adminFieldClass}
+                  value={draft.brandName}
+                  maxLength={FOOTER_LIMITS.brandName}
+                  onChange={(e) => change({ brandName: e.target.value })}
+                />
+              </div>
+              <div className="min-w-0">
+                <div className="flex items-center justify-between gap-2">
+                  <FieldLabel htmlFor={`${id}-copy`}>Copyright text</FieldLabel>
+                  <span className="text-xs text-neutral-400 tabular-nums">
+                    {draft.copyrightText.length}/{FOOTER_LIMITS.copyrightText}
+                  </span>
+                </div>
+                <input
+                  id={`${id}-copy`}
+                  className={adminFieldClass}
+                  value={draft.copyrightText}
+                  maxLength={FOOTER_LIMITS.copyrightText}
+                  onChange={(e) => change({ copyrightText: e.target.value })}
+                  aria-describedby={`${id}-copy-hint`}
+                />
+                <p id={`${id}-copy-hint`} className="mt-1.5 text-xs text-neutral-500">
+                  Use <code className="rounded bg-neutral-100 px-1 py-0.5 text-[11px]">{"{year}"}</code> for the
+                  current year — renders as{" "}
+                  <span className="font-medium text-neutral-700">
+                    {copyrightLine(draft.copyrightText, currentYear) || "—"}
+                  </span>
+                </p>
+              </div>
+              <div className="min-w-0 sm:col-span-2">
+                <div className="flex items-center justify-between gap-2">
+                  <FieldLabel htmlFor={`${id}-desc`}>Description</FieldLabel>
+                  <span className="text-xs text-neutral-400 tabular-nums">
+                    {draft.description.length}/{FOOTER_LIMITS.description}
+                  </span>
+                </div>
+                <textarea
+                  id={`${id}-desc`}
+                  rows={3}
+                  className={`${adminFieldClass} h-auto py-2.5`}
+                  value={draft.description}
+                  maxLength={FOOTER_LIMITS.description}
+                  onChange={(e) => change({ description: e.target.value })}
+                />
+              </div>
+              <div className="min-w-0 sm:col-span-2">
+                <div className="flex items-center justify-between gap-2">
+                  <FieldLabel htmlFor={`${id}-address`}>Address or service area (optional)</FieldLabel>
+                  <span className="text-xs text-neutral-400 tabular-nums">
+                    {draft.address.length}/{FOOTER_LIMITS.address}
+                  </span>
+                </div>
+                <textarea
+                  id={`${id}-address`}
+                  rows={2}
+                  className={`${adminFieldClass} h-auto py-2.5`}
+                  value={draft.address}
+                  maxLength={FOOTER_LIMITS.address}
+                  onChange={(e) => change({ address: e.target.value })}
+                />
+              </div>
+            </div>
+
+            <div className="grid gap-4 border-t border-neutral-100 pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
+              <div className="min-w-0">
+                <ImageField
+                  label="Footer logo (optional, replaces the built-in logo)"
+                  variant="thumb"
+                  value={adminCoverSrc(draft.logoSrc)}
+                  onChange={(logoSrc) => change({ logoSrc })}
+                  onBusy={setPicking}
+                />
+              </div>
+              <div className="min-w-0 space-y-3">
+                {draft.logoSrc ? (
+                  <div>
+                    <div className="flex items-center justify-between gap-2">
+                      <FieldLabel htmlFor={`${id}-logo-alt`}>Logo description (alt text)</FieldLabel>
+                      <span className="text-xs text-neutral-400 tabular-nums">
+                        {draft.logoAlt.length}/{FOOTER_LIMITS.logoAlt}
+                      </span>
+                    </div>
+                    <input
+                      id={`${id}-logo-alt`}
+                      className={adminFieldClass}
+                      value={draft.logoAlt}
+                      maxLength={FOOTER_LIMITS.logoAlt}
+                      onChange={(e) => change({ logoAlt: e.target.value })}
+                    />
+                  </div>
+                ) : null}
+                <div className="rounded-xl border border-neutral-200/80 bg-neutral-50/80 p-3.5 text-xs leading-relaxed text-neutral-600">
+                  <p className="font-semibold text-neutral-800">Dark-surface logo tip</p>
+                  <p className="mt-1">
+                    Because the storefront footer uses a dark background, a white or light-colored transparent PNG/SVG
+                    logo will stay crisp and legible.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </Card>
+        </div>
+
+        <div id="footer-contact" className="scroll-mt-20">
+          <Card
+            title="Contact & social visibility"
+            icon="contact_phone"
+            hint="Phone, email, WhatsApp and social links stay synced from the Contact page so you only update them once."
+            badge={
+              <Link
+                href="/admin/site/contact"
+                className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold text-neutral-700 transition-colors hover:bg-primary/10 hover:text-primary"
+              >
+                Edit contact info
+                <MaterialIcon name="arrow_forward" className="text-[14px]" />
+              </Link>
+            }
+          >
+            <div className="grid gap-3 sm:grid-cols-3">
+              <ToggleCard
+                checked={draft.showContact}
+                onChange={(showContact) => change({ showContact })}
+                icon="call"
+                title="Phone & email"
+                description="Show hotline number and support email in the brand column."
+              />
+              <ToggleCard
+                checked={draft.showSocial}
+                onChange={(showSocial) => change({ showSocial })}
+                icon="share"
+                title="Social icons"
+                description="Display active WhatsApp, Facebook, and LinkedIn icon buttons."
+              />
+              <ToggleCard
+                checked={draft.showWhatsappCta}
+                onChange={(showWhatsappCta) => change({ showWhatsappCta })}
+                icon="chat"
+                title="WhatsApp CTA"
+                description="Show the prominent WhatsApp chat button beside trust points."
+              />
+            </div>
+          </Card>
+        </div>
+
+        <div id="footer-columns" className="scroll-mt-20">
+          <Card
+            title="Link columns"
+            icon="view_column"
+            hint="Organize storefront links into columns. Reorder columns or links anytime—hidden items stay saved."
+            badge={
+              <span className="inline-flex items-center rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-700 tabular-nums">
+                {draft.sections.length} / {FOOTER_LIMITS.sections} columns
+              </span>
+            }
+          >
+            {draft.sections.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50/70 px-4 py-6 text-center text-sm text-neutral-500">
+                No link columns yet. Add your first column below.
+              </div>
+            ) : null}
+            <div className="space-y-4">
+              {draft.sections.map((section, index) => {
+                const label = `column ${index + 1}`;
+                return (
+                  <fieldset
+                    key={index}
+                    className={cn(
+                      "grid min-w-0 gap-3.5 rounded-2xl border p-3.5 transition-colors sm:p-5",
+                      section.enabled
+                        ? "border-neutral-200/90 bg-white"
+                        : "border-neutral-200/70 bg-neutral-50/80 opacity-85",
+                    )}
+                  >
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 pb-2.5">
+                      <legend className="flex items-center gap-2 text-sm font-semibold text-neutral-950">
+                        <span className="inline-flex size-6 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary tabular-nums">
+                          {index + 1}
+                        </span>
+                        <span>{section.title.trim() || `Column ${index + 1}`}</span>
+                      </legend>
+                      <div className="flex items-center gap-1.5">
+                        <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-600 tabular-nums">
+                          {section.links.length}/{FOOTER_LIMITS.linksPerSection} links
+                        </span>
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                            section.enabled
+                              ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20"
+                              : "bg-neutral-200/80 text-neutral-600",
+                          )}
+                        >
+                          {section.enabled ? "Shown" : "Hidden"}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="min-w-0">
+                      <FieldLabel htmlFor={`${id}-s-${index}`}>Column title</FieldLabel>
+                      <input
+                        id={`${id}-s-${index}`}
+                        className={adminFieldClass}
+                        value={section.title}
+                        maxLength={FOOTER_LIMITS.sectionTitle}
+                        placeholder="e.g. Shop, Company, Help"
+                        onChange={(e) => changeSection(index, { title: e.target.value })}
+                      />
+                    </div>
+                    <LinkList
+                      name={`Column ${index + 1}`}
+                      links={section.links}
+                      max={FOOTER_LIMITS.linksPerSection}
+                      onChange={(links) => changeSection(index, { links })}
+                    />
+                    <RowTools
+                      label={label}
+                      index={index}
+                      count={draft.sections.length}
+                      enabled={section.enabled}
+                      onEnabled={(enabled) => changeSection(index, { enabled })}
+                      onMove={(to) => change({ sections: moveItem(draft.sections, index, to) })}
+                      onRemove={() => change({ sections: draft.sections.filter((_, i) => i !== index) })}
+                    />
+                  </fieldset>
+                );
+              })}
+            </div>
+            <div>
+              <button
+                type="button"
+                className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
+                disabled={draft.sections.length >= FOOTER_LIMITS.sections}
+                onClick={() => change({ sections: [...draft.sections, blankSection()] })}
+              >
+                <MaterialIcon name="add" className="text-[18px]" />
+                Add column
+              </button>
+            </div>
+          </Card>
+        </div>
+
+        <div id="footer-trust" className="scroll-mt-20">
+          <Card
+            title="Trust points"
+            icon="verified"
+            hint="Short highlights shown above the bottom bar (for example, fast delivery or verified sourcing)."
+            badge={
+              <span className="inline-flex items-center rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-700 tabular-nums">
+                {draft.trustPoints.length} / {FOOTER_LIMITS.trustPoints} items
+              </span>
+            }
+          >
+            {draft.trustPoints.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50/70 px-4 py-6 text-center text-sm text-neutral-500">
+                No trust points yet. Add one below to highlight customer guarantees.
+              </div>
+            ) : null}
+            <div className="space-y-3">
+              {draft.trustPoints.map((point, index) => (
+                <div
+                  key={index}
+                  className={cn(
+                    "grid gap-3 rounded-2xl p-3.5 ring-1 transition-all sm:p-4",
+                    point.enabled
+                      ? "bg-neutral-50/70 ring-neutral-200/80 hover:bg-white hover:shadow-xs"
+                      : "bg-neutral-100/60 opacity-80 ring-neutral-200/60",
+                  )}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-xl bg-neutral-900 text-white">
+                        <MaterialIcon name={point.icon.trim() || "verified"} className="text-[18px]" />
+                      </span>
+                      <span className="truncate text-xs font-semibold text-neutral-800">
+                        {point.label.trim() || `Trust point ${index + 1}`}
+                      </span>
+                    </div>
+                    <span
+                      className={cn(
+                        "inline-flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-semibold",
+                        point.enabled
+                          ? "bg-emerald-50 text-emerald-700 ring-1 ring-emerald-600/20"
+                          : "bg-neutral-200/80 text-neutral-600",
+                      )}
+                    >
+                      {point.enabled ? "Shown" : "Hidden"}
+                    </span>
+                  </div>
+
+                  <div className="grid gap-3 sm:grid-cols-[13rem_1fr]">
+                    <div className="min-w-0">
+                      <FieldLabel htmlFor={`${id}-ti-${index}`}>Icon name</FieldLabel>
+                      <input
+                        id={`${id}-ti-${index}`}
+                        className={adminFieldClass}
+                        value={point.icon}
+                        maxLength={FOOTER_LIMITS.trustIcon}
+                        placeholder="e.g. verified"
+                        onChange={(e) => changeTrust(index, { icon: e.target.value })}
+                      />
+                    </div>
+                    <div className="min-w-0">
+                      <FieldLabel htmlFor={`${id}-tl-${index}`}>Highlight text</FieldLabel>
+                      <input
+                        id={`${id}-tl-${index}`}
+                        className={adminFieldClass}
+                        value={point.label}
+                        maxLength={FOOTER_LIMITS.trustLabel}
+                        placeholder="e.g. Nationwide Cash on Delivery"
+                        onChange={(e) => changeTrust(index, { label: e.target.value })}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Quick-pick icon presets */}
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <span className="text-[11px] font-medium text-neutral-500">Quick icons:</span>
+                    {TRUST_ICON_PRESETS.map((iconName) => {
+                      const active = point.icon.trim() === iconName;
+                      return (
+                        <button
+                          key={iconName}
+                          type="button"
+                          onClick={() => changeTrust(index, { icon: iconName })}
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium ring-1 transition-colors",
+                            active
+                              ? "bg-primary/10 text-primary ring-primary/30"
+                              : "bg-white text-neutral-600 ring-neutral-200 hover:bg-neutral-50",
+                          )}
+                          title={`Use ${iconName}`}
+                        >
+                          <MaterialIcon name={iconName} className="text-[14px]" />
+                          <span className="hidden sm:inline">{iconName}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  <RowTools
+                    label={`trust point ${index + 1}`}
+                    index={index}
+                    count={draft.trustPoints.length}
+                    enabled={point.enabled}
+                    onEnabled={(enabled) => changeTrust(index, { enabled })}
+                    onMove={(to) => change({ trustPoints: moveItem(draft.trustPoints, index, to) })}
+                    onRemove={() => change({ trustPoints: draft.trustPoints.filter((_, i) => i !== index) })}
+                  />
+                </div>
+              ))}
+            </div>
+            <div>
+              <button
+                type="button"
+                className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
+                disabled={draft.trustPoints.length >= FOOTER_LIMITS.trustPoints}
+                onClick={() => change({ trustPoints: [...draft.trustPoints, blankTrustPoint()] })}
+              >
+                <MaterialIcon name="add" className="text-[18px]" />
+                Add trust point
+              </button>
+            </div>
+          </Card>
+        </div>
+
+        <div id="footer-legal" className="scroll-mt-20">
+          <Card
+            title="Legal & policy links"
+            icon="gavel"
+            hint="Displayed beside the copyright line at the very bottom of the footer."
+            badge={
+              <span className="inline-flex items-center rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-700 tabular-nums">
+                {draft.legalLinks.length} / {FOOTER_LIMITS.legalLinks} links
+              </span>
+            }
+          >
+            {draft.legalLinks.length < FOOTER_LIMITS.legalLinks && availableLegalPresets.length > 0 ? (
+              <div className="rounded-xl border border-neutral-200/70 bg-neutral-50/70 p-3">
+                <p className="mb-2 text-xs font-semibold text-neutral-700">Quick-add policy page</p>
+                <div className="flex flex-wrap gap-1.5">
+                  {availableLegalPresets.map((preset) => (
+                    <button
+                      key={preset.href}
+                      type="button"
+                      onClick={() =>
+                        change({
+                          legalLinks: [
+                            ...draft.legalLinks,
+                            { label: preset.label, href: preset.href, enabled: true },
+                          ],
+                        })
+                      }
+                      className="inline-flex items-center gap-1 rounded-full bg-white px-2.5 py-1 text-xs font-medium text-neutral-700 ring-1 ring-neutral-200 transition-colors hover:bg-primary/5 hover:text-primary hover:ring-primary/30"
+                    >
+                      <MaterialIcon name="add" className="text-[14px]" />
+                      {preset.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            ) : null}
+
+            <LinkList
+              name="Legal"
+              links={draft.legalLinks}
+              max={FOOTER_LIMITS.legalLinks}
+              onChange={(legalLinks) => change({ legalLinks })}
+            />
+          </Card>
+        </div>
+
+        <div className="sticky bottom-2 z-20 flex flex-col gap-3 rounded-2xl bg-white/95 p-3.5 shadow-lg shadow-neutral-950/5 ring-1 ring-neutral-200/90 backdrop-blur-md sm:bottom-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
           <div className="min-w-0 flex-1 text-sm" aria-live="polite">
             {error ? (
-              <p role="alert" className="text-red-700">
-                {error}
+              <p role="alert" className="flex items-center gap-1.5 font-medium text-red-700">
+                <MaterialIcon name="error" className="shrink-0 text-[18px]" />
+                <span>{error}</span>
               </p>
             ) : notice ? (
-              <p role="status" className="font-medium text-emerald-800">
-                {notice}
+              <p role="status" className="flex items-center gap-1.5 font-medium text-emerald-800">
+                <MaterialIcon name="check_circle" className="shrink-0 text-[18px]" />
+                <span>{notice}</span>
               </p>
             ) : dirty && problem ? (
-              <p className="text-amber-800">{problem}</p>
+              <p className="flex items-center gap-1.5 font-medium text-amber-800">
+                <MaterialIcon name="warning" className="shrink-0 text-[18px]" />
+                <span>{problem}</span>
+              </p>
             ) : dirty ? (
-              <p className="text-neutral-600">You have unsaved changes.</p>
-            ) : null}
+              <p className="flex items-center gap-2 text-neutral-700">
+                <span className="size-2 shrink-0 rounded-full bg-amber-500" aria-hidden />
+                <span>You have unsaved changes.</span>
+              </p>
+            ) : (
+              <p className="flex items-center gap-2 text-neutral-500">
+                <span className="size-2 shrink-0 rounded-full bg-emerald-500" aria-hidden />
+                <span>All changes are saved.</span>
+              </p>
+            )}
           </div>
-          <div className="flex flex-wrap gap-2">
+          <div className="grid grid-cols-1 gap-2 sm:flex sm:shrink-0 sm:items-center">
             <button
               type="button"
-              className={adminButtonClass.secondary}
+              className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
               disabled={busy || saved.isDefault}
               onClick={onReset}
             >
               Restore built-in footer
             </button>
-            <button type="submit" className={adminButtonClass.primary} disabled={!dirty || busy || picking}>
+            <button
+              type="submit"
+              className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
+              disabled={!dirty || busy || picking}
+            >
               {busy ? "Saving…" : "Save footer"}
             </button>
           </div>

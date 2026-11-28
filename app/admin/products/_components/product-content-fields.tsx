@@ -1,7 +1,8 @@
 "use client";
 
 import Image from "next/image";
-import { useId, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import {
@@ -89,12 +90,58 @@ export function ProductGalleryFields({
   const [adding, setAdding] = useState(0);
   const [addError, setAddError] = useState("");
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuPos, setMenuPos] = useState<{ top: number; left: number; openUp: boolean } | null>(
+    null,
+  );
+  const triggerRef = useRef<HTMLButtonElement>(null);
+  const menuRef = useRef<HTMLDivElement>(null);
   const imageInput = useRef<HTMLInputElement>(null);
   const videoInput = useRef<HTMLInputElement>(null);
   const [linkOpen, setLinkOpen] = useState(false);
   const [link, setLink] = useState("");
   const [linkError, setLinkError] = useState("");
   const full = content.gallery.length >= MAX_GALLERY;
+
+  const updateMenuPosition = useCallback(() => {
+    const trigger = triggerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const menuWidth = 208;
+    const estimatedHeight = 168;
+    const spaceBelow = window.innerHeight - rect.bottom;
+    const openUp = spaceBelow < estimatedHeight && rect.top > estimatedHeight;
+    const top = openUp ? rect.top - 6 : rect.bottom + 6;
+    const left = Math.max(8, Math.min(rect.left, window.innerWidth - menuWidth - 8));
+    setMenuPos({ top, left, openUp });
+  }, []);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const onPointerDown = (event: PointerEvent) => {
+      const target = event.target as Node | null;
+      if (triggerRef.current?.contains(target) || menuRef.current?.contains(target)) {
+        return;
+      }
+      setMenuOpen(false);
+    };
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        triggerRef.current?.focus();
+      }
+    };
+    const onViewportChange = () => updateMenuPosition();
+    document.addEventListener("pointerdown", onPointerDown);
+    document.addEventListener("keydown", onKeyDown);
+    window.addEventListener("scroll", onViewportChange, true);
+    window.addEventListener("resize", onViewportChange);
+    return () => {
+      document.removeEventListener("pointerdown", onPointerDown);
+      document.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("scroll", onViewportChange, true);
+      window.removeEventListener("resize", onViewportChange);
+    };
+  }, [menuOpen, updateMenuPosition]);
 
   function update(index: number, patch: Partial<ProductGalleryImage>) {
     onChange({
@@ -251,23 +298,21 @@ export function ProductGalleryFields({
           );
         })}
         {full ? null : (
-          <li
-            className="relative w-28"
-            onBlur={(event) => {
-              if (!event.currentTarget.contains(event.relatedTarget as Node | null)) {
-                setMenuOpen(false);
-              }
-            }}
-            onKeyDown={(event) => {
-              if (event.key === "Escape") setMenuOpen(false);
-            }}
-          >
+          <li className="relative w-28">
             <button
+              ref={triggerRef}
               type="button"
               aria-haspopup="menu"
               aria-expanded={menuOpen}
               disabled={adding > 0}
-              onClick={() => setMenuOpen((open) => !open)}
+              onClick={() => {
+                if (menuOpen) {
+                  setMenuOpen(false);
+                } else {
+                  updateMenuPosition();
+                  setMenuOpen(true);
+                }
+              }}
               className="grid size-28 place-items-center rounded-xl border border-dashed border-neutral-300 bg-[#f7f8fa] text-center text-neutral-500 hover:border-primary hover:text-primary focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none disabled:opacity-60"
             >
               <span>
@@ -303,56 +348,63 @@ export function ProductGalleryFields({
                 event.target.value = "";
               }}
             />
-            {menuOpen ? (
-              <div
-                role="menu"
-                aria-label="Add to gallery"
-                // Keep focus on the trigger so the menu is not closed by blur mid-click.
-                onMouseDown={(event) => event.preventDefault()}
-                className="absolute top-[calc(100%+0.25rem)] left-0 z-20 w-52 rounded-xl bg-white p-1 shadow-lg ring-1 ring-neutral-200"
-              >
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={menuItemClass}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    imageInput.current?.click();
-                  }}
-                >
-                  <MaterialIcon name="image" className="text-[18px] text-neutral-500" />
-                  Image
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={menuItemClass}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    videoInput.current?.click();
-                  }}
-                >
-                  <MaterialIcon name="movie" className="text-[18px] text-neutral-500" />
-                  <span>
-                    Video
-                    <span className="block text-xs text-neutral-500">MP4 or WEBM, up to 50 MB</span>
-                  </span>
-                </button>
-                <button
-                  type="button"
-                  role="menuitem"
-                  className={menuItemClass}
-                  onClick={() => {
-                    setMenuOpen(false);
-                    setLinkOpen(true);
-                    setLinkError("");
-                  }}
-                >
-                  <MaterialIcon name="smart_display" className="text-[18px] text-neutral-500" />
-                  YouTube link
-                </button>
-              </div>
-            ) : null}
+            {menuOpen && menuPos && typeof document !== "undefined"
+              ? createPortal(
+                  <div
+                    ref={menuRef}
+                    role="menu"
+                    aria-label="Add to gallery"
+                    style={{
+                      top: menuPos.top,
+                      left: menuPos.left,
+                      transform: menuPos.openUp ? "translateY(-100%)" : undefined,
+                    }}
+                    className="fixed z-50 w-52 rounded-xl bg-white p-1 shadow-xl ring-1 ring-neutral-200"
+                  >
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={menuItemClass}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        imageInput.current?.click();
+                      }}
+                    >
+                      <MaterialIcon name="image" className="text-[18px] text-neutral-500" />
+                      Image
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={menuItemClass}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        videoInput.current?.click();
+                      }}
+                    >
+                      <MaterialIcon name="movie" className="text-[18px] text-neutral-500" />
+                      <span>
+                        Video
+                        <span className="block text-xs text-neutral-500">MP4 or WEBM, up to 50 MB</span>
+                      </span>
+                    </button>
+                    <button
+                      type="button"
+                      role="menuitem"
+                      className={menuItemClass}
+                      onClick={() => {
+                        setMenuOpen(false);
+                        setLinkOpen(true);
+                        setLinkError("");
+                      }}
+                    >
+                      <MaterialIcon name="smart_display" className="text-[18px] text-neutral-500" />
+                      YouTube link
+                    </button>
+                  </div>,
+                  document.body,
+                )
+              : null}
           </li>
         )}
       </ul>

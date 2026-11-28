@@ -140,15 +140,25 @@ export function PrivacyHeroEditor() {
             <p className="mt-1 text-sm text-neutral-600">Add a title and the update line.</p>
           </div>
         ) : (
-          <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(100deg,#071820_0%,#070c14_46%,#05060a_100%)] px-4 py-8 text-center sm:px-8">
-            <p className="text-xs font-medium tracking-wide text-primary uppercase">
-              {hero.eyebrow.trim() || "Eyebrow"}
-            </p>
-            <p className="mt-2 text-xl font-semibold text-white">{hero.title.trim() || "Title"}</p>
-            <p className="mx-auto mt-2 max-w-lg text-sm text-white/70">
-              {hero.subtitle.trim() || "Subtitle"}
-            </p>
-            {updated ? <p className="mt-3 text-xs text-white/50">{updated}</p> : null}
+          <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(125deg,#072422_0%,#061018_52%,#05070c_100%)] px-4 py-8 text-center sm:px-8">
+            <div
+              aria-hidden
+              className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(43,192,181,0.24),transparent_60%)]"
+            />
+            <div className="relative z-10">
+              <p className="inline-flex items-center rounded-full bg-primary/15 px-3 py-1 text-xs font-medium tracking-wide text-[#7de0cf] uppercase ring-1 ring-primary/25">
+                {hero.eyebrow.trim() || "Eyebrow"}
+              </p>
+              <p className="mt-2.5 text-xl font-semibold text-white">{hero.title.trim() || "Title"}</p>
+              <p className="mx-auto mt-2 max-w-lg text-sm text-white/75">
+                {hero.subtitle.trim() || "Subtitle"}
+              </p>
+              {updated ? (
+                <p className="mt-3 inline-flex items-center rounded-full bg-white/[0.07] px-3 py-1 text-xs text-white/70 ring-1 ring-white/12">
+                  {updated}
+                </p>
+              ) : null}
+            </div>
           </div>
         )}
       </PrivacyPanel>

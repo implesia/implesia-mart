@@ -66,11 +66,11 @@ export default async function ContactUsPage() {
       <ContactDetails details={details} overlap={overlap} />
 
       {showForm || showSupport ? (
-        <section className="w-full pt-10 sm:pt-14 lg:pt-16">
+        <section className="w-full pt-8 sm:pt-10 lg:pt-12">
           <Container className="px-4 sm:px-6 lg:px-8">
             <div
               className={cn(
-                "grid grid-cols-1 items-start gap-6 lg:gap-8",
+                "grid grid-cols-1 items-start gap-5 lg:gap-7",
                 showForm && showSupport && "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]",
                 showForm !== showSupport && "mx-auto max-w-3xl",
               )}
@@ -85,7 +85,7 @@ export default async function ContactUsPage() {
       ) : null}
 
       {faq?.isActive && faq.items.some((i) => i.isActive && i.question.trim()) ? (
-        <div className="pt-12 sm:pt-16 lg:pt-20">
+        <div className="pt-9 sm:pt-12 lg:pt-14">
           <ContactFaq faq={faq} />
         </div>
       ) : null}

@@ -1,0 +1,374 @@
+"use client";
+
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+
+import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
+import {
+  createExternalProduct,
+  listExternalProducts,
+  updateExternalProduct,
+  uploadExternalProductImage,
+} from "@/lib/mart-api/dropshipper-hybrid";
+import { mediaUrl } from "@/lib/mart-api/media-url";
+
+import { useDropshipperPortal } from "../../_components/dropshipper-shell";
+
+function ExternalProductFormContent() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const editId = searchParams.get("edit");
+  const { subscription, reloadProfile } = useDropshipperPortal();
+
+  const [title, setTitle] = useState("");
+  const [description, setDescription] = useState("");
+  const [price, setPrice] = useState("");
+  const [compareAtPrice, setCompareAtPrice] = useState("");
+  const [costPrice, setCostPrice] = useState("");
+  const [stock, setStock] = useState("25");
+  const [weightGrams, setWeightGrams] = useState("500");
+  const [sku, setSku] = useState("");
+  const [imageUrls, setImageUrls] = useState<string[]>([]);
+  const [isFeatured, setIsFeatured] = useState(false);
+  const [isActive, setIsActive] = useState(true);
+
+  const [uploading, setUploading] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [loadingEdit, setLoadingEdit] = useState(Boolean(editId));
+  const [error, setError] = useState("");
+
+  const maxExternal = subscription?.plan.max_external_products ?? null;
+  const usedExternal = subscription?.usage.external_products_count ?? 0;
+  const atQuotaLimit = !editId && maxExternal !== null && usedExternal >= maxExternal;
+
+  useEffect(() => {
+    if (!editId) return;
+    let active = true;
+    async function loadExisting() {
+      setLoadingEdit(true);
+      try {
+        const list = await listExternalProducts();
+        const found = list.find((p) => p.id === editId);
+        if (active && found) {
+          setTitle(found.title);
+          setDescription(found.description);
+          setPrice(String(found.price));
+          setCompareAtPrice(found.compare_at_price != null ? String(found.compare_at_price) : "");
+          setCostPrice(found.cost_price != null ? String(found.cost_price) : "");
+          setStock(String(found.stock));
+          setWeightGrams(String(found.weight_grams));
+          setSku(found.sku);
+          setImageUrls(found.image_urls);
+          setIsFeatured(found.is_featured);
+          setIsActive(found.is_active);
+        }
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Failed to load product.");
+      } finally {
+        if (active) setLoadingEdit(false);
+      }
+    }
+    void loadExisting();
+    return () => {
+      active = false;
+    };
+  }, [editId]);
+
+  async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    setError("");
+    try {
+      const res = await uploadExternalProductImage(file);
+      setImageUrls((prev) => [...prev, res.url]);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Image upload failed.");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError("");
+    try {
+      const payload = {
+        title: title.trim(),
+        description: description.trim(),
+        price: Math.max(1, Number(price) || 0),
+        compare_at_price: compareAtPrice.trim() ? Number(compareAtPrice) : null,
+        cost_price: costPrice.trim() ? Number(costPrice) : null,
+        stock: Math.max(0, Number(stock) || 0),
+        weight_grams: Math.max(0, Number(weightGrams) || 500),
+        sku: sku.trim(),
+        image_urls: imageUrls,
+        is_featured: isFeatured,
+        is_active: isActive,
+      };
+      if (editId) {
+        await updateExternalProduct(editId, payload);
+      } else {
+        await createExternalProduct(payload);
+      }
+      reloadProfile();
+      router.push("/dropshipper/products");
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to save external product.");
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  if (loadingEdit) {
+    return <div className="p-8 text-center text-xs text-slate-500">Loading product...</div>;
+  }
+
+  return (
+    <div className="mx-auto max-w-3xl space-y-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">
+            {editId ? "Edit External Product" : "Add External Product"}
+          </h1>
+          <p className="text-xs text-slate-500">
+            Sell your own sourced inventory directly on your branded storefront &amp; 1-page landing
+            funnels.
+          </p>
+        </div>
+
+        {/* Plan Quota Meter */}
+        <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs">
+          <p className="font-semibold text-slate-500">
+            Plan Quota ({subscription?.plan.name ?? "Starter"})
+          </p>
+          <p className="font-bold text-[#0b5e56] tabular-nums">
+            {maxExternal === null ? `${usedExternal} / Unlimited` : `${usedExternal} / ${maxExternal} used`}
+          </p>
+        </div>
+      </div>
+
+      {atQuotaLimit ? (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
+          <div>
+            <p className="font-bold">External Product Limit Reached ({usedExternal}/{maxExternal})</p>
+            <p className="mt-0.5">
+              Upgrade to Growth (100 external products) or Business (Unlimited) to add more own
+              products.
+            </p>
+          </div>
+          <Link
+            href="/dropshipper/billing"
+            className="rounded-xl bg-[#0b5e56] px-4 py-2 font-bold text-white hover:bg-[#094c45]"
+          >
+            Upgrade Plan
+          </Link>
+        </div>
+      ) : null}
+
+      {error ? (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
+          {error}
+        </div>
+      ) : null}
+
+      <form
+        onSubmit={handleSubmit}
+        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs"
+      >
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Product Title *
+            </label>
+            <input
+              type="text"
+              required
+              minLength={2}
+              value={title}
+              onChange={(e) => setTitle(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
+              placeholder="e.g. Premium Leather Wallet"
+            />
+          </div>
+
+          <div className="sm:col-span-2">
+            <label className="mb-1 block text-xs font-semibold text-slate-700">Description</label>
+            <textarea
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
+              placeholder="Highlights, specs, sizing, and warranty details..."
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Selling Price (BDT) *
+            </label>
+            <input
+              type="number"
+              required
+              min={1}
+              value={price}
+              onChange={(e) => setPrice(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
+              placeholder="990"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Compare-At / Regular Price (BDT)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={compareAtPrice}
+              onChange={(e) => setCompareAtPrice(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
+              placeholder="1290"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Your Buying Cost (BDT, Private)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={costPrice}
+              onChange={(e) => setCostPrice(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
+              placeholder="550"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Available Stock *
+            </label>
+            <input
+              type="number"
+              required
+              min={0}
+              value={stock}
+              onChange={(e) => setStock(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">SKU (Optional)</label>
+            <input
+              type="text"
+              value={sku}
+              onChange={(e) => setSku(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
+              placeholder="EXT-001"
+            />
+          </div>
+
+          <div>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">
+              Weight (grams)
+            </label>
+            <input
+              type="number"
+              min={0}
+              value={weightGrams}
+              onChange={(e) => setWeightGrams(e.target.value)}
+              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
+            />
+          </div>
+
+          {/* Product Images */}
+          <div className="sm:col-span-2 space-y-2">
+            <label className="block text-xs font-semibold text-slate-700">Product Photos</label>
+            <input
+              type="file"
+              accept="image/*"
+              disabled={uploading}
+              onChange={(e) => void handleImageUpload(e)}
+              className="block w-full text-xs text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-[#d6f7f5] file:px-3 file:py-1.5 file:text-xs font-semibold file:text-[#0b5e56]"
+            />
+            {imageUrls.length > 0 ? (
+              <div className="flex flex-wrap gap-2 pt-1">
+                {imageUrls.map((url, idx) => (
+                  <div key={`${url}-${idx}`} className="relative">
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img
+                      src={mediaUrl(url)}
+                      alt={`Product ${idx + 1}`}
+                      className="h-16 w-16 rounded-lg border border-slate-200 object-cover"
+                    />
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setImageUrls((prev) => prev.filter((_, i) => i !== idx))
+                      }
+                      className="absolute -right-1.5 -top-1.5 flex h-5 w-5 items-center justify-center rounded-full bg-rose-600 text-white shadow-xs"
+                    >
+                      <MaterialIcon name="close" className="text-[12px]" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            ) : null}
+          </div>
+
+          <div className="flex items-center gap-6 sm:col-span-2">
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+              <input
+                type="checkbox"
+                checked={isFeatured}
+                onChange={(e) => setIsFeatured(e.target.checked)}
+                className="h-4 w-4 accent-[#0b5e56]"
+              />
+              Feature on storefront homepage
+            </label>
+            <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
+              <input
+                type="checkbox"
+                checked={isActive}
+                onChange={(e) => setIsActive(e.target.checked)}
+                className="h-4 w-4 accent-[#0b5e56]"
+              />
+              Active &amp; visible to shoppers
+            </label>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+          <Link
+            href="/dropshipper/products"
+            className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            Cancel
+          </Link>
+          <button
+            type="submit"
+            disabled={saving || uploading || atQuotaLimit}
+            className="rounded-xl bg-[#0b5e56] px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#094c45] disabled:opacity-50"
+          >
+            {saving ? "Saving..." : editId ? "Save Changes" : "Create External Product"}
+          </button>
+        </div>
+      </form>
+    </div>
+  );
+}
+
+export default function DropshipperNewExternalProductPage() {
+  return (
+    <Suspense
+      fallback={<div className="p-8 text-center text-xs text-slate-500">Loading editor...</div>}
+    >
+      <ExternalProductFormContent />
+    </Suspense>
+  );
+}

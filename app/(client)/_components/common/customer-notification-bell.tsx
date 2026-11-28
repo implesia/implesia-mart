@@ -18,6 +18,7 @@ export const CUSTOMER_NOTIFICATIONS_CHANGED =
   "implesia:customer-notifications-changed";
 
 const CUSTOMER_FALLBACK_POLL_MS = 60_000;
+const MAX_BELL_NOTIFICATIONS = 10;
 
 const SOUND_MUTE_KEY = "implesia.customer.notif.muted";
 const SOUND_LAST_CHIME_KEY = "implesia.customer.notif.last_chime";
@@ -270,7 +271,7 @@ export function CustomerNotificationBell({
       if (!enabled) return;
       if (showSpinner) setLoading(true);
       try {
-        const data = await getCustomerNotifications(5);
+        const data = await getCustomerNotifications(MAX_BELL_NOTIFICATIONS);
         applyIncoming(data);
       } catch {
         /* Ignore transient errors on bell refresh */
@@ -317,7 +318,7 @@ export function CustomerNotificationBell({
 
       setItems((prev) => {
         const deduped = [created, ...prev.filter((row) => row.id !== id)];
-        return deduped.slice(0, 5);
+        return deduped.slice(0, MAX_BELL_NOTIFICATIONS);
       });
 
       const serverUnread = data.unread_count;
@@ -356,7 +357,7 @@ export function CustomerNotificationBell({
     if (!enabled) return;
     let alive = true;
     const sync = () => {
-      void getCustomerNotifications(5)
+      void getCustomerNotifications(MAX_BELL_NOTIFICATIONS)
         .then((data) => {
           if (!alive) return;
           applyIncoming(data);
@@ -531,16 +532,17 @@ export function CustomerNotificationBell({
                 </p>
               </div>
             ) : (
-              items.map((item) => (
+              items.slice(0, MAX_BELL_NOTIFICATIONS).map((item) => (
                 <button
                   key={item.id}
                   type="button"
                   role="menuitem"
                   onClick={() => handleItemClick(item)}
                   className={cn(
-                    "flex w-full items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-neutral-50 dark:hover:bg-white/5",
-                    !item.isRead &&
-                      "border-l-3 border-l-emerald-600 bg-emerald-50/50 dark:border-l-emerald-400 dark:bg-emerald-950/25",
+                    "flex w-full items-start gap-3 border-l-[3px] px-4 py-3 text-left transition-colors",
+                    !item.isRead
+                      ? "border-l-emerald-600 bg-emerald-50/80 hover:bg-emerald-100/60 dark:border-l-emerald-400 dark:bg-emerald-950/35 dark:hover:bg-emerald-950/50"
+                      : "border-l-transparent bg-neutral-50/60 hover:bg-neutral-100/70 dark:bg-transparent dark:hover:bg-white/5",
                   )}
                 >
                   <span

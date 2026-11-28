@@ -60,7 +60,7 @@ export function StoreAnalytics({
         <Script
           id="implesia-meta-pixel"
           src="https://connect.facebook.net/en_US/fbevents.js"
-          strategy="lazyOnload"
+          strategy="afterInteractive"
         />
       ) : null}
     </>

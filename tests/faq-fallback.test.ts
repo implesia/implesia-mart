@@ -11,6 +11,14 @@ const rates = {
   insideEnabled: true,
   suburbanEnabled: true,
   outsideEnabled: true,
+  weightPricingEnabled: true,
+  baseWeightGrams: 1000,
+  extraWeightStepGrams: 1000,
+  extraFeeInside: 20,
+  extraFeeSuburban: 20,
+  extraFeeOutside: 20,
+  packagingWeightGrams: 0,
+  defaultProductWeightGrams: 500,
 };
 
 const emptyCms: FaqPageContent = { hero: null, categories: null, listing: null, callout: null, items: [], help: null };

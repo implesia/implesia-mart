@@ -1,7 +1,6 @@
 "use client";
 
 import Image from "next/image";
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -19,12 +18,11 @@ import { AdminFormModal } from "../../../_components/admin-form-modal";
 import {
   adminButtonClass,
   adminFieldClass,
-  AdminPageHeader,
   FieldError,
   FieldLabel,
 } from "../../../_components/admin-ui";
 import { FormCloseGuard } from "../../../_components/form-close-guard";
-import { findCmsPage } from "../../../_config/cms";
+import { AboutCmsHeader } from "./about-cms-header";
 import { SingleImageField } from "./single-image-field";
 
 type HeroDraft = {
@@ -61,7 +59,6 @@ export function AboutHeroEditor() {
   const [notice, setNotice] = useState("");
   const focusEdit = useRef<HTMLButtonElement>(null);
   const returnFocus = useRef(false);
-  const page = findCmsPage("about");
 
   useEffect(() => {
     let cancelled = false;
@@ -117,75 +114,22 @@ export function AboutHeroEditor() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <div>
-        <nav
-          aria-label="Breadcrumb"
-          className="mb-3 flex flex-wrap items-center gap-1 text-sm text-neutral-500"
-        >
-          <Link
-            href="/admin/pages/about"
-            className="font-medium hover:text-neutral-950"
+      <AboutCmsHeader
+        title="Hero"
+        description="The banner at the top of the about page."
+        sectionId="hero"
+        extra={
+          <button
+            ref={focusEdit}
+            type="button"
+            onClick={() => setEditing(true)}
+            className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
-            About
-          </Link>
-          <MaterialIcon
-            name="chevron_right"
-            className="text-[16px] text-neutral-300"
-          />
-          <span className="font-medium text-neutral-950">Hero</span>
-        </nav>
-        {page ? (
-          <div
-            className="mb-4 flex gap-2 overflow-x-auto pb-1"
-            aria-label="About sections"
-          >
-            {page.sections.map((section) => {
-              const active = section.id === "hero";
-              return (
-                <Link
-                  key={section.id}
-                  href={`${page.href}/${section.id}`}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "inline-flex h-9 shrink-0 items-center rounded-full px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-                    active
-                      ? "bg-neutral-950 font-medium text-white"
-                      : "bg-white font-medium text-neutral-600 ring-1 ring-neutral-200 hover:bg-neutral-50",
-                  )}
-                >
-                  {section.label}
-                </Link>
-              );
-            })}
-          </div>
-        ) : null}
-        <AdminPageHeader
-          title="Hero"
-          description="The banner at the top of the about page."
-          action={
-            <div className="flex flex-wrap items-center gap-2">
-              <a
-                href="/about-us"
-                target="_blank"
-                rel="noreferrer"
-                className={adminButtonClass.secondary}
-              >
-                View on site
-                <MaterialIcon name="open_in_new" className="text-[18px]" />
-              </a>
-              <button
-                ref={focusEdit}
-                type="button"
-                onClick={() => setEditing(true)}
-                className={adminButtonClass.primary}
-              >
-                <MaterialIcon name="edit" className="text-[18px]" />
-                Edit hero
-              </button>
-            </div>
-          }
-        />
-      </div>
+            <MaterialIcon name="edit" className="text-[18px]" />
+            Edit hero
+          </button>
+        }
+      />
 
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
@@ -267,15 +211,19 @@ function HeroPreview({ hero }: { hero: AboutHero }) {
   const photo = hero.image;
 
   return (
-    <div className="grid overflow-hidden rounded-2xl bg-[linear-gradient(100deg,#071820_0%,#070c14_46%,#05060a_100%)] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
-      <div className="px-5 py-6 sm:px-7 sm:py-7">
-        <p className="text-xs font-medium text-primary">
+    <div className="relative grid overflow-hidden rounded-2xl bg-[linear-gradient(125deg,#071a22_0%,#061018_52%,#05070c_100%)] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,0.7fr)]">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_0%,rgba(43,192,181,0.18),transparent_55%)]"
+      />
+      <div className="relative z-10 px-4 py-5 sm:px-7 sm:py-7">
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3 py-1 text-xs font-medium text-primary ring-1 ring-primary/25">
           {hero.eyebrow.trim() || "Eyebrow"}
         </p>
-        <p className="mt-2 text-xl leading-snug font-semibold text-white sm:text-2xl">
+        <p className="mt-2.5 text-xl leading-snug font-semibold text-white sm:text-2xl">
           {hero.title.trim() || "Title"}
         </p>
-        <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/70">
+        <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/75">
           {hero.subtitle.trim() || "Subtitle"}
         </p>
         <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
@@ -292,24 +240,22 @@ function HeroPreview({ hero }: { hero: AboutHero }) {
           ) : null}
         </div>
       </div>
-      <div className="p-4 sm:p-5">
-            <div
-              className="relative aspect-[4/3] max-w-xs overflow-hidden rounded-xl bg-white/5 ring-1 ring-white/10"
-            >
-              {photo?.src ? (
-                <Image
-                  src={photo.src}
-                  alt={photo.alt}
-                  fill
-                  sizes="320px"
-                  className="object-cover"
-                />
-              ) : (
-                <span className="grid size-full place-items-center px-2 text-center text-xs text-white/60">
-                  Photo
-                </span>
-              )}
-            </div>
+      <div className="relative z-10 p-4 pt-0 sm:p-5 lg:pt-5">
+        <div className="relative mx-auto aspect-[4/3] w-full max-w-xs overflow-hidden rounded-xl bg-white/5 ring-1 ring-white/15 lg:mx-0">
+          {photo?.src ? (
+            <Image
+              src={photo.src}
+              alt={photo.alt}
+              fill
+              sizes="320px"
+              className="object-cover"
+            />
+          ) : (
+            <span className="grid size-full place-items-center px-2 text-center text-xs text-white/60">
+              Photo
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );
@@ -556,12 +502,12 @@ function HeroFormModal({
             ) : null}
           </section>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-neutral-100 px-5 py-3">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-neutral-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
           <button
             type="button"
             data-form-dismiss=""
             onClick={onClose}
-            className={adminButtonClass.secondary}
+            className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
           >
             Cancel
           </button>
@@ -569,7 +515,7 @@ function HeroFormModal({
             type="button"
             onClick={save}
             disabled={saving || uploading > 0}
-            className={adminButtonClass.primary}
+            className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
           >
             {saving ? "Saving…" : uploading > 0 ? "Uploading…" : "Save changes"}
           </button>

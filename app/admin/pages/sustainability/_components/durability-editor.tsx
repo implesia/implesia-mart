@@ -152,7 +152,7 @@ export function SustainabilityDurabilityEditor() {
             ref={focusEdit}
             type="button"
             onClick={() => setEditing(true)}
-            className={adminButtonClass.primary}
+            className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="edit" className="text-[18px]" />
             Edit built to last
@@ -215,8 +215,8 @@ function DurabilityPreview({
   durability: SustainabilityDurability;
 }) {
   return (
-    <div className="flex items-start gap-4">
-      <div className="relative aspect-4/3 w-28 shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-neutral-200">
+    <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
+      <div className="relative aspect-4/3 w-full max-w-[14rem] shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-neutral-200 sm:w-28">
         {durability.image.src ? (
           <Image
             src={durability.image.src}
@@ -590,12 +590,12 @@ function DurabilityFormModal({
             )}
           </section>
         </div>
-        <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-neutral-100 px-5 py-3">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-neutral-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
           <button
             type="button"
             data-form-dismiss=""
             onClick={onClose}
-            className={adminButtonClass.secondary}
+            className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
           >
             Cancel
           </button>
@@ -603,7 +603,7 @@ function DurabilityFormModal({
             type="button"
             onClick={save}
             disabled={saving || uploading > 0}
-            className={adminButtonClass.primary}
+            className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
           >
             {saving ? "Saving…" : uploading > 0 ? "Uploading…" : "Save changes"}
           </button>

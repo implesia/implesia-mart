@@ -10,6 +10,7 @@ import { categoryLabel } from "@/app/(client)/_data/products/catalog-meta";
 import type { ProductAnalyticsReport } from "@/lib/admin/reports";
 import {
   deleteMartProduct,
+  duplicateMartProduct,
   getMartProduct,
   MartApiError,
 } from "@/lib/mart-api/products";
@@ -17,6 +18,7 @@ import { productPath } from "@/lib/mart-api/product-url";
 import { fetchProductAnalytics } from "@/lib/mart-api/reports";
 import type { AdminProduct } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
+import { formatWeight } from "@/lib/weight";
 
 import {
   adminButtonClass,
@@ -24,7 +26,7 @@ import {
   AdminPageHeader,
   StockStatusBadge,
 } from "../../../_components/admin-ui";
-import { useConfirmDelete } from "../../../_components/confirm-delete";
+import { useAdminNotify, useConfirmDelete } from "../../../_components/confirm-delete";
 import { ProductMediaViewer } from "./_components/product-media-viewer";
 import {
   ProductDetailsSummary,
@@ -40,6 +42,7 @@ export default function AdminProductViewPage() {
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const confirmDelete = useConfirmDelete();
+  const notify = useAdminNotify();
   const id = decodeURIComponent(params.id ?? "");
   const validId = PRODUCT_ID.test(id);
 
@@ -50,6 +53,7 @@ export default function AdminProductViewPage() {
     error: string;
   } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
 
   useEffect(() => {
     if (!validId) return;
@@ -98,6 +102,28 @@ export default function AdminProductViewPage() {
     categoryLabel(product.categoryId);
   const supplierName = product.supplierName ?? analytics?.supplierName ?? null;
   const storefrontHref = productPath({ id: product.id, slug: product.slug });
+
+  async function handleDuplicate() {
+    if (!product?.id || duplicating || deleting) return;
+    setDuplicating(true);
+    try {
+      const copy = await duplicateMartProduct(product.id);
+      notify(`Duplicated as “${copy.title}” (Draft)`, "ok");
+      if (copy.id) {
+        router.push(`/admin/products/${copy.id}`);
+      } else {
+        router.push("/admin/products");
+      }
+    } catch (duplicateError) {
+      notify(
+        duplicateError instanceof MartApiError
+          ? duplicateError.message
+          : "The product could not be duplicated.",
+        "error",
+      );
+      setDuplicating(false);
+    }
+  }
 
   function handleDelete() {
     if (!product?.id || deleting) return;
@@ -168,6 +194,18 @@ export default function AdminProductViewPage() {
               <span className="font-mono">{product.slug}</span>
               <span className="text-slate-300">•</span>
               <span>{categoryTrailText}</span>
+              <span className="text-slate-300">•</span>
+              {product.weightGrams != null ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 font-semibold tabular-nums text-slate-700">
+                  <MaterialIcon name="scale" className="text-[13px]" />
+                  {formatWeight(product.weightGrams)}
+                </span>
+              ) : (
+                <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 ring-1 ring-amber-200/70">
+                  <MaterialIcon name="scale" className="text-[13px]" />
+                  Weight Missing
+                </span>
+              )}
               {supplierName ? (
                 <>
                   <span className="text-slate-300">•</span>
@@ -190,6 +228,15 @@ export default function AdminProductViewPage() {
             <MaterialIcon name="edit" className="text-[18px]" />
             Edit Product
           </Link>
+          <button
+            type="button"
+            disabled={duplicating || deleting}
+            onClick={() => void handleDuplicate()}
+            className={adminButtonClass.secondary}
+          >
+            <MaterialIcon name="content_copy" className="text-[17px]" />
+            {duplicating ? "Duplicating…" : "Duplicate"}
+          </button>
           <a
             href={storefrontHref}
             target="_blank"

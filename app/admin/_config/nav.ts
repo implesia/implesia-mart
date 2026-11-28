@@ -2,14 +2,24 @@ import type { AdminModuleKey, SystemStaffRole } from "@/lib/admin/staff-role";
 import { HOME_CMS, PAGE_CMS, SITE_CMS, findCmsPage, type CmsPage } from "./cms";
 
 export type AdminNavItem = {
+  /** Optional unique key when a parent toggle shares an href with a child item. */
+  id?: string;
   href: string;
   label: string;
   icon: string;
   exact?: boolean;
+  /** When true, clicking the label toggles children open/closed instead of navigating. */
+  toggleOnly?: boolean;
   aliases?: string[];
   children?: AdminNavItem[];
   /** Live count shown next to the label. */
-  badge?: "inquiries" | "orders" | "communication";
+  badge?:
+    | "inquiries"
+    | "orders"
+    | "communication"
+    | "communication_customer"
+    | "communication_seller"
+    | "communication_dropshipper";
   /** Minimum staff role required to display this item in the sidebar. */
   minRole?: SystemStaffRole;
   /** Dynamic RBAC module key controlling visibility. */
@@ -142,6 +152,70 @@ export const ADMIN_NAV: AdminNavGroup[] = [
             exact: true,
             module: "orders",
           },
+          {
+            href: "/admin/orders/courier",
+            label: "Courier Hub",
+            icon: "local_shipping",
+            exact: true,
+            module: "orders",
+          },
+        ],
+      },
+    ],
+  },
+  {
+    title: "Dropshipping",
+    module: "dropshipping",
+    items: [
+      {
+        href: "/admin/dropshipping",
+        label: "Dropshipping",
+        icon: "storefront",
+        exact: true,
+        module: "dropshipping",
+        children: [
+          {
+            href: "/admin/dropshipping",
+            label: "Overview",
+            icon: "dashboard",
+            exact: true,
+            module: "dropshipping",
+          },
+          {
+            href: "/admin/dropshipping/partners",
+            label: "Partners & KYC",
+            icon: "verified_user",
+            exact: false,
+            module: "dropshipping",
+          },
+          {
+            href: "/admin/dropshipping/plans",
+            label: "Plans & Subscriptions",
+            icon: "workspace_premium",
+            exact: true,
+            module: "dropshipping",
+          },
+          {
+            href: "/admin/dropshipping/payouts",
+            label: "Payout Requests",
+            icon: "payments",
+            exact: true,
+            module: "dropshipping",
+          },
+          {
+            href: "/admin/dropshipping/topups",
+            label: "Wallet Top-Ups",
+            icon: "account_balance_wallet",
+            exact: true,
+            module: "dropshipping",
+          },
+          {
+            href: "/admin/dropshipping/settings",
+            label: "Settings",
+            icon: "tune",
+            exact: true,
+            module: "dropshipping",
+          },
         ],
       },
     ],
@@ -219,11 +293,46 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         ],
       },
       {
+        id: "communication-management",
         href: "/admin/communication",
-        label: "Communication",
+        label: "Communication Management",
         icon: "chat",
+        exact: true,
         badge: "communication",
         module: "communication",
+        children: [
+          {
+            href: "/admin/communication",
+            label: "All Inbox",
+            icon: "inbox",
+            exact: true,
+            module: "communication",
+          },
+          {
+            href: "/admin/communication/customers",
+            label: "Customer Chats",
+            icon: "support_agent",
+            exact: true,
+            badge: "communication_customer",
+            module: "communication",
+          },
+          {
+            href: "/admin/communication/sellers",
+            label: "Seller Chats",
+            icon: "storefront",
+            exact: true,
+            badge: "communication_seller",
+            module: "communication",
+          },
+          {
+            href: "/admin/communication/dropshippers",
+            label: "Dropshipper Chats",
+            icon: "local_shipping",
+            exact: true,
+            badge: "communication_dropshipper",
+            module: "communication",
+          },
+        ],
       },
       { href: "/admin/inquiries", label: "Inquiries", icon: "forum", badge: "inquiries", module: "inquiries" },
       { href: "/admin/cart", label: "Cart Management", icon: "shopping_cart", module: "cart" },
@@ -235,9 +344,20 @@ export const ADMIN_NAV: AdminNavGroup[] = [
       { href: "/admin/coupons", label: "Coupons", icon: "confirmation_number", module: "coupons_pricing" },
       { href: "/admin/pricing", label: "Discounts", icon: "percent", module: "coupons_pricing" },
       { href: "/admin/delivery", label: "Delivery Charges", icon: "local_shipping", module: "coupons_pricing" },
-      cmsNavItem(HOME_CMS),
-      ...PAGE_CMS.map(cmsNavItem),
-      ...SITE_CMS.map(cmsNavItem),
+      {
+        id: "website-cms",
+        href: "/admin/home",
+        label: "Website CMS",
+        icon: "web",
+        exact: true,
+        toggleOnly: true,
+        module: "cms",
+        children: [
+          cmsNavItem(HOME_CMS),
+          ...PAGE_CMS.map(cmsNavItem),
+          ...SITE_CMS.map(cmsNavItem),
+        ],
+      },
     ],
   },
   {
@@ -285,16 +405,16 @@ export function isAdminNavActive(pathname: string, item: AdminNavItem) {
   return (item.aliases ?? []).some((alias) => pathMatches(pathname, alias));
 }
 
-export function isAdminBranchActive(pathname: string, item: AdminNavItem) {
-  if (isAdminNavActive(pathname, item)) return true;
-  if ((item.children ?? []).some((child) => isAdminNavActive(pathname, child))) return true;
+export function isAdminBranchActive(pathname: string, item: AdminNavItem): boolean {
+  if (!item.toggleOnly && isAdminNavActive(pathname, item)) return true;
+  if ((item.children ?? []).some((child) => isAdminBranchActive(pathname, child))) return true;
   if (item.href === "/admin/inventory/suppliers" && pathname.startsWith("/admin/inventory/")) {
     return true;
   }
   if (item.href === "/admin/rbac/users" && pathname.startsWith("/admin/rbac/")) {
     return true;
   }
-  return Boolean(item.children?.length) && pathname.startsWith(`${item.href}/`);
+  return !item.toggleOnly && Boolean(item.children?.length) && pathname.startsWith(`${item.href}/`);
 }
 
 export function currentAdminPage(pathname: string) {
@@ -320,6 +440,7 @@ export function currentAdminPage(pathname: string) {
       "/admin/orders/new": "Create Offline Order",
       "/admin/orders/ready-to-pack": "Ready to Pack",
       "/admin/orders/customer-report": "Customer Report",
+      "/admin/orders/courier": "Courier Hub",
       "/admin/orders/print": "Print",
     };
     return { group: "Order Management", label: pages[pathname] ?? "Order details" };
@@ -344,6 +465,18 @@ export function currentAdminPage(pathname: string) {
   }
   if (pathname.startsWith("/admin/inventory/purchases/")) {
     return { group: "Inventory Management", label: "Purchase details" };
+  }
+  if (pathname === "/admin/communication" || pathname.startsWith("/admin/communication/")) {
+    const pages: Record<string, string> = {
+      "/admin/communication": "All Inbox",
+      "/admin/communication/customers": "Customer Chats",
+      "/admin/communication/sellers": "Seller Chats",
+      "/admin/communication/dropshippers": "Dropshipper Chats",
+    };
+    return {
+      group: "Communication Management",
+      label: pages[pathname] ?? "Communication",
+    };
   }
   if (pathname === "/admin/reviews" || pathname.startsWith("/admin/reviews/")) {
     const pages: Record<string, string> = {

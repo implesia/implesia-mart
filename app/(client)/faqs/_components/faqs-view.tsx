@@ -97,31 +97,35 @@ export function FaqsView({
     <>
       <JsonLd data={faqJsonLd} />
       {hero?.isActive ? (
-        <section className="w-full bg-[#f5f6f8] pb-5 sm:pb-6">
+        <section className="w-full bg-[#f5f6f8] pt-2 pb-4 sm:pb-6">
           <Container className="w-full px-4 sm:px-6 lg:px-8">
             <div
               className={cn(
-                "relative w-full overflow-hidden rounded-2xl px-4 py-8 text-center sm:px-8 sm:py-10",
-                "bg-[linear-gradient(100deg,#071820_0%,#070c14_46%,#05060a_100%)]",
+                "relative isolate w-full overflow-hidden rounded-3xl px-5 py-8 text-center shadow-[0_24px_56px_-28px_rgba(4,24,22,0.6)] ring-1 ring-white/10 sm:px-8 sm:py-10 lg:py-12",
+                "bg-[linear-gradient(125deg,#072422_0%,#061018_52%,#05070c_100%)]",
               )}
             >
               <div
                 aria-hidden
-                className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_20%_0%,rgba(43,192,181,0.22),transparent_55%)]"
+                className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(40rem_18rem_at_50%_0%,rgba(43,192,181,0.28),transparent_65%)]"
               />
-              <div className="relative z-10 mx-auto max-w-lg">
+              <div
+                aria-hidden
+                className="pointer-events-none absolute inset-0 -z-10 opacity-[0.07] [background-image:radial-gradient(#ffffff_1px,transparent_1px)] [background-size:20px_20px]"
+              />
+              <div className="relative z-10 mx-auto max-w-xl">
                 {hero.eyebrow.trim() ? (
-                  <p className="mb-1.5 text-[11px] font-medium tracking-wide text-primary sm:text-xs">
+                  <p className="mb-2.5 inline-flex items-center rounded-full bg-primary/15 px-3 py-1 text-[11px] font-semibold tracking-wide text-[#7de0cf] uppercase ring-1 ring-primary/25 sm:text-xs">
                     {hero.eyebrow}
                   </p>
                 ) : null}
                 {hero.title.trim() ? (
-                  <h1 className="mb-3 text-[1.35rem] leading-[1.2] font-bold tracking-tight text-white sm:mb-4 sm:text-3xl lg:text-[2.15rem]">
+                  <h1 className="mb-3 text-[1.45rem] leading-[1.2] font-bold tracking-tight text-white sm:text-3xl lg:text-[2.25rem]">
                     {hero.title}
                   </h1>
                 ) : null}
                 {hero.subtitle.trim() ? (
-                  <p className="mb-5 text-sm leading-relaxed text-white/70 sm:mb-6 sm:text-base">
+                  <p className="mb-5 text-sm leading-relaxed text-white/75 sm:mb-6 sm:text-[15px]">
                     {hero.subtitle}
                   </p>
                 ) : null}
@@ -136,7 +140,7 @@ export function FaqsView({
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     placeholder={hero.placeholder}
-                    className="h-12 rounded-full border-0 bg-white pr-12 pl-11 text-base [&::-webkit-search-cancel-button]:hidden text-neutral-950 shadow-none placeholder:text-neutral-400 focus-visible:ring-2 focus-visible:ring-primary/40"
+                    className="h-12 rounded-full border-0 bg-white pr-12 pl-11 text-base [&::-webkit-search-cancel-button]:hidden text-neutral-950 shadow-lg shadow-black/20 placeholder:text-neutral-400 focus-visible:ring-2 focus-visible:ring-primary/50"
                     aria-label={hero.searchLabel.trim() || "Search"}
                   />
                   {query.trim() ? (
@@ -153,7 +157,7 @@ export function FaqsView({
                 {trending.length > 0 ? (
                   <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
                     {hero.trendingLabel.trim() ? (
-                      <span className="text-[11px] text-white/50">{hero.trendingLabel}:</span>
+                      <span className="text-[11px] font-medium text-white/60">{hero.trendingLabel}:</span>
                     ) : null}
                     {trending.map((tag) => (
                       <button
@@ -165,8 +169,10 @@ export function FaqsView({
                         }}
                         aria-pressed={query.trim() === tag.label}
                         className={cn(
-                          "min-h-9 rounded-full border px-3 py-1.5 text-xs text-white/90 transition-colors hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
-                          query.trim() === tag.label ? "border-primary bg-primary/20" : "border-white/25",
+                          "min-h-8 rounded-full border px-3 py-1 text-xs font-medium text-white/90 transition-colors hover:bg-white/12 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary",
+                          query.trim() === tag.label
+                            ? "border-primary bg-primary/25 text-white"
+                            : "border-white/20 bg-white/[0.05]",
                         )}
                       >
                         {tag.label}
@@ -208,18 +214,16 @@ export function FaqsView({
               ) : null}
 
               {callout?.isActive ? (
-                <div className="mb-5 flex gap-3 rounded-2xl border-l-4 border-primary bg-white p-4 sm:mb-6">
-                  <MaterialIcon
-                    name="info"
-                    filled
-                    className="mt-0.5 shrink-0 text-[20px] text-primary"
-                  />
+                <div className="mb-5 flex gap-3 rounded-2xl border-l-4 border-primary bg-gradient-to-r from-[#eefaf7] to-white p-4 shadow-2xs ring-1 ring-primary/15 sm:mb-6">
+                  <span className="flex size-8 shrink-0 items-center justify-center rounded-xl bg-primary/12 text-primary-ink">
+                    <MaterialIcon name="info" filled className="text-[19px]" />
+                  </span>
                   <div className="min-w-0">
                     {callout.eyebrow.trim() ? (
-                      <p className="mb-1 text-xs font-semibold text-primary">{callout.eyebrow}</p>
+                      <p className="mb-1 text-xs font-bold text-primary-ink">{callout.eyebrow}</p>
                     ) : null}
                     {callout.body.trim() ? (
-                      <p className="text-sm leading-relaxed text-neutral-600">{callout.body}</p>
+                      <p className="text-sm leading-relaxed text-neutral-700">{callout.body}</p>
                     ) : null}
                   </div>
                 </div>

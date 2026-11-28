@@ -215,7 +215,7 @@ export function FaqItemsEditor() {
                   {item.isActive === false ? " · Hidden" : ""}
                 </p>
               </div>
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 border-t border-neutral-100/80 pt-2 sm:border-t-0 sm:pt-0">
                 <MoveButton
                   label="Move question earlier"
                   icon="arrow_upward"

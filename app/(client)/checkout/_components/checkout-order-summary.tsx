@@ -6,6 +6,7 @@ import { Separator } from "@/components/ui/separator";
 import { couponDisplay, shownCheckoutTotal } from "@/lib/coupons";
 import { lineDiscount, maxQuantityText, percentText } from "@/lib/mart-api/pricing";
 import { cn } from "@/lib/utils";
+import { formatShippingBreakdownNote, formatWeight } from "@/lib/weight";
 
 import { MaterialIcon } from "../../_components/common/material-icon";
 import { checkoutCopy } from "../../_data/checkout/checkout";
@@ -25,6 +26,7 @@ const TRUST_ITEMS = [
 export function CheckoutOrderSummary({ className }: { className?: string }) {
   const {
     quote,
+    rates,
     deliveryFee,
     deliveryZone,
     zoneKnown,
@@ -37,6 +39,26 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
   const items = quote?.items ?? [];
   const coupon = couponDisplay(quote?.coupon);
   const payable = quote ? shownCheckoutTotal(zoneKnown, quote) : 0;
+  const zoneLabel =
+    deliveryZone === "inside"
+      ? "Inside Dhaka"
+      : deliveryZone === "suburban"
+        ? "Dhaka Suburban"
+        : "Outside Dhaka";
+  const weightLabel = formatWeight(quote?.totalWeightGrams);
+  const freeDeliveryApplied = coupon.state === "applied" && coupon.freeDelivery;
+  const breakdownNote =
+    zoneKnown &&
+    quote &&
+    quote.deliveryAvailable !== false &&
+    !freeDeliveryApplied &&
+    (quote.extraWeightShipping ?? 0) > 0
+      ? formatShippingBreakdownNote({
+          baseShipping: quote.baseShipping ?? quote.shipping,
+          extraWeightShipping: quote.extraWeightShipping ?? 0,
+          baseWeightGrams: rates?.baseWeightGrams,
+        })
+      : null;
 
   return (
     <aside className={cn("min-w-0 lg:col-span-5", className)}>
@@ -208,30 +230,42 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
               </span>
             </div>
           ) : null}
-          <div className="flex items-center justify-between gap-3 text-sm">
-            <span className="text-neutral-600">
-              ডেলিভারি চার্জ
-              <span className="mt-0.5 block text-[11px] text-neutral-400">
-                {!zoneKnown
-                  ? "জেলা দিলে হিসাব হবে"
-                  : quote?.deliveryAvailable === false
-                  ? "এই এলাকায় বন্ধ"
-                  : deliveryZone === "inside"
-                    ? "ঢাকার ভেতর"
-                    : deliveryZone === "suburban"
-                      ? "ঢাকার শহরতলি"
-                      : "ঢাকার বাইরে"}
-              </span>
+          <div className="flex items-start justify-between gap-3 text-sm">
+            <span className="min-w-0 text-neutral-600">
+              {zoneKnown && quote?.deliveryAvailable !== false ? (
+                <>
+                  Delivery ({zoneLabel}
+                  {weightLabel ? ` · ${weightLabel}` : ""})
+                </>
+              ) : (
+                "Delivery"
+              )}
+              {!zoneKnown ? (
+                <span className="mt-0.5 block text-[11px] text-neutral-400">
+                  Calculated once district is selected
+                </span>
+              ) : quote?.deliveryAvailable === false ? (
+                <span className="mt-0.5 block text-[11px] text-red-500">
+                  Unavailable in this area
+                </span>
+              ) : breakdownNote ? (
+                <span
+                  className="mt-0.5 block text-[11px] text-neutral-500"
+                  data-testid="checkout-weight-breakdown"
+                >
+                  {breakdownNote}
+                </span>
+              ) : null}
             </span>
             <span
               className={cn(
-                "font-medium text-neutral-950",
+                "shrink-0 font-medium tabular-nums text-neutral-950",
                 pricingBusy && "opacity-50",
               )}
             >
               {zoneKnown
-                ? coupon.state === "applied" && coupon.freeDelivery
-                  ? "ফ্রি"
+                ? freeDeliveryApplied
+                  ? "Free"
                   : formatCartMoney(deliveryFee)
                 : "—"}
             </span>

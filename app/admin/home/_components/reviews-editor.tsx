@@ -31,13 +31,12 @@ import {
   adminFieldClass,
   FieldError,
   FieldLabel,
-  VisibilityBadge,
 } from "../../_components/admin-ui";
+import { useAdminNotify, useConfirmDelete } from "../../_components/confirm-delete";
 import { FormCloseGuard } from "../../_components/form-close-guard";
 import { ImageField } from "../../_components/image-field";
 import { HomeCmsHeader } from "./home-cms-header";
 import { SectionCopyForm } from "./section-copy-form";
-import { useConfirmDelete } from "../../_components/confirm-delete";
 
 const CHANNELS: ReviewChannel[] = ["WhatsApp", "Messenger"];
 
@@ -49,16 +48,21 @@ export function CustomerReviews() {
   const creating = selected === "new";
   const [section, setSection] = useState<ReviewSection | null>(null);
   const [loadError, setLoadError] = useState("");
-  const [notice, setNotice] = useState("");
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [copyOpen, setCopyOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+  const [statusFilter, setStatusFilter] = useState<"all" | "active" | "hidden">("all");
+  const [query, setQuery] = useState("");
   const confirmDelete = useConfirmDelete();
+  const notify = useAdminNotify();
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   const focusId = useRef<string | null>(null);
+
   const items = section?.items ?? [];
   const opened =
     selected && selected !== "new" ? (items.find((item) => item.id === selected) ?? null) : null;
-  const visible = items.filter(isContentActive);
 
   useEffect(() => {
     let cancelled = false;
@@ -86,16 +90,13 @@ export function CustomerReviews() {
     const next = new URLSearchParams(window.location.search);
     if (id) next.set("edit", id);
     else next.delete("edit");
-    const query = next.toString();
-    router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
+    const search = next.toString();
+    router.replace(search ? `${pathname}?${search}` : pathname, { scroll: false });
   }
 
-  function flash(message: string) {
-    setNotice(message);
-    window.setTimeout(() => {
-      setNotice("");
-      setSavedId(null);
-    }, 1600);
+  function highlightSaved(id: string) {
+    setSavedId(id);
+    window.setTimeout(() => setSavedId(null), 1600);
   }
 
   async function saveCopy(next: { kicker?: string; title?: string; subtitle?: string }) {
@@ -113,20 +114,56 @@ export function CustomerReviews() {
     if (!section) return;
     if (creating) {
       const item = await createReviewItem(draft);
-      setSection({ ...section, items: [...section.items, item] });
-      setSavedId(item.id);
+      setSection((current) =>
+        current ? { ...current, items: [...current.items, item] } : current,
+      );
+      highlightSaved(item.id);
       focusId.current = item.id;
+      notify("Review added", "ok");
     } else if (selected) {
       const item = await updateReviewItem(selected, draft);
-      setSection({
-        ...section,
-        items: section.items.map((entry) => (entry.id === selected ? item : entry)),
-      });
-      setSavedId(selected);
+      setSection((current) =>
+        current
+          ? {
+              ...current,
+              items: current.items.map((entry) => (entry.id === selected ? item : entry)),
+            }
+          : current,
+      );
+      highlightSaved(selected);
       focusId.current = selected;
+      notify("Review saved", "ok");
     }
-    flash("Saved");
     setEdit(null);
+  }
+
+  async function toggleActive(item: ReviewItem) {
+    if (!section || togglingId) return;
+    setTogglingId(item.id);
+    setLoadError("");
+    const nextActive = !isContentActive(item);
+    try {
+      const updated = await updateReviewItem(item.id, {
+        ...draftFromItem(item),
+        isActive: nextActive,
+      });
+      setSection((current) =>
+        current
+          ? {
+              ...current,
+              items: current.items.map((entry) => (entry.id === item.id ? updated : entry)),
+            }
+          : current,
+      );
+      notify(nextActive ? "Review visible on storefront" : "Review hidden", "ok");
+    } catch (error) {
+      const message =
+        error instanceof MartApiError ? error.message : "Could not update review visibility.";
+      setLoadError(message);
+      notify(message, "error");
+    } finally {
+      setTogglingId(null);
+    }
   }
 
   function remove(id: string) {
@@ -135,11 +172,13 @@ export function CustomerReviews() {
     void confirmDelete({
       title: "Delete this review?",
       description: "It will be removed from the home page. This cannot be undone.",
-      successMessage: "Removed",
+      successMessage: "Review removed",
       errorMessage: "Could not remove the review.",
       onConfirm: async () => {
         await deleteReviewItem(id);
-        setSection({ ...section, items: section.items.filter((item) => item.id !== id) });
+        setSection((current) =>
+          current ? { ...current, items: current.items.filter((item) => item.id !== id) } : current,
+        );
         if (selected === id) setEdit(null);
       },
     });
@@ -187,17 +226,38 @@ export function CustomerReviews() {
   const missing = Boolean(section && selected && selected !== "new" && !opened);
 
   if (!section && !loadError) {
-    return <div className="h-40 animate-pulse rounded-2xl bg-white ring-1 ring-neutral-200/90" />;
+    return <div className="h-44 animate-pulse rounded-2xl bg-white ring-1 ring-neutral-200/90" />;
   }
+
+  const counts = {
+    all: items.length,
+    active: items.filter(isContentActive).length,
+    hidden: items.filter((item) => !isContentActive(item)).length,
+  };
+  const needle = query.trim().toLowerCase();
+  const filtering = statusFilter !== "all" || needle !== "";
+  const shownItems = items
+    .map((item, index) => ({ item, index }))
+    .filter(({ item }) => {
+      const active = isContentActive(item);
+      if (statusFilter === "active" && !active) return false;
+      if (statusFilter === "hidden" && active) return false;
+      if (needle && !`${item.product} ${item.channel}`.toLowerCase().includes(needle)) return false;
+      return true;
+    });
 
   return (
     <div className="min-w-0 space-y-4">
       <HomeCmsHeader
         title="Reviews"
-        description="Manage the customer review screenshots displayed on your storefront."
+        description="Manage customer review screenshots shown on the home page and their display order."
         sectionId="reviews"
         extra={
-          <button type="button" onClick={() => setEdit("new")} className={adminButtonClass.primary}>
+          <button
+            type="button"
+            onClick={() => setEdit("new")}
+            className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
+          >
             <MaterialIcon name="add" className="text-[18px]" />
             Add review
           </button>
@@ -205,15 +265,11 @@ export function CustomerReviews() {
       />
 
       {loadError ? (
-        <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700 ring-1 ring-red-100">
+        <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
           {loadError}
         </p>
       ) : null}
-      {notice && !selected ? (
-        <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice}. The review list is up to date.
-        </p>
-      ) : null}
+
       {missing ? (
         <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 ring-1 ring-neutral-200/90">
           This review is no longer here.{" "}
@@ -225,208 +281,466 @@ export function CustomerReviews() {
 
       {section ? (
         <section
-          className="overflow-hidden rounded-2xl bg-[#f5f6f8] ring-1 ring-neutral-200/90"
-          aria-labelledby="reviews-preview-heading"
+          aria-labelledby="reviews-list-heading"
+          className="overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-neutral-200/90"
         >
-          <div className="px-4 pt-4 sm:px-5">
-            <h2 id="reviews-preview-heading" className="text-sm font-semibold text-neutral-950">
-              Storefront preview
-            </h2>
-            <p className="mt-0.5 text-sm text-neutral-500">
-              Shown on the home page, in this order. Hidden reviews stay off the home page.
-            </p>
+          {/* Clean Header */}
+          <div className="flex flex-col gap-3 border-b border-neutral-100 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 id="reviews-list-heading" className="truncate text-base font-semibold text-neutral-950">
+                  {section.title || "Customer reviews"}
+                </h2>
+                <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-primary">
+                  {items.length === 1 ? "1 review" : `${items.length} reviews`}
+                </span>
+                {counts.hidden > 0 ? (
+                  <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                    {counts.hidden} hidden
+                  </span>
+                ) : null}
+              </div>
+              {section.subtitle ? (
+                <p className="mt-0.5 truncate text-xs text-neutral-500">{section.subtitle}</p>
+              ) : (
+                <p className="mt-0.5 text-xs text-neutral-500">
+                  Drag rows or use arrows to set the order on the home page.
+                </p>
+              )}
+            </div>
+
+            <button
+              type="button"
+              aria-expanded={copyOpen}
+              onClick={() => setCopyOpen((open) => !open)}
+              className={cn(
+                adminButtonClass.secondary,
+                "h-9 w-full shrink-0 justify-between px-3 text-xs sm:h-8 sm:w-auto sm:justify-center",
+                copyOpen && "bg-neutral-100 text-neutral-950",
+              )}
+            >
+              <span className="inline-flex items-center gap-1.5">
+                <MaterialIcon name="tune" className="text-[16px]" />
+                Section copy
+              </span>
+              <MaterialIcon
+                name={copyOpen ? "expand_less" : "expand_more"}
+                className="text-[17px] text-neutral-500"
+              />
+            </button>
           </div>
-          <div className="px-4 py-4 sm:px-5">
-            <div className="rounded-2xl border border-neutral-200/90 bg-white px-4 py-4 sm:px-5 sm:py-5">
+
+          {/* Collapsible Section Copy Form */}
+          {copyOpen ? (
+            <div className="border-b border-neutral-100 bg-[#fafbfc] px-4 py-4 sm:px-5">
               <SectionCopyForm
                 values={{ kicker: section.kicker, title: section.title, subtitle: section.subtitle }}
                 fields={[
                   { name: "kicker", label: "Eyebrow" },
                   { name: "title", label: "Title" },
-                  { name: "subtitle", label: "Subtitle", multiline: true, wide: true },
+                  { name: "subtitle", label: "Subtitle", multiline: true, rows: 2, wide: true },
                 ]}
                 saveLabel="Save heading"
                 onSave={saveCopy}
               />
-              {visible.length === 0 ? (
-                <div className="px-2 py-10 text-center">
-                  <p className="text-sm font-semibold text-neutral-950">
-                    {items.length === 0 ? "No reviews yet" : "All reviews are hidden."}
-                  </p>
-                  <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">
-                    Add a customer screenshot so it appears in the review row on the home page.
-                  </p>
-                  {items.length === 0 ? (
-                    <button
-                      type="button"
-                      onClick={() => setEdit("new")}
-                      className={cn(adminButtonClass.primary, "mt-4")}
-                    >
-                      <MaterialIcon name="add" className="text-[18px]" />
-                      Add review
-                    </button>
-                  ) : null}
-                </div>
-              ) : (
-                <ul className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-                  {visible.map((item) => (
-                    <li key={item.id}>
+            </div>
+          ) : null}
+
+          {/* Toolbar (Status pills + Search + List/Grid toggle) */}
+          {items.length > 0 ? (
+            <div className="flex flex-col gap-2.5 border-b border-neutral-100 bg-neutral-50/60 px-3.5 py-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:px-5">
+              <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+                <div
+                  className="grid w-full grid-cols-3 rounded-xl bg-neutral-200/60 p-0.5 sm:inline-flex sm:w-auto sm:rounded-full"
+                  role="tablist"
+                  aria-label="Filter reviews"
+                >
+                  {(
+                    [
+                      { id: "all", label: "All", count: counts.all },
+                      { id: "active", label: "Visible", count: counts.active },
+                      { id: "hidden", label: "Hidden", count: counts.hidden },
+                    ] as const
+                  ).map((tab) => {
+                    const active = statusFilter === tab.id;
+                    return (
                       <button
+                        key={tab.id}
                         type="button"
-                        onClick={() => setEdit(item.id)}
+                        role="tab"
+                        aria-selected={active}
+                        onClick={() => setStatusFilter(tab.id)}
                         className={cn(
-                          "flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white text-left ring-1 ring-neutral-200",
-                          selected === item.id && "ring-2 ring-primary",
+                          "inline-flex h-8 items-center justify-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors sm:h-7 sm:rounded-full sm:px-3",
+                          active
+                            ? "bg-white text-neutral-950 shadow-2xs"
+                            : "text-neutral-600 hover:text-neutral-900",
                         )}
                       >
-                        <span className="relative aspect-[4/5] bg-neutral-100">
-                          {item.imageSrc ? (
-                            <Image
-                              src={reviewImage(item.imageSrc)}
-                              alt=""
-                              fill
-                              sizes="(max-width: 1280px) 40vw, 20vw"
-                              className="object-cover object-top"
-                            />
-                          ) : (
-                            <span className="grid size-full place-items-center px-3 text-center text-xs text-neutral-500">
-                              Screenshot
-                            </span>
+                        <span>{tab.label}</span>
+                        <span
+                          className={cn(
+                            "text-[11px] tabular-nums",
+                            active ? "text-primary" : "text-neutral-500",
                           )}
-                        </span>
-                        <span className="min-w-0 px-2.5 py-2.5">
-                          <span className="block truncate text-sm font-semibold text-neutral-950">
-                            {item.product || "Untitled review"}
-                          </span>
-                          <span className="mt-0.5 flex items-center gap-1.5 text-xs text-neutral-500">
-                            <ChannelMark channel={item.channel} />
-                            {item.channel}
-                          </span>
+                        >
+                          {tab.count}
                         </span>
                       </button>
-                    </li>
-                  ))}
-                </ul>
-              )}
-            </div>
-          </div>
-        </section>
-      ) : null}
+                    );
+                  })}
+                </div>
 
-      {items.length > 0 ? (
-        <section
-          className="overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200/90"
-          aria-labelledby="reviews-list-heading"
-        >
-          <div className="border-b border-neutral-100 px-4 py-3 sm:px-5">
-            <h2 id="reviews-list-heading" className="text-sm font-semibold text-neutral-950">
-              {items.length === 1 ? "1 review" : `${items.length} reviews`}
-            </h2>
-          </div>
-          <ol>
-            {items.map((item, index) => (
-              <li
-                key={item.id}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setOverId(item.id);
-                }}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  dropOn(item.id);
-                }}
-                className={cn(
-                  "border-t border-neutral-100 first:border-t-0",
-                  selected === item.id && "bg-primary/5",
-                  savedId === item.id && "bg-emerald-50",
-                  overId === item.id && dragId && dragId !== item.id && "bg-primary/10",
-                  dragId === item.id && "opacity-60",
+                {items.length > 5 ? (
+                  <label className="relative block w-full sm:w-52">
+                    <MaterialIcon
+                      name="search"
+                      className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[16px] text-neutral-400"
+                    />
+                    <input
+                      type="search"
+                      value={query}
+                      onChange={(event) => setQuery(event.target.value)}
+                      placeholder="Search product…"
+                      aria-label="Search reviews"
+                      className="h-9 w-full rounded-xl border border-neutral-200 bg-white pr-8 pl-8 text-xs text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20 sm:h-8 sm:rounded-lg"
+                    />
+                    {query ? (
+                      <button
+                        type="button"
+                        aria-label="Clear search"
+                        onClick={() => setQuery("")}
+                        className="absolute top-1/2 right-2 grid size-5 -translate-y-1/2 place-items-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                      >
+                        <MaterialIcon name="close" className="text-[14px]" />
+                      </button>
+                    ) : null}
+                  </label>
+                ) : null}
+              </div>
+
+              <div className="flex items-center justify-between gap-2 sm:ml-auto sm:justify-end">
+                {filtering ? (
+                  <span className="text-[11px] text-neutral-500">Clear filter to reorder</span>
+                ) : (
+                  <span className="text-[11px] text-neutral-400 sm:hidden">Layout</span>
                 )}
+                <div
+                  className="inline-flex rounded-lg bg-neutral-200/70 p-0.5"
+                  role="group"
+                  aria-label="Layout view"
+                >
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === "list"}
+                    onClick={() => setViewMode("list")}
+                    title="Compact list view"
+                    className={cn(
+                      "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors",
+                      viewMode === "list"
+                        ? "bg-white text-neutral-950 shadow-2xs"
+                        : "text-neutral-600 hover:text-neutral-900",
+                    )}
+                  >
+                    <MaterialIcon name="view_list" className="text-[16px]" />
+                    <span className="hidden sm:inline">List</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={viewMode === "grid"}
+                    onClick={() => setViewMode("grid")}
+                    title="Compact grid view"
+                    className={cn(
+                      "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors",
+                      viewMode === "grid"
+                        ? "bg-white text-neutral-950 shadow-2xs"
+                        : "text-neutral-600 hover:text-neutral-900",
+                    )}
+                  >
+                    <MaterialIcon name="grid_view" className="text-[16px]" />
+                    <span className="hidden sm:inline">Grid</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          ) : null}
+
+          {/* Body */}
+          {items.length === 0 ? (
+            <div className="px-4 py-12 text-center">
+              <span className="mx-auto grid size-10 place-items-center rounded-xl bg-neutral-100 text-neutral-400">
+                <MaterialIcon name="reviews" className="text-[20px]" />
+              </span>
+              <p className="mt-2.5 text-sm font-semibold text-neutral-950">No reviews yet</p>
+              <p className="mx-auto mt-1 max-w-sm text-xs text-neutral-500">
+                Add customer review screenshots so visitors see real feedback on the home page.
+              </p>
+              <button
+                type="button"
+                onClick={() => setEdit("new")}
+                className={cn(adminButtonClass.primary, "mt-4 h-9 px-3.5 text-xs")}
               >
-                <div className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:px-4">
-                  <div className="flex min-w-0 flex-1 items-center gap-2">
-                    <button
-                      type="button"
-                      draggable
-                      aria-label={`Reorder ${item.product || "review"}`}
-                      onDragStart={(event) => {
-                        event.dataTransfer.setData("text/plain", item.id);
-                        event.dataTransfer.effectAllowed = "move";
-                        setDragId(item.id);
-                      }}
-                      onDragEnd={() => {
-                        setDragId(null);
-                        setOverId(null);
-                      }}
-                      className="grid size-9 shrink-0 cursor-grab place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                    >
-                      <MaterialIcon name="drag_indicator" className="text-[18px]" />
-                    </button>
-                    <button
-                      id={`review-${item.id}`}
-                      type="button"
-                      onClick={() => setEdit(item.id)}
-                      className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                    >
-                      <span className="w-5 shrink-0 text-right text-xs text-neutral-500 tabular-nums">
+                <MaterialIcon name="add" className="text-[17px]" />
+                Add review
+              </button>
+            </div>
+          ) : shownItems.length === 0 ? (
+            <div className="px-4 py-10 text-center">
+              <p className="text-xs font-medium text-neutral-600">No reviews match this filter.</p>
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setStatusFilter("all");
+                }}
+                className={cn(adminButtonClass.secondary, "mt-3 h-8 px-3 text-xs")}
+              >
+                Clear filters
+              </button>
+            </div>
+          ) : viewMode === "grid" ? (
+            <ul className="grid grid-cols-1 gap-2.5 p-3.5 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
+              {shownItems.map(({ item, index }) => {
+                const active = isContentActive(item);
+                return (
+                  <li
+                    key={item.id}
+                    onDragOver={(event) => {
+                      if (filtering) return;
+                      event.preventDefault();
+                      setOverId(item.id);
+                    }}
+                    onDrop={(event) => {
+                      if (filtering) return;
+                      event.preventDefault();
+                      dropOn(item.id);
+                    }}
+                    className={cn(
+                      "flex flex-col gap-2 rounded-xl border border-neutral-200/80 bg-white p-2.5 transition-colors",
+                      selected === item.id && "border-primary bg-primary/[0.03]",
+                      savedId === item.id && "border-emerald-300 bg-emerald-50/70",
+                      overId === item.id && dragId && dragId !== item.id && "border-primary bg-primary/10",
+                      dragId === item.id && "opacity-60",
+                    )}
+                  >
+                    <div className="flex items-center gap-2.5">
+                      <span className="grid size-6 shrink-0 place-items-center rounded-full bg-neutral-100 text-[11px] font-semibold tabular-nums text-neutral-500">
                         {index + 1}
                       </span>
-                      <span className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
-                        {item.imageSrc ? (
-                          <Image
-                            src={reviewImage(item.imageSrc)}
-                            alt=""
-                            fill
-                            sizes="48px"
-                            className="object-cover object-top"
-                          />
-                        ) : (
-                          <span className="grid size-full place-items-center text-neutral-500">
-                            <MaterialIcon name="image" className="text-[18px]" />
-                          </span>
-                        )}
-                      </span>
-                      <span className="min-w-0">
-                        <span className="flex min-w-0 items-center gap-2">
-                          <span className="truncate text-sm font-semibold text-neutral-950">
-                            {item.product || "Untitled review"}
-                          </span>
-                          <VisibilityBadge active={isContentActive(item)} />
-                        </span>
-                        <span className="mt-0.5 flex items-center gap-1.5 text-xs text-neutral-500">
+                      <ReviewThumb item={item} size="md" />
+                      <div className="min-w-0 flex-1">
+                        <p className="truncate text-sm font-medium text-neutral-950">
+                          {item.product || "Untitled review"}
+                        </p>
+                        <div className="mt-0.5 flex items-center gap-1.5 text-xs text-neutral-500">
                           <ChannelMark channel={item.channel} />
-                          {item.channel}
+                          <span>{item.channel}</span>
+                          {!active ? (
+                            <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-500">
+                              Hidden
+                            </span>
+                          ) : null}
+                        </div>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-between gap-1 border-t border-neutral-100 pt-1.5">
+                      <button
+                        type="button"
+                        role="switch"
+                        aria-checked={active}
+                        disabled={togglingId === item.id}
+                        onClick={() => void toggleActive(item)}
+                        className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-neutral-100/80 py-0.5 pr-2 pl-1 text-[11px] font-semibold disabled:opacity-40"
+                      >
+                        <span
+                          className={cn(
+                            "relative h-4 w-7 shrink-0 rounded-full transition-colors",
+                            active ? "bg-emerald-500" : "bg-neutral-300",
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "absolute top-0.5 size-3 rounded-full bg-white shadow-xs transition-all",
+                              active ? "left-3.5" : "left-0.5",
+                            )}
+                          />
                         </span>
-                      </span>
-                    </button>
-                  </div>
-                  <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 pl-11 sm:pl-0">
-                    <IconButton
-                      label="Move earlier"
-                      icon="arrow_upward"
-                      disabled={index === 0}
-                      onClick={() => move(item.id, -1)}
-                    />
-                    <IconButton
-                      label="Move later"
-                      icon="arrow_downward"
-                      disabled={index === items.length - 1}
-                      onClick={() => move(item.id, 1)}
-                    />
-                    <button type="button" onClick={() => setEdit(item.id)} className={adminButtonClass.quiet}>
-                      Edit
-                    </button>
-                    <IconButton
-                      label="Remove review"
-                      icon="delete"
-                      danger
-                      onClick={() => remove(item.id)}
-                    />
-                  </div>
-                </div>
-              </li>
-            ))}
-          </ol>
+                        <span className={active ? "text-emerald-700" : "text-neutral-500"}>
+                          {active ? "Visible" : "Hidden"}
+                        </span>
+                      </button>
+                      <div className="flex items-center gap-0.5">
+                        <IconButton
+                          label="Move up"
+                          icon="arrow_upward"
+                          disabled={filtering || index === 0}
+                          onClick={() => move(item.id, -1)}
+                        />
+                        <IconButton
+                          label="Move down"
+                          icon="arrow_downward"
+                          disabled={filtering || index === items.length - 1}
+                          onClick={() => move(item.id, 1)}
+                        />
+                        <IconButton label="Edit review" icon="edit" onClick={() => setEdit(item.id)} />
+                        <IconButton
+                          label="Remove review"
+                          icon="delete"
+                          danger
+                          onClick={() => remove(item.id)}
+                        />
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <ol className="divide-y divide-neutral-100">
+              {shownItems.map(({ item, index }) => {
+                const active = isContentActive(item);
+                return (
+                  <li
+                    key={item.id}
+                    onDragOver={(event) => {
+                      if (filtering) return;
+                      event.preventDefault();
+                      setOverId(item.id);
+                    }}
+                    onDrop={(event) => {
+                      if (filtering) return;
+                      event.preventDefault();
+                      dropOn(item.id);
+                    }}
+                    className={cn(
+                      "transition-colors hover:bg-neutral-50/70",
+                      selected === item.id && "bg-primary/[0.04]",
+                      savedId === item.id && "bg-emerald-50/70",
+                      overId === item.id && dragId && dragId !== item.id && "bg-primary/10",
+                      dragId === item.id && "opacity-50",
+                    )}
+                  >
+                    <div className="flex flex-col gap-2.5 px-3.5 py-3 sm:flex-row sm:items-center sm:gap-3 sm:px-4 sm:py-2.5">
+                      <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+                        <button
+                          type="button"
+                          draggable={!filtering}
+                          disabled={filtering}
+                          aria-label={`Drag to reorder ${item.product || "review"}`}
+                          onDragStart={(event) => {
+                            event.dataTransfer.setData("text/plain", item.id);
+                            event.dataTransfer.effectAllowed = "move";
+                            setDragId(item.id);
+                          }}
+                          onDragEnd={() => {
+                            setDragId(null);
+                            setOverId(null);
+                          }}
+                          className="hidden size-7 shrink-0 cursor-grab place-items-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-30 sm:grid"
+                        >
+                          <MaterialIcon name="drag_indicator" className="text-[18px]" />
+                        </button>
+
+                        <span className="grid size-6 shrink-0 place-items-center rounded-full bg-neutral-100 text-[11px] font-semibold tabular-nums text-neutral-500 sm:size-auto sm:w-5 sm:bg-transparent sm:text-right sm:text-xs sm:text-neutral-400">
+                          {index + 1}
+                        </span>
+
+                        <button
+                          id={`review-${item.id}`}
+                          type="button"
+                          onClick={() => setEdit(item.id)}
+                          className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:gap-3"
+                        >
+                          <ReviewThumb item={item} size="sm" />
+                          <span className="min-w-0 flex-1">
+                            <span className="flex items-center gap-1.5">
+                              <span className="truncate text-sm font-medium text-neutral-950">
+                                {item.product || "Untitled review"}
+                              </span>
+                              {!active ? (
+                                <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-500">
+                                  Hidden
+                                </span>
+                              ) : null}
+                            </span>
+                            <span className="mt-0.5 flex items-center gap-1.5 text-xs text-neutral-500">
+                              <ChannelMark channel={item.channel} />
+                              {item.channel}
+                            </span>
+                          </span>
+                        </button>
+                      </div>
+
+                      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-100/80 pt-2 pl-8 sm:shrink-0 sm:justify-end sm:gap-0.5 sm:border-t-0 sm:pt-0 sm:pl-0">
+                        <button
+                          type="button"
+                          role="switch"
+                          aria-checked={active}
+                          disabled={togglingId === item.id}
+                          title={active ? "Visible — click to hide" : "Hidden — click to show"}
+                          aria-label={
+                            active
+                              ? `Hide ${item.product || "review"}`
+                              : `Show ${item.product || "review"}`
+                          }
+                          onClick={() => void toggleActive(item)}
+                          className="inline-flex cursor-pointer items-center gap-2 rounded-full bg-neutral-100/80 py-1 pr-2.5 pl-1.5 text-xs font-medium transition-colors hover:bg-neutral-200/70 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-40 sm:mr-1 sm:bg-transparent sm:p-0 sm:hover:bg-transparent"
+                        >
+                          <span
+                            className={cn(
+                              "relative h-5 w-9 shrink-0 rounded-full transition-colors",
+                              active ? "bg-emerald-500" : "bg-neutral-300",
+                            )}
+                          >
+                            <span
+                              className={cn(
+                                "absolute top-0.5 size-4 rounded-full bg-white shadow-sm transition-all",
+                                active ? "left-4" : "left-0.5",
+                              )}
+                            />
+                          </span>
+                          <span
+                            className={cn(
+                              "text-[11px] font-semibold sm:hidden",
+                              active ? "text-emerald-700" : "text-neutral-500",
+                            )}
+                          >
+                            {active ? "Visible" : "Hidden"}
+                          </span>
+                        </button>
+
+                        <div className="flex items-center gap-0.5">
+                          <IconButton
+                            label="Move up"
+                            icon="arrow_upward"
+                            disabled={filtering || index === 0}
+                            onClick={() => move(item.id, -1)}
+                          />
+                          <IconButton
+                            label="Move down"
+                            icon="arrow_downward"
+                            disabled={filtering || index === items.length - 1}
+                            onClick={() => move(item.id, 1)}
+                          />
+                          <IconButton
+                            label={`Edit ${item.product || "review"}`}
+                            icon="edit"
+                            onClick={() => setEdit(item.id)}
+                          />
+                          <IconButton
+                            label="Remove review"
+                            icon="delete"
+                            danger
+                            onClick={() => remove(item.id)}
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
         </section>
       ) : null}
 
@@ -435,7 +749,6 @@ export function CustomerReviews() {
           key={selected}
           creating={creating}
           initial={opened ? draftFromItem(opened) : blankReviewDraft()}
-          notice={notice}
           onClose={() => setEdit(null)}
           onSave={commit}
         />
@@ -457,13 +770,11 @@ function draftFromItem(item: ReviewItem): ReviewDraft {
 function ReviewDrawer({
   creating,
   initial,
-  notice,
   onClose,
   onSave,
 }: {
   creating: boolean;
   initial: ReviewDraft;
-  notice: string;
   onClose: () => void;
   onSave: (draft: ReviewDraft) => Promise<void>;
 }) {
@@ -494,14 +805,14 @@ function ReviewDrawer({
 
   return (
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
-      <AdminFormModal titleId="reviews-drawer-title" size="md">
+      <AdminFormModal titleId="reviews-drawer-title" size="sm">
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-neutral-100 px-5 py-4">
           <div className="min-w-0">
-            <h2 id="reviews-drawer-title" className="text-lg font-semibold text-neutral-950">
+            <h2 id="reviews-drawer-title" className="text-base font-semibold text-neutral-950">
               {creating ? "Add review" : "Edit review"}
             </h2>
-            <p className="mt-1 text-sm text-neutral-500">
-              {creating ? "Add a customer review for the home page." : "Update this review."}
+            <p className="mt-0.5 text-xs text-neutral-500">
+              {creating ? "Upload a customer review screenshot." : "Update review details."}
             </p>
           </div>
           <button
@@ -510,46 +821,18 @@ function ReviewDrawer({
             aria-label="Close"
             title="Close"
             onClick={onClose}
-            className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+            className="grid size-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
             <MaterialIcon name="close" className="text-[20px]" />
           </button>
         </div>
+
         <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
           <ActiveStatusField
             checked={draft.isActive !== false}
             onChange={(isActive) => setDraft({ ...draft, isActive })}
           />
-          <div className="overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200">
-            <div className="relative aspect-[4/5] max-h-52 bg-neutral-100">
-              {draft.imageSrc ? (
-                <Image
-                  src={reviewImage(draft.imageSrc)}
-                  alt=""
-                  fill
-                  sizes="400px"
-                  className="object-cover object-top"
-                />
-              ) : (
-                <span className="grid size-full place-items-center text-sm text-neutral-500">Screenshot</span>
-              )}
-            </div>
-            <div className="px-3 py-2.5">
-              <p className="truncate text-sm font-semibold text-neutral-950">
-                {draft.product.trim() || "Product"}
-              </p>
-              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-neutral-500">
-                <ChannelMark channel={draft.channel} />
-                {draft.channel}
-              </p>
-            </div>
-          </div>
-          <ImageField
-            value={reviewImage(draft.imageSrc)}
-            onChange={(imageSrc) => setDraft({ ...draft, imageSrc })}
-            onBusy={setUploading}
-            confirmRemove
-          />
+
           <div>
             <FieldLabel htmlFor={productId}>
               Product <span className="text-red-700">*</span>
@@ -573,25 +856,43 @@ function ReviewDrawer({
               </div>
             ) : null}
           </div>
+
           <div>
-            <FieldLabel htmlFor={`${productId}-channel`}>Channel</FieldLabel>
-            <select
-              id={`${productId}-channel`}
-              value={draft.channel}
-              onChange={(event) =>
-                setDraft({ ...draft, channel: event.target.value as ReviewChannel })
-              }
-              className={adminFieldClass}
-            >
-              {CHANNELS.map((channel) => (
-                <option key={channel} value={channel}>
-                  {channel}
-                </option>
-              ))}
-            </select>
+            <FieldLabel>Channel</FieldLabel>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Review channel">
+              {CHANNELS.map((channel) => {
+                const active = draft.channel === channel;
+                return (
+                  <button
+                    key={channel}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setDraft({ ...draft, channel })}
+                    className={cn(
+                      "flex h-10 items-center justify-center gap-2 rounded-xl border text-sm font-medium transition-colors",
+                      active
+                        ? "border-primary bg-primary/[0.06] text-neutral-950"
+                        : "border-neutral-200 bg-white text-neutral-600 hover:bg-neutral-50",
+                    )}
+                  >
+                    <ChannelMark channel={channel} />
+                    {channel}
+                  </button>
+                );
+              })}
+            </div>
           </div>
+
+          <ImageField
+            value={reviewImage(draft.imageSrc)}
+            onChange={(imageSrc) => setDraft({ ...draft, imageSrc })}
+            onBusy={setUploading}
+            confirmRemove
+          />
+
           <div>
-            <FieldLabel htmlFor={`${productId}-alt`}>Image description</FieldLabel>
+            <FieldLabel htmlFor={`${productId}-alt`}>Image description (optional)</FieldLabel>
             <input
               id={`${productId}-alt`}
               value={draft.imageAlt}
@@ -599,32 +900,58 @@ function ReviewDrawer({
               onChange={(event) => setDraft({ ...draft, imageAlt: event.target.value })}
               className={adminFieldClass}
             />
-            <p className="mt-1.5 text-xs text-neutral-500">
-              Read by screen readers when the screenshot is shown.
-            </p>
           </div>
+
           {formError ? <FieldError message={formError} /> : null}
         </div>
-        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-neutral-100 px-5 py-3">
-          {notice ? (
-            <p role="status" className="mr-auto text-sm font-medium text-emerald-800">
-              {notice}
-            </p>
-          ) : null}
-          <button type="button" data-form-dismiss="" onClick={onClose} className={adminButtonClass.secondary}>
+
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-neutral-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
+          <button
+            type="button"
+            data-form-dismiss=""
+            onClick={onClose}
+            className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
+          >
             Cancel
           </button>
           <button
             type="button"
             onClick={() => void save()}
             disabled={saving || uploading}
-            className={adminButtonClass.primary}
+            className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
           >
             {saving ? "Saving…" : uploading ? "Uploading…" : creating ? "Save review" : "Save changes"}
           </button>
         </div>
       </AdminFormModal>
     </FormCloseGuard>
+  );
+}
+
+function ReviewThumb({ item, size }: { item: ReviewItem; size: "sm" | "md" }) {
+  const dim = size === "sm" ? "size-10 rounded-lg" : "size-12 rounded-xl";
+  const px = size === "sm" ? "40px" : "48px";
+  return (
+    <span
+      className={cn(
+        "relative shrink-0 overflow-hidden bg-neutral-100 ring-1 ring-neutral-200/70",
+        dim,
+      )}
+    >
+      {item.imageSrc ? (
+        <Image
+          src={reviewImage(item.imageSrc)}
+          alt=""
+          fill
+          sizes={px}
+          className="object-cover object-top"
+        />
+      ) : (
+        <span className="grid size-full place-items-center text-neutral-400">
+          <MaterialIcon name="image" className="text-[18px]" />
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -654,7 +981,7 @@ function IconButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "grid size-9 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-30",
+        "grid size-8 place-items-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:pointer-events-none disabled:opacity-30",
         danger && "hover:bg-red-50 hover:text-red-600",
       )}
     >

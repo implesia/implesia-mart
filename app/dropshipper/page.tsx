@@ -1,0 +1,425 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
+import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
+import { formatDhakaDateTime } from "@/lib/admin/order-timestamps";
+import { getNegativeWalletState } from "@/lib/dropshipper/helpers";
+import {
+  getDropshipperWallet,
+  listDropshipOrders,
+  type DropshipOrderSummary,
+  type DropshipperWalletSummary,
+} from "@/lib/mart-api/dropshipper";
+import { formatTaka } from "@/lib/mart-mock/store";
+import { cn } from "@/lib/utils";
+
+import { useDropshipperPortal } from "./_components/dropshipper-shell";
+
+export default function DropshipperOverviewPage() {
+  const { profile, analyticsOverview, subscription, storeSlug } = useDropshipperPortal();
+  const [wallet, setWallet] = useState<DropshipperWalletSummary | null>(null);
+  const [recentOrders, setRecentOrders] = useState<DropshipOrderSummary[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    let active = true;
+    async function load() {
+      setLoading(true);
+      setError("");
+      try {
+        const [w, o] = await Promise.all([
+          getDropshipperWallet(),
+          listDropshipOrders({ page: 1, pageSize: 8 }),
+        ]);
+        if (!active) return;
+        setWallet(w);
+        setRecentOrders(o.items);
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Failed to load dashboard.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const negState = wallet
+    ? getNegativeWalletState(wallet.availableBalance, wallet.negativeWalletLimit)
+    : null;
+
+  const progressPct = wallet
+    ? Math.min(
+        100,
+        Math.round(
+          (wallet.deliveredCount / Math.max(1, wallet.trustedDeliveryThreshold)) * 100,
+        ),
+      )
+    : 0;
+
+  const implesiaOrders = analyticsOverview?.implesia_orders_count ?? 0;
+  const externalOrders = analyticsOverview?.external_orders_count ?? 0;
+  const totalSplit = Math.max(1, implesiaOrders + externalOrders);
+  const implesiaPct = Math.round((implesiaOrders / totalSplit) * 100);
+  const externalPct = Math.round((externalOrders / totalSplit) * 100);
+
+  return (
+    <div className="space-y-5">
+      {/* Header Row */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">
+            Welcome back, {profile.shopName}
+          </h1>
+          <p className="text-xs text-slate-500">
+            Executive summary of your storefront, Implesia &amp; external orders, ad-adjusted net
+            profit, and T+{wallet?.payoutUnlockDays ?? 3} wallet maturity.
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/s/${storeSlug}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-[#0b5e56] hover:text-[#0b5e56]"
+          >
+            <MaterialIcon name="storefront" className="text-[16px]" />
+            View Store
+          </Link>
+          <Link
+            href="/dropshipper/catalog"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <MaterialIcon name="inventory_2" className="text-[16px]" />
+            Implesia Catalog
+          </Link>
+          <Link
+            href="/dropshipper/orders/new"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b5e56] px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#094c45]"
+          >
+            <MaterialIcon name="add_shopping_cart" className="text-[16px]" />
+            Create Offline Order
+          </Link>
+        </div>
+      </div>
+
+      {error ? (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+          {error}
+        </div>
+      ) : null}
+
+      {/* Negative Wallet Alert Banner */}
+      {negState && negState.isNegative ? (
+        <div
+          className={cn(
+            "flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm",
+            negState.isBlocked
+              ? "border-rose-300 bg-rose-50 text-rose-900"
+              : "border-amber-200 bg-amber-50 text-amber-900",
+          )}
+        >
+          <div className="flex items-center gap-2.5">
+            <MaterialIcon name="warning" className="shrink-0 text-[20px]" />
+            <div>
+              <p className="font-bold">
+                {negState.isBlocked
+                  ? "New Orders Paused — Negative Wallet Limit Reached"
+                  : "Negative Wallet Balance Notice"}
+              </p>
+              <p className="text-xs">
+                Available balance is{" "}
+                <span className="font-bold">{formatTaka(wallet?.availableBalance ?? 0)}</span> due
+                to RTO deductions. Top up at least{" "}
+                <span className="font-bold">{formatTaka(negState.amountNeededToClear)}</span> to
+                clear dues.
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/dropshipper/wallet?tab=topup"
+            className="rounded-lg bg-slate-900 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-slate-800"
+          >
+            Top-Up Now
+          </Link>
+        </div>
+      ) : null}
+
+      {/* 6 Executive KPI Cards */}
+      <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-slate-500">Available Wallet Balance</p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#d6f7f5] text-[#0b5e56]">
+              <MaterialIcon name="account_balance_wallet" className="text-[18px]" />
+            </span>
+          </div>
+          <p
+            className={cn(
+              "mt-2 text-2xl font-extrabold tabular-nums",
+              (wallet?.availableBalance ?? 0) < 0 ? "text-rose-600" : "text-[#0b5e56]",
+            )}
+          >
+            {loading ? "—" : formatTaka(wallet?.availableBalance ?? 0)}
+          </p>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            Min payout: {formatTaka(wallet?.minWithdrawalAmount ?? 500)} · Pending:{" "}
+            {formatTaka(wallet?.pendingBalance ?? 0)}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-slate-500">True Net Profit (Ad-Adjusted)</p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-50 text-emerald-700">
+              <MaterialIcon name="monitoring" className="text-[18px]" />
+            </span>
+          </div>
+          <p
+            className={cn(
+              "mt-2 text-2xl font-extrabold tabular-nums",
+              (analyticsOverview?.net_profit_bdt ?? 0) < 0 ? "text-rose-600" : "text-emerald-700",
+            )}
+          >
+            {loading ? "—" : formatTaka(analyticsOverview?.net_profit_bdt ?? 0)}
+          </p>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            Gross {formatTaka(analyticsOverview?.gross_profit_bdt ?? 0)} − Ads{" "}
+            {formatTaka(analyticsOverview?.ad_spend_bdt ?? 0)}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-slate-500">Pending Confirmation</p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-amber-50 text-amber-600">
+              <MaterialIcon name="pending_actions" className="text-[18px]" />
+            </span>
+          </div>
+          <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
+            {loading ? "—" : String(analyticsOverview?.pending_partner_count ?? 0)}
+          </p>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            Storefront orders waiting for your 1-click dispatch
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-slate-500">Active Orders</p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-sky-50 text-sky-600">
+              <MaterialIcon name="local_shipping" className="text-[18px]" />
+            </span>
+          </div>
+          <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
+            {loading ? "—" : String(wallet?.activeOrdersCount ?? 0)}
+          </p>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            {wallet?.tier === "new"
+              ? `Limit: ${wallet.newSellerMaxActiveOrders} active (New Seller)`
+              : "Unlimited active orders"}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-slate-500">Delivered &amp; RTO Rate</p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-[#0b5e56]">
+              <MaterialIcon name="verified" className="text-[18px]" />
+            </span>
+          </div>
+          <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
+            {loading ? "—" : `${wallet?.deliveredCount ?? 0}`}
+            <span className="ml-1.5 text-sm font-semibold text-slate-500">
+              · {(wallet?.rtoRate ?? 0).toFixed(1)}% RTO
+            </span>
+          </p>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            {wallet?.returnedCount ?? 0} returned · Plan: {subscription?.plan.name ?? "Starter"}
+          </p>
+        </div>
+
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="flex items-center justify-between">
+            <p className="text-xs font-semibold text-slate-500">Incomplete Checkouts</p>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-orange-50 text-orange-600">
+              <MaterialIcon name="shopping_cart_checkout" className="text-[18px]" />
+            </span>
+          </div>
+          <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
+            {loading ? "—" : String(analyticsOverview?.incomplete_open_count ?? 0)}
+          </p>
+          <p className="mt-0.5 text-[11px] text-slate-500">
+            {analyticsOverview?.incomplete_converted_count ?? 0} recovered ·{" "}
+            <Link
+              href="/dropshipper/orders/incomplete"
+              className="font-semibold text-[#0b5e56] hover:underline"
+            >
+              Recover now →
+            </Link>
+          </p>
+        </div>
+      </div>
+
+      {/* Implesia vs External Split Bar + New Seller Tier Progress */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <div className="flex items-center justify-between text-xs">
+            <span className="font-bold text-slate-900">Fulfillment Split (Implesia vs Own)</span>
+            <span className="font-semibold text-slate-500 tabular-nums">
+              {implesiaOrders} Implesia · {externalOrders} Self-Fulfilled
+            </span>
+          </div>
+          <div className="mt-3 flex h-3 w-full overflow-hidden rounded-full bg-slate-100">
+            <div
+              className="bg-[#0b5e56] transition-all"
+              style={{ width: `${implesiaOrders + externalOrders === 0 ? 50 : implesiaPct}%` }}
+            />
+            <div
+              className="bg-[#2bc0b5] transition-all"
+              style={{ width: `${implesiaOrders + externalOrders === 0 ? 50 : externalPct}%` }}
+            />
+          </div>
+          <div className="mt-2 flex items-center justify-between text-[11px] text-slate-500">
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#0b5e56]" />
+              Implesia Warehouse ({implesiaPct}%)
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-[#2bc0b5]" />
+              External / Self-Fulfilled ({externalPct}%)
+            </span>
+          </div>
+        </section>
+
+        <section className="rounded-2xl border border-[#2bc0b5]/40 bg-gradient-to-r from-[#d6f7f5]/60 to-white p-4 shadow-2xs">
+          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="flex items-center gap-2 font-bold text-[#0b5e56]">
+              <MaterialIcon name="workspace_premium" className="text-[18px]" />
+              {wallet?.tier === "new" ? "New Seller Tier Progress" : "Trusted Partner Status"}
+            </div>
+            <span className="font-bold text-[#0b5e56] tabular-nums">
+              {wallet?.tier === "new"
+                ? `${wallet.deliveredCount} / ${wallet.trustedDeliveryThreshold} deliveries`
+                : `${wallet?.deliveredCount ?? 0} delivered · Unlimited active orders`}
+            </span>
+          </div>
+          <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-white/80 ring-1 ring-[#2bc0b5]/30">
+            <div
+              className="h-full rounded-full bg-[#0b5e56] transition-all"
+              style={{ width: `${wallet?.tier === "new" ? progressPct : 100}%` }}
+            />
+          </div>
+          <p className="mt-2 text-[11px] text-slate-600">
+            {wallet?.tier === "new"
+              ? "Complete deliveries to unlock unlimited simultaneous active Implesia orders."
+              : "You have unlocked unlimited active orders and priority white-label fulfillment."}
+          </p>
+        </section>
+      </div>
+
+      {/* Recent Orders Table */}
+      <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+        <div className="flex items-center justify-between border-b border-slate-100 px-5 py-3.5">
+          <h2 className="text-sm font-bold text-slate-900">Recent Orders</h2>
+          <Link
+            href="/dropshipper/orders"
+            className="text-xs font-bold text-[#0b5e56] hover:underline"
+          >
+            View All Orders →
+          </Link>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold text-slate-500">
+                <th className="px-4 py-2.5">Order #</th>
+                <th className="px-4 py-2.5">Customer</th>
+                <th className="px-4 py-2.5">Fulfillment</th>
+                <th className="px-4 py-2.5 text-right">COD Total</th>
+                <th className="px-4 py-2.5 text-right">Profit</th>
+                <th className="px-4 py-2.5">Status</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {loading ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-xs text-slate-400">
+                    Loading recent orders...
+                  </td>
+                </tr>
+              ) : recentOrders.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-8 text-center text-xs text-slate-500">
+                    No orders yet.{" "}
+                    <Link
+                      href="/dropshipper/catalog"
+                      className="font-semibold text-[#0b5e56] underline"
+                    >
+                      Browse Implesia Catalog
+                    </Link>{" "}
+                    or{" "}
+                    <Link
+                      href="/dropshipper/orders/new"
+                      className="font-semibold text-[#0b5e56] underline"
+                    >
+                      create an offline order
+                    </Link>
+                    .
+                  </td>
+                </tr>
+              ) : (
+                recentOrders.map((order) => (
+                  <tr key={order.id} className="hover:bg-slate-50/70">
+                    <td className="px-4 py-2.5">
+                      <p className="font-mono text-xs font-bold text-slate-900">{order.number}</p>
+                      <p className="text-[11px] text-slate-400">
+                        {formatDhakaDateTime(order.createdAt)}
+                      </p>
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <p className="text-xs font-semibold text-slate-800">{order.customerName}</p>
+                      <p className="text-[11px] text-slate-500">
+                        {order.phone} · {order.district}
+                      </p>
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <span
+                        className={cn(
+                          "inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
+                          order.fulfillmentOwner === "partner"
+                            ? "bg-amber-50 text-amber-800"
+                            : "bg-[#d6f7f5] text-[#0b5e56]",
+                        )}
+                      >
+                        {order.fulfillmentOwner === "partner" ? "Self-Fulfilled" : "Implesia"}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 text-right text-xs font-semibold tabular-nums text-slate-800">
+                      {formatTaka(order.customerTotal)}
+                    </td>
+                    <td className="px-4 py-2.5 text-right text-xs font-bold tabular-nums text-emerald-700">
+                      +{formatTaka(order.profitAmount)}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-slate-700">
+                        {order.partnerFulfillmentStatus === "pending_partner"
+                          ? "Pending Confirmation"
+                          : order.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  );
+}

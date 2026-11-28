@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
@@ -20,13 +19,12 @@ import {
   ActiveStatusField,
   adminButtonClass,
   adminFieldClass,
-  AdminPageHeader,
   FieldError,
   FieldLabel,
   VisibilityBadge,
 } from "../../../_components/admin-ui";
 import { FormCloseGuard } from "../../../_components/form-close-guard";
-import { findCmsPage } from "../../../_config/cms";
+import { AboutCmsHeader } from "./about-cms-header";
 
 const CARDS = [
   { key: "vision", label: "Vision" },
@@ -87,7 +85,6 @@ export function AboutMissionEditor() {
   const [notice, setNotice] = useState("");
   const [savedKey, setSavedKey] = useState<CardKey | null>(null);
   const focusId = useRef<string | null>(null);
-  const page = findCmsPage("about");
   const drawerOpen = Boolean(opened);
 
   useEffect(() => {
@@ -152,64 +149,11 @@ export function AboutMissionEditor() {
 
   return (
     <div className="min-w-0 space-y-4">
-      <div>
-        <nav
-          aria-label="Breadcrumb"
-          className="mb-3 flex flex-wrap items-center gap-1 text-sm text-neutral-500"
-        >
-          <Link
-            href="/admin/pages/about"
-            className="font-medium hover:text-neutral-950"
-          >
-            About
-          </Link>
-          <MaterialIcon
-            name="chevron_right"
-            className="text-[16px] text-neutral-300"
-          />
-          <span className="font-medium text-neutral-950">Mission & vision</span>
-        </nav>
-        {page ? (
-          <div
-            className="mb-4 flex gap-2 overflow-x-auto pb-1"
-            aria-label="About sections"
-          >
-            {page.sections.map((section) => {
-              const active = section.id === "mission";
-              return (
-                <Link
-                  key={section.id}
-                  href={`${page.href}/${section.id}`}
-                  aria-current={active ? "page" : undefined}
-                  className={cn(
-                    "inline-flex h-9 shrink-0 items-center rounded-full px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
-                    active
-                      ? "bg-neutral-950 font-medium text-white"
-                      : "bg-white font-medium text-neutral-600 ring-1 ring-neutral-200 hover:bg-neutral-50",
-                  )}
-                >
-                  {section.label}
-                </Link>
-              );
-            })}
-          </div>
-        ) : null}
-        <AdminPageHeader
-          title="Mission & vision"
-          description="Two cards — vision and mission. Hidden cards stay off the about page."
-          action={
-            <a
-              href="/about-us"
-              target="_blank"
-              rel="noreferrer"
-              className={adminButtonClass.secondary}
-            >
-              View on site
-              <MaterialIcon name="open_in_new" className="text-[18px]" />
-            </a>
-          }
-        />
-      </div>
+      <AboutCmsHeader
+        title="Mission & vision"
+        description="Two cards — vision and mission. Hidden cards stay off the about page."
+        sectionId="mission"
+      />
 
       {loadError ? (
         <p className="rounded-2xl bg-white px-4 py-3 text-sm text-red-700 ring-1 ring-red-200">
@@ -258,24 +202,30 @@ export function AboutMissionEditor() {
               {CARDS.map((entry, index) => {
                 const card = cardFor(entry.key);
                 if (!card) return null;
-                const dark = index === 1;
+                const dark = index === 0;
                 return (
                   <button
                     key={entry.key}
                     type="button"
                     onClick={() => setCard(entry.key)}
                     className={cn(
-                      "rounded-2xl border p-5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:p-6",
+                      "relative overflow-hidden rounded-2xl border p-5 text-left transition-shadow hover:shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:p-6",
                       dark
-                        ? "border-transparent bg-[linear-gradient(100deg,#071820_0%,#070c14_46%,#05060a_100%)] text-white"
+                        ? "border-white/10 bg-[linear-gradient(125deg,#071a22_0%,#061018_52%,#05070c_100%)] text-white"
                         : "border-neutral-200/90 bg-white",
                     )}
                   >
+                    {!dark ? (
+                      <span
+                        aria-hidden
+                        className="absolute inset-x-0 top-0 h-1 bg-gradient-to-r from-primary via-teal-400 to-primary/40"
+                      />
+                    ) : null}
                     <span
                       className={cn(
                         "mb-3 flex size-10 items-center justify-center rounded-xl",
                         dark
-                          ? "bg-white/10 text-primary"
+                          ? "bg-primary/15 text-primary ring-1 ring-primary/25"
                           : "bg-primary/10 text-primary",
                       )}
                     >
@@ -296,7 +246,7 @@ export function AboutMissionEditor() {
                     <span
                       className={cn(
                         "block text-sm leading-relaxed",
-                        dark ? "text-white/70" : "text-neutral-600",
+                        dark ? "text-white/75" : "text-neutral-600",
                       )}
                     >
                       {card.description}
@@ -336,24 +286,24 @@ export function AboutMissionEditor() {
                       savedKey === entry.key && "bg-emerald-50",
                     )}
                   >
-                    <div className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:px-4">
+                    <div className="flex flex-col gap-2.5 px-3 py-3 sm:flex-row sm:items-center sm:px-4">
                       <button
                         id={`about-mission-${entry.key}`}
                         type="button"
                         onClick={() => setCard(entry.key)}
-                        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                        className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:gap-3"
                       >
                         <span className="w-5 shrink-0 text-right text-xs text-neutral-500 tabular-nums">
                           {index + 1}
                         </span>
-                        <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-admin-canvas text-primary">
+                        <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-admin-canvas text-primary sm:size-12">
                           <MaterialIcon
                             name={card.icon || "notes"}
-                            className="text-[22px]"
+                            className="text-[20px] sm:text-[22px]"
                           />
                         </span>
                         <span className="min-w-0">
-                          <span className="flex min-w-0 items-center gap-2">
+                          <span className="flex min-w-0 flex-wrap items-center gap-2">
                             <span className="truncate text-sm font-semibold text-neutral-950">
                               {card.title || entry.label}
                             </span>
@@ -364,13 +314,15 @@ export function AboutMissionEditor() {
                           </span>
                         </span>
                       </button>
-                      <button
-                        type="button"
-                        onClick={() => setCard(entry.key)}
-                        className={adminButtonClass.quiet}
-                      >
-                        Edit
-                      </button>
+                      <div className="flex shrink-0 items-center justify-end border-t border-neutral-100/80 pt-2 sm:border-t-0 sm:pt-0">
+                        <button
+                          type="button"
+                          onClick={() => setCard(entry.key)}
+                          className={adminButtonClass.quiet}
+                        >
+                          Edit
+                        </button>
+                      </div>
                     </div>
                   </li>
                 );
@@ -567,18 +519,18 @@ function CardDrawer({
             ) : null}
           </div>
         </div>
-        <div className="flex shrink-0 items-center justify-end gap-2 border-t border-neutral-100 px-5 py-3">
+        <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-neutral-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
           {error ? (
             <p
               role="alert"
-              className="mr-auto text-sm font-medium text-red-700"
+              className="text-sm font-medium text-red-700 sm:mr-auto"
             >
               {error}
             </p>
           ) : notice ? (
             <p
               role="status"
-              className="mr-auto text-sm font-medium text-emerald-800"
+              className="text-sm font-medium text-emerald-800 sm:mr-auto"
             >
               {notice}
             </p>
@@ -587,7 +539,7 @@ function CardDrawer({
             type="button"
             data-form-dismiss=""
             onClick={onClose}
-            className={adminButtonClass.secondary}
+            className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
           >
             Cancel
           </button>
@@ -595,7 +547,7 @@ function CardDrawer({
             type="button"
             onClick={save}
             disabled={saving}
-            className={adminButtonClass.primary}
+            className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
           >
             {saving ? "Saving…" : "Save changes"}
           </button>

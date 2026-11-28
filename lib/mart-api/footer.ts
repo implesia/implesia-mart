@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { unstable_rethrow } from "next/navigation";
 
 import {
@@ -92,7 +93,7 @@ async function readError(response: Response, fallback: string) {
  * The live footer. Always fetched fresh from the API (`no-store`, no edge or KV cache), so a
  * saved edit shows on the next request. Falls back to the built-in footer if the API fails.
  */
-export async function listPublicFooter(): Promise<FooterConfig> {
+export const listPublicFooter = cache(async (): Promise<FooterConfig> => {
   try {
     const response = await fetch(`${API_BASE_URL}/api/v1/site/footer`, {
       headers: { Accept: "application/json" },
@@ -116,7 +117,7 @@ export async function listPublicFooter(): Promise<FooterConfig> {
     console.warn("[footer] public footer unavailable; showing the built-in footer:", error instanceof Error ? error.message : error);
     return DEFAULT_FOOTER;
   }
-}
+});
 
 export async function getAdminFooter(): Promise<FooterAdmin> {
   const response = await authorizedFetch(ADMIN_URL);

@@ -13,6 +13,7 @@ import {
   reorderFeaturedItems,
   updateFeaturedCopy,
   updateFeaturedItem,
+  type FeaturedItem,
   type FeaturedProduct,
   type FeaturedSection,
 } from "@/lib/mart-api/featured";
@@ -21,18 +22,18 @@ import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
 import { AdminFormModal } from "../../_components/admin-form-modal";
+import { adminButtonClass, FieldError } from "../../_components/admin-ui";
+import { useAdminNotify, useConfirmDelete } from "../../_components/confirm-delete";
 import { FormCloseGuard } from "../../_components/form-close-guard";
-import {
-  adminButtonClass,
-  adminFieldClass,
-  FieldError,
-  FieldLabel,
-} from "../../_components/admin-ui";
 import { HomeCmsHeader } from "./home-cms-header";
 import { SectionCopyForm } from "./section-copy-form";
-import { useConfirmDelete } from "../../_components/confirm-delete";
 
-type Draft = { productId: string };
+type PickerDraft = {
+  single: string | null;
+  multi: string[];
+};
+
+const EMPTY_DRAFT: PickerDraft = { single: null, multi: [] };
 
 export function FeaturedProducts() {
   const params = useSearchParams();
@@ -43,24 +44,30 @@ export function FeaturedProducts() {
   const [section, setSection] = useState<FeaturedSection | null>(null);
   const [loadError, setLoadError] = useState("");
   const [openKey, setOpenKey] = useState<string | null>(null);
-  const [draft, setDraft] = useState<Draft | null>(null);
-  const [baseline, setBaseline] = useState<Draft | null>(null);
-  const [productError, setProductError] = useState("");
+  const [draft, setDraft] = useState<PickerDraft | null>(null);
+  const [baseline, setBaseline] = useState<PickerDraft | null>(null);
   const [formError, setFormError] = useState("");
   const [saving, setSaving] = useState(false);
-  const [notice, setNotice] = useState("");
   const [savedId, setSavedId] = useState<string | null>(null);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<"list" | "grid">("list");
+  const [filterQuery, setFilterQuery] = useState("");
   const confirmDelete = useConfirmDelete();
+  const notify = useAdminNotify();
   const [dragId, setDragId] = useState<string | null>(null);
   const [overId, setOverId] = useState<string | null>(null);
   const [resolved, setResolved] = useState<string | null>(null);
   const focusId = useRef<string | null>(null);
-  const productFieldId = useId();
+
   const items = section?.items ?? [];
   const choices = section?.choices ?? [];
   const byId = new Map(choices.map((item) => [item.id, item]));
   const used = new Set(items.map((item) => item.productId));
-  const unused = choices.filter((item) => !used.has(item.id));
+  const unusedCount = choices.filter((item) => !used.has(item.id)).length;
+  const hiddenCount = items.filter((item) => {
+    const product = item.product ?? byId.get(item.productId);
+    return product ? !product.published : true;
+  }).length;
 
   useEffect(() => {
     let cancelled = false;
@@ -82,20 +89,16 @@ export function FeaturedProducts() {
   if ((selected === null || section) && selected !== openKey) {
     setOpenKey(selected);
     setResolved(selected);
-    setProductError("");
     setFormError("");
     if (!selected || !section) {
       setDraft(null);
       setBaseline(null);
     } else if (selected === "new") {
-      const taken = new Set(section.items.map((item) => item.productId));
-      const next = section.choices.find((item) => !taken.has(item.id));
-      const nextDraft = next ? { productId: next.id } : null;
-      setDraft(nextDraft);
-      setBaseline(nextDraft);
+      setDraft(EMPTY_DRAFT);
+      setBaseline(EMPTY_DRAFT);
     } else {
       const item = section.items.find((entry) => entry.id === selected);
-      const nextDraft = item ? { productId: item.productId } : null;
+      const nextDraft = item ? { single: item.productId, multi: [] } : null;
       setDraft(nextDraft);
       setBaseline(nextDraft);
     }
@@ -116,12 +119,9 @@ export function FeaturedProducts() {
     router.replace(query ? `${pathname}?${query}` : pathname, { scroll: false });
   }
 
-  function flash(message: string) {
-    setNotice(message);
-    window.setTimeout(() => {
-      setNotice("");
-      setSavedId(null);
-    }, 1600);
+  function highlightSaved(id: string) {
+    setSavedId(id);
+    window.setTimeout(() => setSavedId(null), 1600);
   }
 
   async function saveCopy(next: Record<string, string>) {
@@ -137,29 +137,72 @@ export function FeaturedProducts() {
 
   async function save() {
     if (!draft || saving || !section) return;
-    if (!draft.productId) {
-      setProductError("Choose a product.");
+
+    if (creating) {
+      if (draft.multi.length === 0) {
+        setFormError("Select at least one product to add.");
+        return;
+      }
+      setSaving(true);
+      setFormError("");
+      const createdItems: FeaturedItem[] = [];
+      let failureMessage = "";
+      for (const productId of draft.multi) {
+        try {
+          createdItems.push(await createFeaturedItem(productId));
+        } catch (error) {
+          failureMessage =
+            error instanceof MartApiError ? error.message : "Could not add one of the products.";
+          break;
+        }
+      }
+      if (createdItems.length > 0) {
+        setSection((current) =>
+          current ? { ...current, items: [...current.items, ...createdItems] } : current,
+        );
+        const last = createdItems[createdItems.length - 1];
+        if (last) {
+          highlightSaved(last.id);
+          focusId.current = last.id;
+        }
+      }
+      setSaving(false);
+      if (failureMessage) {
+        const addedSet = new Set(createdItems.map((item) => item.productId));
+        setDraft({
+          single: null,
+          multi: draft.multi.filter((id) => !addedSet.has(id)),
+        });
+        setFormError(failureMessage);
+        return;
+      }
+      notify(
+        createdItems.length === 1
+          ? "Product added to featured"
+          : `${createdItems.length} products added to featured`,
+        "ok",
+      );
+      setEdit(null);
       return;
     }
+
+    if (!draft.single || !selected) return;
     setSaving(true);
     setFormError("");
     try {
-      if (creating) {
-        const created = await createFeaturedItem(draft.productId);
-        setSection({ ...section, items: [...section.items, created] });
-        setSavedId(created.id);
-        focusId.current = created.id;
-      } else if (selected) {
-        const updated = await updateFeaturedItem(selected, draft.productId);
-        setSection({
-          ...section,
-          items: section.items.map((entry) => (entry.id === selected ? updated : entry)),
-        });
-        setSavedId(selected);
-        focusId.current = selected;
-      }
+      const updated = await updateFeaturedItem(selected, draft.single);
+      setSection((current) =>
+        current
+          ? {
+              ...current,
+              items: current.items.map((entry) => (entry.id === selected ? updated : entry)),
+            }
+          : current,
+      );
+      highlightSaved(selected);
+      focusId.current = selected;
       setSaving(false);
-      flash("Saved");
+      notify("Featured product updated", "ok");
       setEdit(null);
     } catch (error) {
       setSaving(false);
@@ -170,13 +213,15 @@ export function FeaturedProducts() {
   function remove(id: string) {
     if (!section) return;
     void confirmDelete({
-      title: "Remove this product from the home page?",
+      title: "Remove this product from featured?",
       description: "It stays in your catalog. Only this home page spot is removed.",
-      successMessage: "Removed",
+      successMessage: "Removed from featured",
       errorMessage: "Could not remove the product.",
       onConfirm: async () => {
         await deleteFeaturedItem(id);
-        setSection({ ...section, items: section.items.filter((item) => item.id !== id) });
+        setSection((current) =>
+          current ? { ...current, items: current.items.filter((item) => item.id !== id) } : current,
+        );
         if (selected === id) setEdit(null);
       },
     });
@@ -223,7 +268,7 @@ export function FeaturedProducts() {
   }
 
   if (!section && !loadError) {
-    return <div className="h-40 animate-pulse rounded-2xl bg-white ring-1 ring-neutral-200/90" />;
+    return <div className="h-44 animate-pulse rounded-2xl bg-white ring-1 ring-neutral-200/90" />;
   }
   if (!section) {
     return (
@@ -234,37 +279,45 @@ export function FeaturedProducts() {
   }
 
   const missing = Boolean(selected && selected !== "new" && resolved === selected && !draft);
-  const draftProduct = draft ? byId.get(draft.productId) : undefined;
-  const keptProductId = creating ? "" : (items.find((item) => item.id === selected)?.productId ?? "");
+  const needle = filterQuery.trim().toLowerCase();
+  const canReorder = !needle;
+  const visibleItems = items
+    .map((item, index) => ({
+      item,
+      index,
+      product: item.product ?? byId.get(item.productId),
+    }))
+    .filter(({ product }) => {
+      if (!needle) return true;
+      return (product?.title ?? "").toLowerCase().includes(needle);
+    });
 
   return (
     <div className="min-w-0 space-y-4">
       <HomeCmsHeader
         title="Featured products"
-        description="Manage the products shown in the featured section on your storefront."
+        description="Manage which products appear in the featured section on the home page and their display order."
         sectionId="featured"
         extra={
           <button
             type="button"
             onClick={() => setEdit("new")}
-            disabled={unused.length === 0}
-            title={unused.length === 0 ? "Every catalog product is already featured." : undefined}
-            className={adminButtonClass.primary}
+            disabled={unusedCount === 0}
+            title={unusedCount === 0 ? "Every catalog product is already featured." : undefined}
+            className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="add" className="text-[18px]" />
-            Add product
+            Add products
           </button>
         }
       />
 
       {loadError ? (
-        <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700">{loadError}</p>
-      ) : null}
-      {notice && !draft ? (
-        <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice}. The featured list is up to date.
+        <p className="rounded-xl bg-red-50 px-3 py-2 text-sm text-red-700" role="alert">
+          {loadError}
         </p>
       ) : null}
+
       {missing ? (
         <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 ring-1 ring-neutral-200/90">
           This product is no longer in the featured list.{" "}
@@ -275,19 +328,55 @@ export function FeaturedProducts() {
       ) : null}
 
       <section
-        className="overflow-hidden rounded-2xl bg-[#f5f6f8] ring-1 ring-neutral-200/90"
-        aria-labelledby="featured-preview-heading"
+        aria-labelledby="featured-list-heading"
+        className="overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-neutral-200/90"
       >
-        <div className="px-4 pt-4 sm:px-5">
-          <h2 id="featured-preview-heading" className="text-sm font-semibold text-neutral-950">
-            Storefront preview
-          </h2>
-          <p className="mt-0.5 text-sm text-neutral-500">
-            Shown on the home page, in this order. Hidden products stay off the home page.
-          </p>
+        {/* Clean Card Header */}
+        <div className="flex flex-col gap-3 border-b border-neutral-100 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h2 id="featured-list-heading" className="truncate text-base font-semibold text-neutral-950">
+                {section.heading || "Featured products"}
+              </h2>
+              <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-primary">
+                {items.length === 1 ? "1 product" : `${items.length} products`}
+              </span>
+              {hiddenCount > 0 ? (
+                <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
+                  {hiddenCount} hidden
+                </span>
+              ) : null}
+            </div>
+            <p className="mt-0.5 truncate text-xs text-neutral-500">
+              {section.viewAllLabel || "View all"}:{" "}
+              <span className="font-mono text-neutral-600">{section.viewAllHref || "/products"}</span>
+            </p>
+          </div>
+
+          <button
+            type="button"
+            aria-expanded={settingsOpen}
+            onClick={() => setSettingsOpen((open) => !open)}
+            className={cn(
+              adminButtonClass.secondary,
+              "h-9 w-full shrink-0 justify-between px-3 text-xs sm:h-8 sm:w-auto sm:justify-center",
+              settingsOpen && "bg-neutral-100 text-neutral-950",
+            )}
+          >
+            <span className="inline-flex items-center gap-1.5">
+              <MaterialIcon name="tune" className="text-[16px]" />
+              Heading &amp; link
+            </span>
+            <MaterialIcon
+              name={settingsOpen ? "expand_less" : "expand_more"}
+              className="text-[17px] text-neutral-500"
+            />
+          </button>
         </div>
-        <div className="px-4 py-4 sm:px-5">
-          <div className="rounded-2xl border border-neutral-200/90 bg-white px-4 py-4 sm:px-5 sm:py-5">
+
+        {/* Collapsible Section Copy Settings */}
+        {settingsOpen ? (
+          <div className="border-b border-neutral-100 bg-[#fafbfc] px-4 py-4 sm:px-5">
             <SectionCopyForm
               values={{
                 heading: section.heading,
@@ -295,178 +384,298 @@ export function FeaturedProducts() {
                 viewAllHref: section.viewAllHref,
               }}
               fields={[
-                { name: "heading", label: "Heading", wide: true },
+                { name: "heading", label: "Section heading", wide: true },
                 { name: "viewAllLabel", label: "View all label" },
                 { name: "viewAllHref", label: "View all link" },
               ]}
               saveLabel="Save heading"
               onSave={saveCopy}
             />
+          </div>
+        ) : null}
 
-            {items.length === 0 ? (
-              <div className="px-2 py-10 text-center">
-                <p className="text-sm font-semibold text-neutral-950">No featured products yet</p>
-                <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">
-                  Add a catalog product so it appears in the featured row on the home page.
-                </p>
+        {/* Toolbar (Search + List/Grid toggle) */}
+        {items.length > 0 ? (
+          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-neutral-100 bg-neutral-50/60 px-4 py-2.5 sm:px-5">
+            {items.length > 5 ? (
+              <label className="relative block w-full sm:w-64">
+                <MaterialIcon
+                  name="search"
+                  className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[16px] text-neutral-400"
+                />
+                <input
+                  value={filterQuery}
+                  onChange={(event) => setFilterQuery(event.target.value)}
+                  placeholder="Filter featured products…"
+                  aria-label="Filter featured products"
+                  className="h-8 w-full rounded-lg border border-neutral-200 bg-white pr-7 pl-8 text-xs text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
+                />
+                {filterQuery ? (
+                  <button
+                    type="button"
+                    aria-label="Clear filter"
+                    onClick={() => setFilterQuery("")}
+                    className="absolute top-1/2 right-1.5 grid size-5 -translate-y-1/2 place-items-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                  >
+                    <MaterialIcon name="close" className="text-[14px]" />
+                  </button>
+                ) : null}
+              </label>
+            ) : (
+              <p className="text-xs text-neutral-500">
+                Drag rows or use arrows to change the display order on the home page.
+              </p>
+            )}
+
+            <div className="ml-auto flex items-center gap-2">
+              {!canReorder ? (
+                <span className="text-[11px] text-neutral-500">Clear filter to reorder</span>
+              ) : null}
+              <div
+                className="inline-flex rounded-lg bg-neutral-200/70 p-0.5"
+                role="group"
+                aria-label="Layout view"
+              >
                 <button
                   type="button"
-                  onClick={() => setEdit("new")}
-                  disabled={unused.length === 0}
-                  className={cn(adminButtonClass.primary, "mt-4")}
-                >
-                  <MaterialIcon name="add" className="text-[18px]" />
-                  Add product
-                </button>
-              </div>
-            ) : (
-              <ul className="mt-4 grid grid-cols-2 gap-3 xl:grid-cols-4">
-                {items.map((item) => {
-                  const product = item.product ?? byId.get(item.productId);
-                  return (
-                    <li key={item.id}>
-                      <button
-                        type="button"
-                        onClick={() => setEdit(item.id)}
-                        className={cn(
-                          "flex h-full w-full flex-col overflow-hidden rounded-2xl bg-white text-left ring-1 ring-neutral-200",
-                          selected === item.id && "ring-2 ring-primary",
-                        )}
-                      >
-                        <span className="relative aspect-4/5 bg-neutral-100">
-                          {product?.imageSrc ? (
-                            <Image
-                              src={featuredImage(product.imageSrc)}
-                              alt=""
-                              fill
-                              sizes="(max-width: 1280px) 40vw, 20vw"
-                              className="object-cover"
-                            />
-                          ) : null}
-                        </span>
-                        <span className="min-w-0 px-2.5 py-2.5">
-                          <span className="block truncate text-sm font-semibold text-neutral-950">
-                            {product?.title || "Product unavailable"}
-                          </span>
-                          {product ? (
-                            <span className="mt-0.5 block text-xs text-neutral-500">
-                              {formatTaka(product.price)}
-                              {product.published ? "" : " · Hidden"}
-                            </span>
-                          ) : null}
-                        </span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </div>
-        </div>
-      </section>
-
-      {items.length > 0 ? (
-        <section
-          className="overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200/90"
-          aria-labelledby="featured-list-heading"
-        >
-          <div className="border-b border-neutral-100 px-4 py-3 sm:px-5">
-            <h2 id="featured-list-heading" className="text-sm font-semibold text-neutral-950">
-              {items.length === 1 ? "1 product" : `${items.length} products`}
-            </h2>
-          </div>
-          <ol>
-            {items.map((item, index) => {
-              const product = item.product ?? byId.get(item.productId);
-              return (
-                <li
-                  key={item.id}
-                  onDragOver={(event) => {
-                    event.preventDefault();
-                    setOverId(item.id);
-                  }}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    void dropOn(item.id);
-                  }}
+                  aria-pressed={viewMode === "list"}
+                  onClick={() => setViewMode("list")}
+                  title="Compact list view"
                   className={cn(
-                    "border-t border-neutral-100 first:border-t-0",
-                    selected === item.id && "bg-primary/5",
-                    savedId === item.id && "bg-emerald-50",
-                    overId === item.id && dragId && dragId !== item.id && "bg-primary/10",
-                    dragId === item.id && "opacity-60",
+                    "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors",
+                    viewMode === "list"
+                      ? "bg-white text-neutral-950 shadow-2xs"
+                      : "text-neutral-600 hover:text-neutral-900",
                   )}
                 >
-                  <div className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:px-4">
-                    <div className="flex min-w-0 flex-1 items-center gap-2">
-                      <button
-                        type="button"
-                        draggable
-                        aria-label={`Reorder ${product?.title || "product"}`}
-                        onDragStart={(event) => {
-                          event.dataTransfer.setData("text/plain", item.id);
-                          event.dataTransfer.effectAllowed = "move";
-                          setDragId(item.id);
-                        }}
-                        onDragEnd={() => {
-                          setDragId(null);
-                          setOverId(null);
-                        }}
-                        className="grid size-9 shrink-0 cursor-grab place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                      >
-                        <MaterialIcon name="drag_indicator" className="text-[18px]" />
-                      </button>
-                      <button
-                        id={`featured-${item.id}`}
-                        type="button"
-                        onClick={() => setEdit(item.id)}
-                        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
-                      >
-                        <span className="w-5 shrink-0 text-right text-xs text-neutral-500 tabular-nums">
-                          {index + 1}
+                  <MaterialIcon name="view_list" className="text-[16px]" />
+                  <span className="hidden sm:inline">List</span>
+                </button>
+                <button
+                  type="button"
+                  aria-pressed={viewMode === "grid"}
+                  onClick={() => setViewMode("grid")}
+                  title="Compact grid view"
+                  className={cn(
+                    "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors",
+                    viewMode === "grid"
+                      ? "bg-white text-neutral-950 shadow-2xs"
+                      : "text-neutral-600 hover:text-neutral-900",
+                  )}
+                >
+                  <MaterialIcon name="grid_view" className="text-[16px]" />
+                  <span className="hidden sm:inline">Grid</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        ) : null}
+
+        {/* Products Body */}
+        {items.length === 0 ? (
+          <div className="px-4 py-12 text-center">
+            <span className="mx-auto grid size-10 place-items-center rounded-xl bg-neutral-100 text-neutral-400">
+              <MaterialIcon name="star" className="text-[20px]" />
+            </span>
+            <p className="mt-2.5 text-sm font-semibold text-neutral-950">No featured products yet</p>
+            <p className="mx-auto mt-1 max-w-sm text-xs text-neutral-500">
+              Add catalog products to highlight them in the featured section on the home page.
+            </p>
+            <button
+              type="button"
+              onClick={() => setEdit("new")}
+              disabled={unusedCount === 0}
+              className={cn(adminButtonClass.primary, "mt-4 h-9 px-3.5 text-xs")}
+            >
+              <MaterialIcon name="add" className="text-[17px]" />
+              Add products
+            </button>
+          </div>
+        ) : visibleItems.length === 0 ? (
+          <div className="px-4 py-10 text-center">
+            <p className="text-xs font-medium text-neutral-600">
+              No featured products match “{filterQuery}”.
+            </p>
+            <button
+              type="button"
+              onClick={() => setFilterQuery("")}
+              className={cn(adminButtonClass.secondary, "mt-3 h-8 px-3 text-xs")}
+            >
+              Clear filter
+            </button>
+          </div>
+        ) : viewMode === "grid" ? (
+          <ul className="grid grid-cols-1 gap-2.5 p-3.5 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
+            {visibleItems.map(({ item, index, product }) => (
+              <li
+                key={item.id}
+                onDragOver={(event) => {
+                  if (!canReorder) return;
+                  event.preventDefault();
+                  setOverId(item.id);
+                }}
+                onDrop={(event) => {
+                  if (!canReorder) return;
+                  event.preventDefault();
+                  void dropOn(item.id);
+                }}
+                className={cn(
+                  "flex flex-col gap-2 rounded-xl border border-neutral-200/80 bg-white p-2.5 transition-colors",
+                  selected === item.id && "border-primary bg-primary/[0.03]",
+                  savedId === item.id && "border-emerald-300 bg-emerald-50/70",
+                  overId === item.id && dragId && dragId !== item.id && "border-primary bg-primary/10",
+                  dragId === item.id && "opacity-60",
+                )}
+              >
+                <div className="flex items-center gap-2.5">
+                  <span className="grid size-6 shrink-0 place-items-center rounded-full bg-neutral-100 text-[11px] font-semibold tabular-nums text-neutral-500">
+                    {index + 1}
+                  </span>
+                  <CompactThumb product={product} size="md" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-medium text-neutral-950">
+                      {product?.title || "Product unavailable"}
+                    </p>
+                    <div className="mt-0.5 flex items-center gap-1.5 text-xs text-neutral-500">
+                      {product ? <span className="tabular-nums">{formatTaka(product.price)}</span> : null}
+                      {product && !product.published ? (
+                        <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
+                          Hidden
                         </span>
-                        <span className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
-                          {product?.imageSrc ? (
-                            <Image
-                              src={featuredImage(product.imageSrc)}
-                              alt=""
-                              fill
-                              sizes="48px"
-                              className="object-cover"
-                            />
-                          ) : (
-                            <span className="grid size-full place-items-center text-neutral-500">
-                              <MaterialIcon name="image" className="text-[18px]" />
-                            </span>
-                          )}
-                        </span>
-                        <span className="min-w-0">
-                          <span className="block truncate text-sm font-semibold text-neutral-950">
+                      ) : null}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-1 border-t border-neutral-100 pt-1.5">
+                  <div className="flex items-center gap-0.5">
+                    <IconButton
+                      label="Move up"
+                      icon="arrow_upward"
+                      disabled={!canReorder || index === 0}
+                      onClick={() => void move(item.id, -1)}
+                    />
+                    <IconButton
+                      label="Move down"
+                      icon="arrow_downward"
+                      disabled={!canReorder || index === items.length - 1}
+                      onClick={() => void move(item.id, 1)}
+                    />
+                  </div>
+                  <div className="flex items-center gap-0.5">
+                    <IconButton
+                      label="Change product"
+                      icon="swap_horiz"
+                      onClick={() => setEdit(item.id)}
+                    />
+                    <IconButton
+                      label="Remove product"
+                      icon="delete"
+                      danger
+                      onClick={() => remove(item.id)}
+                    />
+                  </div>
+                </div>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <ol className="divide-y divide-neutral-100">
+            {visibleItems.map(({ item, index, product }) => (
+              <li
+                key={item.id}
+                onDragOver={(event) => {
+                  if (!canReorder) return;
+                  event.preventDefault();
+                  setOverId(item.id);
+                }}
+                onDrop={(event) => {
+                  if (!canReorder) return;
+                  event.preventDefault();
+                  void dropOn(item.id);
+                }}
+                className={cn(
+                  "transition-colors hover:bg-neutral-50/70",
+                  selected === item.id && "bg-primary/[0.04]",
+                  savedId === item.id && "bg-emerald-50/70",
+                  overId === item.id && dragId && dragId !== item.id && "bg-primary/10",
+                  dragId === item.id && "opacity-50",
+                )}
+              >
+                <div className="flex flex-col gap-2 px-3.5 py-2.5 sm:flex-row sm:items-center sm:gap-3 sm:px-4">
+                  <div className="flex min-w-0 flex-1 items-center gap-2.5 sm:gap-3">
+                    <button
+                      type="button"
+                      draggable={canReorder}
+                      disabled={!canReorder}
+                      aria-label={`Drag to reorder ${product?.title || "product"}`}
+                      onDragStart={(event) => {
+                        event.dataTransfer.setData("text/plain", item.id);
+                        event.dataTransfer.effectAllowed = "move";
+                        setDragId(item.id);
+                      }}
+                      onDragEnd={() => {
+                        setDragId(null);
+                        setOverId(null);
+                      }}
+                      className="hidden size-7 shrink-0 cursor-grab place-items-center rounded-md text-neutral-400 hover:bg-neutral-100 hover:text-neutral-600 active:cursor-grabbing disabled:cursor-not-allowed disabled:opacity-30 sm:grid"
+                    >
+                      <MaterialIcon name="drag_indicator" className="text-[18px]" />
+                    </button>
+
+                    <span className="grid size-6 shrink-0 place-items-center rounded-full bg-neutral-100 text-[11px] font-semibold tabular-nums text-neutral-500 sm:size-auto sm:w-5 sm:bg-transparent sm:text-right sm:text-xs sm:text-neutral-400">
+                      {index + 1}
+                    </span>
+
+                    <button
+                      id={`featured-${item.id}`}
+                      type="button"
+                      onClick={() => setEdit(item.id)}
+                      className="flex min-w-0 flex-1 items-center gap-2.5 rounded-lg py-0.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:gap-3"
+                    >
+                      <CompactThumb product={product} size="sm" />
+                      <span className="min-w-0 flex-1">
+                        <span className="flex items-center gap-1.5">
+                          <span className="truncate text-sm font-medium text-neutral-950">
                             {product?.title || "Product unavailable"}
                           </span>
-                          <span className="block truncate text-xs text-neutral-500">
-                            {product
-                              ? `${formatTaka(product.price)}${product.published ? "" : " · Hidden"}`
-                              : "Not in the catalog"}
-                          </span>
+                          {product && !product.published ? (
+                            <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
+                              Hidden
+                            </span>
+                          ) : null}
                         </span>
-                      </button>
-                    </div>
-                    <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 pl-11 sm:pl-0">
+                        <span className="mt-0.5 block truncate text-xs tabular-nums text-neutral-500">
+                          {product ? formatTaka(product.price) : "Not in the catalog"}
+                        </span>
+                      </span>
+                    </button>
+                  </div>
+
+                  <div className="flex shrink-0 items-center justify-between gap-1 border-t border-neutral-100/80 pt-1.5 pl-8 sm:justify-end sm:gap-0.5 sm:border-t-0 sm:pt-0 sm:pl-0">
+                    <div className="flex items-center gap-0.5">
                       <IconButton
-                        label="Move earlier"
+                        label="Move up"
                         icon="arrow_upward"
-                        disabled={index === 0}
+                        disabled={!canReorder || index === 0}
                         onClick={() => void move(item.id, -1)}
                       />
                       <IconButton
-                        label="Move later"
+                        label="Move down"
                         icon="arrow_downward"
-                        disabled={index === items.length - 1}
+                        disabled={!canReorder || index === items.length - 1}
                         onClick={() => void move(item.id, 1)}
                       />
-                      <button type="button" onClick={() => setEdit(item.id)} className={adminButtonClass.quiet}>
-                        Edit
+                    </div>
+                    <div className="flex items-center gap-1 sm:gap-0.5">
+                      <button
+                        type="button"
+                        onClick={() => setEdit(item.id)}
+                        aria-label="Change product"
+                        title="Change product"
+                        className="inline-flex h-8 items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-950 sm:size-8 sm:justify-center sm:border-0 sm:bg-transparent sm:px-0 sm:text-neutral-500"
+                      >
+                        <MaterialIcon name="swap_horiz" className="text-[17px]" />
+                        <span className="sm:hidden">Swap</span>
                       </button>
                       <IconButton
                         label="Remove product"
@@ -476,23 +685,25 @@ export function FeaturedProducts() {
                       />
                     </div>
                   </div>
-                </li>
-              );
-            })}
+                </div>
+              </li>
+            ))}
           </ol>
-        </section>
-      ) : null}
+        )}
+      </section>
 
       {draft && baseline ? (
         <FormCloseGuard baseline={baseline} value={draft} onClose={() => setEdit(null)}>
-          <AdminFormModal key={selected ?? "closed"} titleId="featured-drawer-title" size="sm">
+          <AdminFormModal key={selected ?? "closed"} titleId="featured-drawer-title" size="md">
             <div className="flex shrink-0 items-start justify-between gap-3 border-b border-neutral-100 px-5 py-4">
               <div className="min-w-0">
-                <h2 id="featured-drawer-title" className="text-lg font-semibold text-neutral-950">
-                  {creating ? "Add product" : "Edit product"}
+                <h2 id="featured-drawer-title" className="text-base font-semibold text-neutral-950">
+                  {creating ? "Add featured products" : "Change featured product"}
                 </h2>
-                <p className="mt-1 text-sm text-neutral-500">
-                  {creating ? "Choose a product for the featured row." : "Change the featured product."}
+                <p className="mt-0.5 text-xs text-neutral-500">
+                  {creating
+                    ? "Search and select one or more products to feature on the home page."
+                    : "Choose a replacement product for this slot."}
                 </p>
               </div>
               <button
@@ -501,66 +712,26 @@ export function FeaturedProducts() {
                 aria-label="Close"
                 title="Close"
                 onClick={() => setEdit(null)}
-                className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                className="grid size-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
                 <MaterialIcon name="close" className="text-[20px]" />
               </button>
             </div>
-            <div className="min-h-0 flex-1 space-y-4 overflow-y-auto px-5 py-4">
-              {draftProduct ? <ProductPreview product={draftProduct} /> : null}
-              <div>
-                <FieldLabel htmlFor={productFieldId}>
-                  Product <span className="text-red-700">*</span>
-                </FieldLabel>
-                <select
-                  id={productFieldId}
-                  autoFocus
-                  value={draft.productId}
-                  onChange={(event) => {
-                    setDraft({ productId: event.target.value });
-                    setProductError("");
-                  }}
-                  aria-invalid={productError ? true : undefined}
-                  aria-describedby={productError ? `${productFieldId}-error` : undefined}
-                  className={cn(adminFieldClass, productError && "border-red-400")}
-                >
-                  {choices.map((item) => (
-                    <option
-                      key={item.id}
-                      value={item.id}
-                      disabled={used.has(item.id) && item.id !== keptProductId}
-                    >
-                      {item.title}
-                    </option>
-                  ))}
-                </select>
-                {productError ? (
-                  <div id={`${productFieldId}-error`}>
-                    <FieldError message={productError} />
-                  </div>
-                ) : (
-                  <p className="mt-1.5 text-xs text-neutral-500">
-                    Products already in this list stay unavailable.{" "}
-                    {draftProduct && !draftProduct.published
-                      ? "This product is hidden, so it stays off the website until you publish it on the product page."
-                      : "Visibility follows the product’s Live or Hidden status."}
-                  </p>
-                )}
-              </div>
-            </div>
-            <div className="flex shrink-0 items-center justify-end gap-2 border-t border-neutral-100 px-5 py-3">
-              {formError ? <p className="mr-auto text-sm text-red-700">{formError}</p> : null}
-              {notice ? (
-                <p role="status" className="mr-auto text-sm font-medium text-emerald-800">
-                  {notice}
-                </p>
-              ) : null}
-              <button type="button" data-form-dismiss="" onClick={() => setEdit(null)} className={adminButtonClass.secondary}>
-                Cancel
-              </button>
-              <button type="button" onClick={() => void save()} disabled={saving} className={adminButtonClass.primary}>
-                {saving ? "Saving…" : creating ? "Save product" : "Save changes"}
-              </button>
+            <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
+              <FeaturedProductPicker
+                choices={choices}
+                items={items}
+                selected={selected}
+                draft={draft}
+                saving={saving}
+                error={formError}
+                onDraft={(next) => {
+                  setDraft(next);
+                  setFormError("");
+                }}
+                onSave={() => void save()}
+                onClose={() => setEdit(null)}
+              />
             </div>
           </AdminFormModal>
         </FormCloseGuard>
@@ -569,19 +740,232 @@ export function FeaturedProducts() {
   );
 }
 
-function ProductPreview({ product }: { product: FeaturedProduct }) {
+function FeaturedProductPicker({
+  choices,
+  items,
+  selected,
+  draft,
+  saving,
+  error,
+  onDraft,
+  onSave,
+  onClose,
+}: {
+  choices: FeaturedProduct[];
+  items: FeaturedItem[];
+  selected: string | null;
+  draft: PickerDraft;
+  saving: boolean;
+  error: string;
+  onDraft: (next: PickerDraft) => void;
+  onSave: () => void;
+  onClose: () => void;
+}) {
+  const searchId = useId();
+  const [query, setQuery] = useState("");
+  const creating = selected === "new";
+  const byId = new Map(choices.map((item) => [item.id, item]));
+  const used = new Set(items.map((item) => item.productId));
+  const kept = creating ? "" : (items.find((item) => item.id === selected)?.productId ?? "");
+  const needle = query.trim().toLowerCase();
+
+  const filteredOptions = choices.filter((item) => {
+    if (creating && used.has(item.id)) return false;
+    if (!needle) return true;
+    return item.title.toLowerCase().includes(needle);
+  });
+
+  const selectedSet = new Set(draft.multi);
+  const currentSingle = draft.single ? byId.get(draft.single) : undefined;
+
+  function toggleMulti(productId: string) {
+    const next = selectedSet.has(productId)
+      ? draft.multi.filter((id) => id !== productId)
+      : [...draft.multi, productId];
+    onDraft({ single: null, multi: next });
+  }
+
+  function selectAllVisible() {
+    const merged = new Set(draft.multi);
+    for (const option of filteredOptions) merged.add(option.id);
+    onDraft({ single: null, multi: Array.from(merged) });
+  }
+
   return (
-    <div className="flex items-center gap-3 rounded-2xl bg-[#f5f6f8] p-3">
-      <span className="relative size-16 shrink-0 overflow-hidden rounded-xl bg-white">
-        {product.imageSrc ? (
-          <Image src={featuredImage(product.imageSrc)} alt="" fill sizes="64px" className="object-cover" />
-        ) : null}
-      </span>
-      <span className="min-w-0">
-        <span className="block truncate text-sm font-semibold text-neutral-950">{product.title}</span>
-        <span className="mt-0.5 block text-xs text-neutral-500">{formatTaka(product.price)}</span>
-      </span>
+    <div className="space-y-3.5">
+      {!creating && currentSingle ? (
+        <div className="flex items-center gap-3 rounded-xl bg-neutral-50 p-2.5 ring-1 ring-neutral-200/80">
+          <CompactThumb product={currentSingle} size="md" />
+          <div className="min-w-0">
+            <p className="text-[11px] font-medium text-neutral-500">Selected product</p>
+            <p className="truncate text-sm font-semibold text-neutral-950">{currentSingle.title}</p>
+            <p className="text-xs tabular-nums text-neutral-500">
+              {formatTaka(currentSingle.price)}
+              {currentSingle.published ? "" : " · Hidden"}
+            </p>
+          </div>
+        </div>
+      ) : null}
+
+      <div className="relative">
+        <MaterialIcon
+          name="search"
+          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[18px] text-neutral-400"
+        />
+        <input
+          id={searchId}
+          type="search"
+          autoFocus
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          placeholder="Search catalog products…"
+          className="h-10 w-full rounded-xl border border-neutral-200 bg-white pr-3 pl-9 text-sm text-neutral-950 outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
+        />
+      </div>
+
+      {creating ? (
+        <div className="flex items-center justify-between gap-2 text-xs text-neutral-500">
+          <span>
+            {draft.multi.length > 0 ? (
+              <strong className="font-semibold text-neutral-900">
+                {draft.multi.length} selected
+              </strong>
+            ) : (
+              `${filteredOptions.length} available to add`
+            )}
+          </span>
+          <div className="flex items-center gap-3">
+            {filteredOptions.length > 0 ? (
+              <button
+                type="button"
+                onClick={selectAllVisible}
+                className="font-medium text-primary hover:underline"
+              >
+                Select all ({filteredOptions.length})
+              </button>
+            ) : null}
+            {draft.multi.length > 0 ? (
+              <button
+                type="button"
+                onClick={() => onDraft({ single: null, multi: [] })}
+                className="font-medium text-neutral-500 hover:text-neutral-900"
+              >
+                Clear
+              </button>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      <div className="max-h-[48vh] divide-y divide-neutral-100 overflow-y-auto rounded-xl border border-neutral-200/90 bg-white sm:max-h-72">
+        {filteredOptions.length === 0 ? (
+          <p className="px-4 py-8 text-center text-xs text-neutral-500">
+            {needle
+              ? `No products match “${query}”.`
+              : "Every catalog product is already featured."}
+          </p>
+        ) : (
+          filteredOptions.map((item) => {
+            const alreadyUsed = !creating && used.has(item.id) && item.id !== kept;
+            const checked = creating ? selectedSet.has(item.id) : draft.single === item.id;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                disabled={alreadyUsed}
+                onClick={() => {
+                  if (creating) toggleMulti(item.id);
+                  else onDraft({ single: item.id, multi: [] });
+                }}
+                className={cn(
+                  "flex w-full items-center gap-3 px-3 py-2 text-left transition-colors",
+                  checked ? "bg-primary/[0.06]" : "hover:bg-neutral-50",
+                  alreadyUsed && "cursor-not-allowed opacity-45 hover:bg-white",
+                )}
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "grid size-4.5 shrink-0 place-items-center border transition-colors",
+                    creating ? "rounded-md" : "rounded-full",
+                    checked
+                      ? "border-primary bg-primary text-white"
+                      : "border-neutral-300 bg-white text-transparent",
+                  )}
+                >
+                  <MaterialIcon name="check" className="text-[13px]" />
+                </span>
+                <CompactThumb product={item} size="sm" />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-neutral-950">
+                    {item.title}
+                  </span>
+                  <span className="block text-xs tabular-nums text-neutral-500">
+                    {formatTaka(item.price)}
+                    {!item.published ? " · Hidden" : ""}
+                    {alreadyUsed ? " · Already featured" : ""}
+                  </span>
+                </span>
+              </button>
+            );
+          })
+        )}
+      </div>
+
+      {error ? <FieldError message={error} /> : null}
+
+      <div className="flex flex-col-reverse gap-2 pt-1 sm:flex-row sm:items-center sm:justify-end">
+        <button
+          type="button"
+          data-form-dismiss=""
+          onClick={onClose}
+          className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={onSave}
+          disabled={saving || (creating ? draft.multi.length === 0 : !draft.single)}
+          className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
+        >
+          {saving
+            ? "Saving…"
+            : creating
+              ? draft.multi.length > 1
+                ? `Add ${draft.multi.length} products`
+                : "Add product"
+              : "Save changes"}
+        </button>
+      </div>
     </div>
+  );
+}
+
+function CompactThumb({
+  product,
+  size,
+}: {
+  product: FeaturedProduct | undefined;
+  size: "sm" | "md";
+}) {
+  const dim = size === "sm" ? "size-10 rounded-lg" : "size-12 rounded-xl";
+  const px = size === "sm" ? "40px" : "48px";
+  return (
+    <span
+      className={cn(
+        "relative shrink-0 overflow-hidden bg-neutral-100 ring-1 ring-neutral-200/70",
+        dim,
+      )}
+    >
+      {product?.imageSrc ? (
+        <Image src={featuredImage(product.imageSrc)} alt="" fill sizes={px} className="object-cover" />
+      ) : (
+        <span className="grid size-full place-items-center text-neutral-400">
+          <MaterialIcon name="image" className="text-[18px]" />
+        </span>
+      )}
+    </span>
   );
 }
 
@@ -606,7 +990,7 @@ function IconButton({
       disabled={disabled}
       onClick={onClick}
       className={cn(
-        "grid size-9 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-30",
+        "grid size-8 place-items-center rounded-lg text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:pointer-events-none disabled:opacity-30",
         danger && "hover:bg-red-50 hover:text-red-600",
       )}
     >

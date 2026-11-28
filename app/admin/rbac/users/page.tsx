@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState, useSyncExternalStore, type FormEvent } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
@@ -11,6 +12,7 @@ import {
   AdminNotice,
   AdminPageHeader,
   adminButtonClass,
+  adminFieldClass,
 } from "@/app/admin/_components/admin-ui";
 import { useAdminNotify } from "@/app/admin/_components/confirm-delete";
 import {
@@ -113,6 +115,7 @@ export default function RbacUsersPage() {
 
   // Create Staff User modal state
   const [createOpen, setCreateOpen] = useState(false);
+  const [showPassword, setShowPassword] = useState(false);
   const [createDraft, setCreateDraft] = useState({
     fullName: "",
     email: "",
@@ -199,6 +202,16 @@ export default function RbacUsersPage() {
 
   const rowIds = useMemo(() => (users ?? []).map((u) => u.id), [users]);
   const selection = useTableSelection(rowIds);
+  const hasFilters = roleFilter !== "all" || statusFilter !== "all" || appliedSearch.length > 0;
+  const activePct = summary.totalUsers > 0 ? Math.round((summary.activeCount / summary.totalUsers) * 100) : 0;
+
+  function resetFilters() {
+    setRoleFilter("all");
+    setStatusFilter("all");
+    setSearchInput("");
+    setAppliedSearch("");
+    setPage(1);
+  }
 
   function handleSearchSubmit(e: FormEvent) {
     e.preventDefault();
@@ -275,6 +288,7 @@ export default function RbacUsersPage() {
     try {
       const created = await createAdminUser(createDraft);
       setCreateOpen(false);
+      setShowPassword(false);
       setCreateDraft({
         fullName: "",
         email: "",
@@ -297,79 +311,124 @@ export default function RbacUsersPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4 sm:space-y-5">
       <AdminPageHeader
         title="User Accounts"
-        description="Manage staff roles, custom RBAC roles, customer accounts, and active access across Implesia Mart."
+        description="Manage staff roles, custom RBAC permissions, customer accounts, and active access across Implesia Mart."
         action={
-          <button
-            type="button"
-            onClick={() => {
-              setCreateError("");
-              setCreateOpen(true);
-            }}
-            className={adminButtonClass.primary}
-          >
-            <MaterialIcon name="person_add" className="text-[18px]" />
-            Create Staff User
-          </button>
+          <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
+            <Link
+              href="/admin/rbac/roles"
+              className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
+            >
+              <MaterialIcon name="shield_person" className="text-[18px]" />
+              Manage Roles
+            </Link>
+            <button
+              type="button"
+              onClick={() => {
+                setCreateError("");
+                setShowPassword(false);
+                setCreateOpen(true);
+              }}
+              className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
+            >
+              <MaterialIcon name="person_add" className="text-[18px]" />
+              Create Staff User
+            </button>
+          </div>
         }
       />
 
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+      {/* Interactive KPI Strip */}
+      <div className="grid grid-cols-2 gap-2.5 sm:gap-3 lg:grid-cols-4">
         {[
           {
             label: "Total Users",
             value: summary.totalUsers,
+            sub: "All registered accounts",
             icon: "group",
             accent: "bg-slate-100 text-slate-700",
+            active: roleFilter === "all" && statusFilter === "all",
+            onClick: () => {
+              setRoleFilter("all");
+              setStatusFilter("all");
+              setPage(1);
+            },
           },
           {
             label: "Staff Accounts",
             value: summary.staffCount,
+            sub: "Admin panel access",
             icon: "admin_panel_settings",
             accent: "bg-indigo-50 text-indigo-700",
+            active: roleFilter === "staff",
+            onClick: () => {
+              setRoleFilter("staff");
+              setStatusFilter("all");
+              setPage(1);
+            },
           },
           {
             label: "Customers",
             value: summary.customerCount,
+            sub: "Storefront shoppers",
             icon: "shopping_bag",
             accent: "bg-teal-50 text-teal-700",
+            active: roleFilter === "customer",
+            onClick: () => {
+              setRoleFilter("customer");
+              setStatusFilter("all");
+              setPage(1);
+            },
           },
           {
             label: "Active Accounts",
             value: summary.activeCount,
+            sub: `${activePct}% of total`,
             icon: "check_circle",
             accent: "bg-emerald-50 text-emerald-700",
+            active: statusFilter === "active",
+            onClick: () => {
+              setStatusFilter(statusFilter === "active" ? "all" : "active");
+              setPage(1);
+            },
           },
         ].map((kpi) => (
-          <div
+          <button
             key={kpi.label}
-            className="flex items-center justify-between rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-xs"
+            type="button"
+            onClick={kpi.onClick}
+            className={cn(
+              "group flex items-center justify-between gap-2 rounded-2xl bg-white p-3.5 text-left ring-1 transition-all hover:-translate-y-0.5 hover:shadow-sm sm:p-4",
+              kpi.active
+                ? "ring-primary/40 shadow-xs"
+                : "ring-neutral-200/90 hover:ring-neutral-300",
+            )}
           >
-            <div>
-              <p className="text-xs font-medium text-slate-500">{kpi.label}</p>
-              <p className="mt-1 text-2xl font-bold tabular-nums text-slate-900">
+            <div className="min-w-0">
+              <p className="truncate text-xs font-medium text-neutral-500">{kpi.label}</p>
+              <p className="mt-1 text-xl font-bold tabular-nums text-neutral-950 sm:text-2xl">
                 {kpi.value}
               </p>
+              <p className="mt-0.5 truncate text-[11px] text-neutral-400">{kpi.sub}</p>
             </div>
             <div
               className={cn(
-                "flex h-10 w-10 items-center justify-center rounded-xl",
+                "flex size-10 shrink-0 items-center justify-center rounded-xl transition-transform group-hover:scale-105",
                 kpi.accent,
               )}
             >
               <MaterialIcon name={kpi.icon} className="text-[20px]" />
             </div>
-          </div>
+          </button>
         ))}
       </div>
 
       {/* Filters & Search Bar */}
-      <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5">
+      <div className="flex flex-col gap-3 rounded-2xl bg-white p-3.5 shadow-2xs ring-1 ring-neutral-200/90 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
+          <div className="grid grid-cols-3 rounded-xl border border-neutral-200 bg-neutral-50 p-0.5 sm:inline-flex">
             {(
               [
                 { id: "all", label: "All" },
@@ -385,10 +444,10 @@ export default function RbacUsersPage() {
                   setPage(1);
                 }}
                 className={cn(
-                  "rounded-md px-3 py-1.5 text-xs font-semibold transition",
+                  "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
                   roleFilter === tab.id
-                    ? "bg-white text-slate-900 shadow-xs"
-                    : "text-slate-600 hover:text-slate-900",
+                    ? "bg-white text-neutral-950 shadow-2xs"
+                    : "text-neutral-600 hover:text-neutral-950",
                 )}
               >
                 {tab.label}
@@ -396,64 +455,92 @@ export default function RbacUsersPage() {
             ))}
           </div>
 
-          <select
-            aria-label="Filter by specific role"
-            value={roleFilter}
-            onChange={(e) => {
-              setRoleFilter(e.target.value);
-              setPage(1);
-            }}
-            className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
-          >
-            <option value="all">Role: All</option>
-            <option value="staff">All Staff Roles</option>
-            {roleOptions.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-                {!opt.isSystem ? " (Custom)" : ""}
-              </option>
-            ))}
-          </select>
+          <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
+            <select
+              aria-label="Filter by specific role"
+              value={roleFilter}
+              onChange={(e) => {
+                setRoleFilter(e.target.value);
+                setPage(1);
+              }}
+              className="h-9 min-w-0 rounded-xl border border-neutral-200 bg-white px-2.5 text-xs font-medium text-neutral-700 focus:border-primary focus:outline-none"
+            >
+              <option value="all">Role: All</option>
+              <option value="staff">All Staff Roles</option>
+              {roleOptions.map((opt) => (
+                <option key={opt.value} value={opt.value}>
+                  {opt.label}
+                  {!opt.isSystem ? " (Custom)" : ""}
+                </option>
+              ))}
+            </select>
 
-          <select
-            aria-label="Filter by status"
-            value={statusFilter}
-            onChange={(e) => {
-              setStatusFilter(e.target.value as "all" | "active" | "inactive");
-              setPage(1);
-            }}
-            className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
-          >
-            <option value="all">Status: All</option>
-            <option value="active">Active Only</option>
-            <option value="inactive">Inactive Only</option>
-          </select>
+            <select
+              aria-label="Filter by status"
+              value={statusFilter}
+              onChange={(e) => {
+                setStatusFilter(e.target.value as "all" | "active" | "inactive");
+                setPage(1);
+              }}
+              className="h-9 min-w-0 rounded-xl border border-neutral-200 bg-white px-2.5 text-xs font-medium text-neutral-700 focus:border-primary focus:outline-none"
+            >
+              <option value="all">Status: All</option>
+              <option value="active">Active Only</option>
+              <option value="inactive">Inactive Only</option>
+            </select>
+          </div>
         </div>
 
-        <form onSubmit={handleSearchSubmit} className="flex items-center gap-2">
-          <div className="relative flex-1 sm:w-72">
+        <form onSubmit={handleSearchSubmit} className="flex flex-wrap items-center gap-2 sm:flex-nowrap">
+          <div className="relative min-w-0 flex-1 lg:w-72">
             <MaterialIcon
               name="search"
-              className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[18px] text-slate-400"
+              className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[18px] text-neutral-400"
             />
             <input
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder="Search name, email, or phone..."
-              className="h-9 w-full rounded-lg border border-slate-200 bg-white pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
+              className="h-9 w-full rounded-xl border border-neutral-200 bg-white pr-8 pl-9 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-primary focus:outline-none"
             />
+            {searchInput ? (
+              <button
+                type="button"
+                aria-label="Clear search"
+                onClick={() => {
+                  setSearchInput("");
+                  if (appliedSearch) {
+                    setAppliedSearch("");
+                    setPage(1);
+                  }
+                }}
+                className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-0.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+              >
+                <MaterialIcon name="close" className="text-[16px]" />
+              </button>
+            ) : null}
           </div>
-          <button type="submit" className={adminButtonClass.secondary}>
+          <button type="submit" className={cn(adminButtonClass.secondary, "h-9 px-3.5 text-xs")}>
             Search
           </button>
+          {hasFilters ? (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
+            >
+              <MaterialIcon name="restart_alt" className="text-[16px]" />
+              Reset
+            </button>
+          ) : null}
         </form>
       </div>
 
       {error ? <AdminNotice tone="warning">{error}</AdminNotice> : null}
 
-      {/* Users Table */}
-      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+      {/* Users Directory: Mobile Card View + Desktop Table */}
+      <div className="overflow-hidden rounded-2xl bg-white shadow-2xs ring-1 ring-neutral-200/90">
         {users === null ? (
           <div className="p-8">
             <AdminLoading />
@@ -468,10 +555,135 @@ export default function RbacUsersPage() {
         ) : (
           <>
             <BulkSelectionBar count={selection.selectedCount} onClear={selection.clear} />
-            <div className="overflow-x-auto">
+
+            {/* Mobile Card List (< md) */}
+            <div className="divide-y divide-neutral-100 md:hidden">
+              {users.map((user, index) => {
+                const isSelf =
+                  Boolean(user.email) &&
+                  user.email?.toLowerCase() === currentEmail;
+                const isBusy = busyUserId === user.id;
+                const rowNumber = (page - 1) * PAGE_SIZE + index + 1;
+
+                return (
+                  <div
+                    key={user.id}
+                    className={cn(
+                      "space-y-3 p-4 transition-colors",
+                      selection.isSelected(user.id) && "bg-primary/[0.04]",
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-2.5">
+                      <div className="flex min-w-0 items-center gap-2.5">
+                        <RowSelectCheckbox
+                          checked={selection.isSelected(user.id)}
+                          onChange={() => selection.toggleOne(user.id)}
+                          label={`Select ${user.fullName}`}
+                        />
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
+                          {initials(user.fullName)}
+                        </span>
+                        <div className="min-w-0">
+                          <p className="flex items-center gap-1.5 truncate text-sm font-semibold text-neutral-950">
+                            <span className="truncate">{user.fullName}</span>
+                            {isSelf ? (
+                              <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-primary">
+                                You
+                              </span>
+                            ) : null}
+                          </p>
+                          <p className="truncate text-xs text-neutral-500">
+                            {user.email ?? user.phone ?? "—"}
+                          </p>
+                        </div>
+                      </div>
+                      <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-500 tabular-nums">
+                        #{rowNumber}
+                      </span>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2">
+                      <div>
+                        <p className="mb-1 text-[10px] font-semibold tracking-wider text-neutral-400 uppercase">
+                          Role
+                        </p>
+                        <select
+                          aria-label={`Role for ${user.fullName}`}
+                          value={user.role}
+                          disabled={isSelf || isBusy}
+                          onChange={(e) => {
+                            const nextRole = e.target.value as UserRoleValue;
+                            if (nextRole !== user.role) {
+                              setRoleConfirm({ user, nextRole });
+                            }
+                          }}
+                          className={cn(
+                            "h-9 w-full rounded-xl border px-2.5 text-xs font-semibold transition focus:outline-none disabled:cursor-not-allowed disabled:opacity-60",
+                            roleBadgeClass(user.role),
+                          )}
+                        >
+                          {roleOptions.map((opt) => (
+                            <option
+                              key={opt.value}
+                              value={opt.value}
+                              className="bg-white text-neutral-900"
+                            >
+                              {opt.label}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+
+                      <div>
+                        <p className="mb-1 text-[10px] font-semibold tracking-wider text-neutral-400 uppercase">
+                          Status
+                        </p>
+                        <button
+                          type="button"
+                          disabled={isSelf || isBusy}
+                          onClick={() => void toggleActiveStatus(user)}
+                          className={cn(
+                            "inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-semibold transition disabled:cursor-not-allowed disabled:opacity-60",
+                            user.isActive
+                              ? "border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                              : "border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100",
+                          )}
+                        >
+                          <span
+                            className={cn(
+                              "size-1.5 rounded-full",
+                              user.isActive ? "bg-emerald-500" : "bg-rose-500",
+                            )}
+                          />
+                          {user.isActive ? "Active" : "Inactive"}
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-2 rounded-xl bg-neutral-50/80 px-3 py-2 text-[11px] text-neutral-500">
+                      <div className="min-w-0">
+                        <span className="block text-[10px] font-medium text-neutral-400">Last login</span>
+                        <span className="truncate font-medium text-neutral-700 tabular-nums">
+                          {user.lastLoginAt ? formatDhakaDateTime(user.lastLoginAt) : "Never"}
+                        </span>
+                      </div>
+                      <div className="min-w-0">
+                        <span className="block text-[10px] font-medium text-neutral-400">Created</span>
+                        <span className="truncate font-medium text-neutral-700 tabular-nums">
+                          {formatDhakaDateTime(user.createdAt)}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table (>= md) */}
+            <div className="hidden overflow-x-auto md:block">
               <table className="w-full min-w-[780px] border-collapse text-left text-sm">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50/80 text-xs font-semibold uppercase tracking-wider text-slate-500">
+                  <tr className="border-b border-neutral-200 bg-neutral-50/80 text-xs font-semibold uppercase tracking-wider text-neutral-500">
                     <th className="w-10 px-3 py-3 text-center">
                       <SelectAllCheckbox
                         checked={selection.allSelected}
@@ -488,7 +700,7 @@ export default function RbacUsersPage() {
                     <th className="px-4 py-3">Created</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100">
+                <tbody className="divide-y divide-neutral-100">
                   {users.map((user, index) => {
                     const isSelf =
                       Boolean(user.email) &&
@@ -499,8 +711,8 @@ export default function RbacUsersPage() {
                       <tr
                         key={user.id}
                         className={cn(
-                          "transition-colors hover:bg-slate-50/70",
-                          selection.isSelected(user.id) && "bg-indigo-50/30",
+                          "transition-colors hover:bg-neutral-50/70",
+                          selection.isSelected(user.id) && "bg-primary/[0.04]",
                         )}
                       >
                         <td className="px-3 py-3 text-center">
@@ -513,19 +725,19 @@ export default function RbacUsersPage() {
                         <RowNumberCell index={index} page={page} pageSize={PAGE_SIZE} />
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-3">
-                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-xs font-bold text-slate-700 ring-1 ring-slate-200/80">
+                            <span className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
                               {initials(user.fullName)}
                             </span>
                             <div className="min-w-0">
-                              <p className="flex items-center gap-1.5 truncate font-semibold text-slate-900">
+                              <p className="flex items-center gap-1.5 truncate font-semibold text-neutral-950">
                                 <span>{user.fullName}</span>
                                 {isSelf ? (
-                                  <span className="rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-bold uppercase text-indigo-700">
+                                  <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-primary">
                                     You
                                   </span>
                                 ) : null}
                               </p>
-                              <p className="truncate text-xs text-slate-500">
+                              <p className="truncate text-xs text-neutral-500">
                                 {user.email ?? user.phone ?? "—"}
                                 {user.email && user.phone ? ` · ${user.phone}` : ""}
                               </p>
@@ -533,33 +745,31 @@ export default function RbacUsersPage() {
                           </div>
                         </td>
                         <td className="px-4 py-3">
-                          <div className="flex items-center gap-2">
-                            <select
-                              aria-label={`Role for ${user.fullName}`}
-                              value={user.role}
-                              disabled={isSelf || isBusy}
-                              onChange={(e) => {
-                                const nextRole = e.target.value as UserRoleValue;
-                                if (nextRole !== user.role) {
-                                  setRoleConfirm({ user, nextRole });
-                                }
-                              }}
-                              className={cn(
-                                "h-8 rounded-lg border px-2.5 text-xs font-semibold transition focus:outline-none disabled:cursor-not-allowed disabled:opacity-60",
-                                roleBadgeClass(user.role),
-                              )}
-                            >
-                              {roleOptions.map((opt) => (
-                                <option
-                                  key={opt.value}
-                                  value={opt.value}
-                                  className="bg-white text-slate-900"
-                                >
-                                  {opt.label}
-                                </option>
-                              ))}
-                            </select>
-                          </div>
+                          <select
+                            aria-label={`Role for ${user.fullName}`}
+                            value={user.role}
+                            disabled={isSelf || isBusy}
+                            onChange={(e) => {
+                              const nextRole = e.target.value as UserRoleValue;
+                              if (nextRole !== user.role) {
+                                setRoleConfirm({ user, nextRole });
+                              }
+                            }}
+                            className={cn(
+                              "h-8 rounded-lg border px-2.5 text-xs font-semibold transition focus:outline-none disabled:cursor-not-allowed disabled:opacity-60",
+                              roleBadgeClass(user.role),
+                            )}
+                          >
+                            {roleOptions.map((opt) => (
+                              <option
+                                key={opt.value}
+                                value={opt.value}
+                                className="bg-white text-neutral-900"
+                              >
+                                {opt.label}
+                              </option>
+                            ))}
+                          </select>
                         </td>
                         <td className="px-4 py-3">
                           <button
@@ -575,19 +785,19 @@ export default function RbacUsersPage() {
                           >
                             <span
                               className={cn(
-                                "h-1.5 w-1.5 rounded-full",
+                                "size-1.5 rounded-full",
                                 user.isActive ? "bg-emerald-500" : "bg-rose-500",
                               )}
                             />
                             {user.isActive ? "Active" : "Inactive"}
                           </button>
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-600 tabular-nums">
+                        <td className="px-4 py-3 text-xs text-neutral-600 tabular-nums">
                           {user.lastLoginAt
                             ? formatDhakaDateTime(user.lastLoginAt)
                             : "Never"}
                         </td>
-                        <td className="px-4 py-3 text-xs text-slate-500 tabular-nums">
+                        <td className="px-4 py-3 text-xs text-neutral-500 tabular-nums">
                           {formatDhakaDateTime(user.createdAt)}
                         </td>
                       </tr>
@@ -616,18 +826,42 @@ export default function RbacUsersPage() {
           titleId="rbac-role-confirm-title"
           onClose={() => setRoleConfirm(null)}
           title="Confirm Role Change"
-          description={`Change ${roleConfirm.user.fullName}'s role from ${getRoleLabel(roleConfirm.user.role)} to ${getRoleLabel(roleConfirm.nextRole)}?`}
+          description={`Update access level for ${roleConfirm.user.fullName}.`}
         >
           <div className="space-y-4">
-            <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
-              If this change lowers the user&apos;s access level, all of their active
-              sessions will be immediately revoked and they will need to sign in again.
+            <div className="flex flex-wrap items-center justify-center gap-2 rounded-xl bg-neutral-50 p-3.5 ring-1 ring-neutral-200/80">
+              <span
+                className={cn(
+                  "rounded-full border px-3 py-1 text-xs font-semibold",
+                  roleBadgeClass(roleConfirm.user.role),
+                )}
+              >
+                {getRoleLabel(roleConfirm.user.role)}
+              </span>
+              <MaterialIcon name="arrow_forward" className="text-[18px] text-neutral-400" />
+              <span
+                className={cn(
+                  "rounded-full border px-3 py-1 text-xs font-semibold",
+                  roleBadgeClass(roleConfirm.nextRole),
+                )}
+              >
+                {getRoleLabel(roleConfirm.nextRole)}
+              </span>
             </div>
-            <div className="flex justify-end gap-2">
+
+            <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+              <MaterialIcon name="security" className="mt-0.5 shrink-0 text-[16px] text-amber-700" />
+              <span>
+                If this change lowers the user&apos;s access level, all of their active
+                sessions will be immediately revoked and they will need to sign in again.
+              </span>
+            </div>
+
+            <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={() => setRoleConfirm(null)}
-                className={adminButtonClass.secondary}
+                className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
               >
                 Cancel
               </button>
@@ -635,7 +869,7 @@ export default function RbacUsersPage() {
                 type="button"
                 disabled={busyUserId === roleConfirm.user.id}
                 onClick={() => void confirmRoleChange()}
-                className={adminButtonClass.primary}
+                className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               >
                 {busyUserId === roleConfirm.user.id
                   ? "Updating..."
@@ -658,7 +892,7 @@ export default function RbacUsersPage() {
             {createError ? <AdminNotice tone="warning">{createError}</AdminNotice> : null}
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-neutral-700">
                 Full Name
               </label>
               <input
@@ -669,12 +903,12 @@ export default function RbacUsersPage() {
                   setCreateDraft((d) => ({ ...d, fullName: e.target.value }))
                 }
                 placeholder="e.g. Rahim Uddin"
-                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                className={adminFieldClass}
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
+              <label className="mb-1 block text-xs font-semibold text-neutral-700">
                 Email Address
               </label>
               <input
@@ -685,30 +919,53 @@ export default function RbacUsersPage() {
                   setCreateDraft((d) => ({ ...d, email: e.target.value }))
                 }
                 placeholder="staff@implesia.com"
-                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                className={adminFieldClass}
               />
             </div>
 
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Temporary Password (min 12 characters)
-              </label>
-              <input
-                type="password"
-                required
-                minLength={12}
-                value={createDraft.password}
-                onChange={(e) =>
-                  setCreateDraft((d) => ({ ...d, password: e.target.value }))
-                }
-                placeholder="Enter a strong passphrase"
-                className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
-              />
+              <div className="mb-1 flex items-center justify-between gap-2">
+                <label className="block text-xs font-semibold text-neutral-700">
+                  Temporary Password
+                </label>
+                <span
+                  className={cn(
+                    "text-[11px] font-medium tabular-nums",
+                    createDraft.password.length >= 12 ? "text-emerald-700" : "text-neutral-400",
+                  )}
+                >
+                  {createDraft.password.length} / 12 min
+                </span>
+              </div>
+              <div className="relative">
+                <input
+                  type={showPassword ? "text" : "password"}
+                  required
+                  minLength={12}
+                  value={createDraft.password}
+                  onChange={(e) =>
+                    setCreateDraft((d) => ({ ...d, password: e.target.value }))
+                  }
+                  placeholder="Enter a strong passphrase (12+ chars)"
+                  className={cn(adminFieldClass, "pr-10")}
+                />
+                <button
+                  type="button"
+                  aria-label={showPassword ? "Hide password" : "Show password"}
+                  onClick={() => setShowPassword((v) => !v)}
+                  className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-lg p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
+                >
+                  <MaterialIcon
+                    name={showPassword ? "visibility_off" : "visibility"}
+                    className="text-[18px]"
+                  />
+                </button>
+              </div>
             </div>
 
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                <label className="mb-1 block text-xs font-semibold text-neutral-700">
                   Staff Role
                 </label>
                 <select
@@ -719,7 +976,7 @@ export default function RbacUsersPage() {
                       role: e.target.value,
                     }))
                   }
-                  className="h-10 w-full rounded-lg border border-slate-200 bg-white px-3 text-sm text-slate-900 focus:border-indigo-500 focus:outline-none"
+                  className={adminFieldClass}
                 >
                   {staffRoleOptions.map((opt) => (
                     <option key={opt.value} value={opt.value}>
@@ -730,33 +987,33 @@ export default function RbacUsersPage() {
                 </select>
               </div>
 
-              <div className="flex items-end pb-2">
-                <label className="flex cursor-pointer items-center gap-2 text-sm font-medium text-slate-700">
+              <div className="flex items-end">
+                <label className="flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-xl bg-neutral-50 px-3 text-xs font-medium text-neutral-700 ring-1 ring-neutral-200/80">
                   <input
                     type="checkbox"
                     checked={createDraft.isActive}
                     onChange={(e) =>
                       setCreateDraft((d) => ({ ...d, isActive: e.target.checked }))
                     }
-                    className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                    className="size-4 accent-primary"
                   />
                   Account active immediately
                 </label>
               </div>
             </div>
 
-            <div className="flex justify-end gap-2 pt-2">
+            <div className="flex flex-col-reverse gap-2 pt-2 sm:flex-row sm:justify-end">
               <button
                 type="button"
                 onClick={() => setCreateOpen(false)}
-                className={adminButtonClass.secondary}
+                className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
               >
                 Cancel
               </button>
               <button
                 type="submit"
                 disabled={creating}
-                className={adminButtonClass.primary}
+                className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               >
                 {creating ? "Creating..." : "Create User"}
               </button>

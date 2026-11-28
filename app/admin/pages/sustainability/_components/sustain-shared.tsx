@@ -116,7 +116,7 @@ export function SustainHeader({
       </nav>
       {page ? (
         <div
-          className="mb-4 flex gap-2 overflow-x-auto pb-1"
+          className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
           aria-label="Sustainability sections"
         >
           {page.sections.map((section) => {
@@ -127,10 +127,10 @@ export function SustainHeader({
                 href={`${page.href}/${section.id}`}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "inline-flex h-9 shrink-0 items-center rounded-full px-3 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
+                  "inline-flex h-8 shrink-0 items-center rounded-full px-3 text-xs font-medium transition-colors sm:h-9 sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40",
                   active
-                    ? "bg-neutral-950 font-medium text-white"
-                    : "bg-white font-medium text-neutral-600 ring-1 ring-neutral-200 hover:bg-neutral-50",
+                    ? "bg-neutral-950 text-white shadow-2xs"
+                    : "bg-white text-neutral-600 ring-1 ring-neutral-200 hover:bg-neutral-50 hover:text-neutral-950",
                 )}
               >
                 {section.label}
@@ -143,15 +143,15 @@ export function SustainHeader({
         title={title}
         description={description}
         action={
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex w-full flex-wrap items-center gap-2 sm:w-auto">
             <a
               href="/sustainability"
               target="_blank"
               rel="noreferrer"
-              className={adminButtonClass.secondary}
+              className={cn(adminButtonClass.secondary, "flex-1 justify-center sm:flex-none")}
             >
               View on site
-              <MaterialIcon name="open_in_new" className="text-[18px]" />
+              <MaterialIcon name="open_in_new" className="text-[17px]" />
             </a>
             {extra}
           </div>
@@ -261,11 +261,11 @@ function DrawerFoot({
   creating: boolean;
 }) {
   return (
-    <div className="flex shrink-0 items-center justify-end gap-2 border-t border-neutral-100 px-5 py-3">
+    <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-neutral-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
       {notice ? (
         <p
           role="status"
-          className="mr-auto text-sm font-medium text-emerald-800"
+          className="text-sm font-medium text-emerald-800 sm:mr-auto"
         >
           {notice}
         </p>
@@ -274,7 +274,7 @@ function DrawerFoot({
         type="button"
         data-form-dismiss=""
         onClick={onClose}
-        className={adminButtonClass.secondary}
+        className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
       >
         Cancel
       </button>
@@ -282,7 +282,7 @@ function DrawerFoot({
         type="button"
         onClick={onSave}
         disabled={saving || uploading}
-        className={adminButtonClass.primary}
+        className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
       >
         {saving
           ? "Saving…"
@@ -1075,7 +1075,7 @@ export function RecordList({
                 dragId === item.id && "opacity-60",
               )}
             >
-              <div className="flex flex-col gap-2 px-3 py-3 sm:flex-row sm:items-center sm:px-4">
+              <div className="flex flex-col gap-2.5 px-3 py-3 sm:flex-row sm:items-center sm:px-4">
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <button
                     type="button"
@@ -1090,7 +1090,7 @@ export function RecordList({
                       onDrag(null);
                       onOver(null);
                     }}
-                    className="grid size-9 shrink-0 cursor-grab place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    className="hidden size-9 shrink-0 cursor-grab place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:grid"
                   >
                     <MaterialIcon
                       name="drag_indicator"
@@ -1101,13 +1101,13 @@ export function RecordList({
                     id={item.buttonId}
                     type="button"
                     onClick={() => onOpen(item.id)}
-                    className="flex min-w-0 flex-1 items-center gap-3 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
+                    className="flex min-w-0 flex-1 items-center gap-2.5 rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 sm:gap-3"
                   >
                     <span className="w-5 shrink-0 text-right text-xs text-neutral-500 tabular-nums">
                       {index + 1}
                     </span>
                     {item.imageSrc !== undefined ? (
-                      <span className="relative size-12 shrink-0 overflow-hidden rounded-xl bg-neutral-100">
+                      <span className="relative size-10 shrink-0 overflow-hidden rounded-xl bg-neutral-100 sm:size-12">
                         {item.imageSrc ? (
                           <Image
                             src={item.imageSrc}
@@ -1126,15 +1126,15 @@ export function RecordList({
                         )}
                       </span>
                     ) : item.icon ? (
-                      <span className="grid size-12 shrink-0 place-items-center rounded-xl bg-admin-canvas text-primary">
+                      <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-admin-canvas text-primary sm:size-12">
                         <MaterialIcon
                           name={item.icon}
-                          className="text-[22px]"
+                          className="text-[20px] sm:text-[22px]"
                         />
                       </span>
                     ) : null}
                     <span className="min-w-0">
-                      <span className="flex min-w-0 items-center gap-2">
+                      <span className="flex min-w-0 flex-wrap items-center gap-2">
                         <span className="line-clamp-2 text-sm font-semibold text-neutral-950">
                           {item.title}
                         </span>
@@ -1148,7 +1148,7 @@ export function RecordList({
                     </span>
                   </button>
                 </div>
-                <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 pl-11 sm:pl-0">
+                <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 border-t border-neutral-100/80 pt-2 sm:border-t-0 sm:pt-0">
                   <IconButton
                     label="Move earlier"
                     icon="arrow_upward"
@@ -1227,9 +1227,10 @@ export function AddButton({
     <button
       type="button"
       onClick={onClick}
-      className={
-        secondary ? adminButtonClass.secondary : adminButtonClass.primary
-      }
+      className={cn(
+        secondary ? adminButtonClass.secondary : adminButtonClass.primary,
+        "flex-1 justify-center sm:flex-none",
+      )}
     >
       <MaterialIcon name="add" className="text-[18px]" />
       {children}

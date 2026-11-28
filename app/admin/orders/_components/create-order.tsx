@@ -27,6 +27,7 @@ import {
 import { createOfflineOrder, searchOrderCustomers, type CustomerMatch } from "@/lib/mart-api/orders-desk";
 import { quoteOrder } from "@/lib/mart-api/orders";
 import { MartApiError } from "@/lib/mart-api/products";
+import { useDeliveryLocations } from "@/lib/mart-api/use-delivery-locations";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
@@ -91,6 +92,7 @@ export function CreateOrder() {
   const [email, setEmail] = useState("");
   const [district, setDistrict] = useState("");
   const [area, setArea] = useState("");
+  const { districts: districtSuggestions, areas: areaSuggestions } = useDeliveryLocations(district);
   const [address, setAddress] = useState("");
   const [notes, setNotes] = useState("");
   const [lines, setLines] = useState<Line[]>([]);
@@ -331,8 +333,38 @@ export function CreateOrder() {
                 <Field id="customer-phone" label="Phone" placeholder="Enter phone number" value={phone} onChange={setPhone} error={errors.phone} />
                 <Field id="customer-email" label="Email" placeholder="Enter email address" value={email} onChange={setEmail} error={errors.email} />
                 <div className="grid grid-cols-2 gap-3">
-                  <Field id="customer-district" label="District" placeholder="e.g. Dhaka" value={district} onChange={setDistrict} error={errors.district} />
-                  <Field id="customer-area" label="Area" placeholder="e.g. Mirpur" value={area} onChange={setArea} error={errors.area} />
+                  <Field
+                    id="customer-district"
+                    label="District"
+                    placeholder="e.g. Dhaka"
+                    value={district}
+                    onChange={setDistrict}
+                    error={errors.district}
+                    list={districtSuggestions.length > 0 ? "admin-order-district-list" : undefined}
+                  />
+                  <Field
+                    id="customer-area"
+                    label="Area / Thana"
+                    placeholder="e.g. Mirpur"
+                    value={area}
+                    onChange={setArea}
+                    error={errors.area}
+                    list={areaSuggestions.length > 0 ? "admin-order-area-list" : undefined}
+                  />
+                  {districtSuggestions.length > 0 ? (
+                    <datalist id="admin-order-district-list">
+                      {districtSuggestions.map((d) => (
+                        <option key={d} value={d} />
+                      ))}
+                    </datalist>
+                  ) : null}
+                  {areaSuggestions.length > 0 ? (
+                    <datalist id="admin-order-area-list">
+                      {areaSuggestions.map((a) => (
+                        <option key={a} value={a} />
+                      ))}
+                    </datalist>
+                  ) : null}
                 </div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:col-span-2">
                   Address
@@ -604,6 +636,7 @@ function Field({
   onChange,
   error,
   placeholder,
+  list,
 }: {
   id: string;
   label: string;
@@ -611,11 +644,19 @@ function Field({
   onChange: (value: string) => void;
   error?: string;
   placeholder?: string;
+  list?: string;
 }) {
   return (
     <label htmlFor={id} className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
       {label}
-      <input id={id} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className={cn(inputClass, "mt-1.5 h-9 text-sm")} />
+      <input
+        id={id}
+        list={list}
+        value={value}
+        placeholder={placeholder}
+        onChange={(event) => onChange(event.target.value)}
+        className={cn(inputClass, "mt-1.5 h-9 text-sm")}
+      />
       <FieldError message={error} />
     </label>
   );

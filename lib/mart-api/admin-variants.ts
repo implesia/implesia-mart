@@ -19,8 +19,12 @@ export type AdminVariant = {
   compareAtPrice: number | null;
   /** Optional per-variant wholesale cost (admin only). */
   costPrice?: number | null;
+  /** Optional per-variant dropship wholesale price (admin only). */
+  dropshipPrice?: number | null;
   /** null = made to order (no stock limit). */
   quantity: number | null;
+  /** Optional per-variant weight override in integer grams. */
+  weightGrams?: number | null;
   isActive: boolean;
 };
 
@@ -33,7 +37,9 @@ export type VariantRow = {
   price: string;
   compareAtPrice: string;
   costPrice?: string;
+  dropshipPrice?: string;
   quantity: string;
+  weightGrams?: string;
   isActive: boolean;
 };
 
@@ -44,6 +50,7 @@ export type VariantRowErrors = {
   compareAtPrice?: string;
   costPrice?: string;
   quantity?: string;
+  weightGrams?: string;
 };
 
 export type VariantCheck = {
@@ -83,6 +90,9 @@ export function rowsFromVariants(variants: AdminVariant[] | undefined): VariantR
       ? { costPrice: formatCostPriceInput(variant.costPrice) }
       : {}),
     quantity: variant.quantity == null ? "" : String(variant.quantity),
+    ...(variant.weightGrams !== undefined
+      ? { weightGrams: variant.weightGrams == null ? "" : String(variant.weightGrams) }
+      : {}),
     isActive: variant.isActive,
   }));
 }
@@ -180,6 +190,9 @@ export function validateVariants(rows: VariantRow[], groups: ProductOptionGroup[
     if (row.quantity.trim() && !isWhole(row.quantity)) {
       note(row.key, "quantity", "Whole number of 0 or more, or blank for made to order.");
     }
+    if (row.weightGrams?.trim() && (!isWhole(row.weightGrams) || Number(row.weightGrams) > 500_000)) {
+      note(row.key, "weightGrams", "Whole grams (0–500000), or leave blank to inherit product weight.");
+    }
     if (row.costPrice !== undefined && row.costPrice.trim()) {
       const problem = costPriceError(row.costPrice);
       if (problem) note(row.key, "costPrice", problem);
@@ -215,6 +228,9 @@ export function variantPayload(row: VariantRow) {
       ? { cost_price: costPriceError(row.costPrice) ? null : costPriceForApi(row.costPrice) }
       : {}),
     quantity: row.quantity.trim() ? Number(row.quantity) : null,
+    ...(row.weightGrams !== undefined
+      ? { weight_grams: row.weightGrams.trim() ? Number(row.weightGrams) : null }
+      : {}),
     is_active: row.isActive,
   };
 }
@@ -230,6 +246,9 @@ export function rowsToVariants(rows: VariantRow[]): AdminVariant[] {
       ? { costPrice: costPriceError(row.costPrice) ? null : costPriceForApi(row.costPrice) }
       : {}),
     quantity: row.quantity.trim() ? Number(row.quantity) : null,
+    ...(row.weightGrams !== undefined
+      ? { weightGrams: row.weightGrams.trim() ? Number(row.weightGrams) : null }
+      : {}),
     isActive: row.isActive,
   }));
 }

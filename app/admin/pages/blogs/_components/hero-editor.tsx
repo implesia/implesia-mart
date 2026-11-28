@@ -140,20 +140,26 @@ export function BlogHeroEditor() {
         emptyTitle="No hero content yet"
         emptyBody="Add the heading for the top of the blog list."
       >
-        <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(100deg,#071820_0%,#070c14_46%,#05060a_100%)] px-4 py-8 text-center sm:px-8">
-          <p className="text-xs font-medium tracking-wide text-primary uppercase">
-            {hero.eyebrow.trim() || "Eyebrow"}
-          </p>
-          <p className="mt-2 text-xl font-semibold text-white">
-            {hero.title.trim() || "Title"}
-          </p>
-          <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-white/70">
-            {hero.subtitle.trim() || "Subtitle"}
-          </p>
-          <p className="mt-4 text-sm text-white/80">
-            <span className="text-2xl font-semibold text-white">{count}</span>{" "}
-            {hero.countLabel.trim() || "Articles"}
-          </p>
+        <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(125deg,#072422_0%,#061018_52%,#05070c_100%)] px-4 py-8 text-center sm:px-8">
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_50%_0%,rgba(43,192,181,0.24),transparent_60%)]"
+          />
+          <div className="relative z-10">
+            <p className="inline-flex items-center rounded-full bg-primary/15 px-3 py-1 text-xs font-medium tracking-wide text-[#7de0cf] uppercase ring-1 ring-primary/25">
+              {hero.eyebrow.trim() || "Eyebrow"}
+            </p>
+            <p className="mt-2.5 text-xl font-semibold text-white">
+              {hero.title.trim() || "Title"}
+            </p>
+            <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-white/75">
+              {hero.subtitle.trim() || "Subtitle"}
+            </p>
+            <p className="mt-4 inline-flex items-baseline gap-2 rounded-xl bg-white/[0.06] px-4 py-2 text-sm text-white/80 ring-1 ring-white/10">
+              <span className="text-2xl font-bold text-white tabular-nums">{count}</span>
+              <span>{hero.countLabel.trim() || "Articles"}</span>
+            </p>
+          </div>
         </div>
       </BlogCard>
       {editing ? (

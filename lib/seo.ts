@@ -74,6 +74,7 @@ export function trimDescription(text: string, max = 160): string {
 type ProductSeoSource = {
   title: string;
   description: string;
+  price?: number;
   subtitle?: string;
   tagline?: string;
   seo?: { title: string; description: string; keywords: string[] };
@@ -82,13 +83,28 @@ type ProductSeoSource = {
 /**
  * Search title, description and keywords for a product: the admin's SEO fields
  * when set, else the product title and its description cut to ~160 characters.
+ * Always reflects the live `product.price` when not already matching so social
+ * link previews never show stale hardcoded prices after admin price updates.
  */
 export function productSeo(product: ProductSeoSource) {
   const name = withoutBrandSuffix(product.title);
   const title = withoutBrandSuffix(product.seo?.title.trim() || product.title);
-  const description =
+  const baseDescription =
     product.seo?.description.trim() ||
     trimDescription(product.description || product.tagline || product.subtitle || name);
+  let description = baseDescription;
+  if (typeof product.price === "number" && product.price > 0) {
+    const formatted = product.price.toLocaleString("en-US");
+    const raw = String(product.price);
+    const hasLivePrice =
+      baseDescription.includes(`৳${formatted}`) ||
+      baseDescription.includes(`৳${raw}`) ||
+      baseDescription.includes(`BDT ${formatted}`) ||
+      baseDescription.includes(`BDT ${raw}`);
+    if (!hasLivePrice) {
+      description = trimDescription(`Price: ৳${formatted} — ${baseDescription}`, 160);
+    }
+  }
   const keywords = product.seo?.keywords.length
     ? product.seo.keywords
     : [name, product.subtitle, product.tagline].filter((value): value is string =>
