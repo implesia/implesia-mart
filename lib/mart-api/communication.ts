@@ -690,6 +690,7 @@ export async function listCustomerConversations(
 }
 
 export async function createOrReuseCustomerConversation(payload: {
+  type?: ConversationType;
   orderId?: string | null;
   productId?: string | null;
   subject?: string;
@@ -700,6 +701,7 @@ export async function createOrReuseCustomerConversation(payload: {
     credentials: "same-origin",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
+      ...(payload.type ? { type: payload.type } : {}),
       order_id: payload.orderId || null,
       product_id: payload.productId || null,
       subject: payload.subject?.trim() ?? "",

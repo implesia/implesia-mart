@@ -1,0 +1,798 @@
+"use client";
+
+import Link from "next/link";
+import { useEffect, useMemo, useState } from "react";
+
+import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
+import {
+  AdminPageHeader,
+  adminButtonClass,
+  adminFieldClass,
+} from "@/app/admin/_components/admin-ui";
+import {
+  RowNumberCell,
+  RowSelectCheckbox,
+  SelectAllCheckbox,
+  useTableSelection,
+} from "@/app/admin/_components/table-selection";
+import { useAdminPermissions } from "@/app/admin/_components/use-admin-permissions";
+import { InventoryPager } from "@/app/admin/inventory/_components/pager";
+import { formatDhakaDateTime } from "@/lib/admin/order-timestamps";
+import {
+  adjustAdminDropshipperWallet,
+  approveAdminDropshippingPartner,
+  listAdminDropshippingPartners,
+  reactivateAdminDropshippingPartner,
+  rejectAdminDropshippingPartner,
+  suspendAdminDropshippingPartner,
+  type AdminDropshipperPartner,
+  type DropshipperStatus,
+  type DropshipperTier,
+} from "@/lib/mart-api/admin-dropshipping";
+import { formatTaka } from "@/lib/mart-mock/store";
+import { cn } from "@/lib/utils";
+
+const STATUS_TABS: { value: DropshipperStatus | "all"; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "pending", label: "Pending KYC" },
+  { value: "approved", label: "Approved" },
+  { value: "suspended", label: "Suspended" },
+  { value: "rejected", label: "Rejected" },
+];
+
+const STATUS_BADGE: Record<DropshipperStatus, string> = {
+  pending: "border-amber-200 bg-amber-50 text-amber-800",
+  approved: "border-emerald-200 bg-emerald-50 text-emerald-700",
+  suspended: "border-rose-200 bg-rose-50 text-rose-700",
+  rejected: "border-neutral-200 bg-neutral-100 text-neutral-600",
+};
+
+const TIER_BADGE: Record<DropshipperTier, string> = {
+  new: "border-sky-200 bg-sky-50 text-sky-700",
+  trusted: "border-indigo-200 bg-indigo-50 text-indigo-700",
+  pro: "border-purple-200 bg-purple-50 text-purple-700",
+};
+
+export default function AdminDropshippingPartnersPage() {
+  const { canRead, canWrite, isSuperadmin } = useAdminPermissions("dropshipping");
+  const [statusFilter, setStatusFilter] = useState<DropshipperStatus | "all">("all");
+  const [search, setSearch] = useState("");
+  const [queryText, setQueryText] = useState("");
+  const [page, setPage] = useState(1);
+
+  const [items, setItems] = useState<AdminDropshipperPartner[]>([]);
+  const [total, setTotal] = useState(0);
+  const [pages, setPages] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [toast, setToast] = useState("");
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  const [selected, setSelected] = useState<AdminDropshipperPartner | null>(null);
+  const [actionBusy, setActionBusy] = useState(false);
+
+  const [reasonModal, setReasonModal] = useState<{
+    mode: "reject" | "suspend";
+    partner: AdminDropshipperPartner;
+    reason: string;
+  } | null>(null);
+
+  const [adjustModal, setAdjustModal] = useState<{
+    partner: AdminDropshipperPartner;
+    amount: string;
+    reason: string;
+  } | null>(null);
+
+  const rowIds = useMemo(() => items.map((i) => i.id), [items]);
+  const selection = useTableSelection(rowIds);
+
+  useEffect(() => {
+    if (!canRead) return;
+    let active = true;
+    async function fetchPartners() {
+      setLoading(true);
+      setError("");
+      try {
+        const res = await listAdminDropshippingPartners({
+          status: statusFilter === "all" ? null : statusFilter,
+          q: queryText || undefined,
+          page,
+          pageSize: 20,
+        });
+        if (!active) return;
+        setItems(res.items);
+        setTotal(res.total);
+        setPages(res.pages);
+        setSelected((prev) =>
+          prev ? (res.items.find((x) => x.id === prev.id) ?? prev) : null,
+        );
+      } catch (err) {
+        if (!active) return;
+        setError(err instanceof Error ? err.message : "Failed to load partners.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void fetchPartners();
+    return () => {
+      active = false;
+    };
+  }, [canRead, page, queryText, statusFilter, refreshKey]);
+
+  function reload() {
+    setRefreshKey((k) => k + 1);
+  }
+
+  function showToast(msg: string) {
+    setToast(msg);
+    setTimeout(() => setToast(""), 3500);
+  }
+
+  async function handleApprove(partner: AdminDropshipperPartner) {
+    setActionBusy(true);
+    setError("");
+    try {
+      const updated = await approveAdminDropshippingPartner(partner.id);
+      setSelected(updated);
+      showToast(`Approved ${updated.shopName}.`);
+      reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Approve failed.");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function handleReactivate(partner: AdminDropshipperPartner) {
+    setActionBusy(true);
+    setError("");
+    try {
+      const updated = await reactivateAdminDropshippingPartner(partner.id);
+      setSelected(updated);
+      showToast(`Reactivated ${updated.shopName}.`);
+      reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Reactivate failed.");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function handleReasonSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!reasonModal) return;
+    setActionBusy(true);
+    setError("");
+    try {
+      const updated =
+        reasonModal.mode === "reject"
+          ? await rejectAdminDropshippingPartner(reasonModal.partner.id, reasonModal.reason.trim())
+          : await suspendAdminDropshippingPartner(
+              reasonModal.partner.id,
+              reasonModal.reason.trim(),
+            );
+      setSelected(updated);
+      setReasonModal(null);
+      showToast(
+        reasonModal.mode === "reject"
+          ? `Rejected ${updated.shopName}.`
+          : `Suspended ${updated.shopName}.`,
+      );
+      reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Action failed.");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  async function handleAdjustSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!adjustModal) return;
+    const numeric = Number(adjustModal.amount);
+    if (!Number.isInteger(numeric) || numeric === 0) {
+      setError("Enter a non-zero whole taka amount (positive to credit, negative to debit).");
+      return;
+    }
+    setActionBusy(true);
+    setError("");
+    try {
+      const updated = await adjustAdminDropshipperWallet(adjustModal.partner.id, {
+        amount: numeric,
+        reason: adjustModal.reason.trim(),
+      });
+      setSelected(updated);
+      setAdjustModal(null);
+      showToast(`Adjusted wallet for ${updated.shopName} by ${numeric > 0 ? "+" : ""}${numeric} BDT.`);
+      reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Wallet adjustment failed.");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
+  if (!canRead) {
+    return (
+      <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-600">
+        You do not have permission to view Dropshipping Partners.
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <AdminPageHeader
+        title="Partners & KYC Applications"
+        description="Review dropshipper KYC documents, manage partner tiers, and monitor wallet & RTO health."
+      />
+
+      {toast ? (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-800">
+          {toast}
+        </div>
+      ) : null}
+      {error ? (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">
+          {error}
+        </div>
+      ) : null}
+
+      {/* Filter Tabs & Search */}
+      <div className="flex flex-col gap-3 rounded-xl border border-neutral-200/90 bg-white p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-1.5">
+          {STATUS_TABS.map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              onClick={() => {
+                setStatusFilter(tab.value);
+                setPage(1);
+              }}
+              className={cn(
+                "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
+                statusFilter === tab.value
+                  ? "bg-neutral-900 text-white shadow-xs"
+                  : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70",
+              )}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            setQueryText(search.trim());
+            setPage(1);
+          }}
+          className="flex items-center gap-2"
+        >
+          <input
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search shop, phone, slug..."
+            className={cn(adminFieldClass, "w-56 py-1.5 text-xs")}
+          />
+          <button type="submit" className={adminButtonClass.secondary}>
+            Search
+          </button>
+        </form>
+      </div>
+
+      {/* Standardized Table */}
+      <div className="overflow-hidden rounded-xl border border-neutral-200/90 bg-white shadow-xs">
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-sm">
+            <thead>
+              <tr className="border-b border-neutral-200 bg-neutral-50/80 text-xs font-semibold text-neutral-600">
+                <th className="w-10 px-3 py-2.5 text-center">#</th>
+                <th className="w-10 px-2 py-2.5">
+                  <SelectAllCheckbox
+                    checked={selection.allSelected}
+                    indeterminate={selection.someSelected}
+                    onChange={selection.toggleAll}
+                  />
+                </th>
+                <th className="px-3 py-2.5">Shop &amp; Owner</th>
+                <th className="px-3 py-2.5">Phone</th>
+                <th className="px-3 py-2.5">Tier</th>
+                <th className="px-3 py-2.5 text-right">Del / Ret / RTO</th>
+                <th className="px-3 py-2.5 text-right">Wallet (Avail / Pend)</th>
+                <th className="px-3 py-2.5">Status</th>
+                <th className="px-3 py-2.5 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100">
+              {loading ? (
+                <tr>
+                  <td colSpan={9} className="px-4 py-10 text-center text-sm text-neutral-500">
+                    Loading partners...
+                  </td>
+                </tr>
+              ) : items.length === 0 ? (
+                <tr>
+                  <td colSpan={9} className="px-4 py-10 text-center text-sm text-neutral-500">
+                    No dropshipper partners found.
+                  </td>
+                </tr>
+              ) : (
+                items.map((partner, idx) => (
+                  <tr
+                    key={partner.id}
+                    className="transition hover:bg-neutral-50/70"
+                  >
+                    <RowNumberCell index={idx} page={page} pageSize={20} />
+                    <td className="px-2 py-2.5">
+                      <RowSelectCheckbox
+                        checked={selection.isSelected(partner.id)}
+                        onChange={() => selection.toggleOne(partner.id)}
+                        label={`Select ${partner.shopName}`}
+                      />
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <div className="flex items-center gap-2.5">
+                        {partner.shopLogoUrl ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img
+                            src={partner.shopLogoUrl}
+                            alt={partner.shopName}
+                            className="h-9 w-9 rounded-lg border border-neutral-200 object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-9 w-9 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-bold text-indigo-700">
+                            {partner.shopName.slice(0, 2).toUpperCase()}
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <Link
+                            href={`/admin/dropshipping/partners/${encodeURIComponent(partner.id)}`}
+                            className="block truncate font-semibold text-neutral-900 hover:text-indigo-600 hover:underline"
+                          >
+                            {partner.shopName}
+                          </Link>
+                          <p className="truncate text-xs text-neutral-500">
+                            {partner.userFullName} · /{partner.shopSlug}
+                          </p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2.5 font-mono text-xs text-neutral-700">
+                      {partner.shopPhone}
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <span
+                        className={cn(
+                          "inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase",
+                          TIER_BADGE[partner.tier],
+                        )}
+                      >
+                        {partner.tier}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5 text-right text-xs tabular-nums">
+                      <span className="font-semibold text-emerald-700">
+                        {partner.deliveredCount}
+                      </span>
+                      {" / "}
+                      <span className="font-semibold text-rose-700">
+                        {partner.returnedCount}
+                      </span>
+                      {" · "}
+                      <span
+                        className={cn(
+                          "font-semibold",
+                          partner.rtoRate >= 25 ? "text-rose-600" : "text-neutral-600",
+                        )}
+                      >
+                        {partner.rtoRate.toFixed(1)}%
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5 text-right text-xs tabular-nums">
+                      <p
+                        className={cn(
+                          "font-semibold",
+                          partner.availableBalance < 0
+                            ? "text-rose-600"
+                            : "text-emerald-700",
+                        )}
+                      >
+                        {formatTaka(partner.availableBalance)}
+                      </p>
+                      <p className="text-[11px] text-neutral-500">
+                        Pend: {formatTaka(partner.pendingBalance)}
+                      </p>
+                    </td>
+                    <td className="px-3 py-2.5">
+                      <span
+                        className={cn(
+                          "inline-flex rounded-full border px-2.5 py-0.5 text-[11px] font-semibold capitalize",
+                          STATUS_BADGE[partner.status],
+                        )}
+                      >
+                        {partner.status}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2.5 text-right">
+                      <div className="flex justify-end gap-1.5">
+                        <Link
+                          href={`/admin/dropshipping/partners/${encodeURIComponent(partner.id)}`}
+                          className={adminButtonClass.primary}
+                        >
+                          360° View
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => setSelected(partner)}
+                          className={adminButtonClass.secondary}
+                        >
+                          Quick Drawer
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+        <div className="border-t border-neutral-100 px-4 py-2.5">
+          <InventoryPager
+            page={page}
+            pages={pages}
+            total={total}
+            pageSize={20}
+            onPage={(next) => setPage(next)}
+          />
+        </div>
+      </div>
+
+      {/* Partner Detail Drawer */}
+      {selected ? (
+        <div
+          className="fixed inset-0 z-50 flex justify-end bg-black/40 backdrop-blur-[1px]"
+          onClick={() => setSelected(null)}
+        >
+          <div
+            className="flex h-full w-full max-w-xl flex-col overflow-y-auto bg-white shadow-2xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-neutral-200 bg-white px-5 py-4">
+              <div>
+                <h2 className="text-base font-bold text-neutral-900">
+                  {selected.shopName}
+                </h2>
+                <p className="text-xs text-neutral-500">
+                  {selected.userFullName} · Applied{" "}
+                  {selected.createdAt ? formatDhakaDateTime(selected.createdAt) : "—"}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                className="rounded-lg p-1.5 text-neutral-500 hover:bg-neutral-100"
+              >
+                <MaterialIcon name="close" className="text-[20px]" />
+              </button>
+            </div>
+
+            <div className="space-y-5 p-5 text-sm">
+              {/* Status & Wallet Cards */}
+              <div className="grid grid-cols-3 gap-2.5">
+                <div className="rounded-lg border border-neutral-200 p-3">
+                  <p className="text-[11px] text-neutral-500">Available</p>
+                  <p
+                    className={cn(
+                      "mt-0.5 text-base font-bold tabular-nums",
+                      selected.availableBalance < 0 ? "text-rose-600" : "text-emerald-700",
+                    )}
+                  >
+                    {formatTaka(selected.availableBalance)}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-neutral-200 p-3">
+                  <p className="text-[11px] text-neutral-500">Pending (T+3)</p>
+                  <p className="mt-0.5 text-base font-bold text-amber-700 tabular-nums">
+                    {formatTaka(selected.pendingBalance)}
+                  </p>
+                </div>
+                <div className="rounded-lg border border-neutral-200 p-3">
+                  <p className="text-[11px] text-neutral-500">Locked Payout</p>
+                  <p className="mt-0.5 text-base font-bold text-indigo-700 tabular-nums">
+                    {formatTaka(selected.lockedWithdrawalBalance)}
+                  </p>
+                </div>
+              </div>
+
+              {/* Shop & Payout Info */}
+              <div className="rounded-xl border border-neutral-200 p-4 space-y-2 text-xs">
+                <p className="font-semibold text-neutral-900">Business &amp; Payout Details</p>
+                <div className="grid grid-cols-2 gap-2">
+                  <div>
+                    <span className="text-neutral-500">Shop Phone:</span>{" "}
+                    <span className="font-medium text-neutral-900">{selected.shopPhone}</span>
+                  </div>
+                  <div>
+                    <span className="text-neutral-500">Slug:</span>{" "}
+                    <span className="font-mono text-neutral-900">/{selected.shopSlug}</span>
+                  </div>
+                  <div className="col-span-2">
+                    <span className="text-neutral-500">Address:</span>{" "}
+                    <span className="text-neutral-900">{selected.shopAddress || "—"}</span>
+                  </div>
+                  <div className="col-span-2">
+                    <span className="text-neutral-500">Business Link:</span>{" "}
+                    {selected.businessUrl ? (
+                      <a
+                        href={selected.businessUrl}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-indigo-600 underline"
+                      >
+                        {selected.businessUrl}
+                      </a>
+                    ) : (
+                      "—"
+                    )}
+                  </div>
+                  <div>
+                    <span className="text-neutral-500">Payout Method:</span>{" "}
+                    <span className="font-semibold uppercase text-neutral-900">
+                      {selected.payoutMethod}
+                    </span>
+                  </div>
+                  <div>
+                    <span className="text-neutral-500">Account No:</span>{" "}
+                    <span className="font-mono font-semibold text-neutral-900">
+                      {selected.payoutAccountNumber}
+                    </span>
+                  </div>
+                  {selected.bankName ? (
+                    <div className="col-span-2">
+                      <span className="text-neutral-500">Bank:</span>{" "}
+                      <span className="text-neutral-900">
+                        {selected.bankName} ({selected.bankBranch || "Main"})
+                      </span>
+                    </div>
+                  ) : null}
+                </div>
+              </div>
+
+              {/* NID Documents */}
+              <div className="rounded-xl border border-neutral-200 p-4 space-y-3">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="font-semibold text-neutral-900">KYC / NID Verification</span>
+                  <span className="font-mono text-neutral-600">
+                    NID: {selected.nidNumber || "Not provided"}
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-3">
+                  <div>
+                    <p className="mb-1 text-[11px] text-neutral-500">NID Front</p>
+                    {selected.nidFrontUrl ? (
+                      <a href={selected.nidFrontUrl} target="_blank" rel="noreferrer">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={selected.nidFrontUrl}
+                          alt="NID Front"
+                          className="h-32 w-full rounded-lg border border-neutral-200 object-cover"
+                        />
+                      </a>
+                    ) : (
+                      <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-neutral-200 text-xs text-neutral-400">
+                        Not uploaded
+                      </div>
+                    )}
+                  </div>
+                  <div>
+                    <p className="mb-1 text-[11px] text-neutral-500">NID Back</p>
+                    {selected.nidBackUrl ? (
+                      <a href={selected.nidBackUrl} target="_blank" rel="noreferrer">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={selected.nidBackUrl}
+                          alt="NID Back"
+                          className="h-32 w-full rounded-lg border border-neutral-200 object-cover"
+                        />
+                      </a>
+                    ) : (
+                      <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-neutral-200 text-xs text-neutral-400">
+                        Not uploaded
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {selected.rejectionReason ? (
+                <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
+                  <span className="font-semibold">Note / Reason:</span> {selected.rejectionReason}
+                </div>
+              ) : null}
+
+              {/* Action Buttons */}
+              <div className="flex flex-wrap items-center gap-2 border-t border-neutral-100 pt-4">
+                {canWrite && selected.status === "pending" ? (
+                  <>
+                    <button
+                      type="button"
+                      disabled={actionBusy}
+                      onClick={() => void handleApprove(selected)}
+                      className={adminButtonClass.primary}
+                    >
+                      Approve Partner
+                    </button>
+                    <button
+                      type="button"
+                      disabled={actionBusy}
+                      onClick={() =>
+                        setReasonModal({ mode: "reject", partner: selected, reason: "" })
+                      }
+                      className={"inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3.5 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-50"}
+                    >
+                      Reject
+                    </button>
+                  </>
+                ) : null}
+                {canWrite && selected.status === "approved" ? (
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() =>
+                      setReasonModal({ mode: "suspend", partner: selected, reason: "" })
+                    }
+                    className={"inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3.5 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-50"}
+                  >
+                    Suspend Partner
+                  </button>
+                ) : null}
+                {canWrite &&
+                (selected.status === "suspended" || selected.status === "rejected") ? (
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() => void handleReactivate(selected)}
+                    className={adminButtonClass.primary}
+                  >
+                    Reactivate Partner
+                  </button>
+                ) : null}
+                {isSuperadmin ? (
+                  <button
+                    type="button"
+                    disabled={actionBusy}
+                    onClick={() =>
+                      setAdjustModal({ partner: selected, amount: "", reason: "" })
+                    }
+                    className={adminButtonClass.secondary}
+                  >
+                    <MaterialIcon name="account_balance_wallet" className="text-[16px]" />
+                    Adjust Wallet
+                  </button>
+                ) : null}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Reject / Suspend Modal */}
+      {reasonModal ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <form
+            onSubmit={handleReasonSubmit}
+            className="w-full max-w-md space-y-4 rounded-xl bg-white p-5 shadow-xl"
+          >
+            <h3 className="text-base font-bold text-neutral-900">
+              {reasonModal.mode === "reject" ? "Reject KYC Application" : "Suspend Partner"}
+            </h3>
+            <p className="text-xs text-neutral-600">
+              Shop: <span className="font-semibold">{reasonModal.partner.shopName}</span>
+            </p>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-neutral-700">
+                Reason {reasonModal.mode === "reject" ? "*" : "(optional)"}
+              </label>
+              <textarea
+                rows={3}
+                required={reasonModal.mode === "reject"}
+                minLength={reasonModal.mode === "reject" ? 3 : 0}
+                value={reasonModal.reason}
+                onChange={(e) =>
+                  setReasonModal({ ...reasonModal, reason: e.target.value })
+                }
+                className={adminFieldClass}
+                placeholder="Explain the reason clearly..."
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setReasonModal(null)}
+                className={adminButtonClass.secondary}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={actionBusy}
+                className={"inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3.5 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-50"}
+              >
+                {actionBusy ? "Saving..." : "Confirm"}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
+
+      {/* Superadmin Wallet Adjust Modal */}
+      {adjustModal ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <form
+            onSubmit={handleAdjustSubmit}
+            className="w-full max-w-md space-y-4 rounded-xl bg-white p-5 shadow-xl"
+          >
+            <h3 className="text-base font-bold text-neutral-900">
+              Superadmin Wallet Adjustment
+            </h3>
+            <p className="text-xs text-neutral-600">
+              Partner: <span className="font-semibold">{adjustModal.partner.shopName}</span> ·
+              Current Available:{" "}
+              <span className="font-semibold">
+                {formatTaka(adjustModal.partner.availableBalance)}
+              </span>
+            </p>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-neutral-700">
+                Amount in BDT (positive to credit, negative to debit) *
+              </label>
+              <input
+                type="number"
+                required
+                value={adjustModal.amount}
+                onChange={(e) =>
+                  setAdjustModal({ ...adjustModal, amount: e.target.value })
+                }
+                className={adminFieldClass}
+                placeholder="e.g. 500 or -200"
+              />
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-neutral-700">
+                Audit Reason *
+              </label>
+              <input
+                type="text"
+                required
+                minLength={3}
+                value={adjustModal.reason}
+                onChange={(e) =>
+                  setAdjustModal({ ...adjustModal, reason: e.target.value })
+                }
+                className={adminFieldClass}
+                placeholder="e.g. Manual compensation for courier error"
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setAdjustModal(null)}
+                className={adminButtonClass.secondary}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={actionBusy}
+                className={adminButtonClass.primary}
+              >
+                {actionBusy ? "Applying..." : "Apply Adjustment"}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
+    </div>
+  );
+}

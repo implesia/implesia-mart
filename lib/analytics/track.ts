@@ -1,4 +1,9 @@
 import { browserSinks, configFromDocument } from "@/lib/analytics/browser";
+import {
+  buildCapiRelayPayload,
+  relayMetaCapiEvent,
+  type CapiRelayPayload,
+} from "@/lib/analytics/capi-relay";
 import { analyticsEnabled, type AnalyticsConfig } from "@/lib/analytics/config";
 import {
   createEventId,
@@ -7,6 +12,7 @@ import {
   type AnalyticsItem,
   type TrackInput,
 } from "@/lib/analytics/events";
+import { EMPTY_ORDER_TRACKING, type OrderTracking } from "@/lib/analytics/order-tracking";
 import { isAdminPath } from "@/lib/analytics/paths";
 import { analyticsProviders, type AnalyticsSinks } from "@/lib/analytics/providers";
 import { claimPurchase, type PurchaseMemory, type PurchaseStorage } from "@/lib/analytics/purchase-guard";
@@ -19,6 +25,9 @@ export type TrackContext = {
   /** In-page dedupe set. Production uses one set for the tab; tests pass their own. */
   claimed?: PurchaseMemory;
   randomId?: () => string;
+  /** Optional test hook capturing server CAPI relay payloads. */
+  capiSink?: (payload: CapiRelayPayload) => void;
+  tracking?: OrderTracking;
 };
 
 const sessionClaims: PurchaseMemory = new Set();
@@ -77,6 +86,24 @@ export function track(input: TrackInput, ctx: TrackContext = {}): boolean {
         provider.send(mapped, sinks);
       } catch {
         /* One provider must not block the other. */
+      }
+    }
+
+    // Relay ViewContent, AddToCart, and InitiateCheckout to backend Meta CAPI
+    // with the exact same eventID for Browser + Server deduplication.
+    if (config.metaPixelId.length > 0) {
+      try {
+        if (ctx.capiSink) {
+          const payload = buildCapiRelayPayload(
+            mapped,
+            ctx.tracking ?? EMPTY_ORDER_TRACKING,
+          );
+          if (payload) ctx.capiSink(payload);
+        } else {
+          relayMetaCapiEvent(mapped, ctx.tracking);
+        }
+      } catch {
+        /* never fail client tracking on CAPI relay errors */
       }
     }
     return true;

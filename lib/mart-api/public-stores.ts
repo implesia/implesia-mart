@@ -1,0 +1,393 @@
+/**
+ * Public multi-tenant dropshipper storefront API client (`/api/v1/public/stores/*`).
+ * Used by both server components (SSR metadata & pages) and client components (checkout).
+ */
+
+import { cache } from "react";
+
+import type { StoreTemplateId } from "@/lib/mart-api/dropshipper-store";
+import { API_BASE_URL } from "@/lib/mart-api/media-url";
+import { MartApiError, publicFetch } from "@/lib/mart-api/products";
+
+export type PublicStoreThemeConfig = {
+  primary_color: string;
+  secondary_color: string;
+  accent_color: string;
+  button_color: string;
+  button_text_color: string;
+  header_bg: string;
+  background_color: string;
+};
+
+export type PublicStoreBrandConfig = {
+  shop_name: string;
+  tagline: string;
+  logo_url: string | null;
+  favicon_url: string | null;
+  phone: string;
+  whatsapp: string;
+  email: string;
+  address: string;
+  facebook_url: string;
+  instagram_url: string;
+  youtube_url: string;
+  announcement_text: string;
+  announcement_enabled: boolean;
+};
+
+export type PublicStoreHeroConfig = {
+  title: string;
+  subtitle: string;
+  cta_text: string;
+  cta_href: string;
+  banner_image_url: string | null;
+  mobile_banner_url: string | null;
+};
+
+export type PublicStoreSectionConfig = {
+  id: string;
+  type:
+    | "hero"
+    | "trust_badges"
+    | "featured_products"
+    | "categories"
+    | "all_products"
+    | "promo_banner"
+    | "reviews";
+  enabled: boolean;
+  title: string;
+  subtitle: string;
+  order: number;
+};
+
+export type PublicStorePlanFeatures = {
+  plan_slug: string;
+  plan_name: string;
+  allow_landing_funnel: boolean;
+  allow_incomplete_recovery: boolean;
+  allow_capi_and_gtm: boolean;
+  allow_custom_domain: boolean;
+  hide_powered_by: boolean;
+};
+
+export type PublicStoreNavLink = {
+  label: string;
+  href: string;
+};
+
+export type PublicStoreNavbarConfig = {
+  links?: PublicStoreNavLink[];
+  show_search?: boolean;
+  show_cart?: boolean;
+  sticky?: boolean;
+};
+
+export type PublicStoreFooterConfig = {
+  about_text?: string;
+  quick_links?: PublicStoreNavLink[];
+  show_social?: boolean;
+  show_whatsapp?: boolean;
+  copyright_text?: string;
+};
+
+export type PublicStorePagesConfig = {
+  about?: string;
+  faq?: string;
+  return_policy?: string;
+  privacy_policy?: string;
+};
+
+export type PublicStorefront = {
+  slug: string;
+  template_id: StoreTemplateId;
+  theme_config: PublicStoreThemeConfig;
+  brand_config: PublicStoreBrandConfig;
+  hero_config: PublicStoreHeroConfig;
+  sections_config: PublicStoreSectionConfig[];
+  navbar_config?: PublicStoreNavbarConfig | null;
+  footer_config?: PublicStoreFooterConfig | null;
+  pages_config?: PublicStorePagesConfig | null;
+  seo_title: string;
+  seo_description: string;
+  seo_og_image_url: string | null;
+  google_site_verification: string | null;
+  bing_site_verification: string | null;
+  meta_pixel_id: string | null;
+  gtm_id: string | null;
+  ga4_measurement_id: string | null;
+  tiktok_pixel_id: string | null;
+  plan_features?: PublicStorePlanFeatures;
+};
+
+export type PublicStoreVariant = {
+  id: string;
+  options: Record<string, string>;
+  label: string;
+  sku: string;
+  selling_price: number;
+  stock_quantity: number | null;
+  weight_grams: number | null;
+  is_active: boolean;
+};
+
+export type PublicStoreMediaItem = {
+  kind: "image" | "video" | "youtube";
+  url: string;
+  youtube_id: string;
+  thumbnail: string;
+  alt: string;
+};
+
+export type PublicStoreProduct = {
+  id: string;
+  product_id: string;
+  source_type?: "implesia" | "external";
+  slug: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  category_slug: string;
+  category_name: string;
+  selling_price: number;
+  compare_at_price: number | null;
+  stock_quantity: number | null;
+  in_stock: boolean;
+  weight_grams: number | null;
+  has_variants: boolean;
+  is_featured: boolean;
+  image_src: string;
+  media: PublicStoreMediaItem[];
+  variants: PublicStoreVariant[];
+};
+
+export type PublicStoreProductListResponse = {
+  items: PublicStoreProduct[];
+  total: number;
+  page: number;
+  page_size: number;
+  pages: number;
+};
+
+export type PublicStoreOrderItemInput = {
+  source_type?: "implesia" | "external";
+  product_id: string;
+  variant_id?: string | null;
+  quantity: number;
+};
+
+export type PublicStoreOrderQuoteRequest = {
+  items: PublicStoreOrderItemInput[];
+  district: string;
+  area?: string;
+  delivery_zone?: "inside" | "suburban" | "outside" | null;
+};
+
+export type PublicStoreOrderQuoteLine = {
+  product_id: string;
+  variant_id: string | null;
+  title: string;
+  slug: string;
+  image_src: string;
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+};
+
+export type PublicStoreOrderQuoteResponse = {
+  lines: PublicStoreOrderQuoteLine[];
+  delivery_zone: string;
+  total_weight_grams: number;
+  subtotal: number;
+  shipping: number;
+  total: number;
+};
+
+export type PublicStoreOrderCreateRequest = PublicStoreOrderQuoteRequest & {
+  customer_name: string;
+  phone: string;
+  address: string;
+  note?: string;
+};
+
+export type PublicStoreOrderCreateResponse = {
+  order_number: string;
+  analytics_event_id: string;
+  status: string;
+  subtotal: number;
+  shipping: number;
+  total: number;
+  created_at: string;
+};
+
+const SSR_TIMEOUT_MS = 6_000;
+
+async function readApiError(response: Response, fallback: string): Promise<string> {
+  try {
+    const body = (await response.json()) as {
+      detail?: string | Array<{ msg?: string }>;
+      error?: { message?: string };
+    };
+    if (body.error?.message) return body.error.message;
+    if (typeof body.detail === "string" && body.detail.trim()) return body.detail;
+    if (Array.isArray(body.detail) && body.detail[0]?.msg) return body.detail[0].msg;
+  } catch {
+    /* ignore malformed JSON */
+  }
+  return fallback;
+}
+
+/**
+ * Request-scoped deduplicated SSR loader for `GET /api/v1/public/stores/{slug}`.
+ * Returns `null` when the store is unpublished or does not exist.
+ */
+export const getPublicStorefront = cache(
+  async (slug: string): Promise<PublicStorefront | null> => {
+    const encoded = encodeURIComponent(slug.trim().toLowerCase());
+    if (!encoded) return null;
+    try {
+      const response = await fetch(`${API_BASE_URL}/api/v1/public/stores/${encoded}`, {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        credentials: "omit",
+        signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
+      });
+      if (!response.ok) return null;
+      return (await response.json()) as PublicStorefront;
+    } catch {
+      return null;
+    }
+  },
+);
+
+export async function getPublicStoreProducts(
+  slug: string,
+  params: {
+    q?: string;
+    category?: string;
+    featured?: boolean;
+    page?: number;
+    pageSize?: number;
+  } = {},
+): Promise<PublicStoreProductListResponse> {
+  const encoded = encodeURIComponent(slug.trim().toLowerCase());
+  const sp = new URLSearchParams();
+  if (params.q) sp.set("q", params.q);
+  if (params.category) sp.set("category", params.category);
+  if (params.featured !== undefined) sp.set("featured", String(params.featured));
+  if (params.page) sp.set("page", String(params.page));
+  if (params.pageSize) sp.set("page_size", String(params.pageSize));
+  const qs = sp.toString();
+
+  try {
+    const response = await fetch(
+      `${API_BASE_URL}/api/v1/public/stores/${encoded}/products${qs ? `?${qs}` : ""}`,
+      {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        credentials: "omit",
+        signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
+      },
+    );
+    if (!response.ok) {
+      return { items: [], total: 0, page: 1, page_size: 24, pages: 0 };
+    }
+    return (await response.json()) as PublicStoreProductListResponse;
+  } catch {
+    return { items: [], total: 0, page: 1, page_size: 24, pages: 0 };
+  }
+}
+
+export const getPublicStoreProduct = cache(
+  async (slug: string, productSlug: string): Promise<PublicStoreProduct | null> => {
+    const encodedStore = encodeURIComponent(slug.trim().toLowerCase());
+    const encodedProduct = encodeURIComponent(productSlug.trim());
+    if (!encodedStore || !encodedProduct) return null;
+    try {
+      const response = await fetch(
+        `${API_BASE_URL}/api/v1/public/stores/${encodedStore}/products/${encodedProduct}`,
+        {
+          headers: { Accept: "application/json" },
+          cache: "no-store",
+          credentials: "omit",
+          signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
+        },
+      );
+      if (!response.ok) return null;
+      return (await response.json()) as PublicStoreProduct;
+    } catch {
+      return null;
+    }
+  },
+);
+
+export async function quotePublicStoreOrder(
+  slug: string,
+  payload: PublicStoreOrderQuoteRequest,
+): Promise<PublicStoreOrderQuoteResponse> {
+  const encoded = encodeURIComponent(slug.trim().toLowerCase());
+  const response = await publicFetch(`/api/v1/public/stores/${encoded}/orders/quote`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new MartApiError(
+      await readApiError(response, "Could not calculate delivery quote."),
+    );
+  }
+  return (await response.json()) as PublicStoreOrderQuoteResponse;
+}
+
+export async function createPublicStoreOrder(
+  slug: string,
+  payload: PublicStoreOrderCreateRequest,
+  idempotencyKey: string,
+): Promise<PublicStoreOrderCreateResponse> {
+  const encoded = encodeURIComponent(slug.trim().toLowerCase());
+  const response = await publicFetch(`/api/v1/public/stores/${encoded}/orders`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "Idempotency-Key": idempotencyKey,
+    },
+    body: JSON.stringify(payload),
+  });
+  if (!response.ok) {
+    throw new MartApiError(
+      await readApiError(response, "Could not place your order. Please try again."),
+    );
+  }
+  return (await response.json()) as PublicStoreOrderCreateResponse;
+}
+
+export type PublicIncompleteCheckoutPayload = {
+  customer_name?: string;
+  phone: string;
+  district?: string;
+  area?: string;
+  address?: string;
+  items?: Array<Record<string, unknown>>;
+  estimated_total?: number;
+  source_path?: string;
+};
+
+/**
+ * Silent, non-blocking abandoned checkout auto-capture.
+ * Never throws or surfaces errors to shoppers.
+ */
+export async function capturePublicIncompleteCheckout(
+  slug: string,
+  payload: PublicIncompleteCheckoutPayload,
+): Promise<void> {
+  try {
+    const encoded = encodeURIComponent(slug.trim().toLowerCase());
+    if (!encoded) return;
+    await publicFetch(`/api/v1/public/stores/${encoded}/incomplete-checkout`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    /* intentionally silent — never disrupt checkout UX */
+  }
+}

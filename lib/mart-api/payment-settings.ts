@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { unstable_rethrow } from "next/navigation";
 
 import { API_BASE_URL } from "@/lib/mart-api/media-url";
@@ -10,7 +11,7 @@ const ADMIN_URL = "/api/v1/admin/site/payment";
  * The live Bangla QR (`no-store`, so an admin change shows on the next request). On any
  * failure the QR is treated as not set: the card and the checkout method stay hidden.
  */
-export async function getPublicPaymentSettings(): Promise<PaymentSettings> {
+export const getPublicPaymentSettings = cache(async (): Promise<PaymentSettings> => {
   try {
     const response = await fetch(`${API_BASE_URL}/api/v1/site/payment`, {
       headers: { Accept: "application/json" },
@@ -23,7 +24,7 @@ export async function getPublicPaymentSettings(): Promise<PaymentSettings> {
     unstable_rethrow(error);
     return NO_PAYMENT_SETTINGS;
   }
-}
+});
 
 async function readError(response: Response, fallback: string) {
   try {

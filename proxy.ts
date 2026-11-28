@@ -6,10 +6,64 @@ import { HSTS_VALUE, wantsHsts } from "@/lib/hsts";
 import { catalogPageRedirect } from "@/lib/mart-api/catalog-page-guard";
 import { hasMalformedPercentEncoding } from "@/lib/url-safety";
 
+const AUTH_COOKIES = [
+  ACCESS_COOKIE,
+  REFRESH_COOKIE,
+  "implesia_cust_access",
+  "implesia_cust_refresh",
+] as const;
+
+const EDGE_CACHE_CONTROL = "public, max-age=0, s-maxage=60, stale-while-revalidate=300";
+const FBCLID_RE = /^[A-Za-z0-9._-]{4,200}$/;
+const FBC_MAX_AGE_SECONDS = 7_776_000; // 90 days
+
+function isEdgeCacheablePublicPath(pathname: string): boolean {
+  if (pathname === "/") return true;
+  if (pathname === "/products") return true;
+  if (pathname.startsWith("/products/")) return true;
+  return false;
+}
+
+function hasAnyAuthCookie(request: NextRequest): boolean {
+  return AUTH_COOKIES.some((name) => request.cookies.has(name));
+}
+
+function sanitizedFbclid(request: NextRequest): string | null {
+  const raw = request.nextUrl.searchParams.get("fbclid")?.trim();
+  if (!raw || !FBCLID_RE.test(raw)) return null;
+  return raw;
+}
+
 function nextWithPath(request: NextRequest) {
   const headers = new Headers(request.headers);
   headers.set("x-implesia-path", request.nextUrl.pathname);
-  return NextResponse.next({ request: { headers } });
+  const response = NextResponse.next({ request: { headers } });
+
+  const fbclid = request.method === "GET" ? sanitizedFbclid(request) : null;
+  if (fbclid) {
+    const isHttps =
+      request.nextUrl.protocol === "https:" ||
+      request.headers.get("x-forwarded-proto") === "https";
+    response.cookies.set("_fbc", `fb.1.${Date.now()}.${fbclid}`, {
+      path: "/",
+      maxAge: FBC_MAX_AGE_SECONDS,
+      sameSite: "lax",
+      secure: isHttps,
+      httpOnly: false,
+    });
+    return response;
+  }
+
+  if (
+    request.method === "GET" &&
+    isEdgeCacheablePublicPath(request.nextUrl.pathname) &&
+    !hasAnyAuthCookie(request)
+  ) {
+    response.headers.set("Cache-Control", EDGE_CACHE_CONTROL);
+    response.headers.set("Vary", "Accept-Encoding");
+  }
+
+  return response;
 }
 
 export async function proxy(request: NextRequest) {

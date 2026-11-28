@@ -73,7 +73,7 @@ export function SiteLogo({
         src={LOGO_LIGHT}
         alt=""
         fill
-        priority={priority}
+        priority={priority && tone !== "onDark"}
         className={lightClass}
         sizes="(max-width: 640px) 156px, (max-width: 1024px) 192px, 212px"
       />
@@ -81,7 +81,7 @@ export function SiteLogo({
         src={LOGO_DARK}
         alt=""
         fill
-        priority={priority}
+        priority={priority && tone === "onDark"}
         className={darkClass}
         sizes="(max-width: 640px) 156px, (max-width: 1024px) 192px, 212px"
       />

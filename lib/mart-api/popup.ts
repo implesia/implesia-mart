@@ -1,3 +1,5 @@
+import { cache } from "react";
+
 import { API_BASE_URL } from "@/lib/mart-api/media-url";
 import { MartApiError, authorizedFetch, fileFromSrc } from "@/lib/mart-api/products";
 
@@ -97,7 +99,7 @@ async function readError(response: Response, fallback: string) {
 }
 
 /** Active storefront popup config, or null when disabled/unavailable. */
-export async function listPublicPopup(): Promise<PopupPublic | null> {
+export const listPublicPopup = cache(async (): Promise<PopupPublic | null> => {
   try {
     const response = await fetch(`${API_BASE_URL}/api/v1/home/popup`, {
       headers: { Accept: "application/json" },
@@ -110,7 +112,7 @@ export async function listPublicPopup(): Promise<PopupPublic | null> {
   } catch {
     return null;
   }
-}
+});
 
 export async function getAdminPopup(): Promise<PopupAdmin> {
   const response = await authorizedFetch(ADMIN_URL);

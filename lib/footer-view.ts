@@ -76,6 +76,7 @@ export const DEFAULT_FOOTER: FooterConfig = {
       title: "Company",
       enabled: true,
       links: [
+        link("Dropshipping", "/dropshipping"),
         link("আমাদের সম্পর্কে", "/about-us"),
         link("সাসটেইনেবিলিটি", "/sustainability"),
         link("যোগাযোগ", "/contact-us"),

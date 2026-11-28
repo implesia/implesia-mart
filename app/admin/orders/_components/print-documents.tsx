@@ -11,9 +11,65 @@ import {
   type PrintOrder,
 } from "@/lib/admin/print-sheet";
 import { qrSvg } from "@/lib/admin/qr";
+import { mediaUrl } from "@/lib/mart-api/products";
 import { formatTaka } from "@/lib/mart-mock/store";
 
 const LOGO = "/images/common/logo.png";
+
+function isWhiteLabelOrder(order: PrintOrder): boolean {
+  return Boolean(order.dropshipperId && order.whiteLabelShopName?.trim());
+}
+
+function OrderBrandHeader({
+  order,
+  compact = false,
+}: {
+  order: PrintOrder;
+  compact?: boolean;
+}) {
+  if (!isWhiteLabelOrder(order)) {
+    return (
+      <BrandLogo
+        width={compact ? 200 : 240}
+        height={compact ? 52 : 64}
+        className={compact ? "h-12 w-auto" : "h-14 w-auto"}
+      />
+    );
+  }
+  const shopName = order.whiteLabelShopName?.trim() || "";
+  const shopPhone = order.whiteLabelShopPhone?.trim() || "";
+  const logoSrc = order.whiteLabelLogoUrl?.trim()
+    ? mediaUrl(order.whiteLabelLogoUrl.trim())
+    : "";
+  return (
+    <div className="flex items-center gap-2.5 min-w-0">
+      {logoSrc ? (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img
+          src={logoSrc}
+          alt={shopName}
+          className={compact ? "h-10 max-w-[110px] object-contain" : "h-12 max-w-[140px] object-contain"}
+        />
+      ) : null}
+      <div className="min-w-0">
+        <p
+          className={
+            compact
+              ? "truncate text-sm font-extrabold tracking-tight text-neutral-950"
+              : "truncate text-lg font-extrabold tracking-tight text-neutral-950"
+          }
+        >
+          {shopName}
+        </p>
+        {shopPhone ? (
+          <p className={compact ? "text-[10px] text-neutral-600" : "text-xs text-neutral-600"}>
+            Helpline: {shopPhone}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  );
+}
 
 export function PrintDocuments({
   orders,
@@ -127,7 +183,7 @@ function InvoiceSheet({ order }: { order: PrintOrder }) {
   return (
     <article className="sheet-invoice mx-auto flex min-h-[270mm] w-full max-w-[210mm] flex-col bg-white p-5 text-[13px] leading-snug text-neutral-950 shadow-sm ring-1 ring-neutral-200 print:mx-0 print:min-h-[297mm] print:w-[210mm] print:max-w-none print:shadow-none print:ring-0">
       <header className="flex items-start justify-between gap-4">
-        <BrandLogo width={240} height={64} className="h-14 w-auto" />
+        <OrderBrandHeader order={order} />
         <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
           Invoice
         </p>
@@ -244,10 +300,12 @@ function InvoiceSheet({ order }: { order: PrintOrder }) {
           <Barcode value={heading.orderNumber} />
           <p className="mt-1 font-mono text-[11px]">{heading.orderNumber}</p>
         </div>
-        <div className="flex flex-col items-center gap-1">
-          <Qr value={heading.shopUrl} moduleSize={3} />
-          <p className="text-center text-[11px]">{heading.shopCaption}</p>
-        </div>
+        {!isWhiteLabelOrder(order) ? (
+          <div className="flex flex-col items-center gap-1">
+            <Qr value={heading.shopUrl} moduleSize={3} />
+            <p className="text-center text-[11px]">{heading.shopCaption}</p>
+          </div>
+        ) : null}
       </footer>
     </article>
   );
@@ -258,7 +316,7 @@ function LabelSheet({ order }: { order: PrintOrder }) {
   return (
     <article className="sheet-label mx-auto flex h-[6in] w-[4in] flex-col overflow-hidden bg-white p-3 text-[13px] leading-snug text-neutral-950 shadow-sm ring-1 ring-neutral-200 print:mx-0 print:shadow-none print:ring-0">
       <div className="flex shrink-0 items-start justify-between gap-2">
-        <BrandLogo width={200} height={52} className="h-12 w-auto" />
+        <OrderBrandHeader order={order} compact />
         {label.invoiceId ? (
           <p className="shrink-0 pt-1 text-[11px] text-neutral-600">
             {label.invoiceId}

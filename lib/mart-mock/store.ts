@@ -143,6 +143,11 @@ export type AdminProduct = {
   seoDescription?: string;
   /** Comma-separated. */
   seoKeywords?: string;
+  /** Dropshipping partner catalog & wholesale pricing (admin product API only). */
+  allowDropshipping?: boolean;
+  dropshipPrice?: number | null;
+  minSellPrice?: number | null;
+  maxSellPrice?: number | null;
 };
 
 export type ProductDraft = Omit<AdminProduct, "slug" | "custom"> & {

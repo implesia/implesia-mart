@@ -376,9 +376,14 @@ export function ReadyToPack() {
                         <span className="mt-0.5 block text-[11px] font-medium text-slate-500">
                           {formatDhakaDateTime(order.orderedAt ?? order.createdAt)}
                         </span>
-                        <span className="mt-1.5 inline-block">
+                        <div className="mt-1.5 flex flex-wrap items-center gap-1">
                           <OriginBadge origin={order.origin} />
-                        </span>
+                          {order.dropshipperId ? (
+                            <span className="inline-flex items-center rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200/80">
+                              Dropship · {order.whiteLabelShopName || "Partner"}
+                            </span>
+                          ) : null}
+                        </div>
                       </td>
                       <td className="px-4 py-3">
                         {booked ? (

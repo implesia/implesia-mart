@@ -274,6 +274,12 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{order.number}</h1>
               <OrderStatusBadge status={order.status} />
               <OriginBadge origin={order.origin} />
+              {order.dropshipperId ? (
+                <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">
+                  <MaterialIcon name="storefront" className="text-[14px] text-indigo-600" />
+                  Dropship · {order.whiteLabelShopName || "Partner"}
+                </span>
+              ) : null}
               {order.totalWeightGrams != null && order.totalWeightGrams > 0 ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-700 ring-1 ring-inset ring-slate-200/80">
                   <MaterialIcon name="scale" className="text-[14px] text-slate-500" />
@@ -479,6 +485,33 @@ export function OrderDetail({ orderId }: { orderId: string }) {
                 <dt className="font-semibold text-slate-900">Due</dt>
                 <dd className="text-base font-semibold tabular-nums text-slate-900">{formatTaka(order.dueAmount)}</dd>
               </div>
+              {order.dropshipperId ? (
+                <div className="mt-2 space-y-1.5 rounded-lg border border-indigo-200/80 bg-indigo-50/50 p-2.5 text-xs">
+                  <p className="font-semibold text-indigo-900">
+                    Dropship Breakdown ({order.whiteLabelShopName || "Partner"})
+                  </p>
+                  <div className="flex justify-between text-indigo-800">
+                    <span>Wholesale Total</span>
+                    <span className="font-semibold tabular-nums">
+                      {formatTaka(order.dropshipWholesaleTotal ?? 0)}
+                    </span>
+                  </div>
+                  {(order.dropshipPlatformFee ?? 0) > 0 ? (
+                    <div className="flex justify-between text-indigo-800">
+                      <span>Platform &amp; Packaging Fee</span>
+                      <span className="font-semibold tabular-nums">
+                        {formatTaka(order.dropshipPlatformFee ?? 0)}
+                      </span>
+                    </div>
+                  ) : null}
+                  <div className="flex justify-between border-t border-indigo-200/70 pt-1 font-semibold text-emerald-700">
+                    <span>Dropshipper Profit</span>
+                    <span className="tabular-nums">
+                      {formatTaka(order.dropshipProfitAmount ?? 0)}
+                    </span>
+                  </div>
+                </div>
+              ) : null}
               {order.paymentReference ? <Info label="Reference" value={order.paymentReference} /> : null}
             </dl>
 

@@ -29,6 +29,7 @@ export type AdminModuleKey =
   | "communication"
   | "cart"
   | "coupons_pricing"
+  | "dropshipping"
   | "cms"
   | "rbac"
   | "audit_deletes";
@@ -59,6 +60,7 @@ const FALLBACK_EDITOR_PERMS: Record<AdminModuleKey, ModuleAccessLevel> = {
   communication: "read_write",
   cart: "read_only",
   coupons_pricing: "read_write",
+  dropshipping: "read_write",
   cms: "read_write",
   rbac: "none",
   audit_deletes: "none",
@@ -75,6 +77,7 @@ const FALLBACK_VIEWER_PERMS: Record<AdminModuleKey, ModuleAccessLevel> = {
   communication: "read_only",
   cart: "read_only",
   coupons_pricing: "read_only",
+  dropshipping: "read_only",
   cms: "read_only",
   rbac: "none",
   audit_deletes: "none",

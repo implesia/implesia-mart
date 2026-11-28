@@ -1,0 +1,491 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
+import {
+  AdminPageHeader,
+  adminButtonClass,
+  adminFieldClass,
+} from "@/app/admin/_components/admin-ui";
+import { useAdminPermissions } from "@/app/admin/_components/use-admin-permissions";
+import { formatDhakaDateTime } from "@/lib/admin/order-timestamps";
+import {
+  approveAdminPlanPayment,
+  listAdminDropshipperPlans,
+  listAdminPlanPayments,
+  rejectAdminPlanPayment,
+  updateAdminDropshipperPlan,
+  type AdminDropshipperPlan,
+  type AdminPlanPaymentRequest,
+} from "@/lib/mart-api/admin-dropshipping";
+import { formatTaka } from "@/lib/mart-mock/store";
+import { cn } from "@/lib/utils";
+
+const FEATURE_FLAGS: Array<{
+  key: keyof Pick<
+    AdminDropshipperPlan,
+    | "allow_landing_funnel"
+    | "allow_incomplete_recovery"
+    | "allow_capi_and_gtm"
+    | "allow_custom_domain"
+    | "allow_own_courier_api"
+    | "hide_powered_by"
+  >;
+  label: string;
+}> = [
+  { key: "allow_landing_funnel", label: "1-Page Landing Funnels" },
+  { key: "allow_incomplete_recovery", label: "Incomplete Checkout Recovery" },
+  { key: "allow_capi_and_gtm", label: "Meta CAPI & GTM" },
+  { key: "allow_custom_domain", label: "Custom Domain" },
+  { key: "allow_own_courier_api", label: "Own Courier API" },
+  { key: "hide_powered_by", label: 'Hide "Powered by Implesia"' },
+];
+
+export default function AdminDropshippingPlansPage() {
+  const { canRead, canWrite } = useAdminPermissions("dropshipping");
+  const [tab, setTab] = useState<"plans" | "payments">("plans");
+  const [plans, setPlans] = useState<AdminDropshipperPlan[]>([]);
+  const [payments, setPayments] = useState<AdminPlanPaymentRequest[]>([]);
+  const [paymentStatus, setPaymentStatus] = useState<"pending" | "approved" | "rejected" | "all">(
+    "pending",
+  );
+  const [loading, setLoading] = useState(true);
+  const [savingPlanId, setSavingPlanId] = useState<string | null>(null);
+  const [busyPaymentId, setBusyPaymentId] = useState<string | null>(null);
+  const [rejectModal, setRejectModal] = useState<{
+    payment: AdminPlanPaymentRequest;
+    reason: string;
+  } | null>(null);
+  const [error, setError] = useState("");
+  const [toast, setToast] = useState("");
+  const [reloadTick, setReloadTick] = useState(0);
+
+  useEffect(() => {
+    if (!canRead) return;
+    let active = true;
+    async function load() {
+      setLoading(true);
+      setError("");
+      try {
+        const [pList, payList] = await Promise.all([
+          listAdminDropshipperPlans(),
+          listAdminPlanPayments(paymentStatus === "all" ? undefined : paymentStatus),
+        ]);
+        if (!active) return;
+        setPlans([...pList].sort((a, b) => a.sort_order - b.sort_order));
+        setPayments(payList);
+      } catch (err) {
+        if (active) setError(err instanceof Error ? err.message : "Failed to load plans data.");
+      } finally {
+        if (active) setLoading(false);
+      }
+    }
+    void load();
+    return () => {
+      active = false;
+    };
+  }, [canRead, paymentStatus, reloadTick]);
+
+  function showToast(msg: string) {
+    setToast(msg);
+    setTimeout(() => setToast(""), 3500);
+  }
+
+  function updatePlanLocal(id: string, patch: Partial<AdminDropshipperPlan>) {
+    setPlans((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
+  }
+
+  async function handleSavePlan(plan: AdminDropshipperPlan) {
+    setSavingPlanId(plan.id);
+    setError("");
+    try {
+      await updateAdminDropshipperPlan(plan.id, {
+        name: plan.name,
+        description: plan.description,
+        monthly_price: plan.monthly_price,
+        yearly_price: plan.yearly_price,
+        max_external_products: plan.max_external_products,
+        max_monthly_offline_orders: plan.max_monthly_offline_orders,
+        allow_landing_funnel: plan.allow_landing_funnel,
+        allow_incomplete_recovery: plan.allow_incomplete_recovery,
+        allow_capi_and_gtm: plan.allow_capi_and_gtm,
+        allow_custom_domain: plan.allow_custom_domain,
+        allow_own_courier_api: plan.allow_own_courier_api,
+        hide_powered_by: plan.hide_powered_by,
+        is_active: plan.is_active,
+      });
+      showToast(`Saved ${plan.name} plan live!`);
+      setReloadTick((t) => t + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update plan.");
+    } finally {
+      setSavingPlanId(null);
+    }
+  }
+
+  async function handleApprovePayment(payment: AdminPlanPaymentRequest) {
+    setBusyPaymentId(payment.id);
+    setError("");
+    try {
+      await approveAdminPlanPayment(payment.id, "Approved via Admin Plans Desk");
+      showToast(`Approved ${payment.plan_name} upgrade (${payment.transaction_id}).`);
+      setReloadTick((t) => t + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Approval failed.");
+    } finally {
+      setBusyPaymentId(null);
+    }
+  }
+
+  async function handleRejectSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!rejectModal) return;
+    setBusyPaymentId(rejectModal.payment.id);
+    setError("");
+    try {
+      await rejectAdminPlanPayment(rejectModal.payment.id, rejectModal.reason.trim());
+      setRejectModal(null);
+      showToast("Rejected manual payment submission.");
+      setReloadTick((t) => t + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Rejection failed.");
+    } finally {
+      setBusyPaymentId(null);
+    }
+  }
+
+  if (!canRead) {
+    return (
+      <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-600">
+        You do not have permission to manage Dropshipping Plans.
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <AdminPageHeader
+        title="Plans & Subscriptions"
+        description="Edit Starter, Growth, and Business pricing & quotas live, and verify manual bKash / Bangla QR upgrade payments."
+      />
+
+      {toast ? (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-800">
+          {toast}
+        </div>
+      ) : null}
+      {error ? (
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">
+          {error}
+        </div>
+      ) : null}
+
+      {/* Main Tabs */}
+      <div className="inline-flex rounded-xl border border-neutral-200 bg-white p-1 shadow-xs">
+        <button
+          type="button"
+          onClick={() => setTab("plans")}
+          className={cn(
+            "rounded-lg px-4 py-1.5 text-xs font-bold transition",
+            tab === "plans" ? "bg-neutral-900 text-white" : "text-neutral-600 hover:text-neutral-900",
+          )}
+        >
+          Plans Editor ({plans.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("payments")}
+          className={cn(
+            "rounded-lg px-4 py-1.5 text-xs font-bold transition",
+            tab === "payments"
+              ? "bg-neutral-900 text-white"
+              : "text-neutral-600 hover:text-neutral-900",
+          )}
+        >
+          Manual Plan Payments Queue ({payments.length})
+        </button>
+      </div>
+
+      {loading ? (
+        <div className="rounded-xl border border-neutral-200 bg-white p-10 text-center text-sm text-neutral-500">
+          Loading...
+        </div>
+      ) : tab === "plans" ? (
+        <div className="grid gap-5 lg:grid-cols-3">
+          {plans.map((plan) => (
+            <section
+              key={plan.id}
+              className="flex flex-col space-y-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs"
+            >
+              <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                <div>
+                  <span className="font-mono text-[11px] font-bold uppercase text-indigo-600">
+                    {plan.slug}
+                  </span>
+                  <h2 className="text-base font-extrabold text-neutral-900">{plan.name}</h2>
+                </div>
+                <label className="flex items-center gap-1.5 text-xs font-semibold text-neutral-600">
+                  <input
+                    type="checkbox"
+                    disabled={!canWrite}
+                    checked={plan.is_active}
+                    onChange={(e) => updatePlanLocal(plan.id, { is_active: e.target.checked })}
+                  />
+                  Active
+                </label>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3 text-xs">
+                <div>
+                  <label className="mb-1 block font-semibold text-neutral-700">
+                    Monthly Price (৳)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    disabled={!canWrite}
+                    value={plan.monthly_price}
+                    onChange={(e) =>
+                      updatePlanLocal(plan.id, { monthly_price: Math.max(0, Number(e.target.value) || 0) })
+                    }
+                    className={adminFieldClass}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-neutral-700">
+                    Yearly Price (৳)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    disabled={!canWrite}
+                    value={plan.yearly_price}
+                    onChange={(e) =>
+                      updatePlanLocal(plan.id, { yearly_price: Math.max(0, Number(e.target.value) || 0) })
+                    }
+                    className={adminFieldClass}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-neutral-700">
+                    Max External Products
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    disabled={!canWrite}
+                    placeholder="Unlimited"
+                    value={plan.max_external_products ?? ""}
+                    onChange={(e) =>
+                      updatePlanLocal(plan.id, {
+                        max_external_products:
+                          e.target.value.trim() === "" ? null : Math.max(0, Number(e.target.value)),
+                      })
+                    }
+                    className={adminFieldClass}
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-semibold text-neutral-700">
+                    Max Offline Orders/Mo
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    disabled={!canWrite}
+                    placeholder="Unlimited"
+                    value={plan.max_monthly_offline_orders ?? ""}
+                    onChange={(e) =>
+                      updatePlanLocal(plan.id, {
+                        max_monthly_offline_orders:
+                          e.target.value.trim() === "" ? null : Math.max(0, Number(e.target.value)),
+                      })
+                    }
+                    className={adminFieldClass}
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2 border-t border-neutral-100 pt-3">
+                <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+                  Feature Gates
+                </p>
+                {FEATURE_FLAGS.map((f) => (
+                  <label
+                    key={f.key}
+                    className="flex items-center justify-between text-xs font-medium text-neutral-700"
+                  >
+                    <span>{f.label}</span>
+                    <input
+                      type="checkbox"
+                      disabled={!canWrite}
+                      checked={Boolean(plan[f.key])}
+                      onChange={(e) => updatePlanLocal(plan.id, { [f.key]: e.target.checked })}
+                      className="h-4 w-4 accent-indigo-600"
+                    />
+                  </label>
+                ))}
+              </div>
+
+              {canWrite ? (
+                <button
+                  type="button"
+                  disabled={savingPlanId === plan.id}
+                  onClick={() => void handleSavePlan(plan)}
+                  className={cn(adminButtonClass.primary, "mt-auto w-full")}
+                >
+                  {savingPlanId === plan.id ? "Saving..." : `Save ${plan.name} Plan`}
+                </button>
+              ) : null}
+            </section>
+          ))}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          <div className="flex flex-wrap gap-1.5">
+            {(["pending", "approved", "rejected", "all"] as const).map((s) => (
+              <button
+                key={s}
+                type="button"
+                onClick={() => setPaymentStatus(s)}
+                className={cn(
+                  "rounded-lg px-3 py-1.5 text-xs font-semibold capitalize transition",
+                  paymentStatus === s
+                    ? "bg-neutral-900 text-white"
+                    : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200",
+                )}
+              >
+                {s}
+              </button>
+            ))}
+          </div>
+
+          <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs">
+            <div className="overflow-x-auto">
+              <table className="w-full text-left text-sm">
+                <thead>
+                  <tr className="border-b border-neutral-200 bg-neutral-50/80 text-xs font-semibold text-neutral-600">
+                    <th className="px-4 py-2.5">Submitted</th>
+                    <th className="px-4 py-2.5">Plan &amp; Cycle</th>
+                    <th className="px-4 py-2.5">Payment Method / TrxID</th>
+                    <th className="px-4 py-2.5 text-right">Amount</th>
+                    <th className="px-4 py-2.5">Status</th>
+                    <th className="px-4 py-2.5 text-right">Actions</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-neutral-100">
+                  {payments.length === 0 ? (
+                    <tr>
+                      <td colSpan={6} className="px-4 py-10 text-center text-xs text-neutral-500">
+                        No manual plan payment requests found.
+                      </td>
+                    </tr>
+                  ) : (
+                    payments.map((p) => (
+                      <tr key={p.id} className="hover:bg-neutral-50/70">
+                        <td className="px-4 py-2.5 text-xs text-neutral-500">
+                          {formatDhakaDateTime(p.created_at)}
+                        </td>
+                        <td className="px-4 py-2.5 text-xs">
+                          <p className="font-bold text-neutral-900">{p.plan_name}</p>
+                          <p className="capitalize text-neutral-500">{p.billing_cycle}</p>
+                        </td>
+                        <td className="px-4 py-2.5 font-mono text-xs text-neutral-700">
+                          <p className="font-bold uppercase">{p.payment_method}</p>
+                          <p>
+                            {p.sender_number} · TrxID: {p.transaction_id}
+                          </p>
+                        </td>
+                        <td className="px-4 py-2.5 text-right text-xs font-bold tabular-nums text-neutral-900">
+                          {formatTaka(p.amount)}
+                        </td>
+                        <td className="px-4 py-2.5">
+                          <span
+                            className={cn(
+                              "inline-flex rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase",
+                              p.status === "approved"
+                                ? "bg-emerald-50 text-emerald-700"
+                                : p.status === "rejected"
+                                  ? "bg-rose-50 text-rose-700"
+                                  : "bg-amber-50 text-amber-800",
+                            )}
+                          >
+                            {p.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 text-right">
+                          {canWrite && p.status === "pending" ? (
+                            <div className="flex justify-end gap-1.5">
+                              <button
+                                type="button"
+                                disabled={busyPaymentId === p.id}
+                                onClick={() => void handleApprovePayment(p)}
+                                className={adminButtonClass.primary}
+                              >
+                                Approve
+                              </button>
+                              <button
+                                type="button"
+                                disabled={busyPaymentId === p.id}
+                                onClick={() => setRejectModal({ payment: p, reason: "" })}
+                                className="inline-flex h-9 items-center justify-center rounded-lg bg-rose-600 px-3 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          ) : (
+                            <span className="text-xs text-neutral-400">—</span>
+                          )}
+                        </td>
+                      </tr>
+                    ))
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Reject Modal */}
+      {rejectModal ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <form
+            onSubmit={handleRejectSubmit}
+            className="w-full max-w-md space-y-4 rounded-xl bg-white p-5 shadow-xl"
+          >
+            <h3 className="text-base font-bold text-neutral-900">Reject Plan Payment</h3>
+            <p className="text-xs text-neutral-600">
+              TrxID: <strong className="font-mono">{rejectModal.payment.transaction_id}</strong>
+            </p>
+            <textarea
+              rows={3}
+              required
+              minLength={3}
+              value={rejectModal.reason}
+              onChange={(e) => setRejectModal({ ...rejectModal, reason: e.target.value })}
+              className={adminFieldClass}
+              placeholder="Explain why the TrxID could not be verified..."
+            />
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setRejectModal(null)}
+                className={adminButtonClass.secondary}
+              >
+                Cancel
+              </button>
+              <button
+                type="submit"
+                disabled={busyPaymentId !== null}
+                className="inline-flex h-9 items-center rounded-lg bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-700"
+              >
+                Confirm Reject
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
+    </div>
+  );
+}

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { unstable_rethrow } from "next/navigation";
 
 import {
@@ -53,7 +54,7 @@ const builtIn = (): HeaderConfig => ({ items: [...DEFAULT_HEADER_ITEMS] });
  * The live top menu and logo. Always fetched fresh (`no-store`, no edge or KV cache), so a saved
  * edit shows on the next request. Falls back to the built-in menu and logo if the API fails.
  */
-export async function listPublicHeader(): Promise<HeaderConfig> {
+export const listPublicHeader = cache(async (): Promise<HeaderConfig> => {
   try {
     const response = await fetch(`${API_BASE_URL}/api/v1/site/header`, {
       headers: { Accept: "application/json" },
@@ -76,7 +77,7 @@ export async function listPublicHeader(): Promise<HeaderConfig> {
     console.warn("[header] public header unavailable; showing the built-in header:", error instanceof Error ? error.message : error);
     return builtIn();
   }
-}
+});
 
 export async function getAdminHeader(): Promise<HeaderAdmin> {
   const response = await authorizedFetch(ADMIN_URL);

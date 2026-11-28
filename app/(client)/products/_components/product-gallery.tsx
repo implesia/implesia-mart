@@ -140,8 +140,9 @@ export function ProductGallery({
                   alt={active.alt}
                   fill
                   priority={activeIndex === 0}
+                  fetchPriority={activeIndex === 0 ? "high" : undefined}
                   className="object-cover"
-                  sizes="(max-width: 1024px) 100vw, 55vw"
+                  sizes="(max-width: 768px) 100vw, 50vw"
                 />
                 <span className="absolute inset-0 flex items-center justify-center bg-black/25 transition-colors group-hover/poster:bg-black/35">
                   <span className="flex size-16 items-center justify-center rounded-full bg-white/95 text-neutral-900 shadow-xl transition-transform group-hover/poster:scale-110 sm:size-20">
@@ -181,7 +182,8 @@ export function ProductGallery({
                   alt={active.alt}
                   fill
                   priority={activeIndex === 0}
-                  sizes="(max-width: 1024px) 100vw, 55vw"
+                  fetchPriority={activeIndex === 0 ? "high" : undefined}
+                  sizes="(max-width: 768px) 100vw, 50vw"
                   className={cn(
                     "object-contain p-3 sm:p-5 md:p-6 pointer-events-none will-change-transform",
                   )}

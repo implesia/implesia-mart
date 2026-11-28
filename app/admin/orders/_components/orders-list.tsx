@@ -558,7 +558,16 @@ function OrderRow({
         <span className="block text-[11px] font-medium text-slate-500">{order.phone}</span>
         {order.customerHistory ? <span className="mt-1.5 block"><HistoryBadge history={order.customerHistory} /></span> : null}
       </td>
-      <td className="px-4 py-3"><OriginBadge origin={order.origin} /></td>
+      <td className="px-4 py-3">
+        <div className="flex flex-col items-start gap-1">
+          <OriginBadge origin={order.origin} />
+          {order.dropshipperId ? (
+            <span className="inline-flex items-center rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200/80">
+              Dropship · {order.whiteLabelShopName || "Partner"}
+            </span>
+          ) : null}
+        </div>
+      </td>
       <td className="px-4 py-3 text-right text-sm font-semibold tabular-nums text-slate-900">{formatTaka(order.total)}</td>
       <td className="px-4 py-3 whitespace-nowrap">
         <PaymentBadge method={order.paymentMethod} />

@@ -152,6 +152,10 @@ type FormState = {
   costPrice: string;
   weightValue: string;
   weightUnit: WeightUnit;
+  allowDropshipping: boolean;
+  dropshipPrice: string;
+  minSellPrice: string;
+  maxSellPrice: string;
 };
 
 type FieldKey =
@@ -358,6 +362,10 @@ function toForm(product?: AdminProduct): FormState {
     costPrice: "",
     weightValue: "",
     weightUnit: "g",
+    allowDropshipping: false,
+    dropshipPrice: "",
+    minSellPrice: "",
+    maxSellPrice: "",
   };
 }
   const regular =
@@ -403,6 +411,10 @@ function toForm(product?: AdminProduct): FormState {
     costPrice: formatCostPriceInput(product.costPrice),
     weightValue: initWeight.value,
     weightUnit: initWeight.unit,
+    allowDropshipping: product.allowDropshipping === true,
+    dropshipPrice: product.dropshipPrice == null ? "" : String(product.dropshipPrice),
+    minSellPrice: product.minSellPrice == null ? "" : String(product.minSellPrice),
+    maxSellPrice: product.maxSellPrice == null ? "" : String(product.maxSellPrice),
   };
 }
 
@@ -826,6 +838,10 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
       tierMode: form.tierMode,
       quantityTiers: tiers,
       costPrice: costPriceForApi(form.costPrice),
+      allowDropshipping: form.allowDropshipping,
+      dropshipPrice: form.dropshipPrice.trim() ? Number(form.dropshipPrice) : null,
+      minSellPrice: form.minSellPrice.trim() ? Number(form.minSellPrice) : null,
+      maxSellPrice: form.maxSellPrice.trim() ? Number(form.maxSellPrice) : null,
       quantity,
       weightGrams: form.weightValue.trim()
         ? weightInputToGrams(form.weightValue, form.weightUnit)
@@ -1475,6 +1491,109 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                 items={serverFor("quantityTiers")}
               />
             </fieldset>
+          </FormSection>
+
+          <FormSection
+            id="product-dropshipping"
+            title="Dropshipping Settings"
+            description="Enable this product for approved dropshipping partners and set wholesale & selling price guardrails."
+          >
+            <div className="space-y-4">
+              <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-neutral-50/70 px-3.5 py-2.5">
+                <div>
+                  <span className="block text-sm font-semibold text-neutral-900">
+                    Allow Dropshipping
+                  </span>
+                  <span className="block text-xs text-neutral-500">
+                    Make this product visible in the partner wholesale catalog.
+                  </span>
+                </div>
+                <input
+                  type="checkbox"
+                  checked={form.allowDropshipping}
+                  onChange={(e) => setField("allowDropshipping", e.target.checked)}
+                  className="h-4 w-4 rounded border-neutral-300 text-indigo-600 focus:ring-indigo-500"
+                />
+              </label>
+
+              {form.allowDropshipping ? (
+                <div className="space-y-3">
+                  <div className="grid gap-3 sm:grid-cols-3">
+                    <div>
+                      <FieldLabel htmlFor={`${formId}-dropship-price`}>
+                        Dropship Wholesale Price (BDT)
+                      </FieldLabel>
+                      <input
+                        id={`${formId}-dropship-price`}
+                        type="number"
+                        min={0}
+                        step={1}
+                        value={form.dropshipPrice}
+                        onChange={(e) => setField("dropshipPrice", e.target.value)}
+                        className={adminFieldClass}
+                        placeholder="e.g. 500"
+                      />
+                    </div>
+                    <div>
+                      <FieldLabel htmlFor={`${formId}-min-sell-price`}>
+                        Min Selling Price (BDT)
+                      </FieldLabel>
+                      <input
+                        id={`${formId}-min-sell-price`}
+                        type="number"
+                        min={0}
+                        step={1}
+                        value={form.minSellPrice}
+                        onChange={(e) => setField("minSellPrice", e.target.value)}
+                        className={adminFieldClass}
+                        placeholder="Optional floor"
+                      />
+                    </div>
+                    <div>
+                      <FieldLabel htmlFor={`${formId}-max-sell-price`}>
+                        Max Selling Price (BDT)
+                      </FieldLabel>
+                      <input
+                        id={`${formId}-max-sell-price`}
+                        type="number"
+                        min={0}
+                        step={1}
+                        value={form.maxSellPrice}
+                        onChange={(e) => setField("maxSellPrice", e.target.value)}
+                        className={adminFieldClass}
+                        placeholder="Optional ceiling"
+                      />
+                    </div>
+                  </div>
+
+                  {(() => {
+                    const dsVal = Number(form.dropshipPrice);
+                    const hasDs = form.dropshipPrice.trim() !== "" && Number.isFinite(dsVal) && dsVal >= 0;
+                    if (!hasDs || parsedCost == null) return null;
+                    const netMargin = dsVal - parsedCost;
+                    const pct = dsVal > 0 ? Math.round((netMargin / dsVal) * 1000) / 10 : 0;
+                    return (
+                      <div
+                        className={cn(
+                          "flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3.5 py-2 text-xs font-medium",
+                          netMargin >= 0
+                            ? "border-emerald-200 bg-emerald-50/70 text-emerald-800"
+                            : "border-rose-200 bg-rose-50/80 text-rose-700",
+                        )}
+                      >
+                        <span>
+                          Implesia Mart Net Wholesale Margin (Dropship Price − Cost Price):
+                        </span>
+                        <span className="font-bold tabular-nums">
+                          {netMargin >= 0 ? "+" : ""}
+                          {formatTaka(netMargin)} ({pct}%)
+                        </span>
+                      </div>
+                    );
+                  })()}
+                </div>
+              ) : null}
+            </div>
           </FormSection>
 
           <FormSection
