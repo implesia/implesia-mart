@@ -4,52 +4,30 @@
 
 Open items found in the code and in recent work. Remove an item when it is done.
 
-## Done (not live / pending production deployment)
+## Done (Pending Production Deployment — Phases 23–26 / Steadfast Integration)
 
-- **Real-Time WebSocket Foundation & Live Communication UI (Phases 20–21, 2026-11-22).** Complete real-time layer and live support experience consuming backend Phases 18–19:
-  - Same-origin BFF WebSocket ticket routes (`/api/auth/ws-ticket`, `/api/customer/ws-ticket`) and isolated `"admin"` / `"customer"` leader-tab WebSocket client (`lib/realtime/ws-client.ts`) with `BroadcastChannel` fan-out, 25s heartbeat, exponential backoff + jitter, and automatic polling fallback.
-  - Instant `order.new` WebSocket alerts in Admin (`order-alerts-provider.tsx`) and instant `notification.created` / `notification.unread` updates in Customer Notification Bell (`customer-notification-bell.tsx`).
-  - Customer Live Support: `/dashboard/messages` 2-pane inbox with order selector, cursor history, typing indicator, image attachments, plus floating storefront `SupportChatWidget` (hidden on `/admin` and `/checkout`).
-  - Admin Communication Center (`/admin/communication`): 3-pane SaaS Inbox with dynamic RBAC (`communication` module), KPI pills, seller-ready channel filters, Public Reply vs Internal Staff Note mode, image attachments, and collapsible customer/order context pane.
+- **Phase 25 — Admin & Staff Steadfast Operations + Superadmin Courier Finance UI (2026-11-25):**
+  - Typed Steadfast API client (`lib/mart-api/steadfast.ts`) covering ping, single/bulk booking, status refresh, tracking, pickup/return requests, overview, thana sync, and superadmin-only balance/payments/COD reconciliation.
+  - Upgraded `/admin/orders/ready-to-pack` with bulk **"Book on Steadfast"** + results modal, **"Request Rider Pickup"** modal, and green **"Booked (CID / Tracking)"** pills.
+  - Added `SteadfastOrderCard` to `/admin/orders/[number]` and collapsible **"Live Steadfast Tracking"** preview to `/admin/communication` Context Pane.
+  - Built `/admin/orders/courier` (**Courier Hub**) with live `Ping` status + `401` circuit-breaker banner, 4 KPI cards, **Return Requests & Warehouse Check** tab, and strictly `useIsSuperadmin()`-gated **Courier Finance & COD Reconciliation** tab + payout detail drawer.
+- **Phase 26 — Customer Live Courier Tracking & Smart Location Autocomplete (2026-11-25):**
+  - Enriched `/dashboard/tracking` and `/order-status` with sanitized step-by-step Steadfast `live_events` beneath the 5-step progress stepper and a **"Live courier updates active"** badge (zero raw `_approval_pending`, `fraud_score`, or internal notes).
+  - Wired non-blocking `GET /api/v1/delivery/locations` searchable District → Thana/Area `<datalist>` autocomplete into Checkout, `/dashboard/address`, and `/admin/orders/new` with unconditional free-text fallback.
 
-- **SaaS Admin Reporting, Product View, & Superadmin Safe Delete Suite (Phases D–G, 2026-11-21).** Complete SaaS admin upgrade consuming backend Phases A–C:
-  - Collapsible SaaS sidebar navigation & upgraded Executive Dashboard (`/admin`) with Net Realized Sales, COGS, Net Profit/Loss, Margin %, Collected vs Due, Stock Capital Value, Online vs Offline bar, and Unknown Cost audit callout.
-  - Optional Supplier picker & per-variant `cost_price` with live Unit Profit/Margin previews; dedicated `/admin/products/[id]/view` executive product page + visible sticky `Actions` (`View`/`Edit`/`Delete`) on `/admin/products`.
-  - 7-page SaaS Reports Suite (`/admin/reports`, `/profit-loss`, `/products`, `/sales`, `/inventory`, `/suppliers`, `/delivery-coupons`) with persistent URL-synced filters, Excel `.xlsx` exports, and Print/PDF support.
-  - Superadmin-only safe delete & merge modals (`ImpactDeleteModal`) for Orders (with stock ledger reconciliation), Badges (merge/unlink), and Suppliers (merge/archive/hard delete), plus walk-in immediate delivery toggle on offline orders, payment collection on order detail, and SaaS KPI/nav polish on Inventory, Inquiries, and Carts.
+## Live in Production (Deployed Migrations `0100`–`0111`)
 
-- **Customer Authentication & Account Management (2026-11-21).** Complete end-to-end customer auth, profile, and dashboard:
-  - Isolated session cookies (`implesia_cust_access`, `implesia_cust_refresh`) completely separated from admin staff cookies.
-  - BFF proxy routes: `/api/customer/login`, `register`, `logout`, `session`, `profile`, `profile/avatar`, `change-password`, `orders`, `orders/[number]`, `orders/[number]/tracking`, `purchased-products`, `dashboard-summary`, `notifications`, `notifications/[id]/read`, `notifications/[id]`, `notifications/mark-all-read`, `cart/merge`, `cart/[[...path]]`, `products/[id]/can-review`, `products/[id]/reviews`.
-  - Global `CustomerAuthProvider` and `useCustomerAuth()` hook in client layout with automatic guest-to-account cart merge (`implesia.cart.guest.v1`) and authenticated account cart routing through `/api/customer/cart`.
-  - Storefront Header: Login link for guests; Avatar dropdown ("আমার ড্যাশবোর্ড", "আমার অর্ডারসমূহ", "প্রোফাইল সেটিংস", "লগআউট") for authenticated customers; responsive mobile drawer integration.
-  - Auth screens: Modern responsive `/login` and `/register` with 11-digit BD mobile phone validation (013-019), password visibility toggle, error handling, and `?next=` redirection.
-  - Protected customer dashboard (`/dashboard`):
-    - Overview: 3 KPI summary cards (Total Orders, Active, Delivered), recent orders preview table, and default delivery address.
-    - Orders (`/dashboard/orders`): Status filter tabs (All, Running, Delivered, Cancelled), item thumbnail/summary, courier tracking link, and printable invoice modal.
-    - Profile (`/dashboard/profile`): Name, phone, email, district, area, full street address editor with instant toast alerts.
-    - Security (`/dashboard/security`): Change password form.
-  - Checkout shipping form auto-populates logged-in customer's profile info with a verified customer badge.
-- **Admin Inventory Suppliers Management (2026-11-20).** Upgraded `/admin/inventory/suppliers`:
-  - Modernized table layout with search, status filtering, and pagination.
-  - Professional Supplier Create modal with clear placeholders, contact validation, and notes.
-  - Soft-delete functionality with safety confirmation modal; product and purchase history links remain intact.
-  - Resolved React 19 synchronous `setState` in `useEffect` warning.
-- **Admin Coupons Creation Page (2026-11-20).** Full screen responsive layout for `/admin/coupons/new` and `coupon-form.tsx`:
-  - Removed narrow max-width constraint; expanded to full responsive width.
-  - Real-time voucher coupon badge preview, clear helper text, and category/product selection.
+- Customer Authentication, Profile, Reviews, Notifications, and 9-page Customer Dashboard (`0102`–`0104`).
+- SaaS Accounting, 7-page Reports Suite + `.xlsx` exports, `/admin/products/[id]/view`, and Superadmin Safe Delete `ImpactDeleteModal` (`0105`).
+- Dynamic RBAC module permissions & custom staff roles (`0106`–`0108`), Customer Phone Report & Courier Fraud Check (`0109`), Real-Time WebSocket + Live Communication UI (`0110`), and Web Push Notifications (`0111`).
+- Checkout Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`), Meta CAPI match quality, Orders Desk, Coupons, and Home SEO settings.
 
 ## Open / Pending Next Steps
 
-- **Deploy to Production (Manual Execution):**
-  - Backend (VPS `72.60.199.155`): Take `pg_dump` backup first, pull `main`, run `alembic upgrade head` through **`0108`** (single head, including `0102`–`0108`), and run `docker compose -f docker-compose.prod.yml --env-file .env.production up -d --build` (starts API + Redis 7).
-  - Proxy: Verify Caddy `reverse_proxy` and Cloudflare **Network → WebSockets = ON** for `wss://mart-api.implesia.com/api/v1/ws`.
-  - Frontend: Deploy Cloudflare Workers bundle (`npm run deploy:vinext`).
-- **Customer Notifications Bell / Drawer (2026-11-21):** Done — added live storefront header notification bell with unread count badge, quick 5-item dropdown, and cross-component event sync (`customer-notification-bell.tsx`).
-- **Customer Dashboard Shell & Overview Upgrade (2026-11-21):** Done — grouped sidebar navigation with live unread & cart badges, mobile `Sheet` drawer, 5 live KPI cards, 2-column summary section, real customer avatar, executive header dropdown, and `/dashboard/security` → `/dashboard/settings` redirect.
-- **Customer Order Receipt Modal, Dedicated Order Tracking & Purchased History (2026-11-21):** Done — upgraded `/dashboard/orders` with live detail fetch and printable receipt, built `/dashboard/tracking` with 5-step timeline & courier card, and built `/dashboard/purchases` with payment filters and review CTAs.
-- **Customer Account & Utility Dashboard Pages (2026-11-21):** Done — built `/dashboard/notifications` (30-day retention notice, filters, mark-read, delete), `/dashboard/address` (auto-fill badge, edit & clear), `/dashboard/profile` (avatar upload/delete + profile editor), `/dashboard/settings` (polished password change with strength meter), and `/dashboard/cart` (account-synced in-dashboard cart).
-- **Customer Product Reviews UI (2026-11-21):** Done — created live `ProductReviewsTab` wired into `product-details-tabs.tsx` with `?tab=reviews` / `#reviews` smooth scroll, 5-to-1 rating breakdown, paginated verified review cards, guest login redirect, `can-review` eligibility card, interactive 1–5 star submission form with Bangla toast, and unit tests (`tests/product-reviews.test.ts`).
+- **Finish Steadfast Production Rollout (Slasha VPS + Cloudflare Workers):**
+  1. *(Done)* Steadfast API key `implesia-mart-prod` + Webhook `https://mart-api.implesia.com/api/v1/webhooks/steadfast` configured; pre-migration DB snapshot `db-20261125110141.dmp` (`562.4 KB`) succeeded; Phases 23–26 merged to `main`.
+  2. Restore clean 33-line formatting (28 original + 5 Steadfast vars) in Slasha `implesia-mart-api` → `Settings` → `Environment Variables` → **Save Changes**.
+  3. Deploy latest backend `main` in Slasha (`alembic upgrade head` → `0112`) → deploy frontend (`npm run deploy:vinext`) → verify green `Ping` + run **"Sync Delivery Thanas"** on `/admin/orders/courier` + book 1 test parcel.
 - **Automated Customer SMS via SSL Wireless:**
   - Connect credentials (`SMS_SSLWIRELESS_API_TOKEN`, `SMS_SSLWIRELESS_SID`) in backend `.env.production` when account is active.
 
@@ -80,3 +58,17 @@ Open items found in the code and in recent work. Remove an item when it is done.
 ## Code comments
 
 - No `TODO` / `FIXME` comments in `app/`, `lib/`, `components/`, `tests/` or `proxy.ts` as of 2026-11-02.
+- **SaaS Dropshipping / Seller Portal (Milestone 2/3):**
+  - Seller registration & KYC → Admin approval → Seller Portal (catalog sync, orders, commissions, payouts, seller live chat).
+- **PATCH product errors**: the API's `PATCH /api/v1/admin/products/{id}` still answers 422 with English messages in the default envelope. Needs a backend change first.
+- **Upload size limit in production**: confirm production proxy / Cloudflare Workers request limits accept up to 100 MB video uploads (`proxyClientMaxBodySize: 110mb`).
+- **Prettier drift**: format older files in a separate formatting-only commit.
+- **Image format text**: update product form copy to remove AVIF (API accepts JPEG, PNG, WEBP, GIF only).
+- **Search Console, Bing & Cloudflare HTTPS/www (manual)**: verify domain property, submit `https://mart.implesia.com/sitemap.xml`, confirm Full (strict) SSL + Always Use HTTPS + `www` 301 redirect.
+- **Return policy and shipping in JSON-LD**: confirm business defaults in `lib/product-structured-data.ts` or move to admin settings.
+
+## Code comments
+
+- No `TODO` / `FIXME` comments in `app/`, `lib/`, `components/`, `tests/` or `proxy.ts`.
+
+
