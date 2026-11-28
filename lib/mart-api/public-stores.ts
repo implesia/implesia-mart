@@ -60,6 +60,43 @@ export type PublicStoreSectionConfig = {
   order: number;
 };
 
+export type PublicStorePlanFeatures = {
+  plan_slug: string;
+  plan_name: string;
+  allow_landing_funnel: boolean;
+  allow_incomplete_recovery: boolean;
+  allow_capi_and_gtm: boolean;
+  allow_custom_domain: boolean;
+  hide_powered_by: boolean;
+};
+
+export type PublicStoreNavLink = {
+  label: string;
+  href: string;
+};
+
+export type PublicStoreNavbarConfig = {
+  links?: PublicStoreNavLink[];
+  show_search?: boolean;
+  show_cart?: boolean;
+  sticky?: boolean;
+};
+
+export type PublicStoreFooterConfig = {
+  about_text?: string;
+  quick_links?: PublicStoreNavLink[];
+  show_social?: boolean;
+  show_whatsapp?: boolean;
+  copyright_text?: string;
+};
+
+export type PublicStorePagesConfig = {
+  about?: string;
+  faq?: string;
+  return_policy?: string;
+  privacy_policy?: string;
+};
+
 export type PublicStorefront = {
   slug: string;
   template_id: StoreTemplateId;
@@ -67,6 +104,9 @@ export type PublicStorefront = {
   brand_config: PublicStoreBrandConfig;
   hero_config: PublicStoreHeroConfig;
   sections_config: PublicStoreSectionConfig[];
+  navbar_config?: PublicStoreNavbarConfig | null;
+  footer_config?: PublicStoreFooterConfig | null;
+  pages_config?: PublicStorePagesConfig | null;
   seo_title: string;
   seo_description: string;
   seo_og_image_url: string | null;
@@ -76,6 +116,7 @@ export type PublicStorefront = {
   gtm_id: string | null;
   ga4_measurement_id: string | null;
   tiktok_pixel_id: string | null;
+  plan_features?: PublicStorePlanFeatures;
 };
 
 export type PublicStoreVariant = {
@@ -100,6 +141,7 @@ export type PublicStoreMediaItem = {
 export type PublicStoreProduct = {
   id: string;
   product_id: string;
+  source_type?: "implesia" | "external";
   slug: string;
   title: string;
   subtitle: string;
@@ -127,6 +169,7 @@ export type PublicStoreProductListResponse = {
 };
 
 export type PublicStoreOrderItemInput = {
+  source_type?: "implesia" | "external";
   product_id: string;
   variant_id?: string | null;
   quantity: number;
@@ -315,4 +358,36 @@ export async function createPublicStoreOrder(
     );
   }
   return (await response.json()) as PublicStoreOrderCreateResponse;
+}
+
+export type PublicIncompleteCheckoutPayload = {
+  customer_name?: string;
+  phone: string;
+  district?: string;
+  area?: string;
+  address?: string;
+  items?: Array<Record<string, unknown>>;
+  estimated_total?: number;
+  source_path?: string;
+};
+
+/**
+ * Silent, non-blocking abandoned checkout auto-capture.
+ * Never throws or surfaces errors to shoppers.
+ */
+export async function capturePublicIncompleteCheckout(
+  slug: string,
+  payload: PublicIncompleteCheckoutPayload,
+): Promise<void> {
+  try {
+    const encoded = encodeURIComponent(slug.trim().toLowerCase());
+    if (!encoded) return;
+    await publicFetch(`/api/v1/public/stores/${encoded}/incomplete-checkout`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+  } catch {
+    /* intentionally silent — never disrupt checkout UX */
+  }
 }

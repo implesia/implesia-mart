@@ -29,6 +29,7 @@ export const HEADER_LIMITS = {
 export const DEFAULT_HEADER_ITEMS: readonly HeaderItem[] = [
   { label: "হোম", href: "/", enabled: true },
   { label: "প্রোডাক্ট", href: "/products", enabled: true },
+  { label: "Dropshipping", href: "/dropshipping", enabled: true },
   { label: "আমাদের সম্পর্কে", href: "/about-us", enabled: true },
   { label: "সাসটেইনেবিলিটি", href: "/sustainability", enabled: true },
   { label: "যোগাযোগ", href: "/contact-us", enabled: true },

@@ -561,3 +561,148 @@ export async function adjustAdminDropshipperWallet(
   );
   return mapPartner(raw);
 }
+
+
+// ---------------------------------------------------------------------------
+// Phase 41: Admin Plans, Manual Plan Payments & 360° Partner Overview
+// ---------------------------------------------------------------------------
+
+export type AdminDropshipperPlan = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  monthly_price: number;
+  yearly_price: number;
+  max_external_products: number | null;
+  max_monthly_offline_orders: number | null;
+  allow_landing_funnel: boolean;
+  allow_incomplete_recovery: boolean;
+  allow_capi_and_gtm: boolean;
+  allow_custom_domain: boolean;
+  allow_own_courier_api: boolean;
+  hide_powered_by: boolean;
+  is_active: boolean;
+  sort_order: number;
+};
+
+export type AdminPlanPaymentRequest = {
+  id: string;
+  dropshipper_id: string;
+  plan_id: string;
+  plan_slug: string;
+  plan_name: string;
+  billing_cycle: "monthly" | "yearly";
+  amount: number;
+  payment_method: string;
+  sender_number: string;
+  transaction_id: string;
+  status: "pending" | "approved" | "rejected";
+  admin_note: string;
+  processed_at: string | null;
+  created_at: string;
+  shop_name?: string;
+  shop_phone?: string;
+};
+
+export type AdminPartner360Overview = {
+  profile_id: string;
+  user_id: string;
+  shop_name: string;
+  shop_slug: string;
+  status: DropshipperStatus;
+  tier: DropshipperTier;
+  auto_forward_orders: boolean;
+  store_slug: string | null;
+  store_url: string | null;
+  store_published: boolean;
+  implesia_orders_count: number;
+  external_orders_count: number;
+  wholesale_revenue_generated_bdt: number;
+  partner_profit_total_bdt: number;
+  delivered_count: number;
+  returned_count: number;
+  rto_rate_percent: number;
+  pending_balance: number;
+  available_balance: number;
+  locked_withdrawal_balance: number;
+  total_earned: number;
+  total_withdrawn: number;
+  top_products: Array<{ title: string; quantity: number; revenue_bdt: number }>;
+};
+
+export async function listAdminDropshipperPlans(): Promise<AdminDropshipperPlan[]> {
+  const raw = await requestJson<{ items: AdminDropshipperPlan[] }>(
+    "/api/v1/admin/dropshipping/plans",
+    undefined,
+    "Failed to load subscription plans.",
+  );
+  return raw.items ?? [];
+}
+
+export async function updateAdminDropshipperPlan(
+  planId: string,
+  patch: Partial<Omit<AdminDropshipperPlan, "id" | "slug">>,
+): Promise<AdminDropshipperPlan> {
+  return requestJson<AdminDropshipperPlan>(
+    `/api/v1/admin/dropshipping/plans/${encodeURIComponent(planId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    },
+    "Failed to update subscription plan.",
+  );
+}
+
+export async function listAdminPlanPayments(
+  status?: "pending" | "approved" | "rejected",
+): Promise<AdminPlanPaymentRequest[]> {
+  const qs = status ? `?status=${encodeURIComponent(status)}` : "";
+  const raw = await requestJson<{ items: AdminPlanPaymentRequest[]; total: number }>(
+    `/api/v1/admin/dropshipping/plan-payments${qs}`,
+    undefined,
+    "Failed to load plan payment requests.",
+  );
+  return raw.items ?? [];
+}
+
+export async function approveAdminPlanPayment(
+  paymentId: string,
+  adminNote = "",
+): Promise<AdminPlanPaymentRequest> {
+  return requestJson<AdminPlanPaymentRequest>(
+    `/api/v1/admin/dropshipping/plan-payments/${encodeURIComponent(paymentId)}/approve`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ admin_note: adminNote }),
+    },
+    "Failed to approve plan payment.",
+  );
+}
+
+export async function rejectAdminPlanPayment(
+  paymentId: string,
+  reason: string,
+): Promise<AdminPlanPaymentRequest> {
+  return requestJson<AdminPlanPaymentRequest>(
+    `/api/v1/admin/dropshipping/plan-payments/${encodeURIComponent(paymentId)}/reject`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
+    },
+    "Failed to reject plan payment.",
+  );
+}
+
+export async function getAdminPartner360Overview(
+  profileId: string,
+): Promise<AdminPartner360Overview> {
+  return requestJson<AdminPartner360Overview>(
+    `/api/v1/admin/dropshipping/partners/${encodeURIComponent(profileId)}/overview`,
+    undefined,
+    "Failed to load 360° partner overview.",
+  );
+}

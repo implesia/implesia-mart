@@ -2,47 +2,79 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useMemo, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import { formatDhakaDateTime } from "@/lib/admin/order-timestamps";
 import {
+  checkDropshipBuyerFraud,
   getDropshipOrderDetail,
   getDropshipOrderTracking,
   listDropshipOrders,
   type DropshipOrderDetail,
   type DropshipOrderSummary,
   type DropshipOrderTracking,
+  type DropshipperFraudCheckResult,
 } from "@/lib/mart-api/dropshipper";
+import {
+  sendOrderToImplesia,
+  updateSelfFulfilledOrderStatus,
+} from "@/lib/mart-api/dropshipper-hybrid";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
-const STATUS_TABS = [
-  { value: "", label: "All" },
-  { value: "new", label: "New" },
-  { value: "confirmed", label: "Confirmed" },
-  { value: "shipped", label: "Shipped" },
+type FilterTab =
+  | "all"
+  | "pending_partner"
+  | "sent_to_implesia"
+  | "self_fulfilled"
+  | "delivered"
+  | "returned";
+
+const FILTER_TABS: { value: FilterTab; label: string }[] = [
+  { value: "all", label: "All" },
+  { value: "pending_partner", label: "Pending Confirmation" },
+  { value: "sent_to_implesia", label: "Sent to Implesia" },
+  { value: "self_fulfilled", label: "Self-Fulfilled" },
   { value: "delivered", label: "Delivered" },
   { value: "returned", label: "Returned" },
 ];
+
+const SELF_STATUSES = [
+  "new",
+  "confirmed",
+  "packed",
+  "shipped",
+  "delivered",
+  "cancelled",
+  "returned",
+] as const;
 
 function MyOrdersContent() {
   const searchParams = useSearchParams();
   const createdBanner = searchParams.get("created");
 
-  const [status, setStatus] = useState("");
+  const [tab, setTab] = useState<FilterTab>("all");
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
+  const [reloadTick, setReloadTick] = useState(0);
 
   const [items, setItems] = useState<DropshipOrderSummary[]>([]);
   const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [actionMsg, setActionMsg] = useState("");
+  const [busyOrder, setBusyOrder] = useState<string | null>(null);
+
+  const [fraudMap, setFraudMap] = useState<Record<string, DropshipperFraudCheckResult>>({});
+  const [fraudLoading, setFraudLoading] = useState<string | null>(null);
 
   const [trackingModal, setTrackingModal] = useState<DropshipOrderTracking | null>(null);
   const [invoiceModal, setInvoiceModal] = useState<DropshipOrderDetail | null>(null);
   const [modalLoading, setModalLoading] = useState(false);
+
+  const apiStatus = tab === "delivered" || tab === "returned" ? tab : undefined;
 
   useEffect(() => {
     let active = true;
@@ -51,10 +83,10 @@ function MyOrdersContent() {
       setError("");
       try {
         const res = await listDropshipOrders({
-          status: status || undefined,
+          status: apiStatus,
           q: q || undefined,
           page,
-          pageSize: 20,
+          pageSize: 30,
         });
         if (!active) return;
         setItems(res.items);
@@ -69,7 +101,68 @@ function MyOrdersContent() {
     return () => {
       active = false;
     };
-  }, [page, q, status]);
+  }, [apiStatus, page, q, reloadTick]);
+
+  const filteredItems = useMemo(() => {
+    if (tab === "pending_partner") {
+      return items.filter(
+        (o) => o.fulfillmentOwner === "implesia" && o.partnerFulfillmentStatus === "pending_partner",
+      );
+    }
+    if (tab === "sent_to_implesia") {
+      return items.filter(
+        (o) => o.fulfillmentOwner === "implesia" && o.partnerFulfillmentStatus !== "pending_partner",
+      );
+    }
+    if (tab === "self_fulfilled") {
+      return items.filter((o) => o.fulfillmentOwner === "partner");
+    }
+    return items;
+  }, [items, tab]);
+
+  async function handleSendToImplesia(orderNumber: string) {
+    setBusyOrder(orderNumber);
+    setError("");
+    setActionMsg("");
+    try {
+      await sendOrderToImplesia(orderNumber);
+      setActionMsg(`Order #${orderNumber} confirmed and sent to Implesia Warehouse for packing!`);
+      setReloadTick((t) => t + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to forward order.");
+    } finally {
+      setBusyOrder(null);
+    }
+  }
+
+  async function handleSelfStatusChange(
+    orderNumber: string,
+    nextStatus: (typeof SELF_STATUSES)[number],
+  ) {
+    setBusyOrder(orderNumber);
+    setError("");
+    try {
+      await updateSelfFulfilledOrderStatus(orderNumber, nextStatus);
+      setActionMsg(`Updated order #${orderNumber} status to ${nextStatus}.`);
+      setReloadTick((t) => t + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update order status.");
+    } finally {
+      setBusyOrder(null);
+    }
+  }
+
+  async function handleCheckFraud(orderId: string, phone: string) {
+    setFraudLoading(orderId);
+    try {
+      const res = await checkDropshipBuyerFraud(phone);
+      setFraudMap((prev) => ({ ...prev, [orderId]: res }));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Fraud check failed.");
+    } finally {
+      setFraudLoading(null);
+    }
+  }
 
   async function openTracking(orderNumber: string) {
     setModalLoading(true);
@@ -99,46 +192,63 @@ function MyOrdersContent() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">My Dropship Orders</h1>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">All Orders</h1>
           <p className="text-xs text-slate-500">
-            Track Steadfast parcel progress, T+3 profit maturity, and white-label invoices.
+            Verify buyers with Steadfast Fraud Check, forward Implesia orders in 1 click, or manage
+            self-fulfilled external orders.
           </p>
         </div>
-        <Link
-          href="/dropshipper/orders/new"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
-        >
-          <MaterialIcon name="add" className="text-[16px]" />
-          New Order
-        </Link>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/dropshipper/orders/incomplete"
+            className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+          >
+            <MaterialIcon name="shopping_cart_checkout" className="text-[16px]" />
+            Incomplete Carts
+          </Link>
+          <Link
+            href="/dropshipper/orders/new"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b5e56] px-4 py-2 text-xs font-bold text-white hover:bg-[#094c45]"
+          >
+            <MaterialIcon name="add" className="text-[16px]" />
+            Create Offline Order
+          </Link>
+        </div>
       </div>
 
       {createdBanner ? (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-semibold text-emerald-800">
-          Order #{createdBanner} placed successfully! Our fulfillment team has been notified.
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800">
+          Order #{createdBanner} created successfully!
+        </div>
+      ) : null}
+
+      {actionMsg ? (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800">
+          {actionMsg}
         </div>
       ) : null}
 
       {error ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-sm text-rose-700">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs font-medium text-rose-700">
           {error}
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+      {/* Filter Bar */}
+      <div className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-3.5 shadow-2xs lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-1.5">
-          {STATUS_TABS.map((t) => (
+          {FILTER_TABS.map((t) => (
             <button
               key={t.value}
               type="button"
               onClick={() => {
-                setStatus(t.value);
+                setTab(t.value);
                 setPage(1);
               }}
               className={cn(
                 "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
-                status === t.value
-                  ? "bg-slate-900 text-white"
+                tab === t.value
+                  ? "bg-[#0b5e56] text-white"
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200/70",
               )}
             >
@@ -159,7 +269,7 @@ function MyOrdersContent() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Search order #, phone, buyer..."
-            className="w-52 rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
+            className="w-52 rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-[#0b5e56] focus:outline-none"
           />
           <button
             type="submit"
@@ -170,15 +280,16 @@ function MyOrdersContent() {
         </form>
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
+      {/* Orders Table */}
+      <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold text-slate-500">
                 <th className="px-4 py-2.5">Order #</th>
-                <th className="px-4 py-2.5">Customer</th>
-                <th className="px-4 py-2.5 text-right">COD Total</th>
-                <th className="px-4 py-2.5 text-right">Profit</th>
+                <th className="px-4 py-2.5">Customer &amp; Fraud Check</th>
+                <th className="px-4 py-2.5">Fulfillment</th>
+                <th className="px-4 py-2.5 text-right">COD / Profit</th>
                 <th className="px-4 py-2.5">Status</th>
                 <th className="px-4 py-2.5 text-right">Actions</th>
               </tr>
@@ -190,69 +301,154 @@ function MyOrdersContent() {
                     Loading orders...
                   </td>
                 </tr>
-              ) : items.length === 0 ? (
+              ) : filteredItems.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-10 text-center text-xs text-slate-500">
-                    No orders found.
+                    No orders match this filter.
                   </td>
                 </tr>
               ) : (
-                items.map((order) => (
-                  <tr key={order.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-2.5">
-                      <p className="font-mono text-xs font-bold text-slate-900">{order.number}</p>
-                      <p className="text-[11px] text-slate-400">
-                        {formatDhakaDateTime(order.createdAt)}
-                      </p>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <p className="text-xs font-semibold text-slate-800">{order.customerName}</p>
-                      <p className="text-[11px] text-slate-500">
-                        {order.phone} · {order.district}
-                      </p>
-                    </td>
-                    <td className="px-4 py-2.5 text-right text-xs font-semibold tabular-nums text-slate-800">
-                      {formatTaka(order.customerTotal)}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <p className="text-xs font-bold tabular-nums text-emerald-700">
-                        +{formatTaka(order.profitAmount)}
-                      </p>
-                      <p className="text-[10px] text-slate-400">
-                        {order.status === "delivered"
-                          ? "Credited (T+3)"
-                          : order.status === "returned"
-                            ? "RTO Deducted"
-                            : "Estimated"}
-                      </p>
-                    </td>
-                    <td className="px-4 py-2.5">
-                      <span className="inline-flex rounded-full bg-slate-100 px-2.5 py-0.5 text-[11px] font-semibold capitalize text-slate-700">
-                        {order.status}
-                      </span>
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <div className="flex justify-end gap-1.5">
-                        <button
-                          type="button"
-                          disabled={modalLoading}
-                          onClick={() => void openTracking(order.number)}
-                          className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                filteredItems.map((order) => {
+                  const isPendingPartner =
+                    order.fulfillmentOwner === "implesia" &&
+                    order.partnerFulfillmentStatus === "pending_partner";
+                  const isSelfFulfilled = order.fulfillmentOwner === "partner";
+                  const fraud = fraudMap[order.id];
+                  return (
+                    <tr key={order.id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-2.5">
+                        <p className="font-mono text-xs font-bold text-slate-900">{order.number}</p>
+                        <p className="text-[11px] text-slate-400">
+                          {formatDhakaDateTime(order.createdAt)}
+                        </p>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <p className="text-xs font-semibold text-slate-800">{order.customerName}</p>
+                        <p className="text-[11px] text-slate-500">
+                          {order.phone} · {order.district}
+                        </p>
+                        <div className="mt-1">
+                          {fraud ? (
+                            <span
+                              className={cn(
+                                "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold",
+                                fraud.riskLevel === "low"
+                                  ? "bg-emerald-50 text-emerald-700"
+                                  : fraud.riskLevel === "medium"
+                                    ? "bg-amber-50 text-amber-800"
+                                    : fraud.riskLevel === "high"
+                                      ? "bg-rose-50 text-rose-700"
+                                      : "bg-slate-100 text-slate-600",
+                              )}
+                            >
+                              {fraud.successRate !== null
+                                ? `${fraud.successRate}% success (${fraud.delivered}/${fraud.totalParcels})`
+                                : `Risk: ${fraud.riskLevel}`}
+                            </span>
+                          ) : (
+                            <button
+                              type="button"
+                              disabled={fraudLoading === order.id}
+                              onClick={() => void handleCheckFraud(order.id, order.phone)}
+                              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-[#0b5e56] hover:text-[#0b5e56]"
+                            >
+                              <MaterialIcon name="verified_user" className="text-[12px]" />
+                              {fraudLoading === order.id ? "Checking..." : "Fraud Check"}
+                            </button>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <span
+                          className={cn(
+                            "inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
+                            isSelfFulfilled
+                              ? "bg-amber-50 text-amber-800"
+                              : "bg-[#d6f7f5] text-[#0b5e56]",
+                          )}
                         >
-                          Track
-                        </button>
-                        <button
-                          type="button"
-                          disabled={modalLoading}
-                          onClick={() => void openInvoice(order.number)}
-                          className="rounded-lg border border-indigo-200 bg-indigo-50 px-2.5 py-1 text-xs font-semibold text-indigo-700 hover:bg-indigo-100"
-                        >
-                          Invoice
-                        </button>
-                      </div>
-                    </td>
-                  </tr>
-                ))
+                          {isSelfFulfilled ? "Self-Fulfilled" : "Implesia"}
+                        </span>
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        <p className="text-xs font-semibold tabular-nums text-slate-800">
+                          {formatTaka(order.customerTotal)}
+                        </p>
+                        <p className="text-[11px] font-bold tabular-nums text-emerald-700">
+                          +{formatTaka(order.profitAmount)}
+                        </p>
+                      </td>
+                      <td className="px-4 py-2.5">
+                        {isSelfFulfilled ? (
+                          <select
+                            aria-label={`Status for ${order.number}`}
+                            disabled={busyOrder === order.number}
+                            value={order.status}
+                            onChange={(e) =>
+                              void handleSelfStatusChange(
+                                order.number,
+                                e.target.value as (typeof SELF_STATUSES)[number],
+                              )
+                            }
+                            className="rounded-lg border border-slate-200 bg-white px-2 py-1 text-xs font-semibold capitalize text-slate-800 focus:border-[#0b5e56] focus:outline-none"
+                          >
+                            {SELF_STATUSES.map((s) => (
+                              <option key={s} value={s}>
+                                {s}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <span
+                            className={cn(
+                              "inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize",
+                              isPendingPartner
+                                ? "bg-amber-100 text-amber-900"
+                                : "bg-slate-100 text-slate-700",
+                            )}
+                          >
+                            {isPendingPartner ? "Pending Confirmation" : order.status}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        <div className="flex flex-wrap justify-end gap-1.5">
+                          {isPendingPartner ? (
+                            <button
+                              type="button"
+                              disabled={busyOrder === order.number}
+                              onClick={() => void handleSendToImplesia(order.number)}
+                              className="inline-flex items-center gap-1 rounded-lg bg-[#0b5e56] px-2.5 py-1 text-xs font-bold text-white shadow-2xs hover:bg-[#094c45] disabled:opacity-50"
+                            >
+                              <MaterialIcon name="send" className="text-[13px]" />
+                              {busyOrder === order.number
+                                ? "Sending..."
+                                : "Confirm & Send to Implesia"}
+                            </button>
+                          ) : null}
+                          {!isSelfFulfilled ? (
+                            <button
+                              type="button"
+                              disabled={modalLoading}
+                              onClick={() => void openTracking(order.number)}
+                              className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                              Track
+                            </button>
+                          ) : null}
+                          <button
+                            type="button"
+                            disabled={modalLoading}
+                            onClick={() => void openInvoice(order.number)}
+                            className="rounded-lg border border-[#2bc0b5]/50 bg-[#d6f7f5]/50 px-2.5 py-1 text-xs font-semibold text-[#0b5e56] hover:bg-[#d6f7f5]"
+                          >
+                            Invoice
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>
@@ -289,7 +485,7 @@ function MyOrdersContent() {
           onClick={() => setTrackingModal(null)}
         >
           <div
-            className="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl space-y-4"
+            className="w-full max-w-md space-y-4 rounded-2xl bg-white p-5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
@@ -339,7 +535,7 @@ function MyOrdersContent() {
           onClick={() => setInvoiceModal(null)}
         >
           <div
-            className="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl space-y-4 text-xs"
+            className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-6 text-xs shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between border-b border-slate-200 pb-3">
@@ -369,7 +565,7 @@ function MyOrdersContent() {
               </div>
             </div>
 
-            <div className="rounded-lg bg-slate-50 p-3 space-y-0.5">
+            <div className="space-y-0.5 rounded-lg bg-slate-50 p-3">
               <p className="font-bold text-slate-900">{invoiceModal.customerName}</p>
               <p className="text-slate-600">{invoiceModal.phone}</p>
               <p className="text-slate-600">
@@ -421,7 +617,7 @@ function MyOrdersContent() {
               <button
                 type="button"
                 onClick={() => setInvoiceModal(null)}
-                className="rounded-xl bg-slate-900 px-4 py-1.5 text-xs font-semibold text-white"
+                className="rounded-xl bg-[#0b5e56] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#094c45]"
               >
                 Close Preview
               </button>

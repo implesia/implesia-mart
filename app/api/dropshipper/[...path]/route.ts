@@ -19,6 +19,10 @@ const ALLOWED_PATH_PREFIXES = [
   "payouts",
   "topups",
   "store",
+  "external-products",
+  "incomplete-orders",
+  "analytics",
+  "billing",
 ] as const;
 
 function resolveAllowedPath(segments: string[] | undefined): string | null {

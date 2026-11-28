@@ -25,6 +25,7 @@ export default function DropshipperSettingsPage() {
   const [payoutAccountName, setPayoutAccountName] = useState(profile.payoutAccountName);
   const [bankName, setBankName] = useState(profile.bankName ?? "");
   const [bankBranch, setBankBranch] = useState(profile.bankBranch ?? "");
+  const [autoForwardOrders, setAutoForwardOrders] = useState(profile.autoForwardOrders);
 
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -64,6 +65,7 @@ export default function DropshipperSettingsPage() {
         payoutAccountName: payoutAccountName.trim(),
         bankName: payoutMethod === "bank" ? bankName.trim() : null,
         bankBranch: payoutMethod === "bank" ? bankBranch.trim() : null,
+        autoForwardOrders,
       });
       reloadProfile();
       setSavedMsg("Shop branding and payout settings saved.");
@@ -240,11 +242,33 @@ export default function DropshipperSettingsPage() {
           </div>
         </section>
 
+        <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
+          <h2 className="text-sm font-bold text-slate-900">Order Fulfillment Workflow</h2>
+          <label className="flex items-start gap-3 rounded-xl border border-[#2bc0b5]/40 bg-[#d6f7f5]/35 p-3.5 text-xs">
+            <input
+              type="checkbox"
+              checked={autoForwardOrders}
+              onChange={(e) => setAutoForwardOrders(e.target.checked)}
+              className="mt-0.5 h-4 w-4 accent-[#0b5e56]"
+            />
+            <span>
+              <strong className="text-[#0b5e56]">
+                Auto-Forward Store Orders to Implesia Warehouse
+              </strong>
+              <span className="mt-0.5 block text-slate-600">
+                When disabled (recommended), orders from your live storefront stay in &ldquo;Pending
+                Confirmation&rdquo; so you can call the buyer and run Steadfast Fraud Check before
+                clicking &ldquo;Confirm &amp; Send to Implesia&rdquo;.
+              </span>
+            </span>
+          </label>
+        </section>
+
         <div className="flex justify-end">
           <button
             type="submit"
             disabled={saving || uploading}
-            className="rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-indigo-700 disabled:opacity-50"
+            className="rounded-xl bg-[#0b5e56] px-6 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-[#094c45] disabled:opacity-50"
           >
             {saving ? "Saving..." : "Save Settings"}
           </button>

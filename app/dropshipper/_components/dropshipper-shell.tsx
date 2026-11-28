@@ -11,11 +11,28 @@ import {
   type DropshipperProfile,
   type DropshippingSettingsSummary,
 } from "@/lib/mart-api/dropshipper";
+import {
+  getMySubscription,
+  getPartnerAnalyticsOverview,
+  type EffectivePlan,
+  type PartnerAnalyticsOverview,
+} from "@/lib/mart-api/dropshipper-hybrid";
+import { getMyStore } from "@/lib/mart-api/dropshipper-store";
 import { cn } from "@/lib/utils";
+
+import {
+  DROPSHIPPER_NAV_GROUPS,
+  currentDropshipperPageTitle,
+  isDropshipperNavActive,
+} from "../_config/nav";
 
 type DropshipperPortalContextValue = {
   profile: DropshipperProfile;
   settings: DropshippingSettingsSummary;
+  subscription: EffectivePlan | null;
+  storeSlug: string;
+  storePublished: boolean;
+  analyticsOverview: PartnerAnalyticsOverview | null;
   reloadProfile: () => void;
 };
 
@@ -28,17 +45,6 @@ export function useDropshipperPortal(): DropshipperPortalContextValue {
   }
   return ctx;
 }
-
-const NAV_ITEMS = [
-  { href: "/dropshipper", label: "Overview", icon: "dashboard", exact: true },
-  { href: "/dropshipper/storefront", label: "My Storefront", icon: "web", exact: false },
-  { href: "/dropshipper/catalog", label: "Product Catalog", icon: "inventory_2", exact: false },
-  { href: "/dropshipper/orders/new", label: "Quick Order", icon: "add_shopping_cart", exact: true },
-  { href: "/dropshipper/orders", label: "My Orders", icon: "receipt_long", exact: true },
-  { href: "/dropshipper/wallet", label: "Wallet & Payouts", icon: "account_balance_wallet", exact: false },
-  { href: "/dropshipper/messages", label: "Support Chat", icon: "forum", exact: false },
-  { href: "/dropshipper/settings", label: "Shop Settings", icon: "tune", exact: false },
-] as const;
 
 function tierLabel(tier: DropshipperProfile["tier"]): string {
   if (tier === "trusted") return "Trusted Partner";
@@ -55,9 +61,22 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(!isApplyRoute);
   const [profile, setProfile] = useState<DropshipperProfile | null>(null);
   const [settings, setSettings] = useState<DropshippingSettingsSummary | null>(null);
+  const [subscription, setSubscription] = useState<EffectivePlan | null>(null);
+  const [storeSlug, setStoreSlug] = useState("");
+  const [storePublished, setStorePublished] = useState(false);
+  const [analyticsOverview, setAnalyticsOverview] = useState<PartnerAnalyticsOverview | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [notifOpen, setNotifOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+    overview: true,
+    orders: true,
+    products: true,
+    cms: true,
+    finance: true,
+    support: true,
+  });
 
   useEffect(() => {
     if (isApplyRoute || authLoading) return;
@@ -79,6 +98,24 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
           res.profile.status === "rejected"
         ) {
           router.replace("/dropshipper/apply");
+          return;
+        }
+        setStoreSlug(res.profile.shopSlug);
+
+        // Hydrate subscription, store slug/publish state, and analytics overview in parallel
+        const [subRes, storeRes, overviewRes] = await Promise.allSettled([
+          getMySubscription(),
+          getMyStore(),
+          getPartnerAnalyticsOverview(),
+        ]);
+        if (!active) return;
+        if (subRes.status === "fulfilled") setSubscription(subRes.value);
+        if (storeRes.status === "fulfilled") {
+          setStoreSlug(storeRes.value.slug || res.profile.shopSlug);
+          setStorePublished(storeRes.value.isPublished);
+        }
+        if (overviewRes.status === "fulfilled") {
+          setAnalyticsOverview(overviewRes.value);
         }
       } catch {
         if (active) router.replace("/dropshipper/apply");
@@ -100,7 +137,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
         <div className="flex items-center gap-2.5 text-sm font-medium text-slate-500">
-          <MaterialIcon name="storefront" className="animate-pulse text-[22px] text-indigo-600" />
+          <MaterialIcon name="storefront" className="animate-pulse text-[22px] text-[#0b5e56]" />
           Loading Partner Portal...
         </div>
       </div>
@@ -110,7 +147,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
   if (profile.status === "suspended") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-slate-50 p-4">
-        <div className="max-w-md rounded-2xl border border-rose-200 bg-white p-7 text-center shadow-sm space-y-4">
+        <div className="max-w-md space-y-4 rounded-2xl border border-rose-200 bg-white p-7 text-center shadow-sm">
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
             <MaterialIcon name="gpp_bad" className="text-[28px]" />
           </div>
@@ -123,7 +160,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
           <div className="flex justify-center gap-2.5 pt-2">
             <Link
               href="/dashboard/messages"
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+              className="rounded-xl bg-[#0b5e56] px-4 py-2 text-xs font-semibold text-white hover:bg-[#094c45]"
             >
               Contact Support
             </Link>
@@ -139,118 +176,196 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
     );
   }
 
-  const isActive = (href: string, exact: boolean) =>
-    exact ? pathname === href : pathname === href || pathname.startsWith(`${href}/`);
+  const planName = subscription?.plan?.name ?? "Starter";
+  const planSlug = subscription?.plan?.slug ?? "starter";
+  const incompleteCount = analyticsOverview?.incomplete_open_count ?? 0;
+  const pendingPartnerCount = analyticsOverview?.pending_partner_count ?? 0;
 
-  const sidebarContent = (isMobile: boolean) => (
-    <div className="flex h-full flex-col bg-white border-r border-slate-200">
-      {/* Brand / Shop Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-slate-100 px-3.5 py-3.5">
-        <Link href="/dropshipper" className="flex min-w-0 items-center gap-2.5">
-          {profile.shopLogoUrl ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={profile.shopLogoUrl}
-              alt={profile.shopName}
-              className="h-9 w-9 shrink-0 rounded-xl border border-slate-200 object-cover"
-            />
-          ) : (
-            <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-indigo-600 text-xs font-bold text-white">
-              {profile.shopName.slice(0, 2).toUpperCase()}
-            </div>
-          )}
-          {!collapsed || isMobile ? (
-            <div className="min-w-0">
-              <p className="truncate text-sm font-bold text-slate-900">{profile.shopName}</p>
-              <span
-                className={cn(
-                  "inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
-                  profile.tier === "trusted" || profile.tier === "pro"
-                    ? "bg-indigo-50 text-indigo-700"
-                    : "bg-sky-50 text-sky-700",
-                )}
-              >
-                {tierLabel(profile.tier)}
-              </span>
-            </div>
-          ) : null}
-        </Link>
-        {!isMobile ? (
-          <button
-            type="button"
-            onClick={() => setCollapsed((c) => !c)}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-            title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          >
-            <MaterialIcon
-              name={collapsed ? "chevron_right" : "chevron_left"}
-              className="text-[18px]"
-            />
-          </button>
-        ) : (
-          <button
-            type="button"
-            onClick={() => setMobileOpen(false)}
-            className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
-          >
-            <MaterialIcon name="close" className="text-[20px]" />
-          </button>
-        )}
-      </div>
+  const showExpiryWarning = Boolean(
+    subscription &&
+      subscription.subscription &&
+      subscription.plan.slug !== "starter" &&
+      (subscription.in_grace_period ||
+        (subscription.days_remaining !== null && subscription.days_remaining <= 7)),
+  );
 
-      {/* Nav Links */}
-      <nav className="flex-1 space-y-1 overflow-y-auto p-2.5">
-        {NAV_ITEMS.map((item) => {
-          const active = isActive(item.href, item.exact);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              onClick={() => setMobileOpen(false)}
-              className={cn(
-                "flex items-center gap-2.5 rounded-xl px-3 py-2 text-sm font-semibold transition",
-                active
-                  ? "bg-indigo-600 text-white shadow-xs"
-                  : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
-              )}
-              title={collapsed && !isMobile ? item.label : undefined}
+  const pageTitle = currentDropshipperPageTitle(pathname);
+  const liveStoreUrl = `/s/${storeSlug || profile.shopSlug}`;
+
+  const toggleGroup = (id: string) => {
+    setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
+  };
+
+  const sidebarContent = (isMobile: boolean) => {
+    const isCollapsed = collapsed && !isMobile;
+    return (
+      <div className="flex h-full flex-col border-r border-slate-200 bg-white">
+        {/* Brand / Shop Header */}
+        <div className="flex h-14 items-center justify-between gap-2 border-b border-slate-100 px-3">
+          <Link href="/dropshipper" className="flex min-w-0 items-center gap-2.5">
+            {profile.shopLogoUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={profile.shopLogoUrl}
+                alt={profile.shopName}
+                className="h-8 w-8 shrink-0 rounded-lg border border-slate-200 object-cover"
+              />
+            ) : (
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0b5e56] text-xs font-bold text-white">
+                {profile.shopName.slice(0, 2).toUpperCase()}
+              </div>
+            )}
+            {!isCollapsed ? (
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-bold leading-tight text-slate-900">
+                  {profile.shopName}
+                </p>
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#d6f7f5] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#0b5e56]">
+                  {tierLabel(profile.tier)}
+                </span>
+              </div>
+            ) : null}
+          </Link>
+          {!isMobile ? (
+            <button
+              type="button"
+              onClick={() => setCollapsed((c) => !c)}
+              className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              title={collapsed ? "Expand sidebar" : "Collapse sidebar"}
             >
               <MaterialIcon
-                name={item.icon}
-                className={cn("text-[19px] shrink-0", active ? "text-white" : "text-slate-400")}
+                name={collapsed ? "chevron_right" : "chevron_left"}
+                className="text-[18px]"
               />
-              {!collapsed || isMobile ? <span className="truncate">{item.label}</span> : null}
-            </Link>
-          );
-        })}
-      </nav>
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setMobileOpen(false)}
+              className="rounded-lg p-1 text-slate-400 hover:bg-slate-100"
+            >
+              <MaterialIcon name="close" className="text-[20px]" />
+            </button>
+          )}
+        </div>
 
-      {/* Footer Actions */}
-      <div className="border-t border-slate-100 p-2.5 space-y-1">
-        <Link
-          href="/"
-          className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-600 hover:bg-slate-100"
-        >
-          <MaterialIcon name="store" className="text-[18px] text-slate-400" />
-          {!collapsed || isMobile ? <span>Back to Storefront</span> : null}
-        </Link>
-        <button
-          type="button"
-          onClick={() => void logout().then(() => router.replace("/"))}
-          className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 hover:bg-rose-50"
-        >
-          <MaterialIcon name="logout" className="text-[18px]" />
-          {!collapsed || isMobile ? <span>Sign Out</span> : null}
-        </button>
+        {/* Grouped Collapsible Nav */}
+        <nav className="flex-1 space-y-2.5 overflow-y-auto px-2.5 py-3">
+          {DROPSHIPPER_NAV_GROUPS.map((group) => {
+            const isOpen = openGroups[group.id] ?? true;
+            return (
+              <div key={group.id} className="space-y-0.5">
+                {!isCollapsed ? (
+                  <button
+                    type="button"
+                    onClick={() => toggleGroup(group.id)}
+                    className="flex w-full items-center justify-between px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600"
+                  >
+                    <span>{group.label}</span>
+                    <MaterialIcon
+                      name={isOpen ? "expand_more" : "chevron_right"}
+                      className="text-[14px]"
+                    />
+                  </button>
+                ) : null}
+
+                {(isOpen || isCollapsed) &&
+                  group.items.map((item) => {
+                    const active = isDropshipperNavActive(pathname, item);
+                    return (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        onClick={() => setMobileOpen(false)}
+                        title={isCollapsed ? item.label : undefined}
+                        className={cn(
+                          "group relative flex items-center rounded-lg text-[13px] font-medium transition-all",
+                          isCollapsed ? "justify-center px-0 py-2" : "gap-2.5 px-2.5 py-1.5",
+                          active
+                            ? "bg-[#d6f7f5]/80 font-semibold text-[#0b5e56] ring-1 ring-inset ring-[#2bc0b5]/40"
+                            : "text-slate-600 hover:bg-slate-100 hover:text-slate-900",
+                        )}
+                      >
+                        {active && !isCollapsed ? (
+                          <span className="absolute -left-2.5 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-[#0b5e56]" />
+                        ) : null}
+                        <MaterialIcon
+                          name={item.icon}
+                          className={cn(
+                            "shrink-0 text-[18px] transition-colors",
+                            active
+                              ? "text-[#0b5e56]"
+                              : "text-slate-400 group-hover:text-slate-600",
+                          )}
+                        />
+                        {!isCollapsed ? (
+                          <span className="truncate">{item.label}</span>
+                        ) : null}
+
+                        {item.badge === "incomplete" && incompleteCount > 0 ? (
+                          <span
+                            className={cn(
+                              "rounded-full bg-amber-500 text-[10px] font-bold text-white tabular-nums",
+                              isCollapsed
+                                ? "absolute right-1 top-1 min-w-4 px-1 text-center leading-4"
+                                : "ml-auto min-w-5 px-1.5 text-center leading-4",
+                            )}
+                          >
+                            {incompleteCount > 99 ? "99+" : incompleteCount}
+                          </span>
+                        ) : null}
+
+                        {item.badge === "plan" && !isCollapsed ? (
+                          <span
+                            className={cn(
+                              "ml-auto rounded-full px-1.5 py-0.5 text-[10px] font-bold uppercase",
+                              planSlug === "starter"
+                                ? "bg-slate-100 text-slate-600"
+                                : "bg-[#0b5e56] text-white",
+                            )}
+                          >
+                            {planName}
+                          </span>
+                        ) : null}
+                      </Link>
+                    );
+                  })}
+              </div>
+            );
+          })}
+        </nav>
+
+        {/* Footer Actions */}
+        <div className="space-y-1 border-t border-slate-100 p-2.5">
+          <Link
+            href="/"
+            className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
+          >
+            <MaterialIcon name="store" className="text-[17px] text-slate-400" />
+            {!isCollapsed ? <span>Implesia Storefront</span> : null}
+          </Link>
+          <button
+            type="button"
+            onClick={() => void logout().then(() => router.replace("/"))}
+            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50"
+          >
+            <MaterialIcon name="logout" className="text-[17px]" />
+            {!isCollapsed ? <span>Sign Out</span> : null}
+          </button>
+        </div>
       </div>
-    </div>
-  );
+    );
+  };
 
   return (
     <DropshipperPortalContext.Provider
       value={{
         profile,
         settings,
+        subscription,
+        storeSlug: storeSlug || profile.shopSlug,
+        storePublished,
+        analyticsOverview,
         reloadProfile: () => setRefreshTick((t) => t + 1),
       }}
     >
@@ -259,7 +374,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
         <aside
           className={cn(
             "hidden shrink-0 transition-all duration-200 lg:block",
-            collapsed ? "w-[70px]" : "w-64",
+            collapsed ? "w-[64px]" : "w-60",
           )}
         >
           <div className="sticky top-0 h-screen">{sidebarContent(false)}</div>
@@ -271,33 +386,164 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
             className="fixed inset-0 z-50 flex bg-black/40 lg:hidden"
             onClick={() => setMobileOpen(false)}
           >
-            <div className="h-full w-72" onClick={(e) => e.stopPropagation()}>
+            <div className="h-full w-68" onClick={(e) => e.stopPropagation()}>
               {sidebarContent(true)}
             </div>
           </div>
         ) : null}
 
-        {/* Main Content */}
+        {/* Main Column */}
         <div className="flex min-w-0 flex-1 flex-col">
-          {/* Mobile Topbar */}
-          <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200 bg-white/95 px-4 py-3 backdrop-blur lg:hidden">
-            <button
-              type="button"
-              onClick={() => setMobileOpen(true)}
-              className="rounded-lg p-1.5 text-slate-700 hover:bg-slate-100"
-            >
-              <MaterialIcon name="menu" className="text-[22px]" />
-            </button>
-            <span className="truncate text-sm font-bold text-slate-900">{profile.shopName}</span>
-            <Link
-              href="/dropshipper/orders/new"
-              className="rounded-lg bg-indigo-600 px-2.5 py-1 text-xs font-bold text-white"
-            >
-              + Order
-            </Link>
+          {/* Sticky Top Bar (Desktop + Mobile) */}
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6">
+            <div className="flex min-w-0 items-center gap-2.5">
+              <button
+                type="button"
+                onClick={() => setMobileOpen(true)}
+                className="rounded-lg p-1.5 text-slate-700 hover:bg-slate-100 lg:hidden"
+                aria-label="Open menu"
+              >
+                <MaterialIcon name="menu" className="text-[21px]" />
+              </button>
+              <div className="min-w-0">
+                <p className="truncate text-sm font-bold text-slate-900">{pageTitle}</p>
+                <p className="hidden text-[11px] text-slate-400 sm:block">
+                  Partner Portal · {profile.shopName}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2">
+              {/* Active Plan Pill */}
+              <Link
+                href="/dropshipper/billing"
+                className={cn(
+                  "hidden items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-bold transition sm:inline-flex",
+                  planSlug === "starter"
+                    ? "border border-slate-200 bg-slate-50 text-slate-700 hover:border-[#0b5e56] hover:text-[#0b5e56]"
+                    : "bg-[#d6f7f5] text-[#0b5e56] hover:bg-[#2bc0b5]/30",
+                )}
+              >
+                <MaterialIcon name="workspace_premium" className="text-[14px]" />
+                {planName} Plan
+              </Link>
+
+              {/* Live Store Button */}
+              <Link
+                href={liveStoreUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-[#0b5e56] hover:text-[#0b5e56]"
+              >
+                <span
+                  className={cn(
+                    "h-2 w-2 rounded-full",
+                    storePublished ? "bg-emerald-500" : "bg-amber-400",
+                  )}
+                />
+                <span className="hidden sm:inline">Live Store</span>
+                <MaterialIcon name="open_in_new" className="text-[14px]" />
+              </Link>
+
+              {/* Notification Bell */}
+              <div className="relative">
+                <button
+                  type="button"
+                  onClick={() => setNotifOpen((o) => !o)}
+                  className="relative rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
+                  aria-label="Notifications"
+                >
+                  <MaterialIcon name="notifications" className="text-[18px]" />
+                  {pendingPartnerCount + incompleteCount > 0 ? (
+                    <span className="absolute -right-1 -top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-amber-500 px-1 text-[9px] font-bold text-white">
+                      {pendingPartnerCount + incompleteCount}
+                    </span>
+                  ) : null}
+                </button>
+                {notifOpen ? (
+                  <div className="absolute right-0 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
+                    <div className="flex items-center justify-between border-b border-slate-100 pb-2">
+                      <span className="text-xs font-bold text-slate-900">Action Alerts</span>
+                      <button
+                        type="button"
+                        onClick={() => setNotifOpen(false)}
+                        className="text-[11px] text-slate-400 hover:text-slate-600"
+                      >
+                        Close
+                      </button>
+                    </div>
+                    <div className="mt-2 space-y-1.5 text-xs">
+                      <Link
+                        href="/dropshipper/orders"
+                        onClick={() => setNotifOpen(false)}
+                        className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-2 hover:bg-[#d6f7f5]/40"
+                      >
+                        <span className="font-medium text-slate-700">Pending Confirmation</span>
+                        <span className="rounded-full bg-[#0b5e56] px-2 py-0.5 text-[10px] font-bold text-white">
+                          {pendingPartnerCount}
+                        </span>
+                      </Link>
+                      <Link
+                        href="/dropshipper/orders/incomplete"
+                        onClick={() => setNotifOpen(false)}
+                        className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-2 hover:bg-[#d6f7f5]/40"
+                      >
+                        <span className="font-medium text-slate-700">Open Incomplete Carts</span>
+                        <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                          {incompleteCount}
+                        </span>
+                      </Link>
+                    </div>
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Quick Create CTA */}
+              <Link
+                href="/dropshipper/orders/new"
+                className="inline-flex items-center gap-1 rounded-lg bg-[#0b5e56] px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#094c45]"
+              >
+                <MaterialIcon name="add" className="text-[15px]" />
+                <span className="hidden sm:inline">Offline Order</span>
+              </Link>
+            </div>
           </header>
 
-          <main className="mx-auto w-full max-w-6xl flex-1 p-4 sm:p-6">{children}</main>
+          {/* Expiry / 3-Day Grace Period Warning Banner */}
+          {showExpiryWarning && subscription ? (
+            <div
+              className={cn(
+                "flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 text-xs sm:px-6",
+                subscription.in_grace_period
+                  ? "border-rose-200 bg-rose-50 text-rose-900"
+                  : "border-amber-200 bg-amber-50 text-amber-900",
+              )}
+            >
+              <div className="flex items-center gap-2 font-medium">
+                <MaterialIcon name="warning" className="text-[17px]" />
+                {subscription.in_grace_period ? (
+                  <span>
+                    Your <strong>{subscription.plan.name}</strong> plan has expired and is in the{" "}
+                    <strong>3-Day Grace Period</strong>. Renew now to keep paid features active
+                    before soft downgrade to Starter.
+                  </span>
+                ) : (
+                  <span>
+                    Your <strong>{subscription.plan.name}</strong> plan expires in{" "}
+                    <strong>{subscription.days_remaining} day(s)</strong>.
+                  </span>
+                )}
+              </div>
+              <Link
+                href="/dropshipper/billing"
+                className="rounded-lg bg-[#0b5e56] px-3 py-1 text-xs font-bold text-white hover:bg-[#094c45]"
+              >
+                Renew Now
+              </Link>
+            </div>
+          ) : null}
+
+          <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">{children}</main>
         </div>
       </div>
     </DropshipperPortalContext.Provider>

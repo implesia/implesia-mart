@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   Mail,
   MapPin,
@@ -10,6 +11,10 @@ import {
   ShoppingBag,
 } from "lucide-react";
 
+import {
+  isStoreFeatureAllowed,
+  resolveStoreNavHref,
+} from "@/lib/dropshipper-storefront/funnel";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 
 import { useStoreCart } from "./store-cart-context";
@@ -32,16 +37,41 @@ function safeExternalUrl(raw: string | undefined): string | null {
 }
 
 export function StoreHeader() {
+  const pathname = usePathname();
   const { store, itemCount, openDrawer } = useStoreCart();
+
+  // Single-Product Landing Funnel renders its own distraction-free branded header
+  if (pathname?.includes(`/s/${store.slug}/lp/`)) {
+    return null;
+  }
+
   const brand = store.brand_config;
+  const navCfg = store.navbar_config;
   const shopName = brand.shop_name || store.slug;
   const logo = brand.logo_url ? mediaUrl(brand.logo_url) : "";
   const isDarkTech = store.template_id === "modern_tech";
   const isFlash = store.template_id === "flash_deal";
+  const isSticky = navCfg?.sticky !== false;
+  const showCart = navCfg?.show_cart !== false;
+
+  const customLinks =
+    Array.isArray(navCfg?.links) && navCfg.links.length > 0
+      ? navCfg.links
+          .filter((l) => l.label?.trim())
+          .map((l) => ({
+            label: l.label.trim(),
+            href: resolveStoreNavHref(store.slug, l.href || ""),
+          }))
+      : [
+          { label: "Home", href: `/s/${store.slug}` },
+          { label: "Products", href: `/s/${store.slug}#all-products` },
+          ...(store.pages_config?.about ? [{ label: "About", href: `/s/${store.slug}/about` }] : []),
+          ...(store.pages_config?.faq ? [{ label: "FAQ", href: `/s/${store.slug}/faqs` }] : []),
+        ];
 
   return (
     <header
-      className="sticky top-0 z-40 border-b border-slate-200/80 shadow-xs"
+      className={`${isSticky ? "sticky top-0" : "relative"} z-40 border-b border-slate-200/80 shadow-xs`}
       style={{ backgroundColor: "var(--ds-header-bg)" }}
     >
       {brand.announcement_enabled && brand.announcement_text && (
@@ -57,10 +87,7 @@ export function StoreHeader() {
       )}
 
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
-        <Link
-          href={`/s/${store.slug}`}
-          className="flex min-w-0 items-center gap-2.5"
-        >
+        <Link href={`/s/${store.slug}`} className="flex min-w-0 items-center gap-2.5">
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element
             <img
@@ -94,19 +121,16 @@ export function StoreHeader() {
           </div>
         </Link>
 
-        <nav className="hidden items-center gap-6 text-sm font-semibold text-slate-700 md:flex">
-          <Link
-            href={`/s/${store.slug}`}
-            className="transition hover:opacity-75"
-          >
-            Home
-          </Link>
-          <Link
-            href={`/s/${store.slug}#all-products`}
-            className="transition hover:opacity-75"
-          >
-            Products
-          </Link>
+        <nav className="hidden items-center gap-5 text-sm font-semibold text-slate-700 md:flex">
+          {customLinks.map((item, idx) => (
+            <Link
+              key={`${item.label}-${idx}`}
+              href={item.href}
+              className="transition hover:opacity-75"
+            >
+              {item.label}
+            </Link>
+          ))}
           <Link
             href={`/s/${store.slug}/order-status`}
             className="inline-flex items-center gap-1.5 transition hover:opacity-75"
@@ -133,24 +157,26 @@ export function StoreHeader() {
           >
             <PackageSearch className="h-4 w-4" />
           </Link>
-          <button
-            type="button"
-            onClick={openDrawer}
-            aria-label="Open cart"
-            className="relative inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm font-bold shadow-xs transition hover:opacity-95"
-            style={{
-              backgroundColor: "var(--ds-btn)",
-              color: "var(--ds-btn-text)",
-            }}
-          >
-            <ShoppingBag className="h-4 w-4" />
-            <span className="hidden sm:inline">Cart</span>
-            {itemCount > 0 && (
-              <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white/25 px-1.5 text-[11px] font-extrabold">
-                {itemCount}
-              </span>
-            )}
-          </button>
+          {showCart && (
+            <button
+              type="button"
+              onClick={openDrawer}
+              aria-label="Open cart"
+              className="relative inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm font-bold shadow-xs transition hover:opacity-95"
+              style={{
+                backgroundColor: "var(--ds-btn)",
+                color: "var(--ds-btn-text)",
+              }}
+            >
+              <ShoppingBag className="h-4 w-4" />
+              <span className="hidden sm:inline">Cart</span>
+              {itemCount > 0 && (
+                <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white/25 px-1.5 text-[11px] font-extrabold">
+                  {itemCount}
+                </span>
+              )}
+            </button>
+          )}
         </div>
       </div>
     </header>
@@ -158,71 +184,118 @@ export function StoreHeader() {
 }
 
 export function StoreFooter() {
+  const pathname = usePathname();
   const { store } = useStoreCart();
   const brand = store.brand_config;
+  const footerCfg = store.footer_config;
   const shopName = brand.shop_name || store.slug;
   const whatsappHref = buildWhatsAppHref(brand.whatsapp || brand.phone);
   const fbHref = safeExternalUrl(brand.facebook_url);
   const igHref = safeExternalUrl(brand.instagram_url);
   const ytHref = safeExternalUrl(brand.youtube_url);
+  const showSocial = footerCfg?.show_social !== false;
+  const hidePoweredBy = isStoreFeatureAllowed(store, "hide_powered_by");
+  const isFunnel = Boolean(pathname?.includes(`/s/${store.slug}/lp/`));
+
+  const year = new Date().getFullYear();
+  const copyrightLine = footerCfg?.copyright_text?.trim()
+    ? footerCfg.copyright_text.replaceAll("{year}", String(year))
+    : `© ${year} ${shopName}. All rights reserved. Cash on Delivery available nationwide.`;
+
+  if (isFunnel) {
+    return (
+      <footer
+        id="store-footer"
+        className="border-t border-slate-200/80 py-6 text-center text-xs text-slate-400"
+        style={{ backgroundColor: "var(--ds-secondary)" }}
+      >
+        <p>{copyrightLine}</p>
+        {!hidePoweredBy ? (
+          <p className="mt-1 text-[11px] text-slate-500">Powered by Implesia</p>
+        ) : null}
+      </footer>
+    );
+  }
+
+  const quickLinks =
+    Array.isArray(footerCfg?.quick_links) && footerCfg.quick_links.length > 0
+      ? footerCfg.quick_links
+          .filter((l) => l.label?.trim())
+          .map((l) => ({
+            label: l.label.trim(),
+            href: resolveStoreNavHref(store.slug, l.href || ""),
+          }))
+      : [
+          { label: "Home", href: `/s/${store.slug}` },
+          { label: "All Products", href: `/s/${store.slug}#all-products` },
+          { label: "About Us", href: `/s/${store.slug}/about` },
+          { label: "FAQs", href: `/s/${store.slug}/faqs` },
+          { label: "Return & Privacy Policy", href: `/s/${store.slug}/policies` },
+          { label: "Track Your Order", href: `/s/${store.slug}/order-status` },
+        ];
 
   return (
     <footer
+      id="store-footer"
       className="mt-14 border-t border-slate-200/80 text-slate-200"
       style={{ backgroundColor: "var(--ds-secondary)" }}
     >
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 sm:px-6 lg:grid-cols-3">
         <div>
           <h3 className="text-lg font-extrabold text-white">{shopName}</h3>
-          {brand.tagline && (
-            <p className="mt-2 text-sm text-slate-300">{brand.tagline}</p>
+          {(footerCfg?.about_text || brand.tagline) && (
+            <p className="mt-2 text-sm text-slate-300">
+              {footerCfg?.about_text || brand.tagline}
+            </p>
           )}
-          <div className="mt-4 flex items-center gap-2.5">
-            {fbHref && (
-              <a
-                href={fbHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Facebook"
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-xs font-extrabold text-white transition hover:bg-white/20"
-              >
-                FB
-              </a>
-            )}
-            {igHref && (
-              <a
-                href={igHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="Instagram"
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-xs font-extrabold text-white transition hover:bg-white/20"
-              >
-                IG
-              </a>
-            )}
-            {ytHref && (
-              <a
-                href={ytHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="YouTube"
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-xs font-extrabold text-white transition hover:bg-white/20"
-              >
-                YT
-              </a>
-            )}
-            {whatsappHref && (
-              <a
-                href={whatsappHref}
-                target="_blank"
-                rel="noopener noreferrer"
-                aria-label="WhatsApp"
-                className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-300 transition hover:bg-emerald-500/30"
-              >
-                <MessageCircle className="h-4 w-4" />
-              </a>
-            )}
-          </div>
+          {showSocial && (
+            <div className="mt-4 flex items-center gap-2.5">
+              {fbHref && (
+                <a
+                  href={fbHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Facebook"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-xs font-extrabold text-white transition hover:bg-white/20"
+                >
+                  FB
+                </a>
+              )}
+              {igHref && (
+                <a
+                  href={igHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="Instagram"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-xs font-extrabold text-white transition hover:bg-white/20"
+                >
+                  IG
+                </a>
+              )}
+              {ytHref && (
+                <a
+                  href={ytHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="YouTube"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg bg-white/10 text-xs font-extrabold text-white transition hover:bg-white/20"
+                >
+                  YT
+                </a>
+              )}
+              {whatsappHref && (
+                <a
+                  href={whatsappHref}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label="WhatsApp"
+                  className="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-500/20 text-emerald-300 transition hover:bg-emerald-500/30"
+                >
+                  <MessageCircle className="h-4 w-4" />
+                </a>
+              )}
+            </div>
+          )}
         </div>
 
         <div>
@@ -230,35 +303,13 @@ export function StoreFooter() {
             Quick Links
           </h4>
           <ul className="mt-3 space-y-2 text-sm text-slate-300">
-            <li>
-              <Link href={`/s/${store.slug}`} className="transition hover:text-white">
-                Home
-              </Link>
-            </li>
-            <li>
-              <Link
-                href={`/s/${store.slug}#all-products`}
-                className="transition hover:text-white"
-              >
-                All Products
-              </Link>
-            </li>
-            <li>
-              <Link
-                href={`/s/${store.slug}/checkout`}
-                className="transition hover:text-white"
-              >
-                Checkout
-              </Link>
-            </li>
-            <li>
-              <Link
-                href={`/s/${store.slug}/order-status`}
-                className="transition hover:text-white"
-              >
-                Track Your Order
-              </Link>
-            </li>
+            {quickLinks.map((link, idx) => (
+              <li key={`${link.label}-${idx}`}>
+                <Link href={link.href} className="transition hover:text-white">
+                  {link.label}
+                </Link>
+              </li>
+            ))}
           </ul>
         </div>
 
@@ -297,7 +348,10 @@ export function StoreFooter() {
       </div>
 
       <div className="border-t border-white/10 py-4 text-center text-xs text-slate-400">
-        © {new Date().getFullYear()} {shopName}. All rights reserved. Cash on Delivery available nationwide.
+        <p>{copyrightLine}</p>
+        {!hidePoweredBy ? (
+          <p className="mt-1 text-[11px] text-slate-500">Powered by Implesia</p>
+        ) : null}
       </div>
     </footer>
   );
@@ -306,6 +360,7 @@ export function StoreFooter() {
 export function FloatingWhatsAppButton() {
   const { store } = useStoreCart();
   const brand = store.brand_config;
+  if (store.footer_config?.show_whatsapp === false) return null;
   const href = buildWhatsAppHref(
     brand.whatsapp,
     `Hi ${brand.shop_name || store.slug}, I have a question about a product.`,

@@ -60,6 +60,33 @@ export type StoreSectionConfig = {
   order: number;
 };
 
+export type StoreNavLink = {
+  label: string;
+  href: string;
+};
+
+export type StoreNavbarConfig = {
+  links: StoreNavLink[];
+  showSearch: boolean;
+  showCart: boolean;
+  sticky: boolean;
+};
+
+export type StoreFooterConfig = {
+  aboutText: string;
+  quickLinks: StoreNavLink[];
+  showSocial: boolean;
+  showWhatsapp: boolean;
+  copyrightText: string;
+};
+
+export type StorePagesConfig = {
+  about: string;
+  faq: string;
+  returnPolicy: string;
+  privacyPolicy: string;
+};
+
 export type DropshipperStore = {
   id: string;
   dropshipperId: string;
@@ -71,6 +98,9 @@ export type DropshipperStore = {
   brandConfig: StoreBrandConfig;
   heroConfig: StoreHeroConfig;
   sectionsConfig: StoreSectionConfig[];
+  navbarConfig: StoreNavbarConfig | null;
+  footerConfig: StoreFooterConfig | null;
+  pagesConfig: StorePagesConfig | null;
   seoTitle: string;
   seoDescription: string;
   seoOgImageUrl: string | null;
@@ -204,6 +234,52 @@ function mapStore(raw: Record<string, unknown>): DropshipperStore {
         order: Number(r.order ?? idx),
       };
     }),
+    navbarConfig: raw.navbar_config
+      ? (() => {
+          const nc = raw.navbar_config as Record<string, unknown>;
+          const links = Array.isArray(nc.links)
+            ? nc.links.map((l) => {
+                const lr = l as Record<string, unknown>;
+                return { label: String(lr.label ?? ""), href: String(lr.href ?? "/") };
+              })
+            : [];
+          return {
+            links,
+            showSearch: Boolean(nc.show_search ?? true),
+            showCart: Boolean(nc.show_cart ?? true),
+            sticky: Boolean(nc.sticky ?? true),
+          };
+        })()
+      : null,
+    footerConfig: raw.footer_config
+      ? (() => {
+          const fc = raw.footer_config as Record<string, unknown>;
+          const quickLinks = Array.isArray(fc.quick_links)
+            ? fc.quick_links.map((l) => {
+                const lr = l as Record<string, unknown>;
+                return { label: String(lr.label ?? ""), href: String(lr.href ?? "/") };
+              })
+            : [];
+          return {
+            aboutText: String(fc.about_text ?? ""),
+            quickLinks,
+            showSocial: Boolean(fc.show_social ?? true),
+            showWhatsapp: Boolean(fc.show_whatsapp ?? true),
+            copyrightText: String(fc.copyright_text ?? ""),
+          };
+        })()
+      : null,
+    pagesConfig: raw.pages_config
+      ? (() => {
+          const pc = raw.pages_config as Record<string, unknown>;
+          return {
+            about: String(pc.about ?? ""),
+            faq: String(pc.faq ?? ""),
+            returnPolicy: String(pc.return_policy ?? ""),
+            privacyPolicy: String(pc.privacy_policy ?? ""),
+          };
+        })()
+      : null,
     seoTitle: String(raw.seo_title ?? ""),
     seoDescription: String(raw.seo_description ?? ""),
     seoOgImageUrl:
@@ -265,6 +341,9 @@ export async function updateMyStore(patch: {
   brandConfig?: StoreBrandConfig;
   heroConfig?: StoreHeroConfig;
   sectionsConfig?: StoreSectionConfig[];
+  navbarConfig?: StoreNavbarConfig;
+  footerConfig?: StoreFooterConfig;
+  pagesConfig?: StorePagesConfig;
 }): Promise<DropshipperStore> {
   const body: Record<string, unknown> = {};
   if (patch.slug !== undefined) body.slug = patch.slug;
@@ -317,6 +396,31 @@ export async function updateMyStore(patch: {
       subtitle: s.subtitle,
       order: idx,
     }));
+  }
+  if (patch.navbarConfig) {
+    body.navbar_config = {
+      links: patch.navbarConfig.links,
+      show_search: patch.navbarConfig.showSearch,
+      show_cart: patch.navbarConfig.showCart,
+      sticky: patch.navbarConfig.sticky,
+    };
+  }
+  if (patch.footerConfig) {
+    body.footer_config = {
+      about_text: patch.footerConfig.aboutText,
+      quick_links: patch.footerConfig.quickLinks,
+      show_social: patch.footerConfig.showSocial,
+      show_whatsapp: patch.footerConfig.showWhatsapp,
+      copyright_text: patch.footerConfig.copyrightText,
+    };
+  }
+  if (patch.pagesConfig) {
+    body.pages_config = {
+      about: patch.pagesConfig.about,
+      faq: patch.pagesConfig.faq,
+      return_policy: patch.pagesConfig.returnPolicy,
+      privacy_policy: patch.pagesConfig.privacyPolicy,
+    };
   }
 
   const raw = await storeBff<Record<string, unknown>>("store", {

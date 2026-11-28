@@ -85,6 +85,7 @@ export function StoreProductDetail({
     addItem(
       {
         productId: product.product_id,
+        sourceType: product.source_type ?? "implesia",
         variantId: selectedVariant?.id ?? null,
         slug: product.slug,
         title: product.title,

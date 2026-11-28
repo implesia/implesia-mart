@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
@@ -345,9 +346,12 @@ export default function AdminDropshippingPartnersPage() {
                           </div>
                         )}
                         <div className="min-w-0">
-                          <p className="truncate font-semibold text-neutral-900">
+                          <Link
+                            href={`/admin/dropshipping/partners/${encodeURIComponent(partner.id)}`}
+                            className="block truncate font-semibold text-neutral-900 hover:text-indigo-600 hover:underline"
+                          >
                             {partner.shopName}
-                          </p>
+                          </Link>
                           <p className="truncate text-xs text-neutral-500">
                             {partner.userFullName} · /{partner.shopSlug}
                           </p>
@@ -411,13 +415,21 @@ export default function AdminDropshippingPartnersPage() {
                       </span>
                     </td>
                     <td className="px-3 py-2.5 text-right">
-                      <button
-                        type="button"
-                        onClick={() => setSelected(partner)}
-                        className={adminButtonClass.secondary}
-                      >
-                        Inspect
-                      </button>
+                      <div className="flex justify-end gap-1.5">
+                        <Link
+                          href={`/admin/dropshipping/partners/${encodeURIComponent(partner.id)}`}
+                          className={adminButtonClass.primary}
+                        >
+                          360° View
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => setSelected(partner)}
+                          className={adminButtonClass.secondary}
+                        >
+                          Quick Drawer
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))

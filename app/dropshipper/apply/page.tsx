@@ -21,6 +21,7 @@ export default function DropshipperApplyPage() {
   const { isAuthenticated, isLoading: authLoading, customer } = useCustomerAuth();
 
   const [loading, setLoading] = useState(true);
+  const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
   const [profile, setProfile] = useState<DropshipperProfile | null>(null);
   const [settings, setSettings] = useState<DropshippingSettingsSummary | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -46,6 +47,14 @@ export default function DropshipperApplyPage() {
   const [payoutAccountName, setPayoutAccountName] = useState("");
   const [bankName, setBankName] = useState("");
   const [bankBranch, setBankBranch] = useState("");
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const planParam = params.get("plan")?.trim().toLowerCase() || null;
+    if (planParam) {
+      queueMicrotask(() => setSelectedPlan(planParam));
+    }
+  }, []);
 
   useEffect(() => {
     if (authLoading) return;
@@ -234,6 +243,14 @@ export default function DropshipperApplyPage() {
               Sell Implesia Mart wholesale products under your own white-label brand with zero
               inventory risk.
             </p>
+            {selectedPlan ? (
+              <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-[#d6f7f5] px-3 py-1 text-xs font-bold text-[#0b5e56]">
+                Selected Plan: <span className="capitalize">{selectedPlan}</span>
+                <span className="font-normal text-[#0b5e56]/80">
+                  (activate from Billing after approval)
+                </span>
+              </div>
+            ) : null}
           </div>
           {settings ? (
             <div className="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2 text-right sm:block">

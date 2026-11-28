@@ -1,22 +1,24 @@
 "use client";
 
+import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useMemo, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
-import {
-  calculateDropshipProfit,
-  validateSellingPrice,
-} from "@/lib/dropshipper/helpers";
+import { calculateDropshipProfit, validateSellingPrice } from "@/lib/dropshipper/helpers";
 import {
   checkDropshipBuyerFraud,
-  createDropshipOrder,
   getDropshipperCatalog,
   quoteDropshipOrder,
   type DropshipOrderQuote,
   type DropshipperCatalogProduct,
   type DropshipperFraudCheckResult,
 } from "@/lib/mart-api/dropshipper";
+import {
+  createDropshipOfflineOrder,
+  listExternalProducts,
+  type ExternalProduct,
+} from "@/lib/mart-api/dropshipper-hybrid";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
@@ -43,32 +45,46 @@ const BD_DISTRICTS = [
   "Savar",
 ];
 
-type DraftLine = {
-  key: string;
-  product: DropshipperCatalogProduct;
-  variantId: string | null;
-  quantity: number;
-  sellingPrice: number;
-};
+type DraftLine =
+  | {
+      key: string;
+      sourceType: "implesia";
+      product: DropshipperCatalogProduct;
+      variantId: string | null;
+      quantity: number;
+      sellingPrice: number;
+    }
+  | {
+      key: string;
+      sourceType: "external";
+      product: ExternalProduct;
+      variantId: null;
+      quantity: number;
+      sellingPrice: number;
+    };
 
-function QuickOrderContent() {
+function OfflineOrderContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const preselectId = searchParams.get("product");
-  const { settings } = useDropshipperPortal();
+  const { settings, subscription } = useDropshipperPortal();
 
+  const [sourceTab, setSourceTab] = useState<"implesia" | "external">("implesia");
   const [catalog, setCatalog] = useState<DropshipperCatalogProduct[]>([]);
+  const [externalProducts, setExternalProducts] = useState<ExternalProduct[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [lines, setLines] = useState<DraftLine[]>([]);
   const [pickerId, setPickerId] = useState("");
+  const [sendToImplesiaNow, setSendToImplesiaNow] = useState(true);
 
-  // Delivery form
-  const [customerName, setCustomerName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [district, setDistrict] = useState("Dhaka");
-  const [area, setArea] = useState("");
-  const [address, setAddress] = useState("");
+  // Delivery form (supports prefill from Incomplete Checkout recovery)
+  const [customerName, setCustomerName] = useState(searchParams.get("name") ?? "");
+  const [phone, setPhone] = useState(searchParams.get("phone") ?? "");
+  const [district, setDistrict] = useState(searchParams.get("district") || "Dhaka");
+  const [area, setArea] = useState(searchParams.get("area") ?? "");
+  const [address, setAddress] = useState(searchParams.get("address") ?? "");
   const [note, setNote] = useState("");
+  const [shippingOverride, setShippingOverride] = useState("");
 
   // Fraud check
   const [fraudLoading, setFraudLoading] = useState(false);
@@ -86,18 +102,26 @@ function QuickOrderContent() {
     async function load() {
       setLoadingCatalog(true);
       try {
-        const res = await getDropshipperCatalog({ page: 1, pageSize: 60 });
+        const [catRes, extRes] = await Promise.allSettled([
+          getDropshipperCatalog({ page: 1, pageSize: 60 }),
+          listExternalProducts(),
+        ]);
         if (!active) return;
-        setCatalog(res.items);
+        const catItems = catRes.status === "fulfilled" ? catRes.value.items : [];
+        const extItems = extRes.status === "fulfilled" ? extRes.value : [];
+        setCatalog(catItems);
+        setExternalProducts(extItems);
+
         if (preselectId) {
-          const found = res.items.find((p) => p.id === preselectId);
+          const found = catItems.find((p) => p.id === preselectId);
           if (found) {
             const firstVariant = found.hasVariants
-              ? found.variants.find((v) => v.isActive) ?? null
+              ? (found.variants.find((v) => v.isActive) ?? null)
               : null;
             setLines([
               {
                 key: `${found.id}-${Date.now()}`,
+                sourceType: "implesia",
                 product: found,
                 variantId: firstVariant?.id ?? null,
                 quantity: 1,
@@ -110,8 +134,6 @@ function QuickOrderContent() {
             ]);
           }
         }
-      } catch {
-        /* ignore */
       } finally {
         if (active) setLoadingCatalog(false);
       }
@@ -122,11 +144,15 @@ function QuickOrderContent() {
     };
   }, [preselectId]);
 
-  function addProduct(productId: string) {
+  const hasImplesiaLines = lines.some((l) => l.sourceType === "implesia");
+  const hasExternalLines = lines.some((l) => l.sourceType === "external");
+  const mixedModeWarning = hasImplesiaLines && hasExternalLines;
+
+  function addImplesiaProduct(productId: string) {
     const product = catalog.find((p) => p.id === productId);
     if (!product) return;
     const firstVariant = product.hasVariants
-      ? product.variants.find((v) => v.isActive) ?? null
+      ? (product.variants.find((v) => v.isActive) ?? null)
       : null;
     const wholesale = firstVariant?.dropshipPrice ?? product.dropshipPrice;
     const defaultSell = Math.max(
@@ -137,7 +163,8 @@ function QuickOrderContent() {
     setLines((prev) => [
       ...prev,
       {
-        key: `${product.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        key: `imp-${product.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        sourceType: "implesia",
         product,
         variantId: firstVariant?.id ?? null,
         quantity: 1,
@@ -147,9 +174,36 @@ function QuickOrderContent() {
     setPickerId("");
   }
 
+  function addExternalProduct(productId: string) {
+    const product = externalProducts.find((p) => p.id === productId);
+    if (!product) return;
+    setLines((prev) => [
+      ...prev,
+      {
+        key: `ext-${product.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        sourceType: "external",
+        product,
+        variantId: null,
+        quantity: 1,
+        sellingPrice: product.price,
+      },
+    ]);
+    setPickerId("");
+  }
+
   const lineValidations = useMemo(
     () =>
       lines.map((line) => {
+        if (line.sourceType === "external") {
+          return {
+            key: line.key,
+            wholesalePrice: line.product.cost_price ?? 0,
+            check:
+              line.sellingPrice > 0
+                ? { valid: true, error: null as string | null }
+                : { valid: false, error: "Selling price must be greater than 0." },
+          };
+        }
         const variant = line.variantId
           ? line.product.variants.find((v) => v.id === line.variantId)
           : null;
@@ -169,36 +223,48 @@ function QuickOrderContent() {
   );
 
   const allLinesValid =
-    lines.length > 0 && lineValidations.every((v) => v.check.valid);
+    lines.length > 0 && !mixedModeWarning && lineValidations.every((v) => v.check.valid);
 
-  const liveEstimate = useMemo(
-    () =>
-      calculateDropshipProfit({
-        lines: lines.map((line, i) => ({
-          wholesalePrice: lineValidations[i]?.wholesalePrice ?? line.product.dropshipPrice,
-          sellingPrice: line.sellingPrice,
-          quantity: line.quantity,
-        })),
-        shipping: quote?.shipping ?? (district === "Dhaka" ? 70 : 130),
-        platformFeePercent: settings.platformFeePercent,
-        packagingFeeFlat: settings.packagingFeeFlat,
-      }),
-    [district, lineValidations, lines, quote?.shipping, settings.packagingFeeFlat, settings.platformFeePercent],
-  );
+  const liveEstimate = useMemo(() => {
+    const defaultShip = shippingOverride.trim()
+      ? Math.max(0, Number(shippingOverride) || 0)
+      : (quote?.shipping ?? (district === "Dhaka" ? 70 : 130));
+    return calculateDropshipProfit({
+      lines: lines.map((line, i) => ({
+        wholesalePrice: lineValidations[i]?.wholesalePrice ?? 0,
+        sellingPrice: line.sellingPrice,
+        quantity: line.quantity,
+      })),
+      shipping: defaultShip,
+      platformFeePercent: hasImplesiaLines ? settings.platformFeePercent : 0,
+      packagingFeeFlat: hasImplesiaLines ? settings.packagingFeeFlat : 0,
+    });
+  }, [
+    district,
+    hasImplesiaLines,
+    lineValidations,
+    lines,
+    quote?.shipping,
+    settings.packagingFeeFlat,
+    settings.platformFeePercent,
+    shippingOverride,
+  ]);
 
-  // Live server quote whenever lines / district / area change
+  // Live server quote for pure Implesia lines
   useEffect(() => {
-    if (!allLinesValid || !district.trim()) return;
+    if (!allLinesValid || !hasImplesiaLines || hasExternalLines || !district.trim()) return;
     let active = true;
     const timer = setTimeout(() => {
       setQuoteError("");
       void quoteDropshipOrder({
-        items: lines.map((l) => ({
-          productId: l.product.id,
-          variantId: l.variantId,
-          quantity: l.quantity,
-          sellingPrice: l.sellingPrice,
-        })),
+        items: lines
+          .filter((l): l is Extract<DraftLine, { sourceType: "implesia" }> => l.sourceType === "implesia")
+          .map((l) => ({
+            productId: l.product.id,
+            variantId: l.variantId,
+            quantity: l.quantity,
+            sellingPrice: l.sellingPrice,
+          })),
         district,
         area,
       })
@@ -216,9 +282,10 @@ function QuickOrderContent() {
       active = false;
       clearTimeout(timer);
     };
-  }, [allLinesValid, area, district, lines]);
+  }, [allLinesValid, area, district, hasExternalLines, hasImplesiaLines, lines]);
 
-  const activeQuote = allLinesValid && district.trim() ? quote : null;
+  const activeQuote =
+    allLinesValid && hasImplesiaLines && !hasExternalLines && district.trim() ? quote : null;
 
   async function runFraudCheck() {
     if (phone.trim().length < 11) return;
@@ -239,66 +306,120 @@ function QuickOrderContent() {
     setSubmitting(true);
     setSubmitError("");
     try {
-      const created = await createDropshipOrder(
+      const created = await createDropshipOfflineOrder(
         {
           items: lines.map((l) => ({
-            productId: l.product.id,
-            variantId: l.variantId,
+            source_type: l.sourceType,
+            product_id: l.product.id,
+            variant_id: l.sourceType === "implesia" ? l.variantId : null,
             quantity: l.quantity,
-            sellingPrice: l.sellingPrice,
+            selling_price: l.sellingPrice,
           })),
-          district,
-          area,
-          customerName: customerName.trim(),
+          customer_name: customerName.trim(),
           phone: phone.trim(),
+          district,
+          area: area.trim(),
           address: address.trim(),
+          shipping_override: shippingOverride.trim() ? Number(shippingOverride) : null,
           note: note.trim(),
+          send_to_implesia_now: hasImplesiaLines ? sendToImplesiaNow : false,
         },
         idemKey,
       );
       router.push(`/dropshipper/orders?created=${encodeURIComponent(created.number)}`);
     } catch (err) {
-      setSubmitError(err instanceof Error ? err.message : "Failed to place order.");
+      setSubmitError(err instanceof Error ? err.message : "Failed to create offline order.");
     } finally {
       setSubmitting(false);
     }
   }
 
+  const maxMonthlyOffline = subscription?.plan.max_monthly_offline_orders ?? null;
+  const usedMonthlyOffline = subscription?.usage.monthly_offline_orders_count ?? 0;
+
   return (
     <div className="space-y-5">
-      <div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">Quick Order Placement</h1>
-        <p className="text-xs text-slate-500">
-          Select wholesale products, set your own selling price, verify buyer risk via Steadfast,
-          and dispatch under your white-label brand.
-        </p>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">Create Offline Order</h1>
+          <p className="text-xs text-slate-500">
+            Log Facebook inbox, WhatsApp, or phone orders for Implesia wholesale products or your
+            own external products.
+          </p>
+        </div>
+        {maxMonthlyOffline !== null ? (
+          <div className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs">
+            <span className="font-semibold text-slate-500">Monthly Offline Quota: </span>
+            <span className="font-bold text-[#0b5e56] tabular-nums">
+              {usedMonthlyOffline} / {maxMonthlyOffline}
+            </span>
+          </div>
+        ) : null}
       </div>
 
       {submitError ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
+        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs font-medium text-rose-700">
           {submitError}
         </div>
       ) : null}
 
+      {mixedModeWarning ? (
+        <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900">
+          Please place Implesia warehouse products and your External products as separate offline
+          orders so fulfillment tracking stays accurate.
+        </div>
+      ) : null}
+
       <form onSubmit={handleSubmit} className="grid gap-5 lg:grid-cols-3">
-        {/* Left 2 Columns: Items + Delivery */}
+        {/* Left 2 Columns */}
         <div className="space-y-5 lg:col-span-2">
           {/* Product Picker */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+          <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-slate-900">1. Order Items &amp; Selling Price</h2>
-              <div className="flex items-center gap-2">
+              <h2 className="text-sm font-bold text-slate-900">1. Select Products &amp; Price</h2>
+              <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold">
+                <button
+                  type="button"
+                  onClick={() => setSourceTab("implesia")}
+                  className={cn(
+                    "rounded-md px-2.5 py-1 transition",
+                    sourceTab === "implesia"
+                      ? "bg-[#0b5e56] text-white"
+                      : "text-slate-600 hover:text-slate-900",
+                  )}
+                >
+                  Implesia Catalog ({catalog.length})
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSourceTab("external")}
+                  className={cn(
+                    "rounded-md px-2.5 py-1 transition",
+                    sourceTab === "external"
+                      ? "bg-[#0b5e56] text-white"
+                      : "text-slate-600 hover:text-slate-900",
+                  )}
+                >
+                  My External Products ({externalProducts.length})
+                </button>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              {sourceTab === "implesia" ? (
                 <select
                   value={pickerId}
                   onChange={(e) => {
                     setPickerId(e.target.value);
-                    if (e.target.value) addProduct(e.target.value);
+                    if (e.target.value) addImplesiaProduct(e.target.value);
                   }}
                   disabled={loadingCatalog}
-                  className="max-w-xs rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-[#0b5e56] focus:outline-none"
                 >
                   <option value="">
-                    {loadingCatalog ? "Loading catalog..." : "+ Add product from catalog"}
+                    {loadingCatalog
+                      ? "Loading Implesia catalog..."
+                      : "+ Add product from Implesia Warehouse"}
                   </option>
                   {catalog.map((p) => (
                     <option key={p.id} value={p.id}>
@@ -306,38 +427,74 @@ function QuickOrderContent() {
                     </option>
                   ))}
                 </select>
-              </div>
+              ) : (
+                <div className="flex w-full items-center gap-2">
+                  <select
+                    value={pickerId}
+                    onChange={(e) => {
+                      setPickerId(e.target.value);
+                      if (e.target.value) addExternalProduct(e.target.value);
+                    }}
+                    disabled={loadingCatalog}
+                    className="flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-[#0b5e56] focus:outline-none"
+                  >
+                    <option value="">
+                      {externalProducts.length === 0
+                        ? "No external products yet"
+                        : "+ Add your external product"}
+                    </option>
+                    {externalProducts.map((p) => (
+                      <option key={p.id} value={p.id}>
+                        {p.title} (Price ৳{p.price} · Stock {p.stock})
+                      </option>
+                    ))}
+                  </select>
+                  <Link
+                    href="/dropshipper/products/new"
+                    className="shrink-0 rounded-xl border border-[#2bc0b5] bg-[#d6f7f5]/50 px-3 py-2 text-xs font-bold text-[#0b5e56] hover:bg-[#d6f7f5]"
+                  >
+                    + New External
+                  </Link>
+                </div>
+              )}
             </div>
 
             {lines.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
-                Select one or more products above to start building your white-label order.
+                Choose a product above to build your offline order.
               </div>
             ) : (
               <div className="space-y-3">
                 {lines.map((line, idx) => {
                   const val = lineValidations[idx];
                   const lineProfit =
-                    (line.sellingPrice - (val?.wholesalePrice ?? line.product.dropshipPrice)) *
-                    line.quantity;
+                    (line.sellingPrice - (val?.wholesalePrice ?? 0)) * line.quantity;
                   return (
                     <div
                       key={line.key}
-                      className="rounded-xl border border-slate-200 bg-slate-50/50 p-3.5 space-y-2.5"
+                      className="space-y-2.5 rounded-xl border border-slate-200 bg-slate-50/50 p-3.5"
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
-                          <p className="truncate text-sm font-bold text-slate-900">
-                            {line.product.title}
-                          </p>
-                          <p className="text-[11px] text-slate-500">
-                            Wholesale: {formatTaka(val?.wholesalePrice ?? line.product.dropshipPrice)}
-                            {line.product.minSellPrice != null
-                              ? ` · Min: ${formatTaka(line.product.minSellPrice)}`
-                              : ""}
-                            {line.product.maxSellPrice != null
-                              ? ` · Max: ${formatTaka(line.product.maxSellPrice)}`
-                              : ""}
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={cn(
+                                "rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
+                                line.sourceType === "external"
+                                  ? "bg-amber-100 text-amber-800"
+                                  : "bg-[#d6f7f5] text-[#0b5e56]",
+                              )}
+                            >
+                              {line.sourceType === "external" ? "External" : "Implesia"}
+                            </span>
+                            <p className="truncate text-sm font-bold text-slate-900">
+                              {line.product.title}
+                            </p>
+                          </div>
+                          <p className="mt-0.5 text-[11px] text-slate-500">
+                            {line.sourceType === "implesia"
+                              ? `Wholesale: ${formatTaka(val?.wholesalePrice ?? line.product.dropshipPrice)}`
+                              : `Your Cost: ${formatTaka(line.product.cost_price ?? 0)}`}
                           </p>
                         </div>
                         <button
@@ -352,7 +509,7 @@ function QuickOrderContent() {
                       </div>
 
                       <div className="grid gap-2.5 sm:grid-cols-3">
-                        {line.product.hasVariants ? (
+                        {line.sourceType === "implesia" && line.product.hasVariants ? (
                           <div>
                             <label className="mb-1 block text-[11px] font-semibold text-slate-600">
                               Variant
@@ -363,7 +520,9 @@ function QuickOrderContent() {
                                 const vid = e.target.value || null;
                                 setLines((prev) =>
                                   prev.map((x) =>
-                                    x.key === line.key ? { ...x, variantId: vid } : x,
+                                    x.key === line.key && x.sourceType === "implesia"
+                                      ? { ...x, variantId: vid }
+                                      : x,
                                   ),
                                 );
                               }}
@@ -403,7 +562,7 @@ function QuickOrderContent() {
 
                         <div>
                           <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                            Your Selling Price (BDT)
+                            Selling Price (BDT)
                           </label>
                           <input
                             type="number"
@@ -431,7 +590,7 @@ function QuickOrderContent() {
                         <p className="text-[11px] font-semibold text-rose-600">{val.check.error}</p>
                       ) : (
                         <p className="text-[11px] font-semibold text-emerald-700">
-                          Line Margin: +{formatTaka(lineProfit)}
+                          Est. Line Margin: +{formatTaka(lineProfit)}
                         </p>
                       )}
                     </div>
@@ -439,10 +598,29 @@ function QuickOrderContent() {
                 })}
               </div>
             )}
+
+            {/* Send to Implesia Now toggle (for Implesia products) */}
+            {hasImplesiaLines && !hasExternalLines ? (
+              <label className="flex items-start gap-2.5 rounded-xl border border-[#2bc0b5]/40 bg-[#d6f7f5]/40 p-3 text-xs">
+                <input
+                  type="checkbox"
+                  checked={sendToImplesiaNow}
+                  onChange={(e) => setSendToImplesiaNow(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 accent-[#0b5e56]"
+                />
+                <span>
+                  <strong className="text-[#0b5e56]">Send to Implesia Warehouse Now</strong>
+                  <span className="block text-[11px] text-slate-600">
+                    Uncheck to save as &ldquo;Pending Confirmation&rdquo; so you can call the buyer
+                    first before forwarding.
+                  </span>
+                </span>
+              </label>
+            ) : null}
           </section>
 
           {/* Customer Delivery Form + Fraud Check */}
-          <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+          <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
             <h2 className="text-sm font-bold text-slate-900">2. Customer Delivery Details</h2>
             <div className="grid gap-3.5 sm:grid-cols-2">
               <div>
@@ -455,7 +633,7 @@ function QuickOrderContent() {
                   minLength={2}
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
                   placeholder="Buyer full name"
                 />
               </div>
@@ -474,15 +652,14 @@ function QuickOrderContent() {
                       setPhone(e.target.value);
                       setFraud(null);
                     }}
-                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
                     placeholder="01XXXXXXXXX"
                   />
                   <button
                     type="button"
                     disabled={fraudLoading || phone.trim().length < 11}
                     onClick={() => void runFraudCheck()}
-                    className="shrink-0 rounded-xl border border-indigo-200 bg-indigo-50 px-3 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100 disabled:opacity-40"
-                    title="Run Steadfast Fraud Check"
+                    className="shrink-0 rounded-xl border border-[#2bc0b5] bg-[#d6f7f5]/60 px-3 py-2 text-xs font-bold text-[#0b5e56] hover:bg-[#d6f7f5] disabled:opacity-40"
                   >
                     {fraudLoading ? "..." : "Fraud Check"}
                   </button>
@@ -509,15 +686,13 @@ function QuickOrderContent() {
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  District *
-                </label>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">District *</label>
                 <input
                   list="bd-districts"
                   required
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
                   placeholder="Select or type district"
                 />
                 <datalist id="bd-districts">
@@ -535,7 +710,7 @@ function QuickOrderContent() {
                   type="text"
                   value={area}
                   onChange={(e) => setArea(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
                   placeholder="e.g. Dhanmondi, Mirpur, Savar"
                 />
               </div>
@@ -550,12 +725,28 @@ function QuickOrderContent() {
                   minLength={4}
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
                   placeholder="House, Road, Block, Landmark"
                 />
               </div>
 
-              <div className="sm:col-span-2">
+              {hasExternalLines ? (
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-slate-700">
+                    Delivery Charge Override (BDT, Optional)
+                  </label>
+                  <input
+                    type="number"
+                    min={0}
+                    value={shippingOverride}
+                    onChange={(e) => setShippingOverride(e.target.value)}
+                    className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
+                    placeholder="Auto (70 Dhaka / 130 Outside)"
+                  />
+                </div>
+              ) : null}
+
+              <div className={hasExternalLines ? "" : "sm:col-span-2"}>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
                   Delivery Note (Optional)
                 </label>
@@ -563,7 +754,7 @@ function QuickOrderContent() {
                   type="text"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
-                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
                   placeholder="e.g. Call customer before delivery"
                 />
               </div>
@@ -571,51 +762,46 @@ function QuickOrderContent() {
           </section>
         </div>
 
-        {/* Right Column: Live Profit & Quote Summary */}
+        {/* Right Column: Live Profit Calculator */}
         <div className="space-y-4">
-          <section className="sticky top-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
+          <section className="sticky top-20 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
             <h2 className="text-sm font-bold text-slate-900">Live Profit Calculator</h2>
 
             <dl className="space-y-2 text-xs">
               <div className="flex justify-between">
                 <dt className="text-slate-500">Customer Subtotal</dt>
                 <dd className="font-semibold tabular-nums text-slate-900">
-                  {formatTaka(quote?.customerSubtotal ?? liveEstimate.customerSubtotal)}
+                  {formatTaka(activeQuote?.customerSubtotal ?? liveEstimate.customerSubtotal)}
                 </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-slate-500">
-                  Weight-Based Delivery
-                  {quote ? ` (${quote.totalWeightGrams}g)` : ""}
+                  Delivery Charge
+                  {activeQuote ? ` (${activeQuote.totalWeightGrams}g)` : ""}
                 </dt>
                 <dd className="font-semibold tabular-nums text-slate-900">
-                  {formatTaka(quote?.shipping ?? liveEstimate.customerTotal - liveEstimate.customerSubtotal)}
+                  {formatTaka(
+                    activeQuote?.shipping ??
+                      liveEstimate.customerTotal - liveEstimate.customerSubtotal,
+                  )}
                 </dd>
               </div>
               <div className="flex justify-between border-t border-slate-100 pt-2 text-sm">
                 <dt className="font-bold text-slate-900">Customer COD Total</dt>
                 <dd className="font-extrabold tabular-nums text-slate-900">
-                  {formatTaka(quote?.customerTotal ?? liveEstimate.customerTotal)}
+                  {formatTaka(activeQuote?.customerTotal ?? liveEstimate.customerTotal)}
                 </dd>
               </div>
               <div className="flex justify-between pt-2 text-slate-500">
-                <dt>Wholesale Cost</dt>
+                <dt>{hasExternalLines ? "Product Cost" : "Wholesale Cost"}</dt>
                 <dd className="tabular-nums">
-                  −{formatTaka(quote?.wholesaleTotal ?? liveEstimate.wholesaleTotal)}
+                  −{formatTaka(activeQuote?.wholesaleTotal ?? liveEstimate.wholesaleTotal)}
                 </dd>
               </div>
-              {(quote?.platformFee ?? liveEstimate.platformFee) > 0 ? (
-                <div className="flex justify-between text-slate-500">
-                  <dt>Platform &amp; Packaging Fee</dt>
-                  <dd className="tabular-nums">
-                    −{formatTaka(quote?.platformFee ?? liveEstimate.platformFee)}
-                  </dd>
-                </div>
-              ) : null}
-              <div className="flex justify-between rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2.5 text-sm">
-                <dt className="font-bold text-emerald-900">Your Net Profit</dt>
-                <dd className="font-extrabold tabular-nums text-emerald-700">
-                  +{formatTaka(quote?.profitAmount ?? liveEstimate.netProfit)}
+              <div className="flex justify-between rounded-xl border border-[#2bc0b5]/50 bg-[#d6f7f5]/50 px-3 py-2.5 text-sm">
+                <dt className="font-bold text-[#0b5e56]">Estimated Net Profit</dt>
+                <dd className="font-extrabold tabular-nums text-[#0b5e56]">
+                  +{formatTaka(activeQuote?.profitAmount ?? liveEstimate.netProfit)}
                 </dd>
               </div>
             </dl>
@@ -637,9 +823,15 @@ function QuickOrderContent() {
                 !allLinesValid ||
                 (activeQuote !== null && !activeQuote.canPlaceOrder)
               }
-              className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-indigo-700 disabled:opacity-50"
+              className="w-full rounded-xl bg-[#0b5e56] px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-[#094c45] disabled:opacity-50"
             >
-              {submitting ? "Placing Order..." : "Place White-Label Order"}
+              {submitting
+                ? "Creating Order..."
+                : hasExternalLines
+                  ? "Create Self-Fulfilled Order"
+                  : sendToImplesiaNow
+                    ? "Create & Send to Implesia"
+                    : "Save as Pending Confirmation"}
             </button>
           </section>
         </div>
@@ -652,10 +844,10 @@ export default function DropshipperQuickOrderPage() {
   return (
     <Suspense
       fallback={
-        <div className="p-8 text-center text-sm text-slate-500">Loading Quick Order...</div>
+        <div className="p-8 text-center text-sm text-slate-500">Loading Offline Order Creator...</div>
       }
     >
-      <QuickOrderContent />
+      <OfflineOrderContent />
     </Suspense>
   );
 }

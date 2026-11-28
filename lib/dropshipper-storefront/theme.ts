@@ -128,6 +128,7 @@ export function storeThemeStyle(theme?: Partial<PublicStoreThemeConfig> | null):
 
 export type StoreCartItem = {
   productId: string;
+  sourceType?: "implesia" | "external";
   variantId: string | null;
   slug: string;
   title: string;

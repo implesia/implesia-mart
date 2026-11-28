@@ -16,6 +16,7 @@ export type WalletEntryType =
   | "withdrawal_paid"
   | "withdrawal_refund"
   | "credit_topup"
+  | "subscription_payment"
   | "admin_adjustment";
 
 export type DropshippingSettingsSummary = {
@@ -60,6 +61,7 @@ export type DropshipperProfile = {
   rtoRate: number;
   rejectionReason: string | null;
   approvedAt: string | null;
+  autoForwardOrders: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -88,7 +90,9 @@ export type DropshipperApplyInput = {
 
 export type DropshipperProfileUpdateInput = Partial<
   Omit<DropshipperApplyInput, "shopSlug" | "nidNumber" | "nidFrontUrl" | "nidBackUrl">
->;
+> & {
+  autoForwardOrders?: boolean;
+};
 
 export type DropshipperCatalogVariant = {
   id: string;
@@ -210,6 +214,9 @@ export type DropshipOrderSummary = {
   createdAt: string;
   deliveredAt: string | null;
   returnedAt: string | null;
+  fulfillmentOwner: "implesia" | "partner";
+  partnerFulfillmentStatus: string | null;
+  sentToImplesiaAt: string | null;
 };
 
 export type DropshipOrderDetail = DropshipOrderSummary & {
@@ -393,6 +400,7 @@ function mapProfile(raw: Record<string, unknown>): DropshipperProfile {
     rtoRate: Number(raw.rto_rate ?? 0),
     rejectionReason: typeof raw.rejection_reason === "string" ? raw.rejection_reason : null,
     approvedAt: typeof raw.approved_at === "string" ? raw.approved_at : null,
+    autoForwardOrders: Boolean(raw.auto_forward_orders ?? false),
     createdAt: String(raw.created_at ?? ""),
     updatedAt: String(raw.updated_at ?? ""),
   };
@@ -424,6 +432,11 @@ function mapOrderSummary(raw: Record<string, unknown>): DropshipOrderSummary {
     createdAt: String(raw.created_at ?? ""),
     deliveredAt: typeof raw.delivered_at === "string" ? raw.delivered_at : null,
     returnedAt: typeof raw.returned_at === "string" ? raw.returned_at : null,
+    fulfillmentOwner: raw.fulfillment_owner === "partner" ? "partner" : "implesia",
+    partnerFulfillmentStatus:
+      typeof raw.partner_fulfillment_status === "string" ? raw.partner_fulfillment_status : null,
+    sentToImplesiaAt:
+      typeof raw.sent_to_implesia_at === "string" ? raw.sent_to_implesia_at : null,
   };
 }
 
@@ -518,6 +531,7 @@ export async function updateDropshipperProfile(
   if (input.payoutAccountName !== undefined) body.payout_account_name = input.payoutAccountName;
   if (input.bankName !== undefined) body.bank_name = input.bankName;
   if (input.bankBranch !== undefined) body.bank_branch = input.bankBranch;
+  if (input.autoForwardOrders !== undefined) body.auto_forward_orders = input.autoForwardOrders;
 
   const raw = await bffJson<Record<string, unknown>>("profile", {
     method: "PATCH",

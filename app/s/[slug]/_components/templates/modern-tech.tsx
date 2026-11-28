@@ -57,6 +57,7 @@ export function ModernTechTemplate({ store, products }: StoreTemplateProps) {
     addItem(
       {
         productId: product.product_id,
+        sourceType: product.source_type ?? "implesia",
         variantId: null,
         slug: product.slug,
         title: product.title,

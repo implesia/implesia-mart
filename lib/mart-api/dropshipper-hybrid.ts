@@ -1,0 +1,413 @@
+/**
+ * Typed BFF & Public API client for Phase 38 & Phase 39 Dropshipping Hybrid SaaS:
+ * - Public SaaS Pricing Plans (`GET /api/v1/public/dropshipping/plans`)
+ * - External Products CRUD + image upload
+ * - Offline Orders, 1-Click Send to Implesia, Self-Fulfillment Status
+ * - Incomplete Checkout Recovery
+ * - Ad Spend & True Net Profit Analytics
+ * - Partner Subscriptions, Wallet Pay, Manual bKash/QR Pay & Auto-Renew
+ */
+
+import { API_BASE_URL, mediaUrl } from "@/lib/mart-api/media-url";
+import { MartApiError } from "@/lib/mart-api/products";
+
+const BFF_BASE = "/api/dropshipper";
+
+async function bffJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await fetch(`${BFF_BASE}/${path}`, {
+    ...init,
+    credentials: "same-origin",
+    headers: {
+      Accept: "application/json",
+      ...(init?.body && !(init.body instanceof FormData)
+        ? { "Content-Type": "application/json" }
+        : {}),
+      ...(init?.headers ?? {}),
+    },
+  });
+  if (res.status === 204) {
+    return undefined as unknown as T;
+  }
+  const text = await res.text();
+  let parsed: Record<string, unknown> = {};
+  try {
+    parsed = text ? (JSON.parse(text) as Record<string, unknown>) : {};
+  } catch {
+    parsed = {};
+  }
+  if (!res.ok) {
+    const errObj = parsed.error as { message?: string } | undefined;
+    const detail = typeof parsed.detail === "string" ? parsed.detail : undefined;
+    throw new MartApiError(errObj?.message || detail || "Request failed.");
+  }
+  return parsed as T;
+}
+
+// ---------------------------------------------------------------------------
+// Plans & Subscriptions
+// ---------------------------------------------------------------------------
+
+export type DropshipperPlan = {
+  id: string;
+  slug: string;
+  name: string;
+  description: string;
+  monthly_price: number;
+  yearly_price: number;
+  max_external_products: number | null;
+  max_monthly_offline_orders: number | null;
+  allow_landing_funnel: boolean;
+  allow_incomplete_recovery: boolean;
+  allow_capi_and_gtm: boolean;
+  allow_custom_domain: boolean;
+  allow_own_courier_api: boolean;
+  hide_powered_by: boolean;
+  is_active: boolean;
+  sort_order: number;
+};
+
+export type DropshipperSubscription = {
+  id: string;
+  plan_id: string;
+  plan_slug: string;
+  plan_name: string;
+  billing_cycle: "monthly" | "yearly";
+  status: "active" | "grace" | "expired";
+  auto_renew: boolean;
+  current_period_start: string | null;
+  current_period_end: string | null;
+  grace_ends_at: string | null;
+  warned_7d_at: string | null;
+  warned_3d_at: string | null;
+  warned_1d_at: string | null;
+};
+
+export type EffectivePlan = {
+  plan: DropshipperPlan;
+  subscription: DropshipperSubscription | null;
+  in_grace_period: boolean;
+  days_remaining: number | null;
+  usage: {
+    external_products_count: number;
+    monthly_offline_orders_count: number;
+  };
+};
+
+export type PlanPaymentRequest = {
+  id: string;
+  dropshipper_id: string;
+  plan_id: string;
+  plan_slug: string;
+  plan_name: string;
+  billing_cycle: "monthly" | "yearly";
+  amount: number;
+  payment_method: string;
+  sender_number: string;
+  transaction_id: string;
+  status: "pending" | "approved" | "rejected";
+  admin_note: string;
+  processed_at: string | null;
+  created_at: string;
+};
+
+/** SSR-safe public plans fetcher for `/dropshipping` pricing page. */
+export async function getPublicDropshippingPlans(): Promise<DropshipperPlan[]> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/v1/public/dropshipping/plans`, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(6_000),
+    });
+    if (!res.ok) return [];
+    const data = (await res.json()) as { items?: DropshipperPlan[] };
+    return Array.isArray(data.items) ? data.items : [];
+  } catch {
+    return [];
+  }
+}
+
+export async function listPartnerBillingPlans(): Promise<DropshipperPlan[]> {
+  const data = await bffJson<{ items: DropshipperPlan[] }>("billing/plans");
+  return data.items ?? [];
+}
+
+export async function getMySubscription(): Promise<EffectivePlan> {
+  return bffJson<EffectivePlan>("billing/subscription");
+}
+
+export async function subscribePlanWithWallet(input: {
+  plan_id: string;
+  billing_cycle: "monthly" | "yearly";
+  auto_renew?: boolean;
+}): Promise<EffectivePlan> {
+  return bffJson<EffectivePlan>("billing/subscribe-wallet", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function createManualPlanPayment(input: {
+  plan_id: string;
+  billing_cycle: "monthly" | "yearly";
+  payment_method: "bkash" | "nagad" | "rocket" | "bangla_qr" | "bank";
+  sender_number: string;
+  transaction_id: string;
+}): Promise<PlanPaymentRequest> {
+  return bffJson<PlanPaymentRequest>("billing/manual-payment", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function listMyManualPlanPayments(): Promise<PlanPaymentRequest[]> {
+  const data = await bffJson<{ items: PlanPaymentRequest[]; total: number }>(
+    "billing/manual-payments",
+  );
+  return data.items ?? [];
+}
+
+export async function setSubscriptionAutoRenew(autoRenew: boolean): Promise<EffectivePlan> {
+  return bffJson<EffectivePlan>("billing/auto-renew", {
+    method: "PATCH",
+    body: JSON.stringify({ auto_renew: autoRenew }),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// External Products
+// ---------------------------------------------------------------------------
+
+export type ExternalProduct = {
+  id: string;
+  dropshipper_id: string;
+  store_id: string;
+  title: string;
+  slug: string;
+  description: string;
+  price: number;
+  compare_at_price: number | null;
+  cost_price: number | null;
+  stock: number;
+  weight_grams: number;
+  sku: string;
+  image_urls: string[];
+  variants_json: Record<string, unknown>[];
+  is_featured: boolean;
+  is_active: boolean;
+  created_at: string;
+  updated_at: string;
+};
+
+export async function listExternalProducts(q?: string): Promise<ExternalProduct[]> {
+  const qs = q ? `?q=${encodeURIComponent(q)}` : "";
+  const data = await bffJson<{ items: ExternalProduct[]; total: number }>(
+    `external-products${qs}`,
+  );
+  return data.items ?? [];
+}
+
+export async function createExternalProduct(input: {
+  title: string;
+  slug?: string;
+  description?: string;
+  price: number;
+  compare_at_price?: number | null;
+  cost_price?: number | null;
+  stock: number;
+  weight_grams?: number;
+  sku?: string;
+  image_urls?: string[];
+  is_featured?: boolean;
+  is_active?: boolean;
+}): Promise<ExternalProduct> {
+  return bffJson<ExternalProduct>("external-products", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function updateExternalProduct(
+  id: string,
+  input: Partial<{
+    title: string;
+    description: string;
+    price: number;
+    compare_at_price: number | null;
+    cost_price: number | null;
+    stock: number;
+    weight_grams: number;
+    sku: string;
+    image_urls: string[];
+    is_featured: boolean;
+    is_active: boolean;
+  }>,
+): Promise<ExternalProduct> {
+  return bffJson<ExternalProduct>(`external-products/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteExternalProduct(id: string): Promise<void> {
+  await bffJson<void>(`external-products/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
+export async function uploadExternalProductImage(
+  file: File,
+): Promise<{ url: string; previewUrl: string }> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await bffJson<{ url: string }>("external-products/upload-image", {
+    method: "POST",
+    body: form,
+  });
+  return { url: res.url, previewUrl: mediaUrl(res.url) };
+}
+
+// ---------------------------------------------------------------------------
+// 1-Click Send to Implesia, Offline Orders & Self-Status
+// ---------------------------------------------------------------------------
+
+export async function sendOrderToImplesia(orderNumber: string): Promise<Record<string, unknown>> {
+  return bffJson<Record<string, unknown>>(
+    `orders/${encodeURIComponent(orderNumber)}/send-to-implesia`,
+    { method: "POST" },
+  );
+}
+
+export async function updateSelfFulfilledOrderStatus(
+  orderNumber: string,
+  status: "new" | "confirmed" | "packed" | "shipped" | "delivered" | "cancelled" | "returned",
+  note = "",
+): Promise<Record<string, unknown>> {
+  return bffJson<Record<string, unknown>>(
+    `orders/${encodeURIComponent(orderNumber)}/self-status`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ status, note }),
+    },
+  );
+}
+
+export async function createDropshipOfflineOrder(
+  input: {
+    items: Array<{
+      source_type: "implesia" | "external";
+      product_id: string;
+      variant_id?: string | null;
+      quantity: number;
+      selling_price?: number;
+    }>;
+    customer_name: string;
+    phone: string;
+    district: string;
+    area?: string;
+    address: string;
+    delivery_zone?: "inside" | "suburban" | "outside" | null;
+    shipping_override?: number | null;
+    note?: string;
+    send_to_implesia_now?: boolean;
+  },
+  idempotencyKey: string,
+): Promise<{ number: string; status: string; customer_total: number }> {
+  return bffJson<{ number: string; status: string; customer_total: number }>("orders/offline", {
+    method: "POST",
+    headers: { "Idempotency-Key": idempotencyKey },
+    body: JSON.stringify(input),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Incomplete Checkout Recovery
+// ---------------------------------------------------------------------------
+
+export type IncompleteOrder = {
+  id: string;
+  store_id: string;
+  customer_name: string;
+  phone: string;
+  district: string;
+  area: string;
+  address: string;
+  items_json: Record<string, unknown>[];
+  estimated_total: number;
+  source_path: string;
+  status: "open" | "contacted" | "converted" | "dismissed";
+  converted_order_number: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+export async function listIncompleteOrders(status?: string): Promise<IncompleteOrder[]> {
+  const qs = status ? `?status=${encodeURIComponent(status)}` : "";
+  const data = await bffJson<{ items: IncompleteOrder[]; total: number }>(
+    `incomplete-orders${qs}`,
+  );
+  return data.items ?? [];
+}
+
+export async function updateIncompleteOrderStatus(
+  id: string,
+  status: "open" | "contacted" | "converted" | "dismissed",
+): Promise<IncompleteOrder> {
+  return bffJson<IncompleteOrder>(`incomplete-orders/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify({ status }),
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Ad Spend & True Net Profit Analytics
+// ---------------------------------------------------------------------------
+
+export type AdSpendEntry = {
+  id: string;
+  spend_date: string;
+  platform: "meta" | "tiktok" | "google" | "other";
+  amount_bdt: number;
+  note: string;
+  created_at: string;
+};
+
+export type PartnerAnalyticsOverview = {
+  gross_profit_bdt: number;
+  rto_deductions_bdt: number;
+  ad_spend_bdt: number;
+  net_profit_bdt: number;
+  total_orders: number;
+  implesia_orders_count: number;
+  external_orders_count: number;
+  delivered_count: number;
+  returned_count: number;
+  pending_partner_count: number;
+  incomplete_open_count: number;
+  incomplete_converted_count: number;
+};
+
+export async function listAdSpends(): Promise<{ items: AdSpendEntry[]; total_amount_bdt: number }> {
+  return bffJson<{ items: AdSpendEntry[]; total_amount_bdt: number }>("analytics/ad-spend");
+}
+
+export async function createAdSpend(input: {
+  spend_date: string;
+  platform: "meta" | "tiktok" | "google" | "other";
+  amount_bdt: number;
+  note?: string;
+}): Promise<AdSpendEntry> {
+  return bffJson<AdSpendEntry>("analytics/ad-spend", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export async function deleteAdSpend(id: string): Promise<void> {
+  await bffJson<void>(`analytics/ad-spend/${encodeURIComponent(id)}`, {
+    method: "DELETE",
+  });
+}
+
+export async function getPartnerAnalyticsOverview(): Promise<PartnerAnalyticsOverview> {
+  return bffJson<PartnerAnalyticsOverview>("analytics/overview");
+}

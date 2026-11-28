@@ -185,6 +185,13 @@ export const ADMIN_NAV: AdminNavGroup[] = [
             href: "/admin/dropshipping/partners",
             label: "Partners & KYC",
             icon: "verified_user",
+            exact: false,
+            module: "dropshipping",
+          },
+          {
+            href: "/admin/dropshipping/plans",
+            label: "Plans & Subscriptions",
+            icon: "workspace_premium",
             exact: true,
             module: "dropshipping",
           },

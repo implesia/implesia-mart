@@ -12,6 +12,7 @@ import {
   Truck,
 } from "lucide-react";
 
+import { evaluateIncompleteCapture } from "@/lib/dropshipper-storefront/funnel";
 import {
   getAreaSuggestions,
   getDistrictSuggestions,
@@ -20,6 +21,7 @@ import {
 } from "@/lib/mart-api/delivery";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 import {
+  capturePublicIncompleteCheckout,
   createPublicStoreOrder,
   quotePublicStoreOrder,
   type PublicStoreOrderCreateResponse,
@@ -72,6 +74,7 @@ export function StoreCheckoutView() {
 
   const initiatedRef = useRef(false);
   const idempotencyRef = useRef<string>(makeIdempotencyKey());
+  const lastCaptureKeyRef = useRef("");
 
   // Load delivery districts/areas once
   useEffect(() => {
@@ -106,6 +109,7 @@ export function StoreCheckoutView() {
       setQuoteError("");
       void quotePublicStoreOrder(store.slug, {
         items: items.map((i) => ({
+          source_type: i.sourceType ?? "implesia",
           product_id: i.productId,
           variant_id: i.variantId,
           quantity: i.quantity,
@@ -135,6 +139,55 @@ export function StoreCheckoutView() {
       clearTimeout(timer);
     };
   }, [hydrated, items, district, area, store.slug]);
+
+  // Silent Incomplete Checkout Auto-Capture (1.5s debounce on valid 11-digit BD phone)
+  useEffect(() => {
+    if (!hydrated || confirmed || items.length === 0) return;
+    const evalResult = evaluateIncompleteCapture({
+      phone,
+      customerName,
+      district,
+      itemsCount: itemCount,
+      lastCapturedKey: lastCaptureKeyRef.current,
+    });
+    if (!evalResult.shouldCapture || !evalResult.normalizedPhone) return;
+
+    const timer = setTimeout(() => {
+      lastCaptureKeyRef.current = evalResult.dedupeKey;
+      void capturePublicIncompleteCheckout(store.slug, {
+        customer_name: customerName.trim(),
+        phone: evalResult.normalizedPhone!,
+        district: district.trim(),
+        area: area.trim(),
+        address: address.trim(),
+        items: items.map((i) => ({
+          source_type: i.sourceType ?? "implesia",
+          product_id: i.productId,
+          variant_id: i.variantId,
+          title: i.title,
+          quantity: i.quantity,
+          unit_price: i.unitPrice,
+        })),
+        estimated_total: quote?.total ?? subtotal,
+        source_path: `/s/${store.slug}/checkout`,
+      });
+    }, 1500);
+
+    return () => clearTimeout(timer);
+  }, [
+    address,
+    area,
+    confirmed,
+    customerName,
+    district,
+    hydrated,
+    itemCount,
+    items,
+    phone,
+    quote?.total,
+    store.slug,
+    subtotal,
+  ]);
 
   const districtOptions = useMemo(
     () => getDistrictSuggestions(locations),
@@ -171,6 +224,7 @@ export function StoreCheckoutView() {
         store.slug,
         {
           items: items.map((i) => ({
+            source_type: i.sourceType ?? "implesia",
             product_id: i.productId,
             variant_id: i.variantId,
             quantity: i.quantity,
