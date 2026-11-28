@@ -80,7 +80,12 @@ export default async function ProductDetailsPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const { ref } = await params;
-  const { product, redirectTo } = await lookupProduct(ref);
+  const [{ product, redirectTo }, contact, rates, payment] = await Promise.all([
+    lookupProduct(ref),
+    getPublicSiteContact(),
+    getStoreDeliveryRates(),
+    getPublicPaymentSettings(),
+  ]);
 
   if (redirectTo) {
     const query = await searchParams;
@@ -95,12 +100,6 @@ export default async function ProductDetailsPage({
     const qs = sp.toString();
     permanentRedirect(qs ? `${redirectTo}?${qs}` : redirectTo);
   }
-
-  const [contact, rates, payment] = await Promise.all([
-    getPublicSiteContact(),
-    getStoreDeliveryRates(),
-    getPublicPaymentSettings(),
-  ]);
 
   const productUrl = absoluteUrl(productPath(product));
   const seo = productSeo(product);
@@ -131,7 +130,7 @@ export default async function ProductDetailsPage({
       <JsonLd data={breadcrumbJsonLd} />
       <SiteContactProvider contact={contact}>
         <PaymentQrProvider qrSrc={payment.qrSrc}>
-          <ProductDetailLayout product={product} />
+          <ProductDetailLayout product={product} rates={rates} />
         </PaymentQrProvider>
       </SiteContactProvider>
     </>

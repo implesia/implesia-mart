@@ -1,4 +1,5 @@
 import { visibleBadges } from "@/lib/mart-api/badge-rules";
+import type { StoreDeliveryRates } from "@/lib/mart-api/catalog";
 
 import type { ProductDetail } from "../../_data/products/product-details";
 import { ProductBreadcrumbs } from "./product-breadcrumbs";
@@ -22,7 +23,13 @@ function detailBadges(product: ProductDetail) {
   });
 }
 
-export function ProductDetailLayout({ product }: { product: ProductDetail }) {
+export function ProductDetailLayout({
+  product,
+  rates = null,
+}: {
+  product: ProductDetail;
+  rates?: StoreDeliveryRates | null;
+}) {
   return (
     <main className="mx-auto w-full max-w-7xl overflow-x-hidden px-3.5 pt-3 pb-24 sm:px-6 sm:pb-28 lg:px-8 lg:pt-5 lg:pb-16 xl:px-10">
       <div className="mb-3 sm:mb-4">
@@ -46,7 +53,7 @@ export function ProductDetailLayout({ product }: { product: ProductDetail }) {
         </div>
 
         <div className="min-w-0 lg:col-span-5 lg:row-span-2">
-          <ProductInfo key={product.slug} product={product} />
+          <ProductInfo key={product.slug} product={product} rates={rates} />
         </div>
 
         <ProductSupportPanel

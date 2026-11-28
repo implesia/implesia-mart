@@ -1,9 +1,16 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
+import type { CapiRelayPayload } from "../lib/analytics/capi-relay.ts";
 import { analyticsConfig, validGa4, validPixel } from "../lib/analytics/config.ts";
 import { mapAnalyticsEvent, purchaseEventId } from "../lib/analytics/events.ts";
-import { buildFbc, buildOrderTracking } from "../lib/analytics/order-tracking.ts";
+import {
+  buildFbc,
+  buildFbp,
+  buildOrderTracking,
+  formatFirstPartyCookie,
+  sanitizeFbclid,
+} from "../lib/analytics/order-tracking.ts";
 import { isAdminPath } from "../lib/analytics/paths.ts";
 import type { AnalyticsSinks } from "../lib/analytics/providers.ts";
 import { track, trackPurchase } from "../lib/analytics/track.ts";
@@ -235,4 +242,99 @@ test("fbc is built from fbclid when the _fbc cookie is missing", () => {
       event_source_url: "https://mart.implesia.com/checkout",
     },
   );
+});
+
+test("first-party _fbc / _fbp cookie formatting and fbclid sanitization", () => {
+  assert.equal(sanitizeFbclid("IwAR0_valid-Click.123"), "IwAR0_valid-Click.123");
+  assert.equal(sanitizeFbclid("<script>bad</script>"), null);
+  assert.equal(sanitizeFbclid("ab"), null);
+
+  const fbc = buildFbc("IwAR0_valid-Click", 1700000000123);
+  assert.equal(fbc, "fb.1.1700000000123.IwAR0_valid-Click");
+  assert.equal(
+    formatFirstPartyCookie("_fbc", fbc, true),
+    "_fbc=fb.1.1700000000123.IwAR0_valid-Click; path=/; max-age=7776000; SameSite=Lax; Secure",
+  );
+  assert.equal(
+    formatFirstPartyCookie("_fbc", fbc, false),
+    "_fbc=fb.1.1700000000123.IwAR0_valid-Click; path=/; max-age=7776000; SameSite=Lax",
+  );
+
+  const fbp = buildFbp(1700000000123, 1234567890);
+  assert.equal(fbp, "fb.1.1700000000123.1234567890");
+});
+
+test("track() shares exact eventID between browser fbq and server CAPI relay for funnel events", () => {
+  const rec = recordingSinks();
+  const capiEvents: CapiRelayPayload[] = [];
+  const tracking = {
+    fbc: "fb.1.1700000000000.IwAR_DEDUPE",
+    fbp: "fb.1.1700000000000.9999999999",
+    event_source_url: "https://mart.implesia.com/products/p1",
+  };
+
+  track(
+    { name: "view_item", items: [{ ...lamp, quantity: 1 }], value: 700 },
+    {
+      pathname: "/products/p1",
+      config: enabled,
+      sinks: rec.sinks,
+      randomId: () => "uuid-view-123",
+      capiSink: (payload) => capiEvents.push(payload),
+      tracking,
+    },
+  );
+  track(
+    { name: "add_to_cart", items: [lamp] },
+    {
+      pathname: "/products/p1",
+      config: enabled,
+      sinks: rec.sinks,
+      randomId: () => "uuid-cart-456",
+      capiSink: (payload) => capiEvents.push(payload),
+      tracking,
+    },
+  );
+  track(
+    { name: "begin_checkout", items: [lamp], value: 1400 },
+    {
+      pathname: "/checkout",
+      config: enabled,
+      sinks: rec.sinks,
+      randomId: () => "uuid-checkout-789",
+      capiSink: (payload) => capiEvents.push(payload),
+      tracking,
+    },
+  );
+
+  assert.equal(rec.fbq.length, 3);
+  assert.equal(capiEvents.length, 3);
+
+  assert.equal((rec.fbq[0]?.[3] as { eventID?: string }).eventID, "uuid-view-123");
+  assert.equal(capiEvents[0]?.event_name, "ViewContent");
+  assert.equal(capiEvents[0]?.event_id, "uuid-view-123");
+  assert.equal(capiEvents[0]?.fbc, tracking.fbc);
+  assert.equal(capiEvents[0]?.fbp, tracking.fbp);
+
+  assert.equal((rec.fbq[1]?.[3] as { eventID?: string }).eventID, "uuid-cart-456");
+  assert.equal(capiEvents[1]?.event_name, "AddToCart");
+  assert.equal(capiEvents[1]?.event_id, "uuid-cart-456");
+
+  assert.equal((rec.fbq[2]?.[3] as { eventID?: string }).eventID, "uuid-checkout-789");
+  assert.equal(capiEvents[2]?.event_name, "InitiateCheckout");
+  assert.equal(capiEvents[2]?.event_id, "uuid-checkout-789");
+
+  // Purchase uses backend order creation for CAPI, so capiSink must NOT fire a duplicate
+  trackPurchase(
+    { orderNumber: "IM999", value: 1400, items: [lamp] },
+    {
+      pathname: "/checkout",
+      config: enabled,
+      sinks: rec.sinks,
+      claimed: new Set(),
+      capiSink: (payload) => capiEvents.push(payload),
+      tracking,
+    },
+  );
+  assert.equal(capiEvents.length, 3);
 });

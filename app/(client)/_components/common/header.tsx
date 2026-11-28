@@ -280,7 +280,6 @@ export default function Header({
           <Container className="flex h-14 items-center justify-between gap-3 px-4 sm:h-16 sm:px-6 lg:grid lg:grid-cols-[auto_1fr_auto] lg:gap-8 lg:px-8">
             <div className="flex min-w-0 shrink-0 items-center">
               <SiteLogo
-                priority
                 tone="light"
                 custom={logo}
                 className="h-8.5 w-[7.5rem] min-[360px]:w-[8.875rem] sm:h-9.5 sm:w-[9.875rem]"

@@ -1,3 +1,4 @@
+import { cache } from "react";
 import { unstable_rethrow } from "next/navigation";
 
 import { API_BASE_URL } from "@/lib/mart-api/media-url";
@@ -17,7 +18,7 @@ const ADMIN_URL = "/api/v1/admin/site/contact";
  * The live central contact. Always fresh from the API (`no-store`); falls back to the
  * built-in contact when the API fails so the storefront never loses its buttons.
  */
-export async function getPublicSiteContact(): Promise<SiteContact> {
+export const getPublicSiteContact = cache(async (): Promise<SiteContact> => {
   try {
     const response = await fetch(`${API_BASE_URL}/api/v1/site/contact`, {
       headers: { Accept: "application/json" },
@@ -30,7 +31,7 @@ export async function getPublicSiteContact(): Promise<SiteContact> {
     unstable_rethrow(error);
     return DEFAULT_SITE_CONTACT;
   }
-}
+});
 
 async function readError(response: Response, fallback: string) {
   try {
