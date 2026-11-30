@@ -30,6 +30,7 @@ import {
 import { FormCloseGuard } from "../../../_components/form-close-guard";
 import { useConfirmDelete } from "../../../_components/confirm-delete";
 import { AboutCmsHeader } from "./about-cms-header";
+import { useI18n } from "@/lib/i18n/provider";
 
 const ICONS: { name: string; label: string }[] = [
   { name: "payments", label: "Payments" },
@@ -72,6 +73,7 @@ function iconLabel(name: string) {
 }
 
 export function AboutStatsEditor() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -216,8 +218,8 @@ export function AboutStatsEditor() {
   return (
     <div className="min-w-0 space-y-4">
       <AboutCmsHeader
-        title="Stats"
-        description="Categories, districts, COD, and returns."
+        title={tx("Stats")}
+        description={tx("Categories, districts, COD, and returns.")}
         sectionId="stats"
         extra={
           <button
@@ -226,7 +228,7 @@ export function AboutStatsEditor() {
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="add" className="text-[18px]" />
-            Add stat
+            {tx("Add stat")}
           </button>
         }
       />
@@ -238,18 +240,18 @@ export function AboutStatsEditor() {
       ) : null}
       {notice && !selected ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice}. The stats bar is up to date.
+          {notice}{tx(". The stats bar is up to date.")}
         </p>
       ) : null}
       {missing ? (
         <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 ring-1 ring-neutral-200/90">
-          This stat is no longer here.{" "}
+          {tx("This stat is no longer here.")}{" "}
           <button
             type="button"
             onClick={() => setEdit(null)}
             className="font-medium text-primary"
           >
-            Close
+            {tx("Close")}
           </button>
         </p>
       ) : null}
@@ -263,19 +265,19 @@ export function AboutStatsEditor() {
             id="about-stats-preview-heading"
             className="text-sm font-semibold text-neutral-950"
           >
-            Storefront preview
+            {tx("Storefront preview")}
           </h2>
           <p className="mt-1 text-sm text-neutral-500">
-            Shown under the about banner. Hidden stats stay off the about page.
+            {tx("Shown under the about banner. Hidden stats stay off the about page.")}
           </p>
         </div>
         <div className="p-4 sm:p-5">
           {stats === null ? (
-            <p className="text-sm text-neutral-500">Loading stats…</p>
+            <p className="text-sm text-neutral-500">{tx("Loading stats…")}</p>
           ) : visible.length === 0 ? (
             <div className="rounded-2xl bg-white px-4 py-10 text-center ring-1 ring-neutral-200">
               <p className="text-sm font-semibold text-neutral-950">
-                {items.length === 0 ? "No stats yet" : "All stats are hidden."}
+                {items.length === 0 ? tx("No stats yet") : tx("All stats are hidden.")}
               </p>
               <button
                 type="button"
@@ -283,7 +285,7 @@ export function AboutStatsEditor() {
                 className={cn(adminButtonClass.primary, "mt-4")}
               >
                 <MaterialIcon name="add" className="text-[18px]" />
-                Add stat
+                {tx("Add stat")}
               </button>
             </div>
           ) : (
@@ -307,7 +309,7 @@ export function AboutStatsEditor() {
                         {stat.value || "—"}
                       </span>
                       <span className="block text-xs leading-tight text-neutral-600">
-                        {stat.label || "Stat"}
+                        {stat.label || tx("Stat")}
                       </span>
                     </span>
                   </button>
@@ -328,7 +330,7 @@ export function AboutStatsEditor() {
               id="about-stats-list-heading"
               className="text-sm font-semibold text-neutral-950"
             >
-              {items.length === 1 ? "1 stat" : `${items.length} stats`}
+              {items.length === 1 ? tx("1 stat") : `${items.length} stats`}
             </h2>
           </div>
           <ol>
@@ -394,25 +396,25 @@ export function AboutStatsEditor() {
                       <span className="min-w-0">
                         <span className="flex min-w-0 flex-wrap items-center gap-2">
                           <span className="truncate text-sm font-semibold text-neutral-950">
-                            {stat.label || "Untitled stat"}
+                            {stat.label || tx("Untitled stat")}
                           </span>
                           <VisibilityBadge active={isContentActive(stat)} />
                         </span>
                         <span className="mt-0.5 block truncate text-xs text-neutral-500">
-                          {stat.value || "No value"} · {iconLabel(stat.icon)}
+                          {stat.value || tx("No value")} · {iconLabel(stat.icon)}
                         </span>
                       </span>
                     </button>
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 border-t border-neutral-100/80 pt-2 sm:border-t-0 sm:pt-0">
                     <IconButton
-                      label="Move earlier"
+                      label={tx("Move earlier")}
                       icon="arrow_upward"
                       disabled={index === 0}
                       onClick={() => move(stat.id, -1)}
                     />
                     <IconButton
-                      label="Move later"
+                      label={tx("Move later")}
                       icon="arrow_downward"
                       disabled={index === items.length - 1}
                       onClick={() => move(stat.id, 1)}
@@ -422,10 +424,10 @@ export function AboutStatsEditor() {
                       onClick={() => setEdit(stat.id)}
                       className={adminButtonClass.quiet}
                     >
-                      Edit
+                      {tx("Edit")}
                     </button>
                     <IconButton
-                      label="Remove stat"
+                      label={tx("Remove stat")}
                       icon="delete"
                       danger
                       onClick={() => remove(stat.id)}
@@ -465,6 +467,7 @@ function StatDrawer({
   onClose: () => void;
   onSave: (draft: Draft) => Promise<void>;
 }) {
+  const { tx } = useI18n();
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
   const [valueError, setValueError] = useState("");
@@ -507,19 +510,19 @@ function StatDrawer({
               id="about-stats-drawer-title"
               className="text-lg font-semibold text-neutral-950"
             >
-              {creating ? "Add stat" : "Edit stat"}
+              {creating ? tx("Add stat") : tx("Edit stat")}
             </h2>
             <p className="mt-1 text-sm text-neutral-500">
               {creating
-                ? "Add a number and a short label."
-                : "Update this stat."}
+                ? tx("Add a number and a short label.")
+                : tx("Update this stat.")}
             </p>
           </div>
           <button
             type="button"
             data-form-dismiss=""
-            aria-label="Close"
-            title="Close"
+            aria-label={tx("Close")}
+            title={tx("Close")}
             onClick={onClose}
             className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
@@ -538,15 +541,15 @@ function StatDrawer({
             />
             <div className="min-w-0">
               <p className="truncate text-sm font-semibold text-neutral-950">
-                {draft.value.trim() || "Value"}
+                {draft.value.trim() || tx("Value")}
               </p>
               <p className="truncate text-xs text-neutral-500">
-                {draft.label.trim() || "Label"}
+                {draft.label.trim() || tx("Label")}
               </p>
             </div>
           </div>
           <div>
-            <FieldLabel>Icon</FieldLabel>
+            <FieldLabel>{tx("Icon")}</FieldLabel>
             <div className="flex flex-wrap gap-1.5">
               {iconChoices(draft.icon).map((icon) => (
                 <button
@@ -569,7 +572,7 @@ function StatDrawer({
           </div>
           <div>
             <FieldLabel htmlFor={valueId}>
-              Value <span className="text-red-700">*</span>
+              {tx("Value")} <span className="text-red-700">*</span>
             </FieldLabel>
             <input
               id={valueId}
@@ -592,12 +595,12 @@ function StatDrawer({
           </div>
           <div>
             <FieldLabel htmlFor={labelId}>
-              Label <span className="text-red-700">*</span>
+              {tx("Label")} <span className="text-red-700">*</span>
             </FieldLabel>
             <input
               id={labelId}
               value={draft.label}
-              placeholder="Districts we deliver to"
+              placeholder={tx("Districts we deliver to")}
               onChange={(event) => {
                 setDraft({ ...draft, label: event.target.value });
                 setLabelError("");
@@ -628,7 +631,7 @@ function StatDrawer({
             onClick={onClose}
             className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
           >
-            Cancel
+            {tx("Cancel")}
           </button>
           <button
             type="button"
@@ -636,7 +639,7 @@ function StatDrawer({
             disabled={saving}
             className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
           >
-            {saving ? "Saving…" : creating ? "Save stat" : "Save changes"}
+            {saving ? tx("Saving…") : creating ? tx("Save stat") : tx("Save changes")}
           </button>
         </div>
       </AdminFormModal>

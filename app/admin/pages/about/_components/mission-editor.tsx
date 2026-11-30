@@ -25,6 +25,7 @@ import {
 } from "../../../_components/admin-ui";
 import { FormCloseGuard } from "../../../_components/form-close-guard";
 import { AboutCmsHeader } from "./about-cms-header";
+import { useI18n } from "@/lib/i18n/provider";
 
 const CARDS = [
   { key: "vision", label: "Vision" },
@@ -71,6 +72,7 @@ function cardLabel(key: CardKey) {
 }
 
 export function AboutMissionEditor() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -150,8 +152,8 @@ export function AboutMissionEditor() {
   return (
     <div className="min-w-0 space-y-4">
       <AboutCmsHeader
-        title="Mission & vision"
-        description="Two cards — vision and mission. Hidden cards stay off the about page."
+        title={tx("Mission & vision")}
+        description={tx("Two cards — vision and mission. Hidden cards stay off the about page.")}
         sectionId="mission"
       />
 
@@ -162,18 +164,18 @@ export function AboutMissionEditor() {
       ) : null}
       {notice && !drawerOpen ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice}. The cards are up to date.
+          {notice}{tx(". The cards are up to date.")}
         </p>
       ) : null}
       {missing ? (
         <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 ring-1 ring-neutral-200/90">
-          This card is no longer here.{" "}
+          {tx("This card is no longer here.")}{" "}
           <button
             type="button"
             onClick={() => setCard(null)}
             className="font-medium text-primary"
           >
-            Close
+            {tx("Close")}
           </button>
         </p>
       ) : null}
@@ -187,16 +189,15 @@ export function AboutMissionEditor() {
             id="about-mission-preview-heading"
             className="text-sm font-semibold text-neutral-950"
           >
-            Storefront preview
+            {tx("Storefront preview")}
           </h2>
           <p className="mt-1 text-sm text-neutral-500">
-            Shown on the about page. Vision stays on the left, mission on the
-            right.
+            {tx("Shown on the about page. Vision stays on the left, mission on the right.")}
           </p>
         </div>
         <div className="p-4 sm:p-5">
           {cards === null ? (
-            <p className="text-sm text-neutral-500">Loading mission cards…</p>
+            <p className="text-sm text-neutral-500">{tx("Loading mission cards…")}</p>
           ) : (
             <div className="grid grid-cols-1 gap-3 rounded-2xl bg-[#f5f6f8] p-4 xl:grid-cols-2 xl:gap-4 sm:p-5">
               {CARDS.map((entry, index) => {
@@ -268,7 +269,7 @@ export function AboutMissionEditor() {
             id="about-mission-list-heading"
             className="text-sm font-semibold text-neutral-950"
           >
-            {cards === null ? "Loading mission cards…" : "2 cards"}
+            {cards === null ? tx("Loading mission cards…") : tx("2 cards")}
           </h2>
         </div>
         <ol>
@@ -310,7 +311,7 @@ export function AboutMissionEditor() {
                             <VisibilityBadge active={isContentActive(card)} />
                           </span>
                           <span className="mt-0.5 line-clamp-2 block text-xs text-neutral-500">
-                            {entry.label} · {iconLabel(card.icon)}
+                            {tx(entry.label)} · {iconLabel(card.icon)}
                           </span>
                         </span>
                       </button>
@@ -320,7 +321,7 @@ export function AboutMissionEditor() {
                           onClick={() => setCard(entry.key)}
                           className={adminButtonClass.quiet}
                         >
-                          Edit
+                          {tx("Edit")}
                         </button>
                       </div>
                     </div>
@@ -357,6 +358,7 @@ function CardDrawer({
   onClose: () => void;
   onSave: (draft: AboutMissionDraft) => Promise<void>;
 }) {
+  const { tx } = useI18n();
   const [draft, setDraft] = useState(() => ({
     ...initial,
     isActive: initial.isActive !== false,
@@ -405,17 +407,17 @@ function CardDrawer({
               id="about-mission-drawer-title"
               className="text-lg font-semibold text-neutral-950"
             >
-              Edit {label.toLowerCase()}
+              {tx("Edit")} {label.toLowerCase()}
             </h2>
             <p className="mt-1 text-sm text-neutral-500">
-              Update the {label.toLowerCase()} shown on the about page.
+              {tx("Update the")} {label.toLowerCase()} {tx("shown on the about page.")}
             </p>
           </div>
           <button
             type="button"
             data-form-dismiss=""
-            aria-label="Close"
-            title="Close"
+            aria-label={tx("Close")}
+            title={tx("Close")}
             onClick={onClose}
             className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
@@ -437,15 +439,15 @@ function CardDrawer({
             </span>
             <div className="min-w-0">
               <p className="text-sm font-semibold text-neutral-950">
-                {draft.title.trim() || "Title"}
+                {draft.title.trim() || tx("Title")}
               </p>
               <p className="mt-0.5 text-xs leading-relaxed text-neutral-500">
-                {draft.description.trim() || "Description"}
+                {draft.description.trim() || tx("Description")}
               </p>
             </div>
           </div>
           <div>
-            <FieldLabel>Icon</FieldLabel>
+            <FieldLabel>{tx("Icon")}</FieldLabel>
             <div className="flex flex-wrap gap-1.5">
               {iconChoices(draft.icon).map((icon) => (
                 <button
@@ -468,13 +470,13 @@ function CardDrawer({
           </div>
           <div>
             <FieldLabel htmlFor={titleId}>
-              Title <span className="text-red-700">*</span>
+              {tx("Title")} <span className="text-red-700">*</span>
             </FieldLabel>
             <input
               id={titleId}
               autoFocus
               value={draft.title}
-              placeholder="What this card is called"
+              placeholder={tx("What this card is called")}
               onChange={(event) => {
                 setDraft({ ...draft, title: event.target.value });
                 setTitleError("");
@@ -491,13 +493,13 @@ function CardDrawer({
           </div>
           <div>
             <FieldLabel htmlFor={descriptionId}>
-              Description <span className="text-red-700">*</span>
+              {tx("Description")} <span className="text-red-700">*</span>
             </FieldLabel>
             <textarea
               id={descriptionId}
               value={draft.description}
               rows={5}
-              placeholder="The promise customers should remember"
+              placeholder={tx("The promise customers should remember")}
               onChange={(event) => {
                 setDraft({ ...draft, description: event.target.value });
                 setDescriptionError("");
@@ -541,7 +543,7 @@ function CardDrawer({
             onClick={onClose}
             className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
           >
-            Cancel
+            {tx("Cancel")}
           </button>
           <button
             type="button"
@@ -549,7 +551,7 @@ function CardDrawer({
             disabled={saving}
             className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
           >
-            {saving ? "Saving…" : "Save changes"}
+            {saving ? tx("Saving…") : tx("Save changes")}
           </button>
         </div>
       </AdminFormModal>

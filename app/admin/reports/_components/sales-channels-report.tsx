@@ -38,6 +38,7 @@ import {
   ReportShell,
 } from "./report-shell";
 import { SalesTrendChart } from "./trend-chart";
+import { useI18n } from "@/lib/i18n/provider";
 
 const PAYMENT_METHOD_LABEL: Record<string, string> = {
   cod: "Cash on Delivery (COD)",
@@ -56,6 +57,7 @@ function paymentLabel(code: string) {
 }
 
 export function SalesChannelsReportView() {
+  const { tx } = useI18n();
   const query = useReportQuery();
   const [reload, setReload] = useState(0);
   const [state, setState] = useState<{
@@ -113,15 +115,15 @@ export function SalesChannelsReportView() {
 
   return (
     <ReportShell
-      title="Sales & Channels Report"
-      subtitle="Time-series revenue & profit trends alongside Online vs Offline and payment-method cash collection."
+      title={tx("Sales & Channels Report")}
+      subtitle={tx("Time-series revenue & profit trends alongside Online vs Offline and payment-method cash collection.")}
       query={query}
       exportKind="channels"
       exportLabel="Export Channels Excel"
       showGrain
       extraActions={
         <ExportExcelButton
-          label="Export Trend Excel"
+          label={tx("Export Trend Excel")}
           filename={query.exportFilename("trend")}
           onExport={() => downloadReportExport("trend", query.call, query.now)}
         />
@@ -133,43 +135,43 @@ export function SalesChannelsReportView() {
         <ReportErrorBanner message={error} onRetry={() => setReload((n) => n + 1)} />
       ) : !sales || !trend ? (
         <ReportEmptyState
-          title="No sales data available"
-          description="Try widening the date range or resetting active filters."
+          title={tx("No sales data available")}
+          description={tx("Try widening the date range or resetting active filters.")}
         />
       ) : (
         <div className="space-y-5">
           {/* Sales KPI Strip */}
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <ReportKpiCard
-              label="Net Realized Sales"
+              label={tx("Net Realized Sales")}
               value={formatReportMoney(sales.netSales)}
               icon="trending_up"
               tone="accent"
               hint={`Gross ${formatReportMoney(sales.grossSales)}`}
             />
             <ReportKpiCard
-              label="Realized Orders"
+              label={tx("Realized Orders")}
               value={formatReportCount(sales.orderCount)}
               icon="receipt_long"
               hint={`${formatReportCount(sales.unitsSold)} units delivered`}
             />
             <ReportKpiCard
-              label="Total Discounts"
+              label={tx("Total Discounts")}
               value={formatReportMoney(sales.discount)}
               icon="local_offer"
               hint={`Coupons ${formatReportMoney(sales.couponDiscount)} · Manual ${formatReportMoney(sales.manualDiscount ?? 0)}`}
             />
             <ReportKpiCard
-              label="Delivery Charges"
+              label={tx("Delivery Charges")}
               value={formatReportMoney(sales.deliveryCharge)}
               icon="local_shipping"
-              hint="Collected on delivered orders"
+              hint={tx("Collected on delivered orders")}
             />
           </section>
 
           {/* Time-Series Chart with Grain Pills */}
           <ReportSectionCard
-            title="Revenue, Cost & Profit Trend"
+            title={tx("Revenue, Cost & Profit Trend")}
             subtitle={`Bucketed by ${GRAIN_LABELS[trend.grain].toLowerCase()} intervals (Asia/Dhaka).`}
             action={
               <div className="flex items-center gap-1 rounded-xl bg-slate-100 p-1 print:hidden">
@@ -199,14 +201,14 @@ export function SalesChannelsReportView() {
 
           {/* Online vs Offline Channel Breakdown */}
           <ReportSectionCard
-            title="Online vs Offline Breakdown"
-            subtitle="Comparison of storefront orders vs offline counter/phone orders."
+            title={tx("Online vs Offline Breakdown")}
+            subtitle={tx("Comparison of storefront orders vs offline counter/phone orders.")}
             padded={false}
           >
             {channelRows.length === 0 ? (
               <ReportEmptyState
-                title="No channel activity"
-                description="Delivered orders in this range will be split by Online and Offline channels."
+                title={tx("No channel activity")}
+                description={tx("Delivered orders in this range will be split by Online and Offline channels.")}
               />
             ) : (
               <>
@@ -223,20 +225,20 @@ export function SalesChannelsReportView() {
                             checked={channelSelection.allSelected}
                             indeterminate={channelSelection.someSelected}
                             onChange={channelSelection.toggleAll}
-                            label="Select all channels"
+                            label={tx("Select all channels")}
                           />
                         </th>
                         <th className="w-11 px-2 py-3 text-center font-semibold">#</th>
-                        <th className="px-4 py-3 font-semibold">Channel</th>
-                        <th className="px-4 py-3 text-right font-semibold">Orders</th>
-                        <th className="px-4 py-3 text-right font-semibold">Units</th>
-                        <th className="px-4 py-3 text-right font-semibold">Net Sales</th>
-                        <th className="px-4 py-3 text-right font-semibold">Share</th>
+                        <th className="px-4 py-3 font-semibold">{tx("Channel")}</th>
+                        <th className="px-4 py-3 text-right font-semibold">{tx("Orders")}</th>
+                        <th className="px-4 py-3 text-right font-semibold">{tx("Units")}</th>
+                        <th className="px-4 py-3 text-right font-semibold">{tx("Net Sales")}</th>
+                        <th className="px-4 py-3 text-right font-semibold">{tx("Share")}</th>
                         <th className="px-4 py-3 text-right font-semibold">COGS</th>
-                        <th className="px-4 py-3 text-right font-semibold">Profit</th>
-                        <th className="px-4 py-3 text-right font-semibold">Margin</th>
-                        <th className="px-4 py-3 text-right font-semibold">Collected</th>
-                        <th className="px-4 py-3 text-right font-semibold">Due</th>
+                        <th className="px-4 py-3 text-right font-semibold">{tx("Profit")}</th>
+                        <th className="px-4 py-3 text-right font-semibold">{tx("Margin")}</th>
+                        <th className="px-4 py-3 text-right font-semibold">{tx("Collected")}</th>
+                        <th className="px-4 py-3 text-right font-semibold">{tx("Due")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 tabular-nums">
@@ -270,8 +272,8 @@ export function SalesChannelsReportView() {
                                 )}
                               />
                               {row.origin === "online"
-                                ? "Online (Website)"
-                                : "Offline (Counter / Phone)"}
+                                ? tx("Online (Website)")
+                                : tx("Offline (Counter / Phone)")}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-right">{formatReportCount(row.orderCount)}</td>
@@ -305,15 +307,15 @@ export function SalesChannelsReportView() {
 
           {/* Payment Method Breakdown */}
           <ReportSectionCard
-            title="Payment Method Breakdown"
-            subtitle="COD, Bangla QR, Cash, bKash, Nagad, Card, and Due collection tracking."
+            title={tx("Payment Method Breakdown")}
+            subtitle={tx("COD, Bangla QR, Cash, bKash, Nagad, Card, and Due collection tracking.")}
             padded={false}
           >
             {paymentRows.length === 0 ? (
               <ReportEmptyState
                 icon="payments"
-                title="No payment method rows"
-                description="Realized delivered orders will appear here grouped by payment method."
+                title={tx("No payment method rows")}
+                description={tx("Realized delivered orders will appear here grouped by payment method.")}
               />
             ) : (
               <>
@@ -322,25 +324,25 @@ export function SalesChannelsReportView() {
                     <li key={row.paymentMethod} className="space-y-2 p-4">
                       <div className="flex items-center justify-between gap-2">
                         <p className="text-sm font-bold text-slate-950">
-                          {paymentLabel(row.paymentMethod)}
+                          {tx(paymentLabel(row.paymentMethod))}
                         </p>
                         <ProfitPill profit={row.profit} marginPercent={row.marginPercent} showMargin />
                       </div>
                       <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2.5 text-xs tabular-nums">
                         <div>
-                          <span className="block text-[10px] uppercase text-slate-400">Net Sales</span>
+                          <span className="block text-[10px] uppercase text-slate-400">{tx("Net Sales")}</span>
                           <span className="font-semibold text-slate-950">
                             {formatReportMoney(row.netSales)}
                           </span>
                         </div>
                         <div>
-                          <span className="block text-[10px] uppercase text-slate-400">Collected</span>
+                          <span className="block text-[10px] uppercase text-slate-400">{tx("Collected")}</span>
                           <span className="font-semibold text-emerald-700">
                             {formatReportMoney(row.collected)}
                           </span>
                         </div>
                         <div>
-                          <span className="block text-[10px] uppercase text-slate-400">Due</span>
+                          <span className="block text-[10px] uppercase text-slate-400">{tx("Due")}</span>
                           <span className="font-semibold text-amber-700">
                             {formatReportMoney(row.due)}
                           </span>
@@ -363,19 +365,19 @@ export function SalesChannelsReportView() {
                             checked={paymentSelection.allSelected}
                             indeterminate={paymentSelection.someSelected}
                             onChange={paymentSelection.toggleAll}
-                            label="Select all payment methods"
+                            label={tx("Select all payment methods")}
                           />
                         </th>
                         <th className="w-11 px-2 py-3 text-center font-semibold">#</th>
-                        <th className="px-4 py-3 font-semibold">Payment Method</th>
-                        <th className="px-4 py-3 text-right font-semibold">Orders</th>
-                        <th className="px-4 py-3 text-right font-semibold">Units</th>
-                        <th className="px-4 py-3 text-right font-semibold">Net Sales</th>
+                        <th className="px-4 py-3 font-semibold">{tx("Payment Method")}</th>
+                        <th className="px-4 py-3 text-right font-semibold">{tx("Orders")}</th>
+                        <th className="px-4 py-3 text-right font-semibold">{tx("Units")}</th>
+                        <th className="px-4 py-3 text-right font-semibold">{tx("Net Sales")}</th>
                         <th className="px-4 py-3 text-right font-semibold">COGS</th>
-                        <th className="px-4 py-3 text-right font-semibold">Profit</th>
-                        <th className="px-4 py-3 text-right font-semibold">Margin</th>
-                        <th className="px-4 py-3 text-right font-semibold">Collected</th>
-                        <th className="px-4 py-3 text-right font-semibold">Due</th>
+                        <th className="px-4 py-3 text-right font-semibold">{tx("Profit")}</th>
+                        <th className="px-4 py-3 text-right font-semibold">{tx("Margin")}</th>
+                        <th className="px-4 py-3 text-right font-semibold">{tx("Collected")}</th>
+                        <th className="px-4 py-3 text-right font-semibold">{tx("Due")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 tabular-nums">
@@ -391,12 +393,12 @@ export function SalesChannelsReportView() {
                             <RowSelectCheckbox
                               checked={paymentSelection.isSelected(row.paymentMethod)}
                               onChange={() => paymentSelection.toggleOne(row.paymentMethod)}
-                              label={`Select ${paymentLabel(row.paymentMethod)}`}
+                              label={`${tx("Select")} ${tx(paymentLabel(row.paymentMethod))}`}
                             />
                           </td>
                           <RowNumberCell index={index} />
                           <td className="px-4 py-3 font-semibold text-slate-950">
-                            {paymentLabel(row.paymentMethod)}
+                            {tx(paymentLabel(row.paymentMethod))}
                           </td>
                           <td className="px-4 py-3 text-right">{formatReportCount(row.orderCount)}</td>
                           <td className="px-4 py-3 text-right">{formatReportCount(row.units)}</td>

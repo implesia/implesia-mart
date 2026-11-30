@@ -28,6 +28,7 @@ import {
   useReturnFocus,
   VisibilitySwitch,
 } from "./privacy-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -53,6 +54,7 @@ function draftFrom(block: PrivacySharing): Draft {
 }
 
 export function PrivacySharingEditor() {
+  const { tx } = useI18n();
   const [sharing, setSharing] = useState<PrivacySharing | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -108,13 +110,13 @@ export function PrivacySharingEditor() {
       <div className="min-w-0 space-y-4">
         <PrivacyHeader
           sectionId="sharing"
-          title="Sharing"
-          description="Limited sharing with courier and payment."
+          title={tx("Sharing")}
+          description={tx("Limited sharing with courier and payment.")}
           editLabel="Edit sharing"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the sharing section…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the sharing section…")}</p>
       </div>
     );
   }
@@ -125,20 +127,20 @@ export function PrivacySharingEditor() {
     <div className="min-w-0 space-y-4">
       <PrivacyHeader
         sectionId="sharing"
-        title="Sharing"
-        description="Limited sharing with courier and payment."
+        title={tx("Sharing")}
+        description={tx("Limited sharing with courier and payment.")}
         editLabel="Edit sharing"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <PrivacyPanel
         headingId="privacy-sharing-card"
-        title="Sharing"
+        title={tx("Sharing")}
         description={
           sharing.isActive === false
             ? "Hidden on the privacy page."
@@ -148,13 +150,13 @@ export function PrivacySharingEditor() {
       >
         {empty ? (
           <div className="rounded-2xl bg-white px-4 py-12 text-center ring-1 ring-neutral-200/90">
-            <p className="text-sm font-semibold text-neutral-950">No sharing copy yet</p>
-            <p className="mt-1 text-sm text-neutral-600">Add a heading, a paragraph, and chips.</p>
+            <p className="text-sm font-semibold text-neutral-950">{tx("No sharing copy yet")}</p>
+            <p className="mt-1 text-sm text-neutral-600">{tx("Add a heading, a paragraph, and chips.")}</p>
           </div>
         ) : (
           <>
             <p className="text-sm font-semibold text-neutral-950">
-              {sharing.heading.trim() || "Heading"}
+              {sharing.heading.trim() || tx("Heading")}
             </p>
             <ul className="mt-3 flex flex-wrap gap-2">
               {sharing.chips.map((chip) => (
@@ -165,7 +167,7 @@ export function PrivacySharingEditor() {
                     chip.isActive === false && "opacity-50",
                   )}
                 >
-                  {chip.label || "Chip"}
+                  {chip.label || tx("Chip")}
                   {chip.isActive === false ? " · Hidden" : ""}
                 </li>
               ))}
@@ -189,6 +191,7 @@ function SharingForm({
   onClose: () => void;
   onSave: (draft: Draft) => Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(block);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -224,8 +227,8 @@ function SharingForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <PrivacyModal
         titleId="privacy-sharing-modal"
-        title="Edit sharing"
-        description="Who can receive limited information."
+        title={tx("Edit sharing")}
+        description={tx("Who can receive limited information.")}
         size="lg"
         saving={saving}
         onClose={onClose}
@@ -237,14 +240,14 @@ function SharingForm({
         />
         <Labeled
           id={`${formId}-nav`}
-          label="Sidebar label"
+          label={tx("Sidebar label")}
           value={draft.navLabel}
           onChange={(navLabel) => setDraft({ ...draft, navLabel })}
         />
         <PrivacyIconPicker value={draft.icon} onChange={(icon) => setDraft({ ...draft, icon })} />
         <Labeled
           id={`${formId}-heading`}
-          label="Heading"
+          label={tx("Heading")}
           required
           value={draft.heading}
           invalid={Boolean(error) && !draft.heading.trim()}
@@ -255,7 +258,7 @@ function SharingForm({
         />
         <Labeled
           id={`${formId}-body`}
-          label="Body"
+          label={tx("Body")}
           value={draft.body}
           multiline
           onChange={(body) => setDraft({ ...draft, body })}
@@ -281,7 +284,7 @@ function SharingForm({
             />
             <Labeled
               id={`${formId}-chip-${chip.id}`}
-              label="Label"
+              label={tx("Label")}
               required
               value={chip.label}
               onChange={(label) => {
@@ -311,7 +314,7 @@ function SharingForm({
           </div>
         ))}
         <AddButton
-          label="Add chip"
+          label={tx("Add chip")}
           onClick={() =>
             setDraft((current) => ({
               ...current,

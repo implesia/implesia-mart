@@ -29,6 +29,7 @@ import {
 } from "@/lib/mart-api/users";
 import { refreshAdminSession } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 const ACCESS_OPTIONS: Array<{
   value: ModuleAccessLevel;
@@ -97,6 +98,7 @@ function slugPreview(label: string) {
 }
 
 export default function RbacRolesPage() {
+  const { tx } = useI18n();
   const [matrix, setMatrix] = useState<RolesMatrixResponse | null>(null);
   const [pending, setPending] = useState<Record<string, ModuleAccessLevel>>({});
   const [saving, setSaving] = useState(false);
@@ -434,8 +436,8 @@ export default function RbacRolesPage() {
   return (
     <div className="min-w-0 space-y-4 sm:space-y-5">
       <AdminPageHeader
-        title="Roles & Permissions"
-        description="Create custom staff roles and customize module-level permissions enforced across /api/v1/admin/* and the Admin UI."
+        title={tx("Roles & Permissions")}
+        description={tx("Create custom staff roles and customize module-level permissions enforced across /api/v1/admin/* and the Admin UI.")}
         action={
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:flex-wrap sm:items-center">
             <Link
@@ -443,7 +445,7 @@ export default function RbacRolesPage() {
               className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
             >
               <MaterialIcon name="group" className="text-[18px]" />
-              Users
+              {tx("Users")}
             </Link>
             {matrix ? (
               <>
@@ -454,7 +456,7 @@ export default function RbacRolesPage() {
                   className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
                 >
                   <MaterialIcon name="restart_alt" className="text-[17px]" />
-                  <span>Reset Defaults</span>
+                  <span>{tx("Reset Defaults")}</span>
                 </button>
                 <button
                   type="button"
@@ -466,7 +468,7 @@ export default function RbacRolesPage() {
                   className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
                 >
                   <MaterialIcon name="add" className="text-[17px]" />
-                  <span>Create Role</span>
+                  <span>{tx("Create Role")}</span>
                 </button>
               </>
             ) : null}
@@ -485,7 +487,7 @@ export default function RbacRolesPage() {
               <MaterialIcon name="pending_actions" className="text-[18px]" />
             </span>
             <span>
-              {dirtyUpdates.length} unsaved permission change
+              {dirtyUpdates.length} {tx("unsaved permission change")}
               {dirtyUpdates.length === 1 ? "" : "s"}
             </span>
           </div>
@@ -496,7 +498,7 @@ export default function RbacRolesPage() {
               onClick={handleDiscard}
               className={cn(adminButtonClass.secondary, "h-9 w-full justify-center px-3.5 text-xs sm:w-auto")}
             >
-              Discard
+              {tx("Discard")}
             </button>
             <button
               type="button"
@@ -507,12 +509,12 @@ export default function RbacRolesPage() {
               {saving ? (
                 <>
                   <span className="size-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                  <span>Saving…</span>
+                  <span>{tx("Saving…")}</span>
                 </>
               ) : (
                 <>
                   <MaterialIcon name="save" className="text-[15px]" />
-                  <span>Save Changes</span>
+                  <span>{tx("Save Changes")}</span>
                 </>
               )}
             </button>
@@ -562,7 +564,7 @@ export default function RbacRolesPage() {
                 className="flex items-center justify-between gap-2 rounded-2xl bg-white p-3.5 ring-1 ring-neutral-200/90 sm:p-4"
               >
                 <div className="min-w-0">
-                  <p className="truncate text-xs font-medium text-neutral-500">{stat.label}</p>
+                  <p className="truncate text-xs font-medium text-neutral-500">{tx(stat.label)}</p>
                   <p className="mt-1 text-xl font-bold tabular-nums text-neutral-950 sm:text-2xl">
                     {stat.value}
                   </p>
@@ -609,7 +611,7 @@ export default function RbacRolesPage() {
                           <span className="truncate">{role.label}</span>
                           {!role.editable ? (
                             <span
-                              title="System-protected role. Permissions cannot be modified."
+                              title={tx("System-protected role. Permissions cannot be modified.")}
                               className="inline-flex shrink-0 items-center text-neutral-400"
                             >
                               <MaterialIcon name="lock" className="text-[14px]" />
@@ -631,20 +633,20 @@ export default function RbacRolesPage() {
                         )}
                       >
                         {!role.adminAccess
-                          ? "Storefront"
+                          ? tx("Storefront")
                           : role.isSystem
-                            ? "System"
-                            : "Custom"}
+                            ? tx("System")
+                            : tx("Custom")}
                       </span>
                     </div>
                     <p className="mt-2 line-clamp-2 text-xs leading-relaxed text-neutral-600">
-                      {role.description || "Custom staff role with configurable module access."}
+                      {role.description || tx("Custom staff role with configurable module access.")}
                     </p>
 
                     {/* Module access coverage meter */}
                     <div className="mt-3 space-y-1">
                       <div className="flex items-center justify-between text-[11px] text-neutral-500">
-                        <span>Module access</span>
+                        <span>{tx("Module access")}</span>
                         <span className="font-semibold text-neutral-700 tabular-nums">
                           {enabledModules}/{modulesList.length}
                         </span>
@@ -675,7 +677,7 @@ export default function RbacRolesPage() {
                           className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 text-[11px] font-semibold text-neutral-600 hover:bg-neutral-100 hover:text-neutral-950"
                         >
                           <MaterialIcon name="edit" className="text-[13px]" />
-                          Edit
+                          {tx("Edit")}
                         </button>
                         <button
                           type="button"
@@ -683,7 +685,7 @@ export default function RbacRolesPage() {
                           className="inline-flex items-center gap-0.5 rounded-lg px-2 py-1 text-[11px] font-semibold text-rose-600 hover:bg-rose-50 hover:text-rose-700"
                         >
                           <MaterialIcon name="delete" className="text-[13px]" />
-                          Delete
+                          {tx("Delete")}
                         </button>
                       </div>
                     ) : (
@@ -696,8 +698,8 @@ export default function RbacRolesPage() {
                         {dirtyForRole > 0
                           ? `${dirtyForRole} edited`
                           : role.editable
-                            ? "Editable"
-                            : "Locked"}
+                            ? tx("Editable")
+                            : tx("Locked")}
                       </span>
                     )}
                   </div>
@@ -711,10 +713,10 @@ export default function RbacRolesPage() {
             <div className="flex flex-col gap-3 border-b border-neutral-200 bg-neutral-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0">
                 <h2 className="text-sm font-bold text-neutral-950 sm:text-base">
-                  Module Permission Matrix
+                  {tx("Module Permission Matrix")}
                 </h2>
                 <p className="mt-0.5 text-xs text-neutral-500">
-                  Customize access for Editor, Viewer, and custom staff roles. Superadmin and Customer are policy-locked.
+                  {tx("Customize access for Editor, Viewer, and custom staff roles. Superadmin and Customer are policy-locked.")}
                 </p>
               </div>
               <div className="relative w-full sm:w-64">
@@ -726,13 +728,13 @@ export default function RbacRolesPage() {
                   type="text"
                   value={moduleQuery}
                   onChange={(e) => setModuleQuery(e.target.value)}
-                  placeholder="Filter modules..."
+                  placeholder={tx("Filter modules...")}
                   className="h-9 w-full rounded-xl border border-neutral-200 bg-white pr-8 pl-9 text-xs text-neutral-900 placeholder:text-neutral-400 focus:border-primary focus:outline-none"
                 />
                 {moduleQuery ? (
                   <button
                     type="button"
-                    aria-label="Clear module filter"
+                    aria-label={tx("Clear module filter")}
                     onClick={() => setModuleQuery("")}
                     className="absolute top-1/2 right-2 -translate-y-1/2 rounded-full p-0.5 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
                   >
@@ -783,7 +785,7 @@ export default function RbacRolesPage() {
                 <div className="divide-y divide-neutral-100">
                   {filteredModules.length === 0 ? (
                     <p className="p-6 text-center text-sm text-neutral-500">
-                      No modules match &ldquo;{moduleQuery}&rdquo;.
+                      {tx("No modules match &ldquo;")}{moduleQuery}{tx("&rdquo;.")}
                     </p>
                   ) : (
                     filteredModules.map((mod) => {
@@ -832,7 +834,7 @@ export default function RbacRolesPage() {
                                     value={opt.value}
                                     className="bg-white text-neutral-900"
                                   >
-                                    {opt.label}
+                                    {tx(opt.label)}
                                   </option>
                                 ))}
                               </select>
@@ -861,7 +863,7 @@ export default function RbacRolesPage() {
               <table className="w-full min-w-[820px] border-collapse text-left text-sm">
                 <thead>
                   <tr className="border-b border-neutral-200 bg-neutral-50/60 text-xs font-semibold uppercase tracking-wider text-neutral-500">
-                    <th className="sticky left-0 z-10 w-[260px] bg-neutral-50 px-4 py-3">Module</th>
+                    <th className="sticky left-0 z-10 w-[260px] bg-neutral-50 px-4 py-3">{tx("Module")}</th>
                     {matrix.roles.map((role) => (
                       <th key={role.role} className="min-w-[155px] px-4 py-3">
                         <div className="flex items-center gap-1.5">
@@ -890,7 +892,7 @@ export default function RbacRolesPage() {
                         colSpan={matrix.roles.length + 1}
                         className="px-4 py-8 text-center text-sm text-neutral-500"
                       >
-                        No modules match &ldquo;{moduleQuery}&rdquo;.
+                        {tx("No modules match &ldquo;")}{moduleQuery}{tx("&rdquo;.")}
                       </td>
                     </tr>
                   ) : (
@@ -949,7 +951,7 @@ export default function RbacRolesPage() {
                                       value={opt.value}
                                       className="bg-white text-neutral-900"
                                     >
-                                      {opt.label}
+                                      {tx(opt.label)}
                                     </option>
                                   ))}
                                 </select>
@@ -1000,15 +1002,15 @@ export default function RbacRolesPage() {
         <InventoryDialog
           titleId="rbac-create-role-title"
           onClose={() => !createBusy && setCreateOpen(false)}
-          title="Create Custom Staff Role"
-          description="Define a new admin role and optionally copy starting permissions from an existing role."
+          title={tx("Create Custom Staff Role")}
+          description={tx("Define a new admin role and optionally copy starting permissions from an existing role.")}
         >
           <form onSubmit={(e) => void handleCreateRole(e)} className="space-y-4">
             {createError ? <AdminNotice tone="warning">{createError}</AdminNotice> : null}
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-neutral-700">
-                Role Name
+                {tx("Role Name")}
               </label>
               <input
                 type="text"
@@ -1019,11 +1021,11 @@ export default function RbacRolesPage() {
                 onChange={(e) =>
                   setCreateDraft((d) => ({ ...d, label: e.target.value }))
                 }
-                placeholder="e.g. Order Manager, Accountant, Warehouse Staff"
+                placeholder={tx("e.g. Order Manager, Accountant, Warehouse Staff")}
                 className={adminFieldClass}
               />
               <p className="mt-1.5 text-[11px] text-neutral-500">
-                Slug preview:{" "}
+                {tx("Slug preview:")}{" "}
                 <code className="rounded bg-neutral-100 px-1.5 py-0.5 font-mono text-neutral-700">
                   {effectiveSlugPreview}
                 </code>
@@ -1032,7 +1034,7 @@ export default function RbacRolesPage() {
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-neutral-700">
-                Description (optional)
+                {tx("Description (optional)")}
               </label>
               <textarea
                 rows={2}
@@ -1041,14 +1043,14 @@ export default function RbacRolesPage() {
                 onChange={(e) =>
                   setCreateDraft((d) => ({ ...d, description: e.target.value }))
                 }
-                placeholder="Briefly describe what this role is responsible for."
+                placeholder={tx("Briefly describe what this role is responsible for.")}
                 className={cn(adminFieldClass, "h-auto py-2.5")}
               />
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-neutral-700">
-                Start permissions from
+                {tx("Start permissions from")}
               </label>
               <select
                 value={createDraft.cloneFromRole}
@@ -1057,10 +1059,10 @@ export default function RbacRolesPage() {
                 }
                 className={adminFieldClass}
               >
-                <option value="">Blank (No Access on all modules)</option>
+                <option value="">{tx("Blank (No Access on all modules)")}</option>
                 {cloneableRoles.map((r) => (
                   <option key={r.role} value={r.role}>
-                    Copy from {r.label}
+                    {tx("Copy from")} {r.label}
                   </option>
                 ))}
               </select>
@@ -1073,14 +1075,14 @@ export default function RbacRolesPage() {
                 onClick={() => setCreateOpen(false)}
                 className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="submit"
                 disabled={createBusy}
                 className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               >
-                {createBusy ? "Creating..." : "Create Role"}
+                {createBusy ? tx("Creating...") : tx("Create Role")}
               </button>
             </div>
           </form>
@@ -1100,7 +1102,7 @@ export default function RbacRolesPage() {
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-neutral-700">
-                Role Name
+                {tx("Role Name")}
               </label>
               <input
                 type="text"
@@ -1117,7 +1119,7 @@ export default function RbacRolesPage() {
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-neutral-700">
-                Description
+                {tx("Description")}
               </label>
               <textarea
                 rows={3}
@@ -1137,14 +1139,14 @@ export default function RbacRolesPage() {
                 onClick={() => setEditingRole(null)}
                 className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="submit"
                 disabled={editBusy}
                 className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               >
-                {editBusy ? "Saving..." : "Save Role"}
+                {editBusy ? tx("Saving...") : tx("Save Role")}
               </button>
             </div>
           </form>
@@ -1157,7 +1159,7 @@ export default function RbacRolesPage() {
           titleId="rbac-delete-role-title"
           onClose={() => !deleteBusy && setDeletingRole(null)}
           title={`Delete Role: ${deletingRole.label}`}
-          description="Check assigned users and safely reassign them before removing this custom role."
+          description={tx("Check assigned users and safely reassign them before removing this custom role.")}
         >
           <div className="space-y-4">
             {deleteError ? <AdminNotice tone="warning">{deleteError}</AdminNotice> : null}
@@ -1172,15 +1174,14 @@ export default function RbacRolesPage() {
                   <div className="space-y-3">
                     <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-relaxed text-amber-900">
                       <strong>
-                        {deleteImpact.assignedUsersCount} user
+                        {deleteImpact.assignedUsersCount} {tx("user")}
                         {deleteImpact.assignedUsersCount === 1 ? "" : "s"}
                       </strong>{" "}
-                      currently hold this role. Select a replacement role below. Their active
-                      sessions will be revoked so the new permissions apply immediately.
+                      {tx("currently hold this role. Select a replacement role below. Their active sessions will be revoked so the new permissions apply immediately.")}
                     </div>
                     <div>
                       <label className="mb-1 block text-xs font-semibold text-neutral-700">
-                        Reassign users to
+                        {tx("Reassign users to")}
                       </label>
                       <select
                         value={reassignTo}
@@ -1197,8 +1198,7 @@ export default function RbacRolesPage() {
                   </div>
                 ) : (
                   <p className="text-xs leading-relaxed text-neutral-600">
-                    No users are currently assigned to <strong>{deletingRole.label}</strong>.
-                    Deleting it will permanently remove the role and its permission rules.
+                    {tx("No users are currently assigned to")} <strong>{deletingRole.label}</strong>{tx(". Deleting it will permanently remove the role and its permission rules.")}
                   </p>
                 )}
 
@@ -1209,7 +1209,7 @@ export default function RbacRolesPage() {
                     onClick={() => setDeletingRole(null)}
                     className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
                   >
-                    Cancel
+                    {tx("Cancel")}
                   </button>
                   <button
                     type="button"
@@ -1217,7 +1217,7 @@ export default function RbacRolesPage() {
                     onClick={() => void handleConfirmDelete()}
                     className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-rose-600 px-5 text-sm font-semibold text-white transition hover:bg-rose-700 disabled:opacity-50 sm:w-auto"
                   >
-                    {deleteBusy ? "Deleting..." : "Confirm Delete"}
+                    {deleteBusy ? tx("Deleting...") : tx("Confirm Delete")}
                   </button>
                 </div>
               </>
@@ -1231,7 +1231,7 @@ export default function RbacRolesPage() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Reset role permissions to defaults"
+          aria-label={tx("Reset role permissions to defaults")}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
           onClick={(e) => {
             if (e.target === e.currentTarget && !resetting) {
@@ -1246,12 +1246,11 @@ export default function RbacRolesPage() {
               </span>
               <div>
                 <h3 className="text-base font-bold text-neutral-950">
-                  Reset system defaults?
+                  {tx("Reset system defaults?")}
                 </h3>
                 <p className="mt-1 text-xs leading-relaxed text-neutral-600">
-                  This will restore all module permissions for <strong>Editor</strong> and{" "}
-                  <strong>Viewer</strong> back to the built-in defaults. Custom roles,
-                  Superadmin, and Customer remain untouched.
+                  {tx("This will restore all module permissions for")} <strong>{tx("Editor")}</strong> {tx("and")}{" "}
+                  <strong>{tx("Viewer")}</strong> {tx("back to the built-in defaults. Custom roles, Superadmin, and Customer remain untouched.")}
                 </p>
               </div>
             </div>
@@ -1262,7 +1261,7 @@ export default function RbacRolesPage() {
                 onClick={() => setConfirmResetOpen(false)}
                 className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="button"
@@ -1270,7 +1269,7 @@ export default function RbacRolesPage() {
                 onClick={() => void handleConfirmReset()}
                 className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-amber-600 px-5 text-sm font-semibold text-white transition hover:bg-amber-700 disabled:opacity-50 sm:w-auto"
               >
-                {resetting ? "Resetting…" : "Confirm Reset"}
+                {resetting ? tx("Resetting…") : tx("Confirm Reset")}
               </button>
             </div>
           </div>

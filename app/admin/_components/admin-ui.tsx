@@ -1,7 +1,10 @@
+"use client";
+
 import type { AnyPaymentMethod } from "@/lib/admin/orders-desk";
 import { PAYMENT_METHOD_LABEL } from "@/lib/admin/orders-desk";
 import { cn } from "@/lib/utils";
 import type { OrderStatus, StockStatus } from "@/lib/mart-mock/store";
+import { useI18n } from "@/lib/i18n/provider";
 
 export const ADMIN_ORDER_STATUS_LABEL: Record<OrderStatus, string> = {
   pending: "Pending",
@@ -109,6 +112,7 @@ export const STOCK_STATUS_TONE: Record<StockStatus, string> = {
 };
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
+  const { tx } = useI18n();
   return (
     <span
       className={cn(
@@ -116,12 +120,13 @@ export function OrderStatusBadge({ status }: { status: OrderStatus }) {
         ORDER_STATUS_TONE[status],
       )}
     >
-      {ADMIN_ORDER_STATUS_LABEL[status]}
+      {tx(ADMIN_ORDER_STATUS_LABEL[status])}
     </span>
   );
 }
 
 export function StockStatusBadge({ status }: { status: StockStatus }) {
+  const { tx } = useI18n();
   return (
     <span
       className={cn(
@@ -129,7 +134,7 @@ export function StockStatusBadge({ status }: { status: StockStatus }) {
         STOCK_STATUS_TONE[status],
       )}
     >
-      {ADMIN_STOCK_STATUS_LABEL[status]}
+      {tx(ADMIN_STOCK_STATUS_LABEL[status])}
     </span>
   );
 }
@@ -215,6 +220,7 @@ export function AdminNotice({
 }
 
 export function VisibilityBadge({ active }: { active: boolean }) {
+  const { tx } = useI18n();
   return (
     <span
       className={cn(
@@ -224,7 +230,7 @@ export function VisibilityBadge({ active }: { active: boolean }) {
           : "bg-slate-100 text-slate-600 ring-slate-200/60",
       )}
     >
-      {active ? "Active" : "Inactive"}
+      {active ? tx("Active") : tx("Inactive")}
     </span>
   );
 }
@@ -236,14 +242,15 @@ export function ActiveStatusField({
   checked: boolean;
   onChange: (active: boolean) => void;
 }) {
+  const { tx } = useI18n();
   return (
     <div className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-sm">
       <span>
         <span className="block text-sm font-semibold text-slate-900">
-          {checked ? "Active" : "Inactive"}
+          {checked ? tx("Active") : tx("Inactive")}
         </span>
         <span className="mt-0.5 block text-[11px] font-medium text-slate-500">
-          {checked ? "Visible on the storefront" : "Hidden from the storefront"}
+          {checked ? tx("Visible on the storefront") : tx("Hidden from the storefront")}
         </span>
       </span>
       <button
@@ -275,6 +282,7 @@ export function PaymentBadge({
   collected?: boolean;
   method?: AnyPaymentMethod;
 }) {
+  const { tx } = useI18n();
   return (
     <span
       className={cn(
@@ -284,7 +292,7 @@ export function PaymentBadge({
           : "bg-slate-100 text-slate-600 ring-slate-200/60",
       )}
     >
-      {collected ? "Collected" : PAYMENT_METHOD_LABEL[method]}
+      {collected ? tx("Collected") : tx(PAYMENT_METHOD_LABEL[method])}
     </span>
   );
 }

@@ -5,12 +5,13 @@ import { createContext, useContext, useEffect, useMemo, useState, type ReactNode
 import type { Locale, Surface } from "./locale";
 import { writeLocaleCookies } from "./locale";
 import { syncSavedLanguage } from "./preferences";
-import { errorText, translate } from "./translate";
+import { errorText, phrase, translate } from "./translate";
 
 type I18nValue = {
   locale: Locale;
   surface: Surface;
   t: (key: string) => string;
+  tx: (src: string) => string;
   errorText: (code: string | null | undefined, fallback?: string) => string;
   setLocale: (locale: Locale) => void;
 };
@@ -48,6 +49,7 @@ export function I18nProvider({
       locale,
       surface,
       t: (key) => translate(locale, key),
+      tx: (src) => phrase(locale, src),
       errorText: (code, fallback) => errorText(locale, code, fallback),
       setLocale: (next) => {
         setLocaleState(next);
@@ -67,6 +69,7 @@ export function useI18n(): I18nValue {
       locale: "bn",
       surface: "auth",
       t: (key) => translate("bn", key),
+      tx: (src) => phrase("bn", src),
       errorText: (code, fallback) => errorText("bn", code, fallback),
       setLocale: () => {},
     };

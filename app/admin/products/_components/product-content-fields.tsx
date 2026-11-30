@@ -30,6 +30,7 @@ import {
   uploadVideo,
   VIDEO_ACCEPT,
 } from "../../_components/image-field";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function ProductCopyFields({
   formId,
@@ -40,11 +41,12 @@ export function ProductCopyFields({
   content: ProductStorefrontContent;
   onChange: (content: ProductStorefrontContent) => void;
 }) {
+  const { tx } = useI18n();
   return (
     <div className="grid gap-4">
       <div>
         <FieldLabel htmlFor={`${formId}-tagline`}>
-          Label above the name
+          {tx("Label above the name")}
         </FieldLabel>
         <input
           id={`${formId}-tagline`}
@@ -52,13 +54,13 @@ export function ProductCopyFields({
           onChange={(event) =>
             onChange({ ...content, tagline: event.target.value })
           }
-          placeholder="Shown above the product name"
+          placeholder={tx("Shown above the product name")}
           className={adminFieldClass}
         />
       </div>
       <div>
         <FieldLabel htmlFor={`${formId}-description`}>
-          Product description
+          {tx("Product description")}
         </FieldLabel>
         <textarea
           id={`${formId}-description`}
@@ -67,7 +69,7 @@ export function ProductCopyFields({
             onChange({ ...content, description: event.target.value })
           }
           rows={5}
-          placeholder="The paragraph under the product name"
+          placeholder={tx("The paragraph under the product name")}
           className={cn(adminFieldClass, "h-auto py-3 leading-relaxed")}
         />
       </div>
@@ -86,6 +88,7 @@ export function ProductGalleryFields({
   onChange: (content: ProductStorefrontContent) => void;
   onBusy: (busy: boolean) => void;
 }) {
+  const { tx } = useI18n();
   const addId = useId();
   const [adding, setAdding] = useState(0);
   const [addError, setAddError] = useState("");
@@ -225,13 +228,11 @@ export function ProductGalleryFields({
 
   return (
     <div className="mt-5 border-t border-neutral-100 pt-4">
-      <h3 className="text-sm font-semibold text-neutral-950">Gallery</h3>
+      <h3 className="text-sm font-semibold text-neutral-950">{tx("Gallery")}</h3>
       <p className="mt-1 text-sm text-neutral-500">
-        Photos and videos appear on the product page. The catalog image above is
-        the thumbnail. An existing product video stays first and is not
-        edited here.
+        {tx("Photos and videos appear on the product page. The catalog image above is the thumbnail. An existing product video stays first and is not edited here.")}
       </p>
-      <ul className="mt-4 flex flex-wrap gap-3" aria-label="Gallery photos">
+      <ul className="mt-4 flex flex-wrap gap-3" aria-label={tx("Gallery photos")}>
         {content.gallery.map((item, index) => {
           const overlay = (
             <>
@@ -277,13 +278,13 @@ export function ProductGalleryFields({
               <input
                 value={item.alt}
                 onChange={(event) => update(index, { alt: event.target.value })}
-                placeholder="Description"
+                placeholder={tx("Description")}
                 aria-label={`Item ${index + 1} description`}
                 className="mt-1.5 h-8 w-full rounded-lg bg-white px-2 text-xs text-neutral-800 ring-1 ring-neutral-200 placeholder:text-neutral-400 focus:ring-2 focus:ring-primary/40 focus:outline-none"
               />
               {!item.alt.trim() ? (
                 <p className="mt-1 text-[11px] leading-tight text-neutral-500">
-                  Empty: the product name is used.
+                  {tx("Empty: the product name is used.")}
                 </p>
               ) : null}
               {item.kind === "video" || item.kind === "youtube" ? (
@@ -318,7 +319,7 @@ export function ProductGalleryFields({
               <span>
                 <MaterialIcon name="add" className="text-[22px]" />
                 <span className="block text-xs font-medium">
-                  {adding > 0 ? "Uploading…" : "Add"}
+                  {adding > 0 ? tx("Uploading…") : tx("Add")}
                 </span>
               </span>
             </button>
@@ -353,7 +354,7 @@ export function ProductGalleryFields({
                   <div
                     ref={menuRef}
                     role="menu"
-                    aria-label="Add to gallery"
+                    aria-label={tx("Add to gallery")}
                     style={{
                       top: menuPos.top,
                       left: menuPos.left,
@@ -371,7 +372,7 @@ export function ProductGalleryFields({
                       }}
                     >
                       <MaterialIcon name="image" className="text-[18px] text-neutral-500" />
-                      Image
+                      {tx("Image")}
                     </button>
                     <button
                       type="button"
@@ -384,8 +385,8 @@ export function ProductGalleryFields({
                     >
                       <MaterialIcon name="movie" className="text-[18px] text-neutral-500" />
                       <span>
-                        Video
-                        <span className="block text-xs text-neutral-500">MP4 or WEBM, up to 50 MB</span>
+                        {tx("Video")}
+                        <span className="block text-xs text-neutral-500">{tx("MP4 or WEBM, up to 50 MB")}</span>
                       </span>
                     </button>
                     <button
@@ -399,7 +400,7 @@ export function ProductGalleryFields({
                       }}
                     >
                       <MaterialIcon name="smart_display" className="text-[18px] text-neutral-500" />
-                      YouTube link
+                      {tx("YouTube link")}
                     </button>
                   </div>,
                   document.body,
@@ -410,7 +411,7 @@ export function ProductGalleryFields({
       </ul>
       {linkOpen ? (
         <div className="mt-3 max-w-xl">
-          <FieldLabel htmlFor={addId}>YouTube link</FieldLabel>
+          <FieldLabel htmlFor={addId}>{tx("YouTube link")}</FieldLabel>
           <div className="flex flex-wrap gap-2">
             <input
               id={addId}
@@ -435,7 +436,7 @@ export function ProductGalleryFields({
               className={cn(adminFieldClass, "min-w-0 flex-1")}
             />
             <button type="button" onClick={addLink} className={adminButtonClass.secondary}>
-              Add video
+              {tx("Add video")}
             </button>
             <button
               type="button"
@@ -446,7 +447,7 @@ export function ProductGalleryFields({
               }}
               className="h-10 rounded-full px-3 text-sm font-medium text-neutral-600 hover:bg-neutral-100"
             >
-              Cancel
+              {tx("Cancel")}
             </button>
           </div>
           {linkError ? (
@@ -459,7 +460,7 @@ export function ProductGalleryFields({
       {addError ? <p className="mt-1.5 text-xs text-red-700">{addError}</p> : null}
       {content.gallery.length === 0 ? (
         <p className="mt-2 text-xs text-neutral-500">
-          No gallery photos. The product page uses the catalog image.
+          {tx("No gallery photos. The product page uses the catalog image.")}
         </p>
       ) : null}
     </div>
@@ -476,6 +477,7 @@ function VideoTile({
   overlay: ReactNode;
   onRemove: () => void;
 }) {
+  const { tx } = useI18n();
   const youtube = item.kind === "youtube" && item.youtubeId;
   return (
     <div className="group relative size-28 overflow-hidden rounded-xl bg-neutral-900 ring-1 ring-neutral-200">
@@ -512,7 +514,7 @@ function VideoTile({
         </span>
       </span>
       <span className="pointer-events-none absolute right-1.5 bottom-1.5 rounded bg-black/60 px-1 text-[10px] font-semibold text-white">
-        {youtube ? "YouTube" : "Video"}
+        {youtube ? tx("YouTube") : tx("Video")}
       </span>
       <button
         type="button"
@@ -541,6 +543,7 @@ function ThumbnailControls({
   onChange: (thumbnail: string) => void;
   onError: (message: string) => void;
 }) {
+  const { tx } = useI18n();
   const input = useRef<HTMLInputElement>(null);
 
   async function pick(file: File | undefined) {
@@ -581,7 +584,7 @@ function ThumbnailControls({
         aria-label={`${item.thumbnail ? "Change" : "Add"} thumbnail for item ${index + 1}`}
         onClick={() => input.current?.click()}
       >
-        {item.thumbnail ? "Change thumbnail" : "Add thumbnail"}
+        {item.thumbnail ? tx("Change thumbnail") : tx("Add thumbnail")}
       </button>
       {item.thumbnail ? (
         <button
@@ -590,7 +593,7 @@ function ThumbnailControls({
           aria-label={`Remove thumbnail for item ${index + 1}`}
           onClick={clear}
         >
-          Remove
+          {tx("Remove")}
         </button>
       ) : null}
     </div>
@@ -633,32 +636,33 @@ export function ProductDetailFields({
   /** Top-level category slug. Only used to suggest empty specification rows. */
   category?: string;
 }) {
+  const { tx } = useI18n();
   return (
     <div className="space-y-6">
       <LineList
-        label="Highlights"
-        hint="Checklist under the price on the product page."
+        label={tx("Highlights")}
+        hint={tx("Checklist under the price on the product page.")}
         items={content.highlights}
-        placeholder="Highlight"
+        placeholder={tx("Highlight")}
         addLabel="Add highlight"
         onChange={(highlights) => onChange({ ...content, highlights })}
       />
       <LineList
-        label="Suitable for"
-        hint="Shown in the buy box and again on the details tab."
+        label={tx("Suitable for")}
+        hint={tx("Shown in the buy box and again on the details tab.")}
         items={content.suitableFor}
-        placeholder="Who or what it is for"
+        placeholder={tx("Who or what it is for")}
         addLabel="Add item"
         onChange={(suitableFor) => onChange({ ...content, suitableFor })}
       />
       <div className="border-t border-neutral-100 pt-5">
-        <h3 className="text-sm font-semibold text-neutral-950">Details tab</h3>
+        <h3 className="text-sm font-semibold text-neutral-950">{tx("Details tab")}</h3>
         <p className="mt-1 text-sm text-neutral-500">
-          The story customers read on the details tab.
+          {tx("The story customers read on the details tab.")}
         </p>
         <div className="mt-4 grid gap-4">
           <div>
-            <FieldLabel htmlFor={`${formId}-story-heading`}>Heading</FieldLabel>
+            <FieldLabel htmlFor={`${formId}-story-heading`}>{tx("Heading")}</FieldLabel>
             <input
               id={`${formId}-story-heading`}
               value={content.storyHeading}
@@ -669,7 +673,7 @@ export function ProductDetailFields({
             />
           </div>
           <div>
-            <FieldLabel htmlFor={`${formId}-story-body`}>Story</FieldLabel>
+            <FieldLabel htmlFor={`${formId}-story-body`}>{tx("Story")}</FieldLabel>
             <textarea
               id={`${formId}-story-body`}
               value={content.storyBody}
@@ -681,18 +685,18 @@ export function ProductDetailFields({
             />
           </div>
           <LineList
-            label="Story points"
-            hint="Short points under the story."
+            label={tx("Story points")}
+            hint={tx("Short points under the story.")}
             items={content.storyBullets}
-            placeholder="Point"
+            placeholder={tx("Point")}
             addLabel="Add point"
             onChange={(storyBullets) => onChange({ ...content, storyBullets })}
           />
           <LineList
-            label="How to use"
-            hint="Numbered steps on the details tab."
+            label={tx("How to use")}
+            hint={tx("Numbered steps on the details tab.")}
             items={content.howToUse}
-            placeholder="Step"
+            placeholder={tx("Step")}
             addLabel="Add step"
             onChange={(howToUse) => onChange({ ...content, howToUse })}
           />
@@ -700,23 +704,22 @@ export function ProductDetailFields({
       </div>
       <SpecList content={content} onChange={onChange} category={category} />
       <LineList
-        label="What's included"
-        hint="Package list on the specifications tab."
+        label={tx("What's included")}
+        hint={tx("Package list on the specifications tab.")}
         items={content.packageItems}
-        placeholder="Item in the package"
+        placeholder={tx("Item in the package")}
         addLabel="Add item"
         onChange={(packageItems) => onChange({ ...content, packageItems })}
       />
       <FaqList formId={formId} content={content} onChange={onChange} />
       <div className="border-t border-neutral-100 pt-5">
-        <h3 className="text-sm font-semibold text-neutral-950">Quality note</h3>
+        <h3 className="text-sm font-semibold text-neutral-950">{tx("Quality note")}</h3>
         <p className="mt-1 text-sm text-neutral-500">
-          The quality card on the details tab. The checklist beside it stays the
-          same for every product.
+          {tx("The quality card on the details tab. The checklist beside it stays the same for every product.")}
         </p>
         <div className="mt-4 grid gap-4">
           <div>
-            <FieldLabel htmlFor={`${formId}-quality-title`}>Title</FieldLabel>
+            <FieldLabel htmlFor={`${formId}-quality-title`}>{tx("Title")}</FieldLabel>
             <input
               id={`${formId}-quality-title`}
               value={content.qualityTitle}
@@ -727,7 +730,7 @@ export function ProductDetailFields({
             />
           </div>
           <div>
-            <FieldLabel htmlFor={`${formId}-quality-body`}>Text</FieldLabel>
+            <FieldLabel htmlFor={`${formId}-quality-body`}>{tx("Text")}</FieldLabel>
             <textarea
               id={`${formId}-quality-body`}
               value={content.qualityBody}
@@ -773,6 +776,7 @@ function SpecList({
   onChange: (content: ProductStorefrontContent) => void;
   category?: string;
 }) {
+  const { tx } = useI18n();
   const suggestions = (SPEC_SUGGESTIONS[category ?? ""] ?? []).filter(
     (item) =>
       !content.specs.some(
@@ -793,10 +797,9 @@ function SpecList({
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h3 className="text-base font-semibold text-neutral-950">Specifications</h3>
+          <h3 className="text-base font-semibold text-neutral-950">{tx("Specifications")}</h3>
           <p className="mt-1 text-sm text-neutral-500">
-            Rows on the specifications tab, grouped by topic. The first few also
-            appear beside the gallery on large screens.
+            {tx("Rows on the specifications tab, grouped by topic. The first few also appear beside the gallery on large screens.")}
           </p>
         </div>
         <button
@@ -807,7 +810,7 @@ function SpecList({
           className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-neutral-950 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2"
         >
           <MaterialIcon name="add" className="text-[18px]" />
-          Add specification
+          {tx("Add specification")}
         </button>
       </div>
 
@@ -816,7 +819,7 @@ function SpecList({
         <div className="flex flex-wrap items-center gap-2 rounded-xl bg-neutral-50 p-3 ring-1 ring-neutral-200/60" data-testid="spec-suggestions">
           <span className="flex items-center gap-1.5 text-xs font-medium text-neutral-600">
             <MaterialIcon name="lightbulb" className="text-[14px] text-amber-500" />
-            Suggested for this category:
+            {tx("Suggested for this category:")}
           </span>
           {suggestions.map((item) => (
             <button
@@ -844,8 +847,8 @@ function SpecList({
       {content.specs.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 py-8 text-center">
           <MaterialIcon name="list_alt" className="mb-2 text-[32px] text-neutral-300" />
-          <p className="text-sm font-medium text-neutral-600">No specifications yet</p>
-          <p className="mt-0.5 text-xs text-neutral-500">Add rows to display product details.</p>
+          <p className="text-sm font-medium text-neutral-600">{tx("No specifications yet")}</p>
+          <p className="mt-0.5 text-xs text-neutral-500">{tx("Add rows to display product details.")}</p>
         </div>
       ) : (
         <ul className="space-y-3">
@@ -859,7 +862,7 @@ function SpecList({
                   <span className="grid size-5 place-items-center rounded-md bg-neutral-100 text-neutral-600">
                     {index + 1}
                   </span>
-                  Specification
+                  {tx("Specification")}
                 </p>
                 <RowActions
                   label={`specification ${index + 1}`}
@@ -872,7 +875,7 @@ function SpecList({
               </div>
               <div className="grid gap-3 sm:grid-cols-[10rem_minmax(0,1fr)_minmax(0,1fr)]">
                 <label className="block">
-                  <span className="mb-1 block text-xs font-semibold text-neutral-600">Group</span>
+                  <span className="mb-1 block text-xs font-semibold text-neutral-600">{tx("Group")}</span>
                   <select
                     value={item.group}
                     aria-label={`Group for specification ${index + 1}`}
@@ -885,23 +888,23 @@ function SpecList({
                   </select>
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-xs font-semibold text-neutral-600">Specification</span>
+                  <span className="mb-1 block text-xs font-semibold text-neutral-600">{tx("Specification")}</span>
                   <input
                     value={item.label}
                     aria-label={`Name for specification ${index + 1}`}
                     onChange={(event) => update(item.id, { label: event.target.value })}
                     className={adminFieldClass}
-                    placeholder="e.g. Material"
+                    placeholder={tx("e.g. Material")}
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-xs font-semibold text-neutral-600">Value</span>
+                  <span className="mb-1 block text-xs font-semibold text-neutral-600">{tx("Value")}</span>
                   <input
                     value={item.value}
                     aria-label={`Value for specification ${index + 1}`}
                     onChange={(event) => update(item.id, { value: event.target.value })}
                     className={adminFieldClass}
-                    placeholder="e.g. Cotton"
+                    placeholder={tx("e.g. Cotton")}
                   />
                 </label>
               </div>
@@ -923,6 +926,7 @@ function FaqList({
   content: ProductStorefrontContent;
   onChange: (content: ProductStorefrontContent) => void;
 }) {
+  const { tx } = useI18n();
   function update(id: string, patch: Partial<ProductFaqRow>) {
     onChange({
       ...content,
@@ -934,9 +938,9 @@ function FaqList({
     <div className="space-y-4 pt-5 border-t border-neutral-100">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h3 className="text-base font-semibold text-neutral-950">Questions</h3>
+          <h3 className="text-base font-semibold text-neutral-950">{tx("Questions")}</h3>
           <p className="mt-1 text-sm text-neutral-500">
-            The questions tab. Leave this empty to hide that tab.
+            {tx("The questions tab. Leave this empty to hide that tab.")}
           </p>
         </div>
         <button
@@ -945,15 +949,15 @@ function FaqList({
           className="inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-lg bg-neutral-950 px-4 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-neutral-800 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-950 focus-visible:ring-offset-2"
         >
           <MaterialIcon name="add" className="text-[18px]" />
-          Add question
+          {tx("Add question")}
         </button>
       </div>
 
       {content.faqs.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 py-8 text-center">
           <MaterialIcon name="help_outline" className="mb-2 text-[32px] text-neutral-300" />
-          <p className="text-sm font-medium text-neutral-600">No questions yet</p>
-          <p className="mt-0.5 text-xs text-neutral-500">Add FAQs to display them on the product page.</p>
+          <p className="text-sm font-medium text-neutral-600">{tx("No questions yet")}</p>
+          <p className="mt-0.5 text-xs text-neutral-500">{tx("Add FAQs to display them on the product page.")}</p>
         </div>
       ) : (
         <ul className="space-y-3">
@@ -964,7 +968,7 @@ function FaqList({
                   <span className="grid size-5 place-items-center rounded-md bg-neutral-100 text-neutral-600">
                     Q{index + 1}
                   </span>
-                  Question
+                  {tx("Question")}
                 </p>
                 <RowActions
                   label={`question ${index + 1}`}
@@ -977,24 +981,24 @@ function FaqList({
               </div>
               <div className="grid gap-3">
                 <label className="block">
-                  <span className="mb-1 block text-xs font-semibold text-neutral-600">Question</span>
+                  <span className="mb-1 block text-xs font-semibold text-neutral-600">{tx("Question")}</span>
                   <input
                     id={`${formId}-faq-q-${item.id}`}
                     value={item.question}
                     onChange={(event) => update(item.id, { question: event.target.value })}
                     className={adminFieldClass}
-                    placeholder="What do customers ask?"
+                    placeholder={tx("What do customers ask?")}
                   />
                 </label>
                 <label className="block">
-                  <span className="mb-1 block text-xs font-semibold text-neutral-600">Answer</span>
+                  <span className="mb-1 block text-xs font-semibold text-neutral-600">{tx("Answer")}</span>
                   <textarea
                     id={`${formId}-faq-a-${item.id}`}
                     value={item.answer}
                     rows={3}
                     onChange={(event) => update(item.id, { answer: event.target.value })}
                     className={cn(adminFieldClass, "h-auto py-2.5 leading-relaxed")}
-                    placeholder="Provide a clear, helpful answer."
+                    placeholder={tx("Provide a clear, helpful answer.")}
                   />
                 </label>
               </div>
@@ -1021,6 +1025,7 @@ function LineList({
   addLabel: string;
   onChange: (items: string[]) => void;
 }) {
+  const { tx } = useI18n();
   return (
     <div className="space-y-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
@@ -1040,8 +1045,8 @@ function LineList({
 
       {items.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 py-6 text-center">
-          <p className="text-sm font-medium text-neutral-600">None yet</p>
-          <p className="mt-0.5 text-xs text-neutral-500">Click &quot;{addLabel}&quot; above to start.</p>
+          <p className="text-sm font-medium text-neutral-600">{tx("None yet")}</p>
+          <p className="mt-0.5 text-xs text-neutral-500">{tx("Click &quot;")}{addLabel}{tx("&quot; above to start.")}</p>
         </div>
       ) : (
         <ul className="space-y-2">

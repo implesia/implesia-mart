@@ -15,6 +15,7 @@ import {
   VisibilityBadge,
 } from "../../../_components/admin-ui";
 import { findCmsPage } from "../../../_config/cms";
+import { useI18n } from "@/lib/i18n/provider";
 
 export const CONTACT_ICONS: { name: string; label: string }[] = [
   { name: "call", label: "Call" },
@@ -68,18 +69,19 @@ export function ContactHeader({
   onEdit: () => void;
   editRef?: RefObject<HTMLButtonElement | null>;
 }) {
+  const { tx } = useI18n();
   const page = findCmsPage("contact");
   return (
     <div>
       <nav
-        aria-label="Breadcrumb"
+        aria-label={tx("Breadcrumb")}
         className="mb-3 flex flex-wrap items-center gap-1 text-sm text-neutral-500"
       >
         <Link
           href="/admin/pages/contact"
           className="font-medium hover:text-neutral-950"
         >
-          Contact
+          {tx("Contact")}
         </Link>
         <MaterialIcon
           name="chevron_right"
@@ -90,7 +92,7 @@ export function ContactHeader({
       {page ? (
         <div
           className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          aria-label="Contact sections"
+          aria-label={tx("Contact sections")}
         >
           {page.sections.map((section) => {
             const active = section.id === sectionId;
@@ -106,7 +108,7 @@ export function ContactHeader({
                     : "bg-white text-neutral-600 ring-1 ring-neutral-200 hover:bg-neutral-50 hover:text-neutral-950",
                 )}
               >
-                {section.label}
+                {tx(section.label)}
               </Link>
             );
           })}
@@ -123,7 +125,7 @@ export function ContactHeader({
               rel="noreferrer"
               className={cn(adminButtonClass.secondary, "flex-1 justify-center sm:flex-none")}
             >
-              View on site
+              {tx("View on site")}
               <MaterialIcon name="open_in_new" className="text-[17px]" />
             </a>
             <button
@@ -224,6 +226,7 @@ export function ContactModal({
   onSave: () => void;
   children: ReactNode;
 }) {
+  const { tx } = useI18n();
   return (
     <AdminFormModal titleId={titleId} size={size}>
       <div className="flex shrink-0 items-start justify-between gap-3 border-b border-neutral-100 px-4 py-4 sm:px-5">
@@ -236,8 +239,8 @@ export function ContactModal({
         <button
           type="button"
           data-form-dismiss=""
-          aria-label="Close"
-          title="Close"
+          aria-label={tx("Close")}
+          title={tx("Close")}
           onClick={onClose}
           className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
@@ -254,7 +257,7 @@ export function ContactModal({
           onClick={onClose}
           className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
         >
-          Cancel
+          {tx("Cancel")}
         </button>
         <button
           type="button"
@@ -262,7 +265,7 @@ export function ContactModal({
           disabled={saving}
           className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
         >
-          {saving ? "Saving…" : "Save changes"}
+          {saving ? tx("Saving…") : tx("Save changes")}
         </button>
       </div>
     </AdminFormModal>
@@ -276,9 +279,10 @@ export function ContactIconPicker({
   value: string;
   onChange: (name: string) => void;
 }) {
+  const { tx } = useI18n();
   return (
     <div>
-      <FieldLabel>Icon</FieldLabel>
+      <FieldLabel>{tx("Icon")}</FieldLabel>
       <div className="flex flex-wrap gap-1.5">
         {iconChoices(value).map((icon) => (
           <button
@@ -384,10 +388,11 @@ export function VisibilitySwitch({
   label: string;
   onChange: (active: boolean) => void;
 }) {
+  const { tx } = useI18n();
   return (
     <div className="mt-3 flex items-center justify-between gap-3">
       <span className="text-sm text-neutral-600">
-        {checked ? "Visible on the website" : "Hidden from the website"}
+        {checked ? tx("Visible on the website") : tx("Hidden from the website")}
       </span>
       <button
         type="button"

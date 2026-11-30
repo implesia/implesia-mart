@@ -25,6 +25,7 @@ import {
   SelectAllCheckbox,
   useTableSelection,
 } from "../_components/table-selection";
+import { useI18n } from "@/lib/i18n/provider";
 
 function deliveryOffer(cart: SavedCart) {
   const fees = [
@@ -52,6 +53,7 @@ const FILTERS = [
 type OwnerFilter = (typeof FILTERS)[number]["id"];
 
 export default function AdminCartPage() {
+  const { tx } = useI18n();
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
   const [owner, setOwner] = useState<OwnerFilter>("all");
@@ -119,8 +121,8 @@ export default function AdminCartPage() {
   return (
     <div className="min-w-0 space-y-4 pb-8">
       <AdminPageHeader
-        title="Carts"
-        description="Logged-in shoppers and anonymous visitors can both add products. This page shows who added which product, and how many."
+        title={tx("Carts")}
+        description={tx("Logged-in shoppers and anonymous visitors can both add products. This page shows who added which product, and how many.")}
       />
       
       {error ? (
@@ -132,34 +134,34 @@ export default function AdminCartPage() {
 
       {/* Summary Cards - Executive KPI Strip */}
       <section
-        aria-label="Cart summary"
+        aria-label={tx("Cart summary")}
         className="grid grid-cols-2 gap-2.5 xl:grid-cols-4"
       >
         <Metric
-          label="Total Active Carts"
+          label={tx("Total Active Carts")}
           value={metrics?.carts}
           hint={metrics?.units != null ? `${metrics.units} total units` : undefined}
           icon="shopping_cart"
           tone="primary"
         />
         <Metric
-          label="Registered User Carts"
+          label={tx("Registered User Carts")}
           value={metrics?.userCarts}
-          hint="Signed-in shoppers"
+          hint={tx("Signed-in shoppers")}
           icon="person"
           tone="emerald"
         />
         <Metric
-          label="Guest / Abandoned Carts"
+          label={tx("Guest / Abandoned Carts")}
           value={metrics?.guestCarts}
-          hint="Anonymous visitors"
+          hint={tx("Anonymous visitors")}
           icon="visibility_off"
           tone="amber"
         />
         <Metric
-          label="Potential Cart Value"
+          label={tx("Potential Cart Value")}
           value={potentialCartValue != null ? formatTaka(potentialCartValue) : undefined}
-          hint="Merchandise value on page"
+          hint={tx("Merchandise value on page")}
           icon="payments"
           tone="neutral"
         />
@@ -180,8 +182,8 @@ export default function AdminCartPage() {
               <input
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search by name, email, or product..."
-                aria-label="Search carts"
+                placeholder={tx("Search by name, email, or product...")}
+                aria-label={tx("Search carts")}
                 className="h-8 w-full rounded-md border-0 bg-neutral-100 pr-2 pl-8 text-[13px] outline-none transition-colors placeholder:text-neutral-500 focus:bg-white focus:ring-2 focus:ring-primary/20"
               />
             </label>
@@ -201,7 +203,7 @@ export default function AdminCartPage() {
                       : "text-neutral-500 hover:text-neutral-800",
                   )}
                 >
-                  {filter.label}
+                  {tx(filter.label)}
                 </button>
               ))}
             </div>
@@ -218,8 +220,8 @@ export default function AdminCartPage() {
             ) : error && !directory ? null : !directory || directory.items.length === 0 ? (
               <div className="flex flex-col items-center justify-center p-8 text-center">
                 <MaterialIcon name="shopping_cart" className="mb-2 text-[28px] text-neutral-300" />
-                <h3 className="text-sm font-medium text-neutral-800">No carts yet</h3>
-                <p className="mt-0.5 text-xs text-neutral-500">A cart appears here after a product is added.</p>
+                <h3 className="text-sm font-medium text-neutral-800">{tx("No carts yet")}</h3>
+                <p className="mt-0.5 text-xs text-neutral-500">{tx("A cart appears here after a product is added.")}</p>
               </div>
             ) : (
               <>
@@ -229,12 +231,12 @@ export default function AdminCartPage() {
                       checked={selection.allSelected}
                       indeterminate={selection.someSelected}
                       onChange={selection.toggleAll}
-                      label="Select all carts"
+                      label={tx("Select all carts")}
                     />
                     <span className="w-5 text-center">#</span>
-                    <span>Shopper</span>
+                    <span>{tx("Shopper")}</span>
                   </div>
-                  <span>Total</span>
+                  <span>{tx("Total")}</span>
                 </div>
                 <BulkSelectionBar count={selection.selectedCount} onClear={selection.clear} />
                 <ul className="divide-y divide-neutral-100">
@@ -304,16 +306,16 @@ export default function AdminCartPage() {
                 className="inline-flex h-7 items-center rounded px-2 text-[11px] font-medium text-neutral-600 transition-colors hover:bg-white hover:shadow-sm disabled:opacity-40"
               >
                 <MaterialIcon name="chevron_left" className="text-[14px]" />
-                Prev
+                {tx("Prev")}
               </button>
-              <span className="text-[11px] font-medium text-neutral-500">Page {page} of {directory.pages}</span>
+              <span className="text-[11px] font-medium text-neutral-500">{tx("Page")} {page} {tx("of")} {directory.pages}</span>
               <button
                 type="button"
                 disabled={page >= directory.pages}
                 onClick={() => setPage((current) => current + 1)}
                 className="inline-flex h-7 items-center rounded px-2 text-[11px] font-medium text-neutral-600 transition-colors hover:bg-white hover:shadow-sm disabled:opacity-40"
               >
-                Next
+                {tx("Next")}
                 <MaterialIcon name="chevron_right" className="text-[14px]" />
               </button>
             </div>
@@ -331,10 +333,11 @@ export default function AdminCartPage() {
 }
 
 function CartDetail({ cart }: { cart: SavedCart | null }) {
+  const { tx } = useI18n();
   return (
     <section className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-neutral-200/80">
       <div className="border-b border-neutral-100 bg-neutral-50/50 px-3.5 py-3">
-        <h2 className="text-[13px] font-semibold text-neutral-950">Cart detail</h2>
+        <h2 className="text-[13px] font-semibold text-neutral-950">{tx("Cart detail")}</h2>
         {cart ? (
           <p className="mt-0.5 flex flex-wrap items-center gap-1 text-[11px] text-neutral-500">
             <span className="font-semibold text-neutral-700">{ownerLabel(cart)}</span>
@@ -342,14 +345,14 @@ function CartDetail({ cart }: { cart: SavedCart | null }) {
             {cart.owner.role && <><span className="text-neutral-300">•</span><span className="capitalize">{cart.owner.role}</span></>}
           </p>
         ) : (
-          <p className="mt-0.5 text-[11px] text-neutral-500">Select a cart to see its products.</p>
+          <p className="mt-0.5 text-[11px] text-neutral-500">{tx("Select a cart to see its products.")}</p>
         )}
       </div>
       
       {!cart ? (
         <div className="flex flex-col items-center justify-center p-8 text-center">
           <MaterialIcon name="receipt_long" className="mb-2 text-[28px] text-neutral-300" />
-          <h3 className="text-sm font-medium text-neutral-800">Nothing selected</h3>
+          <h3 className="text-sm font-medium text-neutral-800">{tx("Nothing selected")}</h3>
         </div>
       ) : (
         <>
@@ -360,10 +363,10 @@ function CartDetail({ cart }: { cart: SavedCart | null }) {
                 <div className="min-w-0 flex-1">
                   <span className="block truncate text-[13px] font-semibold text-neutral-950">{item.title}</span>
                   <span className="mt-0.5 block text-[11px] text-neutral-500">
-                    {item.available ? formatTaka(item.unitPrice) : "Unavailable"}
+                    {item.available ? formatTaka(item.unitPrice) : tx("Unavailable")}
                   </span>
                   <span className="mt-1 inline-flex rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-semibold text-neutral-700">
-                    Qty {item.quantity}
+                    {tx("Qty")} {item.quantity}
                   </span>
                 </div>
                 <span className="text-[13px] font-bold tabular-nums text-neutral-950">
@@ -376,15 +379,15 @@ function CartDetail({ cart }: { cart: SavedCart | null }) {
           {/* Summary */}
           <dl className="space-y-2 border-t border-dashed border-neutral-200 bg-neutral-50/50 px-3.5 py-3 text-[12px]">
             <div className="flex justify-between text-neutral-600">
-              <dt>Subtotal</dt>
+              <dt>{tx("Subtotal")}</dt>
               <dd className="font-medium tabular-nums text-neutral-900">{formatTaka(cart.subtotal)}</dd>
             </div>
             <div className="flex justify-between text-neutral-600">
-              <dt>Delivery</dt>
+              <dt>{tx("Delivery")}</dt>
               <dd className="font-medium text-neutral-900">{deliveryOffer(cart)}</dd>
             </div>
             <div className="flex justify-between border-t border-neutral-200 pt-2 text-[13px] font-bold text-neutral-950">
-              <dt>Total</dt>
+              <dt>{tx("Total")}</dt>
               <dd className="tabular-nums">{formatTaka(cart.total)}</dd>
             </div>
           </dl>
@@ -395,6 +398,7 @@ function CartDetail({ cart }: { cart: SavedCart | null }) {
 }
 
 function AddPanel({ onAdded }: { onAdded: () => void }) {
+  const { tx } = useI18n();
   const [query, setQuery] = useState("");
   const [debounced, setDebounced] = useState("");
   const [products, setProducts] = useState<AdminProduct[]>([]);
@@ -419,14 +423,14 @@ function AddPanel({ onAdded }: { onAdded: () => void }) {
     <section className="overflow-hidden rounded-xl bg-white shadow-sm ring-1 ring-neutral-200/80">
       <div className="border-b border-neutral-100 bg-neutral-50/50 px-3.5 py-3">
         <h2 className="text-[13px] font-semibold text-neutral-950">
-          Add as <span className="text-primary">{email ?? "you"}</span>
+          {tx("Add as")} <span className="text-primary">{email ?? "you"}</span>
         </h2>
         <label className="relative mt-2 block">
           <MaterialIcon name="search" className="pointer-events-none absolute top-1/2 left-2.5 -translate-y-1/2 text-[18px] text-neutral-400" />
           <input
             value={query}
             onChange={(event) => setQuery(event.target.value)}
-            placeholder="Search live products..."
+            placeholder={tx("Search live products...")}
             className="h-8 w-full rounded-md border-0 bg-white pr-2 pl-8 text-[13px] shadow-sm outline-none ring-1 ring-neutral-200 transition-colors placeholder:text-neutral-400 focus:ring-2 focus:ring-primary/20"
           />
         </label>
@@ -441,7 +445,7 @@ function AddPanel({ onAdded }: { onAdded: () => void }) {
 
       <ul className="divide-y divide-neutral-100">
         {products.length === 0 && debounced ? (
-          <li className="px-3.5 py-5 text-center text-[12px] text-neutral-500">No products found.</li>
+          <li className="px-3.5 py-5 text-center text-[12px] text-neutral-500">{tx("No products found.")}</li>
         ) : (
           products.map((product) => (
             <li key={product.id} className="flex items-center gap-2.5 px-3.5 py-2 transition-colors hover:bg-neutral-50">
@@ -473,7 +477,7 @@ function AddPanel({ onAdded }: { onAdded: () => void }) {
                 {pending === product.id ? (
                   <span className="size-3 animate-spin rounded-full border-2 border-neutral-300 border-t-neutral-500" />
                 ) : (
-                  "Add"
+                  tx("Add")
                 )}
               </button>
             </li>
@@ -521,6 +525,7 @@ function Metric({
 }
 
 function OwnerBadge({ kind }: { kind: "user" | "guest" }) {
+  const { tx } = useI18n();
   const guest = kind === "guest";
   return (
     <span
@@ -531,7 +536,7 @@ function OwnerBadge({ kind }: { kind: "user" | "guest" }) {
           : "bg-emerald-50 text-emerald-700 ring-emerald-200",
       )}
     >
-      {guest ? "Guest" : "User"}
+      {guest ? tx("Guest") : tx("User")}
     </span>
   );
 }

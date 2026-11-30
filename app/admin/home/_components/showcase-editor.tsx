@@ -32,6 +32,7 @@ import { adminButtonClass, adminFieldClass, FieldError, FieldLabel } from "../..
 import { useAdminNotify, useConfirmDelete } from "../../_components/confirm-delete";
 import { HomeCmsHeader } from "./home-cms-header";
 import { SectionCopyForm } from "./section-copy-form";
+import { useI18n } from "@/lib/i18n/provider";
 
 type RowDraft = {
   /** Single selected product id when editing an existing slot. */
@@ -43,6 +44,7 @@ type RowDraft = {
 const EMPTY_DRAFT: RowDraft = { single: null, multi: [] };
 
 export function ShowcaseRows() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -391,8 +393,8 @@ export function ShowcaseRows() {
   return (
     <div className="min-w-0 space-y-5">
       <HomeCmsHeader
-        title="Showcase"
-        description="Create and manage dynamic home page product sections (like Hot Deals & Combos) and their display order. Only published products are shown to visitors."
+        title={tx("Showcase")}
+        description={tx("Create and manage dynamic home page product sections (like Hot Deals & Combos) and their display order. Only published products are shown to visitors.")}
         sectionId="showcase"
         extra={
           <button
@@ -406,7 +408,7 @@ export function ShowcaseRows() {
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="add" className="text-[18px]" />
-            Add section
+            {tx("Add section")}
           </button>
         }
       />
@@ -414,11 +416,11 @@ export function ShowcaseRows() {
       {/* Quick Section Jump Strip (helpful when managing multiple sections) */}
       {rows.length > 2 ? (
         <div
-          aria-label="Jump to section"
+          aria-label={tx("Jump to section")}
           className="-mx-1 flex items-center gap-1.5 overflow-x-auto px-1 pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           <span className="shrink-0 text-[11px] font-semibold uppercase tracking-wide text-neutral-400">
-            Jump:
+            {tx("Jump:")}
           </span>
           {rows.map((row) => (
             <a
@@ -426,7 +428,7 @@ export function ShowcaseRows() {
               href={`#showcase-section-${row.key}`}
               className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-neutral-200 bg-white px-2.5 text-xs font-medium text-neutral-700 transition-colors hover:border-primary/40 hover:bg-primary/[0.04] hover:text-primary"
             >
-              <span className="max-w-[10rem] truncate">{row.heading || "Section"}</span>
+              <span className="max-w-[10rem] truncate">{row.heading || tx("Section")}</span>
               <span className="text-[11px] tabular-nums text-neutral-400">{row.items.length}</span>
             </a>
           ))}
@@ -477,15 +479,15 @@ export function ShowcaseRows() {
                   id="new-showcase-section-title"
                   className="text-base font-semibold text-neutral-950"
                 >
-                  Add home page section
+                  {tx("Add home page section")}
                 </h2>
                 <p className="mt-0.5 text-xs text-neutral-500">
-                  Appears on the home page right below Trending Products once you add products.
+                  {tx("Appears on the home page right below Trending Products once you add products.")}
                 </p>
               </div>
               <button
                 type="button"
-                aria-label="Close"
+                aria-label={tx("Close")}
                 onClick={() => setNewSectionOpen(false)}
                 className="grid size-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100"
               >
@@ -494,7 +496,7 @@ export function ShowcaseRows() {
             </div>
             <div className="space-y-4 px-5 py-4">
               <div>
-                <FieldLabel htmlFor="new-section-heading">Section heading</FieldLabel>
+                <FieldLabel htmlFor="new-section-heading">{tx("Section heading")}</FieldLabel>
                 <input
                   id="new-section-heading"
                   type="text"
@@ -506,12 +508,12 @@ export function ShowcaseRows() {
                     setNewHeading(event.target.value);
                     setNewSectionError("");
                   }}
-                  placeholder="e.g. Hot Deals & Combos, Eid Special, New Arrivals"
+                  placeholder={tx("e.g. Hot Deals & Combos, Eid Special, New Arrivals")}
                   className={adminFieldClass}
                 />
               </div>
               <div>
-                <FieldLabel htmlFor="new-section-href">View all link</FieldLabel>
+                <FieldLabel htmlFor="new-section-href">{tx("View all link")}</FieldLabel>
                 <input
                   id="new-section-href"
                   type="text"
@@ -525,7 +527,7 @@ export function ShowcaseRows() {
                   className={adminFieldClass}
                 />
                 <p className="mt-1 text-xs text-neutral-500">
-                  Relative path like <span className="font-mono">/products?view=new</span> or{" "}
+                  {tx("Relative path like")} <span className="font-mono">/products?view=new</span> {tx("or")}{" "}
                   <span className="font-mono">/products?category=gadgets</span>.
                 </p>
               </div>
@@ -538,14 +540,14 @@ export function ShowcaseRows() {
                 disabled={creatingSection}
                 className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="submit"
                 disabled={creatingSection}
                 className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               >
-                {creatingSection ? "Creating…" : "Create section"}
+                {creatingSection ? tx("Creating…") : tx("Create section")}
               </button>
             </div>
           </form>
@@ -568,19 +570,19 @@ export function ShowcaseRows() {
                     ? params.get(`row-${openRows[0]?.key}`) === "new"
                       ? `Add products to ${openRows[0]?.heading || "row"}`
                       : `Change product in ${openRows[0]?.heading || "row"}`
-                    : "Edit showcase products"}
+                    : tx("Edit showcase products")}
                 </h2>
                 <p className="mt-0.5 text-xs text-neutral-500">
                   {openRows.length === 1 && params.get(`row-${openRows[0]?.key}`) === "new"
-                    ? "Search and select one or more published products to pin to this row."
-                    : "Choose a published product for this slot."}
+                    ? tx("Search and select one or more published products to pin to this row.")
+                    : tx("Choose a published product for this slot.")}
                 </p>
               </div>
               <button
                 type="button"
                 data-form-dismiss=""
-                aria-label="Close"
-                title="Close"
+                aria-label={tx("Close")}
+                title={tx("Close")}
                 onClick={() => {
                   for (const row of openRows) setRowEdit(row.key, null);
                 }}
@@ -644,6 +646,7 @@ function ShowcaseRowCard({
   onDrop: (targetId: string, dragId: string) => Promise<void>;
   onEdit: (id: string | null) => void;
 }) {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const selected = params.get(`row-${row.key}`);
   const byId = new Map(row.choices.map((item) => [item.id, item]));
@@ -703,26 +706,26 @@ function ShowcaseRowCard({
                 id={`showcase-row-${row.key}`}
                 className="truncate text-sm font-semibold text-neutral-950 sm:text-base"
               >
-                {row.heading || "Category row"}
+                {row.heading || tx("Category row")}
               </h2>
               <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-600">
                 {isTrending
-                  ? "Under hero"
+                  ? tx("Under hero")
                   : sectionPosition != null
                     ? `Section #${sectionPosition}`
-                    : "Home section"}
+                    : tx("Home section")}
               </span>
               <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-primary">
-                {row.items.length === 1 ? "1 product" : `${row.items.length} products`}
+                {row.items.length === 1 ? tx("1 product") : `${row.items.length} products`}
               </span>
               {hiddenCount > 0 ? (
                 <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                  {hiddenCount} hidden
+                  {hiddenCount} {tx("hidden")}
                 </span>
               ) : null}
             </div>
             <p className="mt-0.5 truncate text-xs text-neutral-500">
-              Link: <span className="font-mono text-neutral-600">{row.href || "/products"}</span>
+              {tx("Link:")} <span className="font-mono text-neutral-600">{row.href || "/products"}</span>
             </p>
           </div>
         </div>
@@ -740,7 +743,7 @@ function ShowcaseRowCard({
             )}
           >
             <MaterialIcon name="add" className="text-[17px]" />
-            Add products
+            {tx("Add products")}
           </button>
           <button
             type="button"
@@ -756,7 +759,7 @@ function ShowcaseRowCard({
             )}
           >
             <MaterialIcon name="tune" className="text-[16px]" />
-            Heading &amp; link
+            {tx("Heading &amp; link")}
           </button>
 
           {!isTrending ? (
@@ -765,7 +768,7 @@ function ShowcaseRowCard({
                 <button
                   type="button"
                   aria-label={`Move ${row.heading || "section"} up`}
-                  title="Move section up"
+                  title={tx("Move section up")}
                   disabled={!canMoveUp}
                   onClick={() => onMoveSection(-1)}
                   className="grid size-8 place-items-center rounded-lg text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-950 disabled:pointer-events-none disabled:opacity-35"
@@ -775,7 +778,7 @@ function ShowcaseRowCard({
                 <button
                   type="button"
                   aria-label={`Move ${row.heading || "section"} down`}
-                  title="Move section down"
+                  title={tx("Move section down")}
                   disabled={!canMoveDown}
                   onClick={() => onMoveSection(1)}
                   className="grid size-8 place-items-center rounded-lg text-neutral-600 transition-colors hover:bg-neutral-100 hover:text-neutral-950 disabled:pointer-events-none disabled:opacity-35"
@@ -786,7 +789,7 @@ function ShowcaseRowCard({
               <button
                 type="button"
                 aria-label={`Delete ${row.heading || "section"}`}
-                title="Delete section"
+                title={tx("Delete section")}
                 onClick={onDeleteSection}
                 className="grid size-9 place-items-center rounded-xl border border-neutral-200 bg-white text-neutral-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
               >
@@ -827,14 +830,14 @@ function ShowcaseRowCard({
               <input
                 value={filterQuery}
                 onChange={(event) => setFilterQuery(event.target.value)}
-                placeholder="Filter products in this row…"
+                placeholder={tx("Filter products in this row…")}
                 aria-label={`Filter products in ${row.heading || "this row"}`}
                 className="h-8 w-full rounded-lg border border-neutral-200 bg-white pr-7 pl-8 text-xs text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
               />
               {filterQuery ? (
                 <button
                   type="button"
-                  aria-label="Clear filter"
+                  aria-label={tx("Clear filter")}
                   onClick={() => setFilterQuery("")}
                   className="absolute top-1/2 right-1.5 grid size-5 -translate-y-1/2 place-items-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
                 >
@@ -844,24 +847,24 @@ function ShowcaseRowCard({
             </label>
           ) : (
             <p className="text-xs text-neutral-500">
-              Drag rows or use arrows to set the order on the home page.
+              {tx("Drag rows or use arrows to set the order on the home page.")}
             </p>
           )}
 
           <div className="ml-auto flex items-center gap-2">
             {!canReorder ? (
-              <span className="text-[11px] text-neutral-500">Clear filter to reorder</span>
+              <span className="text-[11px] text-neutral-500">{tx("Clear filter to reorder")}</span>
             ) : null}
             <div
               className="inline-flex rounded-lg bg-neutral-200/70 p-0.5"
               role="group"
-              aria-label="Layout view"
+              aria-label={tx("Layout view")}
             >
               <button
                 type="button"
                 aria-pressed={viewMode === "list"}
                 onClick={() => setViewMode("list")}
-                title="Compact list view"
+                title={tx("Compact list view")}
                 className={cn(
                   "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors",
                   viewMode === "list"
@@ -870,13 +873,13 @@ function ShowcaseRowCard({
                 )}
               >
                 <MaterialIcon name="view_list" className="text-[16px]" />
-                <span className="hidden sm:inline">List</span>
+                <span className="hidden sm:inline">{tx("List")}</span>
               </button>
               <button
                 type="button"
                 aria-pressed={viewMode === "grid"}
                 onClick={() => setViewMode("grid")}
-                title="Compact grid view"
+                title={tx("Compact grid view")}
                 className={cn(
                   "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors",
                   viewMode === "grid"
@@ -885,7 +888,7 @@ function ShowcaseRowCard({
                 )}
               >
                 <MaterialIcon name="grid_view" className="text-[16px]" />
-                <span className="hidden sm:inline">Grid</span>
+                <span className="hidden sm:inline">{tx("Grid")}</span>
               </button>
             </div>
           </div>
@@ -898,9 +901,9 @@ function ShowcaseRowCard({
           <span className="mx-auto grid size-10 place-items-center rounded-xl bg-neutral-100 text-neutral-400">
             <MaterialIcon name="inventory_2" className="text-[20px]" />
           </span>
-          <p className="mt-2.5 text-sm font-semibold text-neutral-950">No products in this row yet</p>
+          <p className="mt-2.5 text-sm font-semibold text-neutral-950">{tx("No products in this row yet")}</p>
           <p className="mx-auto mt-1 max-w-sm text-xs text-neutral-500">
-            Add published products to display them in this section on the home page.
+            {tx("Add published products to display them in this section on the home page.")}
           </p>
           <button
             type="button"
@@ -909,12 +912,12 @@ function ShowcaseRowCard({
             className={cn(adminButtonClass.primary, "mt-4 h-9 px-3.5 text-xs")}
           >
             <MaterialIcon name="add" className="text-[17px]" />
-            Add products
+            {tx("Add products")}
           </button>
         </div>
       ) : visibleItems.length === 0 ? (
         <div className="px-4 py-8 text-center text-xs text-neutral-500">
-          No products in this row match “{filterQuery}”.
+          {tx("No products in this row match “")}{filterQuery}”.
         </div>
       ) : viewMode === "grid" ? (
         <ul className="grid grid-cols-1 gap-2.5 p-3.5 sm:grid-cols-2 sm:p-5 xl:grid-cols-3">
@@ -949,13 +952,13 @@ function ShowcaseRowCard({
                 <CompactThumb product={product} size="md" />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm font-medium text-neutral-950">
-                    {product?.title || "Product unavailable"}
+                    {product?.title || tx("Product unavailable")}
                   </p>
                   <div className="mt-0.5 flex items-center gap-1.5 text-xs text-neutral-500">
                     {product ? <span className="tabular-nums">{formatTaka(product.price)}</span> : null}
                     {product && !product.published ? (
                       <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
-                        Hidden
+                        {tx("Hidden")}
                       </span>
                     ) : null}
                   </div>
@@ -964,13 +967,13 @@ function ShowcaseRowCard({
               <div className="flex items-center justify-between gap-1 border-t border-neutral-100 pt-1.5">
                 <div className="flex items-center gap-0.5">
                   <IconButton
-                    label="Move up"
+                    label={tx("Move up")}
                     icon="arrow_upward"
                     disabled={!canReorder || index === 0}
                     onClick={() => void onMove(item.id, -1)}
                   />
                   <IconButton
-                    label="Move down"
+                    label={tx("Move down")}
                     icon="arrow_downward"
                     disabled={!canReorder || index === row.items.length - 1}
                     onClick={() => void onMove(item.id, 1)}
@@ -978,12 +981,12 @@ function ShowcaseRowCard({
                 </div>
                 <div className="flex items-center gap-0.5">
                   <IconButton
-                    label="Change product"
+                    label={tx("Change product")}
                     icon="swap_horiz"
                     onClick={() => onEdit(item.id)}
                   />
                   <IconButton
-                    label="Remove product"
+                    label={tx("Remove product")}
                     icon="delete"
                     danger
                     onClick={() => onRemove(item.id)}
@@ -1054,16 +1057,16 @@ function ShowcaseRowCard({
                     <span className="min-w-0 flex-1">
                       <span className="flex items-center gap-1.5">
                         <span className="truncate text-sm font-medium text-neutral-950">
-                          {product?.title || "Product unavailable"}
+                          {product?.title || tx("Product unavailable")}
                         </span>
                         {product && !product.published ? (
                           <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                            Hidden
+                            {tx("Hidden")}
                           </span>
                         ) : null}
                       </span>
                       <span className="mt-0.5 block truncate text-xs tabular-nums text-neutral-500">
-                        {product ? formatTaka(product.price) : "Product no longer in catalog"}
+                        {product ? formatTaka(product.price) : tx("Product no longer in catalog")}
                       </span>
                     </span>
                   </button>
@@ -1072,13 +1075,13 @@ function ShowcaseRowCard({
                 <div className="flex shrink-0 items-center justify-between gap-1 border-t border-neutral-100/80 pt-1.5 pl-8 sm:justify-end sm:gap-0.5 sm:border-t-0 sm:pt-0 sm:pl-0">
                   <div className="flex items-center gap-0.5">
                     <IconButton
-                      label="Move up"
+                      label={tx("Move up")}
                       icon="arrow_upward"
                       disabled={!canReorder || index === 0}
                       onClick={() => void onMove(item.id, -1)}
                     />
                     <IconButton
-                      label="Move down"
+                      label={tx("Move down")}
                       icon="arrow_downward"
                       disabled={!canReorder || index === row.items.length - 1}
                       onClick={() => void onMove(item.id, 1)}
@@ -1088,15 +1091,15 @@ function ShowcaseRowCard({
                     <button
                       type="button"
                       onClick={() => onEdit(item.id)}
-                      aria-label="Change product"
-                      title="Change product"
+                      aria-label={tx("Change product")}
+                      title={tx("Change product")}
                       className="inline-flex h-8 items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-950 sm:size-8 sm:justify-center sm:border-0 sm:bg-transparent sm:px-0 sm:text-neutral-500"
                     >
                       <MaterialIcon name="swap_horiz" className="text-[17px]" />
-                      <span className="sm:hidden">Swap</span>
+                      <span className="sm:hidden">{tx("Swap")}</span>
                     </button>
                     <IconButton
-                      label="Remove product"
+                      label={tx("Remove product")}
                       icon="delete"
                       danger
                       onClick={() => onRemove(item.id)}
@@ -1135,6 +1138,7 @@ function ShowcaseProductPicker({
   onSave: () => void;
   onClose: () => void;
 }) {
+  const { tx } = useI18n();
   const searchId = useId();
   const [query, setQuery] = useState("");
   const creating = selected === "new";
@@ -1154,9 +1158,9 @@ function ShowcaseProductPicker({
   if (missing) {
     return (
       <p className="text-sm text-neutral-600">
-        This product is no longer in {heading}.{" "}
+        {tx("This product is no longer in")} {heading}.{" "}
         <button type="button" data-form-dismiss="" onClick={onClose} className="font-medium text-primary">
-          Close
+          {tx("Close")}
         </button>
       </p>
     );
@@ -1192,7 +1196,7 @@ function ShowcaseProductPicker({
         <div className="flex items-center gap-3 rounded-xl bg-neutral-50 p-2.5 ring-1 ring-neutral-200/80">
           <CompactThumb product={currentSingle} size="md" />
           <div className="min-w-0">
-            <p className="text-[11px] font-medium text-neutral-500">Selected product</p>
+            <p className="text-[11px] font-medium text-neutral-500">{tx("Selected product")}</p>
             <p className="truncate text-sm font-semibold text-neutral-950">{currentSingle.title}</p>
             <p className="text-xs tabular-nums text-neutral-500">
               {formatTaka(currentSingle.price)}
@@ -1214,7 +1218,7 @@ function ShowcaseProductPicker({
           autoFocus={autoFocus}
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search published products…"
+          placeholder={tx("Search published products…")}
           className="h-10 w-full rounded-xl border border-neutral-200 bg-white pr-3 pl-9 text-sm text-neutral-950 outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
         />
       </div>
@@ -1225,7 +1229,7 @@ function ShowcaseProductPicker({
           <span>
             {draft.multi.length > 0 ? (
               <strong className="font-semibold text-neutral-900">
-                {draft.multi.length} selected
+                {draft.multi.length} {tx("selected")}
               </strong>
             ) : (
               `${filteredOptions.length} available to add`
@@ -1238,7 +1242,7 @@ function ShowcaseProductPicker({
                 onClick={selectAllVisible}
                 className="font-medium text-primary hover:underline"
               >
-                Select all ({filteredOptions.length})
+                {tx("Select all (")}{filteredOptions.length})
               </button>
             ) : null}
             {draft.multi.length > 0 ? (
@@ -1247,7 +1251,7 @@ function ShowcaseProductPicker({
                 onClick={() => onDraft({ single: null, multi: [] })}
                 className="font-medium text-neutral-500 hover:text-neutral-900"
               >
-                Clear
+                {tx("Clear")}
               </button>
             ) : null}
           </div>
@@ -1260,7 +1264,7 @@ function ShowcaseProductPicker({
           <p className="px-4 py-8 text-center text-xs text-neutral-500">
             {needle
               ? `No published products match “${query}”.`
-              : "Every published product is already in this row."}
+              : tx("Every published product is already in this row.")}
           </p>
         ) : (
           filteredOptions.map((item) => {
@@ -1319,7 +1323,7 @@ function ShowcaseProductPicker({
           onClick={onClose}
           className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
         >
-          Cancel
+          {tx("Cancel")}
         </button>
         <button
           type="button"
@@ -1328,12 +1332,12 @@ function ShowcaseProductPicker({
           className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
         >
           {saving
-            ? "Saving…"
+            ? tx("Saving…")
             : creating
               ? draft.multi.length > 1
                 ? `Add ${draft.multi.length} products`
-                : "Add product"
-              : "Save changes"}
+                : tx("Add product")
+              : tx("Save changes")}
         </button>
       </div>
     </div>

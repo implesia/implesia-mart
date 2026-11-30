@@ -29,6 +29,7 @@ import {
 } from "../../_components/admin-ui";
 import { ImageField, VIDEO_ACCEPT, uploadVideo } from "../../_components/image-field";
 import { HomeCmsHeader } from "./home-cms-header";
+import { useI18n } from "@/lib/i18n/provider";
 
 const SAME = (a: HomeMediaAdmin, b: HomeMediaAdmin) => JSON.stringify(a) === JSON.stringify(b);
 const TYPES: { id: HomeMediaType; label: string; icon: string }[] = [
@@ -44,6 +45,7 @@ function revokeBlobs(...srcs: string[]) {
 }
 
 export function HomeMediaEditor() {
+  const { tx } = useI18n();
   const [saved, setSaved] = useState<HomeMediaAdmin | null>(null);
   const [draft, setDraft] = useState<HomeMediaAdmin>(blankHomeMedia);
   const [loadError, setLoadError] = useState("");
@@ -126,8 +128,8 @@ export function HomeMediaEditor() {
 
   const header = (
     <HomeCmsHeader
-      title="Video / media"
-      description="An image, uploaded video, or YouTube video shown directly above customer reviews. Hidden until you turn it on."
+      title={tx("Video / media")}
+      description={tx("An image, uploaded video, or YouTube video shown directly above customer reviews. Hidden until you turn it on.")}
       sectionId="media"
       extra={
         saved ? (
@@ -137,7 +139,7 @@ export function HomeMediaEditor() {
             disabled={!dirty || busy || picking}
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
-            {busy ? "Saving…" : "Save section"}
+            {busy ? tx("Saving…") : tx("Save section")}
           </button>
         ) : undefined
       }
@@ -171,7 +173,7 @@ export function HomeMediaEditor() {
 
       {saved.mediaNeedsUpload ? (
         <AdminNotice tone="warning">
-          A saved file can no longer be shown on the site. Upload it again and save.
+          {tx("A saved file can no longer be shown on the site. Upload it again and save.")}
         </AdminNotice>
       ) : null}
 
@@ -179,9 +181,9 @@ export function HomeMediaEditor() {
       <section className="overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-neutral-200/90">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 px-4 py-3 sm:px-5">
           <div>
-            <h2 className="text-sm font-semibold text-neutral-950">Live preview</h2>
+            <h2 className="text-sm font-semibold text-neutral-950">{tx("Live preview")}</h2>
             <p className="mt-0.5 text-xs text-neutral-500">
-              Preview how your image, video, or YouTube showcase appears on the home page.
+              {tx("Preview how your image, video, or YouTube showcase appears on the home page.")}
             </p>
           </div>
           <span
@@ -198,7 +200,7 @@ export function HomeMediaEditor() {
                 draft.isActive && preview ? "bg-emerald-500" : "bg-neutral-400",
               )}
             />
-            {draft.isActive && preview ? "Live on home page" : "Hidden"}
+            {draft.isActive && preview ? tx("Live on home page") : tx("Hidden")}
           </span>
         </div>
 
@@ -212,9 +214,9 @@ export function HomeMediaEditor() {
               <span className="grid size-11 place-items-center rounded-2xl bg-neutral-100 text-neutral-400">
                 <MaterialIcon name="smart_display" className="text-[24px]" />
               </span>
-              <p className="mt-2.5 text-sm font-semibold text-neutral-900">No media configured yet</p>
+              <p className="mt-2.5 text-sm font-semibold text-neutral-900">{tx("No media configured yet")}</p>
               <p className="mt-1 max-w-sm text-xs text-neutral-500">
-                Upload an image or MP4/WEBM video, or paste a YouTube link below to preview this section.
+                {tx("Upload an image or MP4/WEBM video, or paste a YouTube link below to preview this section.")}
               </p>
             </div>
           )}
@@ -227,9 +229,9 @@ export function HomeMediaEditor() {
           {/* Card 1: Visibility & Media Source */}
           <section className="space-y-4 rounded-2xl bg-white p-4 shadow-xs ring-1 ring-neutral-200/90 sm:p-5">
             <div>
-              <h2 className="text-sm font-semibold text-neutral-950">Visibility &amp; Media source</h2>
+              <h2 className="text-sm font-semibold text-neutral-950">{tx("Visibility &amp; Media source")}</h2>
               <p className="mt-0.5 text-xs text-neutral-500">
-                Choose between a 16:9 image, uploaded video, or YouTube embed.
+                {tx("Choose between a 16:9 image, uploaded video, or YouTube embed.")}
               </p>
             </div>
 
@@ -240,7 +242,7 @@ export function HomeMediaEditor() {
 
             <fieldset>
               <legend className="mb-1.5 text-xs font-semibold text-neutral-700 sm:text-sm sm:font-medium">
-                Media type
+                {tx("Media type")}
               </legend>
               <div className="grid grid-cols-3 gap-2" role="radiogroup">
                 {TYPES.map((type) => {
@@ -260,7 +262,7 @@ export function HomeMediaEditor() {
                       )}
                     >
                       <MaterialIcon name={type.icon} className="text-[18px]" />
-                      <span className="truncate">{type.label}</span>
+                      <span className="truncate">{tx(type.label)}</span>
                     </button>
                   );
                 })}
@@ -270,21 +272,21 @@ export function HomeMediaEditor() {
             {draft.mediaType === "image" ? (
               <div className="space-y-1.5">
                 <ImageField
-                  label="Image"
+                  label={tx("Image")}
                   variant="thumb"
                   value={adminCoverSrc(draft.imageSrc)}
                   onChange={(imageSrc) => change({ imageSrc })}
                   onBusy={setPicking}
                 />
                 <p className="text-xs text-neutral-500">
-                  Wide 16:9 image, about 1920 × 1080 px (JPG, PNG, WEBP or GIF, up to 5 MB).
+                  {tx("Wide 16:9 image, about 1920 × 1080 px (JPG, PNG, WEBP or GIF, up to 5 MB).")}
                 </p>
               </div>
             ) : null}
 
             {draft.mediaType === "video" ? (
               <div className="rounded-xl border border-neutral-200/80 bg-[#fafbfc] p-3.5">
-                <FieldLabel htmlFor={`${id}-video`}>Video file (MP4 or WEBM, up to 50 MB)</FieldLabel>
+                <FieldLabel htmlFor={`${id}-video`}>{tx("Video file (MP4 or WEBM, up to 50 MB)")}</FieldLabel>
                 <div className="mt-1.5 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
                   <label
                     htmlFor={`${id}-video`}
@@ -294,7 +296,7 @@ export function HomeMediaEditor() {
                     )}
                   >
                     <MaterialIcon name="upload" className="text-[18px]" />
-                    {draft.videoSrc ? "Replace video" : "Choose video"}
+                    {draft.videoSrc ? tx("Replace video") : tx("Choose video")}
                   </label>
                   <input
                     id={`${id}-video`}
@@ -315,23 +317,23 @@ export function HomeMediaEditor() {
                         change({ videoSrc: "" });
                       }}
                     >
-                      Remove video
+                      {tx("Remove video")}
                     </button>
                   ) : null}
                 </div>
                 <p className="mt-2 text-xs text-neutral-500">
                   {draft.videoSrc.startsWith("blob:")
-                    ? "New video ready — uploads when you save."
+                    ? tx("New video ready — uploads when you save.")
                     : draft.videoSrc
-                      ? "Video saved."
-                      : "No video selected yet."}
+                      ? tx("Video saved.")
+                      : tx("No video selected yet.")}
                 </p>
               </div>
             ) : null}
 
             {draft.mediaType === "youtube" ? (
               <div>
-                <FieldLabel htmlFor={`${id}-yt`}>YouTube link</FieldLabel>
+                <FieldLabel htmlFor={`${id}-yt`}>{tx("YouTube link")}</FieldLabel>
                 <input
                   id={`${id}-yt`}
                   className={cn(adminFieldClass, youtubeBad && "border-red-400")}
@@ -347,8 +349,8 @@ export function HomeMediaEditor() {
                   className={cn("mt-1 text-xs", youtubeBad ? "text-red-700" : "text-neutral-500")}
                 >
                   {youtubeBad
-                    ? "This is not a valid YouTube link."
-                    : "Supports youtube.com/watch, youtu.be, or Shorts links. Plays without cookies until tapped."}
+                    ? tx("This is not a valid YouTube link.")
+                    : tx("Supports youtube.com/watch, youtu.be, or Shorts links. Plays without cookies until tapped.")}
                 </p>
               </div>
             ) : null}
@@ -356,7 +358,7 @@ export function HomeMediaEditor() {
             {draft.mediaType !== "image" ? (
               <div className="space-y-1.5">
                 <ImageField
-                  label="Custom thumbnail (optional)"
+                  label={tx("Custom thumbnail (optional)")}
                   variant="thumb"
                   value={adminCoverSrc(draft.thumbnailSrc)}
                   onChange={(thumbnailSrc) => change({ thumbnailSrc })}
@@ -364,8 +366,8 @@ export function HomeMediaEditor() {
                 />
                 <p className="text-xs text-neutral-500">
                   {draft.mediaType === "video"
-                    ? "Shown before the video plays (16:9, up to 5 MB)."
-                    : "Shown with a play button before loading. Leave blank to use YouTube's thumbnail."}
+                    ? tx("Shown before the video plays (16:9, up to 5 MB).")
+                    : tx("Shown with a play button before loading. Leave blank to use YouTube's thumbnail.")}
                 </p>
               </div>
             ) : null}
@@ -373,8 +375,8 @@ export function HomeMediaEditor() {
             <div>
               <FieldLabel htmlFor={`${id}-alt`}>
                 {draft.mediaType === "image"
-                  ? "Image description (alt text)"
-                  : "Video title for screen readers (optional)"}
+                  ? tx("Image description (alt text)")
+                  : tx("Video title for screen readers (optional)")}
               </FieldLabel>
               <input
                 id={`${id}-alt`}
@@ -391,45 +393,45 @@ export function HomeMediaEditor() {
           <section className="flex flex-col justify-between gap-4 rounded-2xl bg-white p-4 shadow-xs ring-1 ring-neutral-200/90 sm:p-5">
             <div className="space-y-4">
               <div>
-                <h2 className="text-sm font-semibold text-neutral-950">Section copy &amp; Button</h2>
+                <h2 className="text-sm font-semibold text-neutral-950">{tx("Section copy &amp; Button")}</h2>
                 <p className="mt-0.5 text-xs text-neutral-500">
-                  Add a heading, short caption, and optional button to guide shoppers.
+                  {tx("Add a heading, short caption, and optional button to guide shoppers.")}
                 </p>
               </div>
 
               <div>
-                <FieldLabel htmlFor={`${id}-heading`}>Heading</FieldLabel>
+                <FieldLabel htmlFor={`${id}-heading`}>{tx("Heading")}</FieldLabel>
                 <input
                   id={`${id}-heading`}
                   className={adminFieldClass}
                   value={draft.heading}
                   maxLength={HOME_MEDIA_LIMITS.heading}
-                  placeholder="e.g. See how it works"
+                  placeholder={tx("e.g. See how it works")}
                   onChange={(e) => change({ heading: e.target.value })}
                 />
               </div>
 
               <div>
-                <FieldLabel htmlFor={`${id}-sub`}>Subheading (optional)</FieldLabel>
+                <FieldLabel htmlFor={`${id}-sub`}>{tx("Subheading (optional)")}</FieldLabel>
                 <input
                   id={`${id}-sub`}
                   className={adminFieldClass}
                   value={draft.subheading}
                   maxLength={HOME_MEDIA_LIMITS.subheading}
-                  placeholder="Short line under the heading"
+                  placeholder={tx("Short line under the heading")}
                   onChange={(e) => change({ subheading: e.target.value })}
                 />
               </div>
 
               <div>
-                <FieldLabel htmlFor={`${id}-desc`}>Short description under the media (optional)</FieldLabel>
+                <FieldLabel htmlFor={`${id}-desc`}>{tx("Short description under the media (optional)")}</FieldLabel>
                 <textarea
                   id={`${id}-desc`}
                   rows={3}
                   className={cn(adminFieldClass, "h-auto py-2.5")}
                   value={draft.description}
                   maxLength={HOME_MEDIA_LIMITS.description}
-                  placeholder="Add extra context or highlights…"
+                  placeholder={tx("Add extra context or highlights…")}
                   onChange={(e) => change({ description: e.target.value })}
                 />
               </div>
@@ -442,29 +444,29 @@ export function HomeMediaEditor() {
                     checked={draft.ctaEnabled}
                     onChange={(e) => change({ ctaEnabled: e.target.checked })}
                   />
-                  Show a call-to-action button
+                  {tx("Show a call-to-action button")}
                 </label>
                 {draft.ctaEnabled ? (
                   <div className="grid gap-3 sm:grid-cols-2">
                     <div>
-                      <FieldLabel htmlFor={`${id}-cta`}>Button text</FieldLabel>
+                      <FieldLabel htmlFor={`${id}-cta`}>{tx("Button text")}</FieldLabel>
                       <input
                         id={`${id}-cta`}
                         className={cn(adminFieldClass, "bg-white")}
                         value={draft.ctaLabel}
                         maxLength={HOME_MEDIA_LIMITS.ctaLabel}
-                        placeholder="e.g. Explore collection"
+                        placeholder={tx("e.g. Explore collection")}
                         onChange={(e) => change({ ctaLabel: e.target.value })}
                       />
                     </div>
                     <div>
-                      <FieldLabel htmlFor={`${id}-href`}>Button link</FieldLabel>
+                      <FieldLabel htmlFor={`${id}-href`}>{tx("Button link")}</FieldLabel>
                       <input
                         id={`${id}-href`}
                         className={cn(adminFieldClass, "bg-white")}
                         value={draft.ctaHref}
                         maxLength={HOME_MEDIA_LIMITS.ctaHref}
-                        placeholder="/products or https://…"
+                        placeholder={tx("/products or https://…")}
                         onChange={(e) => change({ ctaHref: e.target.value })}
                       />
                     </div>
@@ -477,9 +479,9 @@ export function HomeMediaEditor() {
             <div className="flex flex-col-reverse gap-2 border-t border-neutral-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
               <span className="text-center text-xs text-neutral-500 sm:text-left">
                 {dirty ? (
-                  <span className="font-medium text-amber-700">You have unsaved changes</span>
+                  <span className="font-medium text-amber-700">{tx("You have unsaved changes")}</span>
                 ) : (
-                  "All changes saved"
+                  tx("All changes saved")
                 )}
               </span>
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
@@ -492,7 +494,7 @@ export function HomeMediaEditor() {
                     }}
                     className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
                   >
-                    Discard
+                    {tx("Discard")}
                   </button>
                 ) : null}
                 <button
@@ -500,7 +502,7 @@ export function HomeMediaEditor() {
                   className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
                   disabled={!dirty || busy || picking}
                 >
-                  {busy ? "Saving…" : "Save section"}
+                  {busy ? tx("Saving…") : tx("Save section")}
                 </button>
               </div>
             </div>

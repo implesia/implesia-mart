@@ -2,6 +2,12 @@
 
 Newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Page copy in the dictionaries (2026-11-30).**
+  - Admin editors, the admin dashboard, the customer dashboard, the dropshipper portal (including apply), and the remaining auth-page sentences now go through `tx()` and `lib/i18n/phrases.ts`. CMS section names and counted filter tabs are included. English mode keeps the original sentence. Bangla mode uses the short translation. COD, bKash, Nagad, Steadfast, and OTP stay as written. Amounts keep ৳ and Western digits.
+  - Saved CMS field values, product names, and other text typed by a person stay as stored. A new sentence in these surfaces is a new entry in both `phraseEn` and `phraseBn`. See `docs/HANDOFF.md`.
+  - Files touched: `lib/i18n/phrases.ts`, `lib/i18n/translate.ts`, `lib/i18n/provider.tsx`, `tests/i18n.test.ts`, admin, dashboard, dropshipper, and auth pages, `docs/CHANGELOG.md`, `docs/TODO.md`, `docs/HANDOFF.md`.
+  - Backend (`implesia-mart-backend`): no change.
+
 - **Bilingual shells (2026-11-30).**
   - Bangla and English dictionaries in `lib/i18n`. Customer dashboard, dropshipper portal, and admin chrome (nav, top bar, language switch) plus the customer login, register, and admin login pages read those dictionaries. A missing key falls back to English and warns in development.
   - Defaults: portal Bangla (`im_lang_portal`), admin English (`im_lang_admin`), auth pages follow the last choice (`im_lang`, default Bangla). The বাংলা | EN switch stays on the current page and writes the cookie. After login the saved preference is applied.

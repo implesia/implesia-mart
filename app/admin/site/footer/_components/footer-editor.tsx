@@ -39,6 +39,7 @@ import {
 } from "../../../_components/admin-ui";
 import { ImageField } from "../../../_components/image-field";
 import { useConfirmDelete } from "../../../_components/confirm-delete";
+import { useI18n } from "@/lib/i18n/provider";
 
 const SAME = (a: FooterAdmin, b: FooterAdmin) => JSON.stringify(a) === JSON.stringify(b);
 const iconButton =
@@ -61,6 +62,7 @@ function RowTools({
   onMove: (to: number) => void;
   onRemove: () => void;
 }) {
+  const { tx } = useI18n();
   return (
     <div className="flex flex-wrap items-center justify-between gap-2 border-t border-neutral-200/70 pt-2.5">
       <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 rounded-full bg-white px-3 py-1 text-xs font-medium text-neutral-700 ring-1 ring-neutral-200/90 transition-colors hover:bg-neutral-50">
@@ -70,7 +72,7 @@ function RowTools({
           onChange={(e) => onEnabled(e.target.checked)}
           className="size-4 accent-primary"
         />
-        <span>{enabled ? "Visible" : "Hidden"}</span>
+        <span>{enabled ? tx("Visible") : tx("Hidden")}</span>
         <span className="sr-only"> {label}</span>
       </label>
       <div className="flex items-center gap-1.5">
@@ -80,7 +82,7 @@ function RowTools({
           disabled={index === 0}
           onClick={() => onMove(index - 1)}
           aria-label={`Move ${label} up`}
-          title="Move up"
+          title={tx("Move up")}
         >
           <MaterialIcon name="arrow_upward" className="text-[18px]" />
         </button>
@@ -90,7 +92,7 @@ function RowTools({
           disabled={index === count - 1}
           onClick={() => onMove(index + 1)}
           aria-label={`Move ${label} down`}
-          title="Move down"
+          title={tx("Move down")}
         >
           <MaterialIcon name="arrow_downward" className="text-[18px]" />
         </button>
@@ -99,7 +101,7 @@ function RowTools({
           className={cn(iconButton, "hover:bg-red-50 hover:text-red-700 hover:ring-red-200")}
           onClick={onRemove}
           aria-label={`Remove ${label}`}
-          title="Remove"
+          title={tx("Remove")}
         >
           <MaterialIcon name="delete" className="text-[18px]" />
         </button>
@@ -119,6 +121,7 @@ export function LinkList({
   max: number;
   onChange: (links: FooterLink[]) => void;
 }) {
+  const { tx } = useI18n();
   const id = useId();
   const patch = (index: number, change: Partial<FooterLink>) =>
     onChange(links.map((item, i) => (i === index ? { ...item, ...change } : item)));
@@ -126,7 +129,7 @@ export function LinkList({
     <div className="space-y-3">
       {links.length === 0 ? (
         <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50/70 px-4 py-6 text-center text-sm text-neutral-500">
-          No links yet. Add your first link below.
+          {tx("No links yet. Add your first link below.")}
         </div>
       ) : null}
       {links.map((item, index) => {
@@ -162,29 +165,29 @@ export function LinkList({
                   className={cn("size-1.5 rounded-full", item.enabled ? "bg-emerald-500" : "bg-neutral-400")}
                   aria-hidden
                 />
-                {item.enabled ? "Shown" : "Hidden"}
+                {item.enabled ? tx("Shown") : tx("Hidden")}
               </span>
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="min-w-0">
-                <FieldLabel htmlFor={`${id}-l-${index}`}>Label</FieldLabel>
+                <FieldLabel htmlFor={`${id}-l-${index}`}>{tx("Label")}</FieldLabel>
                 <input
                   id={`${id}-l-${index}`}
                   className={adminFieldClass}
                   value={item.label}
                   maxLength={FOOTER_LIMITS.linkLabel}
-                  placeholder="e.g. Products"
+                  placeholder={tx("e.g. Products")}
                   onChange={(e) => patch(index, { label: e.target.value })}
                 />
               </div>
               <div className="min-w-0">
-                <FieldLabel htmlFor={`${id}-h-${index}`}>Link URL or path</FieldLabel>
+                <FieldLabel htmlFor={`${id}-h-${index}`}>{tx("Link URL or path")}</FieldLabel>
                 <input
                   id={`${id}-h-${index}`}
                   className={adminFieldClass}
                   value={item.href}
                   maxLength={FOOTER_LIMITS.linkHref}
-                  placeholder="/page, https://…, mailto:…, tel:…"
+                  placeholder={tx("/page, https://…, mailto:…, tel:…")}
                   onChange={(e) => patch(index, { href: e.target.value })}
                 />
               </div>
@@ -208,7 +211,7 @@ export function LinkList({
         onClick={() => onChange([...links, blankLink()])}
       >
         <MaterialIcon name="add" className="text-[18px]" />
-        Add link
+        {tx("Add link")}
       </button>
     </div>
   );
@@ -317,6 +320,7 @@ function ToggleCard({
 }
 
 export function FooterEditor() {
+  const { tx } = useI18n();
   const [saved, setSaved] = useState<FooterAdmin | null>(null);
   const [draft, setDraft] = useState<FooterAdmin | null>(null);
   const [contact, setContact] = useState<ContactDetails>(FALLBACK_CONTACT_DETAILS);
@@ -352,8 +356,8 @@ export function FooterEditor() {
 
   const header = (
     <AdminPageHeader
-      title="Footer"
-      description="Manage the brand intro, link columns, trust highlights, and legal links shown at the bottom of every storefront page."
+      title={tx("Footer")}
+      description={tx("Manage the brand intro, link columns, trust highlights, and legal links shown at the bottom of every storefront page.")}
       action={
         <a
           href="/"
@@ -361,7 +365,7 @@ export function FooterEditor() {
           rel="noreferrer"
           className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 text-sm font-medium text-neutral-800 ring-1 ring-neutral-200 transition-colors hover:bg-neutral-50 sm:w-auto"
         >
-          View on site
+          {tx("View on site")}
           <MaterialIcon name="open_in_new" className="text-[18px]" />
         </a>
       }
@@ -468,9 +472,9 @@ export function FooterEditor() {
             <MaterialIcon name="branding_watermark" className="text-[20px]" />
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] font-medium text-neutral-500">Footer logo</p>
+            <p className="text-[11px] font-medium text-neutral-500">{tx("Footer logo")}</p>
             <p className="truncate text-sm font-semibold text-neutral-950">
-              {draft.logoSrc ? "Custom logo" : "Built-in"}
+              {draft.logoSrc ? tx("Custom logo") : tx("Built-in")}
             </p>
           </div>
         </div>
@@ -480,11 +484,11 @@ export function FooterEditor() {
             <MaterialIcon name="view_column" className="text-[20px]" />
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] font-medium text-neutral-500">Link columns</p>
+            <p className="text-[11px] font-medium text-neutral-500">{tx("Link columns")}</p>
             <p className="truncate text-sm font-semibold text-neutral-950 tabular-nums">
-              {visibleColumns} visible
+              {visibleColumns} {tx("visible")}
               <span className="ml-1 hidden font-normal text-neutral-500 sm:inline">
-                ({totalColumnLinks} links)
+                ({totalColumnLinks} {tx("links)")}
               </span>
             </p>
           </div>
@@ -495,9 +499,9 @@ export function FooterEditor() {
             <MaterialIcon name="verified" className="text-[20px]" />
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] font-medium text-neutral-500">Trust points</p>
+            <p className="text-[11px] font-medium text-neutral-500">{tx("Trust points")}</p>
             <p className="truncate text-sm font-semibold text-neutral-950 tabular-nums">
-              {visibleTrust} / {FOOTER_LIMITS.trustPoints} shown
+              {visibleTrust} / {FOOTER_LIMITS.trustPoints} {tx("shown")}
             </p>
           </div>
         </div>
@@ -512,9 +516,9 @@ export function FooterEditor() {
             <MaterialIcon name={dirty ? "edit_note" : "check_circle"} className="text-[20px]" />
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] font-medium text-neutral-500">Publish status</p>
+            <p className="text-[11px] font-medium text-neutral-500">{tx("Publish status")}</p>
             <p className="truncate text-sm font-semibold text-neutral-950">
-              {dirty ? "Unsaved draft" : saved.isDefault ? "Built-in default" : "Live on site"}
+              {dirty ? tx("Unsaved draft") : saved.isDefault ? tx("Built-in default") : tx("Live on site")}
             </p>
           </div>
         </div>
@@ -522,7 +526,7 @@ export function FooterEditor() {
 
       {/* Horizontal quick-jump section pills */}
       <nav
-        aria-label="Footer sections"
+        aria-label={tx("Footer sections")}
         className="flex items-center gap-1.5 overflow-x-auto pb-1 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
       >
         {FOOTER_SECTIONS_NAV.map((sec) => (
@@ -532,19 +536,19 @@ export function FooterEditor() {
             className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-white px-3 text-xs font-medium text-neutral-700 ring-1 ring-neutral-200/90 transition-colors hover:bg-primary/5 hover:text-primary hover:ring-primary/30 sm:h-9 sm:px-3.5"
           >
             <MaterialIcon name={sec.icon} className="text-[15px]" />
-            {sec.label}
+            {tx(sec.label)}
           </a>
         ))}
       </nav>
 
       {saved.isDefault ? (
         <AdminNotice tone="success">
-          Showing the built-in footer. Make a change and save to start managing it here.
+          {tx("Showing the built-in footer. Make a change and save to start managing it here.")}
         </AdminNotice>
       ) : null}
       {saved.logoNeedsUpload ? (
         <AdminNotice tone="warning">
-          The saved logo can no longer be shown on the site. Upload it again and save.
+          {tx("The saved logo can no longer be shown on the site. Upload it again and save.")}
         </AdminNotice>
       ) : null}
 
@@ -562,15 +566,15 @@ export function FooterEditor() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 id={`${id}-preview`} className="text-sm font-semibold tracking-tight text-white sm:text-base">
-                  Live storefront preview
+                  {tx("Live storefront preview")}
                 </h2>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-200 uppercase ring-1 ring-emerald-300/25">
                   <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden />
-                  Instant
+                  {tx("Instant")}
                 </span>
               </div>
               <p className="text-xs text-white/65">
-                What visitors will see once you save (unsaved changes included).
+                {tx("What visitors will see once you save (unsaved changes included).")}
               </p>
             </div>
           </div>
@@ -578,7 +582,7 @@ export function FooterEditor() {
           <div
             className="inline-flex w-full rounded-full bg-white/10 p-1 ring-1 ring-white/15 sm:w-auto"
             role="group"
-            aria-label="Footer preview viewport"
+            aria-label={tx("Footer preview viewport")}
           >
             <button
               type="button"
@@ -591,7 +595,7 @@ export function FooterEditor() {
               )}
             >
               <MaterialIcon name="desktop_windows" className="text-[16px]" />
-              Desktop
+              {tx("Desktop")}
             </button>
             <button
               type="button"
@@ -604,7 +608,7 @@ export function FooterEditor() {
               )}
             >
               <MaterialIcon name="smartphone" className="text-[16px]" />
-              Mobile
+              {tx("Mobile")}
             </button>
           </div>
         </div>
@@ -625,9 +629,9 @@ export function FooterEditor() {
       <form onSubmit={onSubmit} className="grid min-w-0 gap-4 sm:gap-5" aria-busy={busy}>
         <div id="footer-brand" className="scroll-mt-20">
           <Card
-            title="Brand & identity"
+            title={tx("Brand & identity")}
             icon="branding_watermark"
-            hint="Shown at the top left of the footer along with your store summary, service area, and copyright notice."
+            hint={tx("Shown at the top left of the footer along with your store summary, service area, and copyright notice.")}
             badge={
               <span
                 className={cn(
@@ -635,14 +639,14 @@ export function FooterEditor() {
                   draft.logoSrc ? "bg-primary/10 text-primary" : "bg-neutral-100 text-neutral-600",
                 )}
               >
-                {draft.logoSrc ? "Custom logo" : "Built-in logo"}
+                {draft.logoSrc ? tx("Custom logo") : tx("Built-in logo")}
               </span>
             }
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <FieldLabel htmlFor={`${id}-brand`}>Brand name</FieldLabel>
+                  <FieldLabel htmlFor={`${id}-brand`}>{tx("Brand name")}</FieldLabel>
                   <span className="text-xs text-neutral-400 tabular-nums">
                     {draft.brandName.length}/{FOOTER_LIMITS.brandName}
                   </span>
@@ -657,7 +661,7 @@ export function FooterEditor() {
               </div>
               <div className="min-w-0">
                 <div className="flex items-center justify-between gap-2">
-                  <FieldLabel htmlFor={`${id}-copy`}>Copyright text</FieldLabel>
+                  <FieldLabel htmlFor={`${id}-copy`}>{tx("Copyright text")}</FieldLabel>
                   <span className="text-xs text-neutral-400 tabular-nums">
                     {draft.copyrightText.length}/{FOOTER_LIMITS.copyrightText}
                   </span>
@@ -671,8 +675,7 @@ export function FooterEditor() {
                   aria-describedby={`${id}-copy-hint`}
                 />
                 <p id={`${id}-copy-hint`} className="mt-1.5 text-xs text-neutral-500">
-                  Use <code className="rounded bg-neutral-100 px-1 py-0.5 text-[11px]">{"{year}"}</code> for the
-                  current year — renders as{" "}
+                  {tx("Use")} <code className="rounded bg-neutral-100 px-1 py-0.5 text-[11px]">{tx("{year}")}</code> {tx("for the current year — renders as")}{" "}
                   <span className="font-medium text-neutral-700">
                     {copyrightLine(draft.copyrightText, currentYear) || "—"}
                   </span>
@@ -680,7 +683,7 @@ export function FooterEditor() {
               </div>
               <div className="min-w-0 sm:col-span-2">
                 <div className="flex items-center justify-between gap-2">
-                  <FieldLabel htmlFor={`${id}-desc`}>Description</FieldLabel>
+                  <FieldLabel htmlFor={`${id}-desc`}>{tx("Description")}</FieldLabel>
                   <span className="text-xs text-neutral-400 tabular-nums">
                     {draft.description.length}/{FOOTER_LIMITS.description}
                   </span>
@@ -696,7 +699,7 @@ export function FooterEditor() {
               </div>
               <div className="min-w-0 sm:col-span-2">
                 <div className="flex items-center justify-between gap-2">
-                  <FieldLabel htmlFor={`${id}-address`}>Address or service area (optional)</FieldLabel>
+                  <FieldLabel htmlFor={`${id}-address`}>{tx("Address or service area (optional)")}</FieldLabel>
                   <span className="text-xs text-neutral-400 tabular-nums">
                     {draft.address.length}/{FOOTER_LIMITS.address}
                   </span>
@@ -715,7 +718,7 @@ export function FooterEditor() {
             <div className="grid gap-4 border-t border-neutral-100 pt-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
               <div className="min-w-0">
                 <ImageField
-                  label="Footer logo (optional, replaces the built-in logo)"
+                  label={tx("Footer logo (optional, replaces the built-in logo)")}
                   variant="thumb"
                   value={adminCoverSrc(draft.logoSrc)}
                   onChange={(logoSrc) => change({ logoSrc })}
@@ -726,7 +729,7 @@ export function FooterEditor() {
                 {draft.logoSrc ? (
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <FieldLabel htmlFor={`${id}-logo-alt`}>Logo description (alt text)</FieldLabel>
+                      <FieldLabel htmlFor={`${id}-logo-alt`}>{tx("Logo description (alt text)")}</FieldLabel>
                       <span className="text-xs text-neutral-400 tabular-nums">
                         {draft.logoAlt.length}/{FOOTER_LIMITS.logoAlt}
                       </span>
@@ -741,10 +744,9 @@ export function FooterEditor() {
                   </div>
                 ) : null}
                 <div className="rounded-xl border border-neutral-200/80 bg-neutral-50/80 p-3.5 text-xs leading-relaxed text-neutral-600">
-                  <p className="font-semibold text-neutral-800">Dark-surface logo tip</p>
+                  <p className="font-semibold text-neutral-800">{tx("Dark-surface logo tip")}</p>
                   <p className="mt-1">
-                    Because the storefront footer uses a dark background, a white or light-colored transparent PNG/SVG
-                    logo will stay crisp and legible.
+                    {tx("Because the storefront footer uses a dark background, a white or light-colored transparent PNG/SVG logo will stay crisp and legible.")}
                   </p>
                 </div>
               </div>
@@ -754,15 +756,15 @@ export function FooterEditor() {
 
         <div id="footer-contact" className="scroll-mt-20">
           <Card
-            title="Contact & social visibility"
+            title={tx("Contact & social visibility")}
             icon="contact_phone"
-            hint="Phone, email, WhatsApp and social links stay synced from the Contact page so you only update them once."
+            hint={tx("Phone, email, WhatsApp and social links stay synced from the Contact page so you only update them once.")}
             badge={
               <Link
                 href="/admin/site/contact"
                 className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-3 py-1 text-xs font-semibold text-neutral-700 transition-colors hover:bg-primary/10 hover:text-primary"
               >
-                Edit contact info
+                {tx("Edit contact info")}
                 <MaterialIcon name="arrow_forward" className="text-[14px]" />
               </Link>
             }
@@ -772,22 +774,22 @@ export function FooterEditor() {
                 checked={draft.showContact}
                 onChange={(showContact) => change({ showContact })}
                 icon="call"
-                title="Phone & email"
-                description="Show hotline number and support email in the brand column."
+                title={tx("Phone & email")}
+                description={tx("Show hotline number and support email in the brand column.")}
               />
               <ToggleCard
                 checked={draft.showSocial}
                 onChange={(showSocial) => change({ showSocial })}
                 icon="share"
-                title="Social icons"
-                description="Display active WhatsApp, Facebook, and LinkedIn icon buttons."
+                title={tx("Social icons")}
+                description={tx("Display active WhatsApp, Facebook, and LinkedIn icon buttons.")}
               />
               <ToggleCard
                 checked={draft.showWhatsappCta}
                 onChange={(showWhatsappCta) => change({ showWhatsappCta })}
                 icon="chat"
-                title="WhatsApp CTA"
-                description="Show the prominent WhatsApp chat button beside trust points."
+                title={tx("WhatsApp CTA")}
+                description={tx("Show the prominent WhatsApp chat button beside trust points.")}
               />
             </div>
           </Card>
@@ -795,18 +797,18 @@ export function FooterEditor() {
 
         <div id="footer-columns" className="scroll-mt-20">
           <Card
-            title="Link columns"
+            title={tx("Link columns")}
             icon="view_column"
-            hint="Organize storefront links into columns. Reorder columns or links anytime—hidden items stay saved."
+            hint={tx("Organize storefront links into columns. Reorder columns or links anytime—hidden items stay saved.")}
             badge={
               <span className="inline-flex items-center rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-700 tabular-nums">
-                {draft.sections.length} / {FOOTER_LIMITS.sections} columns
+                {draft.sections.length} / {FOOTER_LIMITS.sections} {tx("columns")}
               </span>
             }
           >
             {draft.sections.length === 0 ? (
               <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50/70 px-4 py-6 text-center text-sm text-neutral-500">
-                No link columns yet. Add your first column below.
+                {tx("No link columns yet. Add your first column below.")}
               </div>
             ) : null}
             <div className="space-y-4">
@@ -831,7 +833,7 @@ export function FooterEditor() {
                       </legend>
                       <div className="flex items-center gap-1.5">
                         <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-medium text-neutral-600 tabular-nums">
-                          {section.links.length}/{FOOTER_LIMITS.linksPerSection} links
+                          {section.links.length}/{FOOTER_LIMITS.linksPerSection} {tx("links")}
                         </span>
                         <span
                           className={cn(
@@ -841,19 +843,19 @@ export function FooterEditor() {
                               : "bg-neutral-200/80 text-neutral-600",
                           )}
                         >
-                          {section.enabled ? "Shown" : "Hidden"}
+                          {section.enabled ? tx("Shown") : tx("Hidden")}
                         </span>
                       </div>
                     </div>
 
                     <div className="min-w-0">
-                      <FieldLabel htmlFor={`${id}-s-${index}`}>Column title</FieldLabel>
+                      <FieldLabel htmlFor={`${id}-s-${index}`}>{tx("Column title")}</FieldLabel>
                       <input
                         id={`${id}-s-${index}`}
                         className={adminFieldClass}
                         value={section.title}
                         maxLength={FOOTER_LIMITS.sectionTitle}
-                        placeholder="e.g. Shop, Company, Help"
+                        placeholder={tx("e.g. Shop, Company, Help")}
                         onChange={(e) => changeSection(index, { title: e.target.value })}
                       />
                     </div>
@@ -884,7 +886,7 @@ export function FooterEditor() {
                 onClick={() => change({ sections: [...draft.sections, blankSection()] })}
               >
                 <MaterialIcon name="add" className="text-[18px]" />
-                Add column
+                {tx("Add column")}
               </button>
             </div>
           </Card>
@@ -892,18 +894,18 @@ export function FooterEditor() {
 
         <div id="footer-trust" className="scroll-mt-20">
           <Card
-            title="Trust points"
+            title={tx("Trust points")}
             icon="verified"
-            hint="Short highlights shown above the bottom bar (for example, fast delivery or verified sourcing)."
+            hint={tx("Short highlights shown above the bottom bar (for example, fast delivery or verified sourcing).")}
             badge={
               <span className="inline-flex items-center rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-700 tabular-nums">
-                {draft.trustPoints.length} / {FOOTER_LIMITS.trustPoints} items
+                {draft.trustPoints.length} / {FOOTER_LIMITS.trustPoints} {tx("items")}
               </span>
             }
           >
             {draft.trustPoints.length === 0 ? (
               <div className="rounded-xl border border-dashed border-neutral-200 bg-neutral-50/70 px-4 py-6 text-center text-sm text-neutral-500">
-                No trust points yet. Add one below to highlight customer guarantees.
+                {tx("No trust points yet. Add one below to highlight customer guarantees.")}
               </div>
             ) : null}
             <div className="space-y-3">
@@ -934,30 +936,30 @@ export function FooterEditor() {
                           : "bg-neutral-200/80 text-neutral-600",
                       )}
                     >
-                      {point.enabled ? "Shown" : "Hidden"}
+                      {point.enabled ? tx("Shown") : tx("Hidden")}
                     </span>
                   </div>
 
                   <div className="grid gap-3 sm:grid-cols-[13rem_1fr]">
                     <div className="min-w-0">
-                      <FieldLabel htmlFor={`${id}-ti-${index}`}>Icon name</FieldLabel>
+                      <FieldLabel htmlFor={`${id}-ti-${index}`}>{tx("Icon name")}</FieldLabel>
                       <input
                         id={`${id}-ti-${index}`}
                         className={adminFieldClass}
                         value={point.icon}
                         maxLength={FOOTER_LIMITS.trustIcon}
-                        placeholder="e.g. verified"
+                        placeholder={tx("e.g. verified")}
                         onChange={(e) => changeTrust(index, { icon: e.target.value })}
                       />
                     </div>
                     <div className="min-w-0">
-                      <FieldLabel htmlFor={`${id}-tl-${index}`}>Highlight text</FieldLabel>
+                      <FieldLabel htmlFor={`${id}-tl-${index}`}>{tx("Highlight text")}</FieldLabel>
                       <input
                         id={`${id}-tl-${index}`}
                         className={adminFieldClass}
                         value={point.label}
                         maxLength={FOOTER_LIMITS.trustLabel}
-                        placeholder="e.g. Nationwide Cash on Delivery"
+                        placeholder={tx("e.g. Nationwide Cash on Delivery")}
                         onChange={(e) => changeTrust(index, { label: e.target.value })}
                       />
                     </div>
@@ -965,7 +967,7 @@ export function FooterEditor() {
 
                   {/* Quick-pick icon presets */}
                   <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[11px] font-medium text-neutral-500">Quick icons:</span>
+                    <span className="text-[11px] font-medium text-neutral-500">{tx("Quick icons:")}</span>
                     {TRUST_ICON_PRESETS.map((iconName) => {
                       const active = point.icon.trim() === iconName;
                       return (
@@ -1008,7 +1010,7 @@ export function FooterEditor() {
                 onClick={() => change({ trustPoints: [...draft.trustPoints, blankTrustPoint()] })}
               >
                 <MaterialIcon name="add" className="text-[18px]" />
-                Add trust point
+                {tx("Add trust point")}
               </button>
             </div>
           </Card>
@@ -1016,18 +1018,18 @@ export function FooterEditor() {
 
         <div id="footer-legal" className="scroll-mt-20">
           <Card
-            title="Legal & policy links"
+            title={tx("Legal & policy links")}
             icon="gavel"
-            hint="Displayed beside the copyright line at the very bottom of the footer."
+            hint={tx("Displayed beside the copyright line at the very bottom of the footer.")}
             badge={
               <span className="inline-flex items-center rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-700 tabular-nums">
-                {draft.legalLinks.length} / {FOOTER_LIMITS.legalLinks} links
+                {draft.legalLinks.length} / {FOOTER_LIMITS.legalLinks} {tx("links")}
               </span>
             }
           >
             {draft.legalLinks.length < FOOTER_LIMITS.legalLinks && availableLegalPresets.length > 0 ? (
               <div className="rounded-xl border border-neutral-200/70 bg-neutral-50/70 p-3">
-                <p className="mb-2 text-xs font-semibold text-neutral-700">Quick-add policy page</p>
+                <p className="mb-2 text-xs font-semibold text-neutral-700">{tx("Quick-add policy page")}</p>
                 <div className="flex flex-wrap gap-1.5">
                   {availableLegalPresets.map((preset) => (
                     <button
@@ -1080,12 +1082,12 @@ export function FooterEditor() {
             ) : dirty ? (
               <p className="flex items-center gap-2 text-neutral-700">
                 <span className="size-2 shrink-0 rounded-full bg-amber-500" aria-hidden />
-                <span>You have unsaved changes.</span>
+                <span>{tx("You have unsaved changes.")}</span>
               </p>
             ) : (
               <p className="flex items-center gap-2 text-neutral-500">
                 <span className="size-2 shrink-0 rounded-full bg-emerald-500" aria-hidden />
-                <span>All changes are saved.</span>
+                <span>{tx("All changes are saved.")}</span>
               </p>
             )}
           </div>
@@ -1096,14 +1098,14 @@ export function FooterEditor() {
               disabled={busy || saved.isDefault}
               onClick={onReset}
             >
-              Restore built-in footer
+              {tx("Restore built-in footer")}
             </button>
             <button
               type="submit"
               className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               disabled={!dirty || busy || picking}
             >
-              {busy ? "Saving…" : "Save footer"}
+              {busy ? tx("Saving…") : tx("Save footer")}
             </button>
           </div>
         </div>

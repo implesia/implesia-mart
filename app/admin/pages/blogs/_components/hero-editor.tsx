@@ -18,6 +18,7 @@ import {
   useBlogNav,
   useReturnFocus,
 } from "./blog-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -38,6 +39,7 @@ function draftFrom(hero: BlogHero): Draft {
 }
 
 export function BlogHeroEditor() {
+  const { tx } = useI18n();
   const [count, setCount] = useState(0);
   const [hero, setHero] = useState<BlogHero | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -99,14 +101,14 @@ export function BlogHeroEditor() {
       <div className="min-w-0 space-y-4">
         <BlogHeader
           sectionId="hero"
-          title="Hero"
-          description="Opening copy and article count."
+          title={tx("Hero")}
+          description={tx("Opening copy and article count.")}
           editLabel="Edit hero"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
         <p className="text-sm text-neutral-600">
-          {loadError || "Loading the hero…"}
+          {loadError || tx("Loading the hero…")}
         </p>
       </div>
     );
@@ -116,20 +118,20 @@ export function BlogHeroEditor() {
     <div className="min-w-0 space-y-4">
       <BlogHeader
         sectionId="hero"
-        title="Hero"
-        description="Opening copy and article count."
+        title={tx("Hero")}
+        description={tx("Opening copy and article count.")}
         editLabel="Edit hero"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <BlogCard
         headingId="blog-hero-card"
-        title="Hero"
+        title={tx("Hero")}
         description={
           hero.isActive === false
             ? "Hidden on the blog list."
@@ -147,17 +149,17 @@ export function BlogHeroEditor() {
           />
           <div className="relative z-10">
             <p className="inline-flex items-center rounded-full bg-primary/15 px-3 py-1 text-xs font-medium tracking-wide text-[#7de0cf] uppercase ring-1 ring-primary/25">
-              {hero.eyebrow.trim() || "Eyebrow"}
+              {hero.eyebrow.trim() || tx("Eyebrow")}
             </p>
             <p className="mt-2.5 text-xl font-semibold text-white">
-              {hero.title.trim() || "Title"}
+              {hero.title.trim() || tx("Title")}
             </p>
             <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-white/75">
-              {hero.subtitle.trim() || "Subtitle"}
+              {hero.subtitle.trim() || tx("Subtitle")}
             </p>
             <p className="mt-4 inline-flex items-baseline gap-2 rounded-xl bg-white/[0.06] px-4 py-2 text-sm text-white/80 ring-1 ring-white/10">
               <span className="text-2xl font-bold text-white tabular-nums">{count}</span>
-              <span>{hero.countLabel.trim() || "Articles"}</span>
+              <span>{hero.countLabel.trim() || tx("Articles")}</span>
             </p>
           </div>
         </div>
@@ -178,6 +180,7 @@ function HeroForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(hero);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -206,8 +209,8 @@ function HeroForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <BlogModal
         titleId="blog-hero-modal-title"
-        title="Edit hero"
-        description="Update the banner at the top of the blog list."
+        title={tx("Edit hero")}
+        description={tx("Update the banner at the top of the blog list.")}
         saving={saving}
         onClose={onClose}
         onSave={save}
@@ -218,18 +221,18 @@ function HeroForm({
         />
         <Labeled
           id={`${formId}-eyebrow`}
-          label="Eyebrow"
+          label={tx("Eyebrow")}
           value={draft.eyebrow}
-          placeholder="Short line above the title"
+          placeholder={tx("Short line above the title")}
           onChange={(eyebrow) => setDraft({ ...draft, eyebrow })}
         />
         <div>
           <Labeled
             id={`${formId}-title`}
-            label="Title"
+            label={tx("Title")}
             required
             value={draft.title}
-            placeholder="The main line on the blog list"
+            placeholder={tx("The main line on the blog list")}
             invalid={Boolean(titleError)}
             onChange={(title) => {
               setDraft({ ...draft, title });
@@ -240,21 +243,21 @@ function HeroForm({
         </div>
         <Labeled
           id={`${formId}-subtitle`}
-          label="Subtitle"
+          label={tx("Subtitle")}
           value={draft.subtitle}
-          placeholder="A short line under the title"
+          placeholder={tx("A short line under the title")}
           multiline
           onChange={(subtitle) => setDraft({ ...draft, subtitle })}
         />
         <Labeled
           id={`${formId}-count`}
-          label="Count label"
+          label={tx("Count label")}
           value={draft.countLabel}
-          placeholder="আর্টিকেল"
+          placeholder={tx("আর্টিকেল")}
           onChange={(countLabel) => setDraft({ ...draft, countLabel })}
         />
         <p className="text-sm text-neutral-500">
-          The number is the count of active articles. Leave the label empty to show only the number.
+          {tx("The number is the count of active articles. Leave the label empty to show only the number.")}
         </p>
       </BlogModal>
     </FormCloseGuard>

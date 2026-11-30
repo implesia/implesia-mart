@@ -14,8 +14,10 @@ import { InventoryPager } from "../../inventory/_components/pager";
 import { adminButtonClass } from "../../_components/admin-ui";
 import { useInventoryWriter } from "../../inventory/_components/use-inventory-role";
 import { CouponForm } from "../_components/coupon-form";
+import { useI18n } from "@/lib/i18n/provider";
 
 export default function EditCouponPage() {
+  const { tx } = useI18n();
   const params = useParams<{ id: string }>();
   const couponId = decodeURIComponent(params.id ?? "");
   const canWrite = useInventoryWriter();
@@ -53,16 +55,16 @@ export default function EditCouponPage() {
     <div className="space-y-4">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold tracking-tight text-neutral-950 sm:text-2xl">Edit coupon</h1>
-          <p className="mt-1 text-sm text-neutral-600">Change the rule, or turn the code on and off.</p>
+          <h1 className="text-xl font-semibold tracking-tight text-neutral-950 sm:text-2xl">{tx("Edit coupon")}</h1>
+          <p className="mt-1 text-sm text-neutral-600">{tx("Change the rule, or turn the code on and off.")}</p>
         </div>
         {canWrite ? (
           <div className="flex flex-wrap gap-2">
             <button type="button" className={adminButtonClass.secondary} onClick={() => void flip(true)}>
-              Activate
+              {tx("Activate")}
             </button>
             <button type="button" className={adminButtonClass.secondary} onClick={() => void flip(false)}>
-              Deactivate
+              {tx("Deactivate")}
             </button>
           </div>
         ) : null}
@@ -76,23 +78,23 @@ export default function EditCouponPage() {
       <CouponForm couponId={couponId} />
       <section id="redemptions" className="overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200/90">
         <div className="border-b border-neutral-100 px-4 py-3 sm:px-5">
-          <h2 className="text-sm font-semibold text-neutral-950">Redemption history</h2>
-          <p className="mt-1 text-xs text-neutral-500">Orders that used this code. Times are Asia/Dhaka.</p>
+          <h2 className="text-sm font-semibold text-neutral-950">{tx("Redemption history")}</h2>
+          <p className="mt-1 text-xs text-neutral-500">{tx("Orders that used this code. Times are Asia/Dhaka.")}</p>
         </div>
         {page == null && !error ? (
           <div className="h-24 animate-pulse bg-neutral-50" aria-busy="true" />
         ) : page && page.items.length === 0 ? (
-          <p className="px-4 py-8 text-center text-sm text-neutral-500">No orders have used this coupon yet.</p>
+          <p className="px-4 py-8 text-center text-sm text-neutral-500">{tx("No orders have used this coupon yet.")}</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full min-w-[36rem] text-left text-sm">
               <thead className="text-xs text-neutral-500">
                 <tr>
-                  <th className="px-4 py-2 font-medium sm:px-5">Order</th>
-                  <th className="px-4 py-2 font-medium">Phone</th>
-                  <th className="px-4 py-2 font-medium">Discount</th>
-                  <th className="px-4 py-2 font-medium">When</th>
-                  <th className="px-4 py-2 font-medium">Status</th>
+                  <th className="px-4 py-2 font-medium sm:px-5">{tx("Order")}</th>
+                  <th className="px-4 py-2 font-medium">{tx("Phone")}</th>
+                  <th className="px-4 py-2 font-medium">{tx("Discount")}</th>
+                  <th className="px-4 py-2 font-medium">{tx("When")}</th>
+                  <th className="px-4 py-2 font-medium">{tx("Status")}</th>
                 </tr>
               </thead>
               <tbody>

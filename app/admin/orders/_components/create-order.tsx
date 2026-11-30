@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { AdminPageHeader, FieldError, adminButtonClass, adminFieldClass } from "../../_components/admin-ui";
 import { CustomerRiskBadge } from "./customer-risk-badge";
 import { ProductPicker } from "./product-picker";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Line = {
   key: string;
@@ -82,6 +83,7 @@ function useUnsavedChangesWarning(enabled: boolean, onAttemptLeave: () => void) 
 }
 
 export function CreateOrder() {
+  const { tx } = useI18n();
   const router = useRouter();
   const idempotencyKey = useRef(newIdempotencyKey());
   
@@ -286,8 +288,8 @@ export function CreateOrder() {
     <>
       <form onSubmit={(event) => void submit(event)} className="min-w-0 space-y-4 pb-10">
         <AdminPageHeader
-          title="Create order"
-          description="An offline order. Prices left unchanged are calculated on the server, including quantity discounts. No storefront tracking is sent."
+          title={tx("Create order")}
+          description={tx("An offline order. Prices left unchanged are calculated on the server, including quantity discounts. No storefront tracking is sent.")}
         />
         
         {formError ? (
@@ -303,15 +305,15 @@ export function CreateOrder() {
             
             {/* Customer Section */}
             <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] sm:p-5">
-              <h2 className="text-sm font-semibold text-slate-900">Customer</h2>
+              <h2 className="text-sm font-semibold text-slate-900">{tx("Customer")}</h2>
               <label className="mt-3 block text-[11px] font-semibold uppercase tracking-wide text-slate-500" htmlFor="customer-search">
-                Search an existing customer
+                {tx("Search an existing customer")}
               </label>
               <input 
                 id="customer-search" 
                 value={customerQuery} 
                 onChange={(event) => setCustomerQuery(event.target.value)} 
-                placeholder="Name or phone" 
+                placeholder={tx("Name or phone")} 
                 className={cn(inputClass, "mt-1.5 h-9 text-sm")} 
               />
               
@@ -321,7 +323,7 @@ export function CreateOrder() {
                     <li key={match.phone} className="border-t border-slate-100 first:border-t-0">
                       <button type="button" onClick={() => fillCustomer(match)} className="block w-full px-3 py-2 text-left transition hover:bg-slate-50">
                         <span className="text-sm font-medium text-slate-900">{match.customerName}</span>
-                        <span className="block text-[11px] text-slate-500">{match.phone} · {match.orders} orders · {match.area}, {match.district}</span>
+                        <span className="block text-[11px] text-slate-500">{match.phone} · {match.orders} {tx("orders ·")} {match.area}, {match.district}</span>
                       </button>
                     </li>
                   ))}
@@ -329,14 +331,14 @@ export function CreateOrder() {
               ) : null}
               
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <Field id="customer-name" label="Name" placeholder="Enter customer name" value={name} onChange={setName} error={errors.customerName} />
-                <Field id="customer-phone" label="Phone" placeholder="Enter phone number" value={phone} onChange={setPhone} error={errors.phone} />
-                <Field id="customer-email" label="Email" placeholder="Enter email address" value={email} onChange={setEmail} error={errors.email} />
+                <Field id="customer-name" label={tx("Name")} placeholder={tx("Enter customer name")} value={name} onChange={setName} error={errors.customerName} />
+                <Field id="customer-phone" label={tx("Phone")} placeholder={tx("Enter phone number")} value={phone} onChange={setPhone} error={errors.phone} />
+                <Field id="customer-email" label={tx("Email")} placeholder={tx("Enter email address")} value={email} onChange={setEmail} error={errors.email} />
                 <div className="grid grid-cols-2 gap-3">
                   <Field
                     id="customer-district"
-                    label="District"
-                    placeholder="e.g. Dhaka"
+                    label={tx("District")}
+                    placeholder={tx("e.g. Dhaka")}
                     value={district}
                     onChange={setDistrict}
                     error={errors.district}
@@ -344,8 +346,8 @@ export function CreateOrder() {
                   />
                   <Field
                     id="customer-area"
-                    label="Area / Thana"
-                    placeholder="e.g. Mirpur"
+                    label={tx("Area / Thana")}
+                    placeholder={tx("e.g. Mirpur")}
                     value={area}
                     onChange={setArea}
                     error={errors.area}
@@ -367,8 +369,8 @@ export function CreateOrder() {
                   ) : null}
                 </div>
                 <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:col-span-2">
-                  Address
-                  <textarea id="customer-address" placeholder="Enter full delivery address" value={address} onChange={(event) => setAddress(event.target.value)} rows={2} className={cn(inputClass, "mt-1.5 h-auto py-2 text-sm")} />
+                  {tx("Address")}
+                  <textarea id="customer-address" placeholder={tx("Enter full delivery address")} value={address} onChange={(event) => setAddress(event.target.value)} rows={2} className={cn(inputClass, "mt-1.5 h-auto py-2 text-sm")} />
                   <FieldError message={errors.address} />
                 </label>
               </div>
@@ -377,7 +379,7 @@ export function CreateOrder() {
 
             {/* Items Section */}
             <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] sm:p-5">
-              <h2 className="text-sm font-semibold text-slate-900">Items</h2>
+              <h2 className="text-sm font-semibold text-slate-900">{tx("Items")}</h2>
               <div className="mt-3">
                 <ProductPicker
                   key={lines.length}
@@ -422,14 +424,14 @@ export function CreateOrder() {
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-slate-900">{line.title}</span>
                       <span className="block truncate text-[11px] font-medium text-slate-500">
-                        {line.optionLabel || "No option"}
-                        {line.stock != null && Number(line.quantity) > line.stock ? <span className="text-rose-600 ml-1">· More than the stock shown</span> : ""}
+                        {line.optionLabel || tx("No option")}
+                        {line.stock != null && Number(line.quantity) > line.stock ? <span className="text-rose-600 ml-1">{tx("· More than the stock shown")}</span> : ""}
                       </span>
                     </span>
                     
                     <div className="flex items-center gap-3 self-end sm:self-auto">
                       <label className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
-                        Qty
+                        {tx("Qty")}
                         <input
                           inputMode="numeric"
                           aria-label={`Quantity for ${line.title}`}
@@ -439,7 +441,7 @@ export function CreateOrder() {
                         />
                       </label>
                       <label className="text-[11px] font-semibold text-slate-500 flex items-center gap-1.5">
-                        Price
+                        {tx("Price")}
                         <input
                           inputMode="numeric"
                           aria-label={`Price for ${line.title}`}
@@ -449,7 +451,7 @@ export function CreateOrder() {
                         />
                       </label>
                       <button type="button" className="text-xs font-semibold text-rose-600 transition hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50" onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))}>
-                        Remove
+                        {tx("Remove")}
                       </button>
                     </div>
                   </li>
@@ -459,10 +461,10 @@ export function CreateOrder() {
 
             {/* Payment & Fulfillment Status Section */}
             <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] sm:p-5">
-              <h2 className="text-sm font-semibold text-slate-900">Payment &amp; Sale Status</h2>
+              <h2 className="text-sm font-semibold text-slate-900">{tx("Payment &amp; Sale Status")}</h2>
 
               {/* Sale Status Toggle: Walk-in Delivered vs Pending Delivery */}
-              <div className="mt-3 grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label="Sale status">
+              <div className="mt-3 grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label={tx("Sale status")}>
                 <button
                   type="button"
                   role="radio"
@@ -476,13 +478,13 @@ export function CreateOrder() {
                   )}
                 >
                   <span className="flex items-center justify-between gap-2 text-xs font-bold text-slate-950">
-                    <span>Mark as Delivered immediately</span>
+                    <span>{tx("Mark as Delivered immediately")}</span>
                     <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[10px] font-semibold text-emerald-800">
-                      Walk-in / Counter
+                      {tx("Walk-in / Counter")}
                     </span>
                   </span>
                   <span className="mt-1 block text-[11px] leading-relaxed text-slate-600">
-                    Syncs immediately into Sales, Profit, Stock &amp; Dashboard reports on the selected order date.
+                    {tx("Syncs immediately into Sales, Profit, Stock &amp; Dashboard reports on the selected order date.")}
                   </span>
                 </button>
                 <button
@@ -498,23 +500,23 @@ export function CreateOrder() {
                   )}
                 >
                   <span className="flex items-center justify-between gap-2 text-xs font-bold text-slate-950">
-                    <span>New (Pending Delivery)</span>
+                    <span>{tx("New (Pending Delivery)")}</span>
                     <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                      Courier / Dispatch
+                      {tx("Courier / Dispatch")}
                     </span>
                   </span>
                   <span className="mt-1 block text-[11px] leading-relaxed text-slate-600">
-                    Enters the normal fulfilment pipeline (New → Confirmed → Packed → Shipped → Delivered).
+                    {tx("Enters the normal fulfilment pipeline (New → Confirmed → Packed → Shipped → Delivered).")}
                   </span>
                 </button>
               </div>
 
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
                 <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  Method
+                  {tx("Method")}
                   <select value={method} onChange={(event) => setMethod(event.target.value as OfflinePaymentMethod)} className={cn(inputClass, "mt-1.5 h-9 text-sm")}>
                     {OFFLINE_PAYMENT_METHODS.map((item) => (
-                      <option key={item} value={item}>{PAYMENT_METHOD_LABEL[item]}</option>
+                      <option key={item} value={item}>{tx(PAYMENT_METHOD_LABEL[item])}</option>
                     ))}
                   </select>
                   <FieldError message={errors.paymentMethod} />
@@ -522,7 +524,7 @@ export function CreateOrder() {
                 <div>
                   <div className="flex items-center justify-between">
                     <label htmlFor="paid-amount" className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                      Paid amount
+                      {tx("Paid amount")}
                     </label>
                     {preview.total != null && preview.total > 0 ? (
                       <button
@@ -530,7 +532,7 @@ export function CreateOrder() {
                         onClick={() => setPaid(String(preview.total))}
                         className="text-[11px] font-semibold text-[#0b3d39] hover:underline"
                       >
-                        Set full ({formatTaka(preview.total)})
+                        {tx("Set full (")}{formatTaka(preview.total)})
                       </button>
                     ) : null}
                   </div>
@@ -543,17 +545,17 @@ export function CreateOrder() {
                   />
                   <FieldError message={errors.paidAmount} />
                 </div>
-                <Field id="order-discount" label="Discount" placeholder="0" value={discount} onChange={setDiscount} error={errors.manualDiscount} />
-                <Field id="delivery-charge" label="Delivery charge" value={delivery} onChange={setDelivery} error={errors.deliveryCharge} placeholder="Optional — blank is ৳0" />
-                <Field id="payment-reference" label="Payment reference" placeholder="e.g. TrxID (optional)" value={reference} onChange={setReference} error={errors.paymentReference} />
+                <Field id="order-discount" label={tx("Discount")} placeholder="0" value={discount} onChange={setDiscount} error={errors.manualDiscount} />
+                <Field id="delivery-charge" label={tx("Delivery charge")} value={delivery} onChange={setDelivery} error={errors.deliveryCharge} placeholder={tx("Optional — blank is ৳0")} />
+                <Field id="payment-reference" label={tx("Payment reference")} placeholder={tx("e.g. TrxID (optional)")} value={reference} onChange={setReference} error={errors.paymentReference} />
                 <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  Order date
+                  {tx("Order date")}
                   <input type="date" max={dhakaToday()} value={orderDate} onChange={(event) => setOrderDate(event.target.value)} className={cn(inputClass, "mt-1.5 h-9 text-sm")} />
                   <FieldError message={errors.orderDate} />
                 </label>
                 <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 sm:col-span-2">
-                  Note
-                  <textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder="Add any special instructions or notes here..." rows={2} className={cn(inputClass, "mt-1.5 h-auto py-2 text-sm")} />
+                  {tx("Note")}
+                  <textarea value={notes} onChange={(event) => setNotes(event.target.value)} placeholder={tx("Add any special instructions or notes here...")} rows={2} className={cn(inputClass, "mt-1.5 h-auto py-2 text-sm")} />
                 </label>
               </div>
             </section>
@@ -561,22 +563,22 @@ export function CreateOrder() {
 
           {/* Right Column / Summary */}
           <aside className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] sm:p-5 lg:sticky lg:top-4">
-            <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">{preview.source === "server" ? "Server preview" : "Estimate"}</h2>
+            <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">{preview.source === "server" ? tx("Server preview") : tx("Estimate")}</h2>
             <dl className="mt-3 space-y-2.5 text-sm text-slate-600">
               <div className="flex justify-between">
-                <dt>Subtotal</dt>
+                <dt>{tx("Subtotal")}</dt>
                 <dd className="font-medium text-slate-900 tabular-nums">{formatTaka(preview.subtotal)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt>Discount</dt>
+                <dt>{tx("Discount")}</dt>
                 <dd className="font-medium text-rose-600 tabular-nums">- {formatTaka(preview.discount)}</dd>
               </div>
               <div className="flex justify-between">
-                <dt>Delivery</dt>
-                <dd className="font-medium text-slate-900 tabular-nums">{preview.shipping == null ? "Zone fee" : formatTaka(preview.shipping)}</dd>
+                <dt>{tx("Delivery")}</dt>
+                <dd className="font-medium text-slate-900 tabular-nums">{preview.shipping == null ? tx("Zone fee") : formatTaka(preview.shipping)}</dd>
               </div>
               <div className="flex justify-between border-t border-slate-200 pt-3 text-base font-semibold text-slate-900 mt-2">
-                <dt>Total</dt>
+                <dt>{tx("Total")}</dt>
                 <dd className="tabular-nums">{preview.total == null ? "—" : formatTaka(preview.total)}</dd>
               </div>
             </dl>
@@ -584,7 +586,7 @@ export function CreateOrder() {
               {preview.note}
             </p>
             <button type="submit" disabled={pending} className={cn(adminButtonClass.primary, "mt-4 h-9 w-full text-sm font-semibold shadow-sm")}>
-              {pending ? "Saving…" : "Save order"}
+              {pending ? tx("Saving…") : tx("Save order")}
             </button>
           </aside>
         </div>
@@ -600,10 +602,10 @@ export function CreateOrder() {
               </div>
               <div>
                 <DialogTitle className="text-base font-semibold text-slate-900">
-                  Unsaved Changes
+                  {tx("Unsaved Changes")}
                 </DialogTitle>
                 <DialogDescription className="mt-1 text-sm leading-relaxed text-slate-500">
-                  You have unsaved changes in this order. If you leave now, your progress will be lost.
+                  {tx("You have unsaved changes in this order. If you leave now, your progress will be lost.")}
                 </DialogDescription>
               </div>
             </div>
@@ -614,13 +616,13 @@ export function CreateOrder() {
               onClick={() => setShowLeaveModal(false)}
               className="h-9 bg-white shadow-sm"
             >
-              Keep Editing
+              {tx("Keep Editing")}
             </Button>
             <Button
               onClick={handleLeaveConfirm}
               className="h-9 bg-rose-600 px-5 text-white shadow-sm hover:bg-rose-700 hover:scale-100"
             >
-              Leave Page
+              {tx("Leave Page")}
             </Button>
           </DialogFooter>
         </DialogContent>

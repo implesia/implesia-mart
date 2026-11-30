@@ -29,6 +29,7 @@ import {
   useReturnFocus,
   VisibilitySwitch,
 } from "./privacy-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -67,6 +68,7 @@ function draftFrom(block: PrivacyUsage): Draft {
 }
 
 export function PrivacyUsageEditor() {
+  const { tx } = useI18n();
   const [usage, setUsage] = useState<PrivacyUsage | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -133,13 +135,13 @@ export function PrivacyUsageEditor() {
       <div className="min-w-0 space-y-4">
         <PrivacyHeader
           sectionId="usage"
-          title="Use"
-          description="How data is used and protected."
+          title={tx("Use")}
+          description={tx("How data is used and protected.")}
           editLabel="Edit use"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the use section…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the use section…")}</p>
       </div>
     );
   }
@@ -156,20 +158,20 @@ export function PrivacyUsageEditor() {
     <div className="min-w-0 space-y-4">
       <PrivacyHeader
         sectionId="usage"
-        title="Use"
-        description="How data is used and protected."
+        title={tx("Use")}
+        description={tx("How data is used and protected.")}
         editLabel="Edit use"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <PrivacyPanel
         headingId="privacy-usage-card"
-        title="Use"
+        title={tx("Use")}
         description={
           usage.isActive === false ? "Hidden on the privacy page." : "Uses, then the protection note."
         }
@@ -177,13 +179,13 @@ export function PrivacyUsageEditor() {
       >
         {empty ? (
           <div className="rounded-2xl bg-white px-4 py-12 text-center ring-1 ring-neutral-200/90">
-            <p className="text-sm font-semibold text-neutral-950">No use copy yet</p>
-            <p className="mt-1 text-sm text-neutral-600">Add a heading, uses, and a protection note.</p>
+            <p className="text-sm font-semibold text-neutral-950">{tx("No use copy yet")}</p>
+            <p className="mt-1 text-sm text-neutral-600">{tx("Add a heading, uses, and a protection note.")}</p>
           </div>
         ) : (
           <>
             <p className="text-sm font-semibold text-neutral-950">
-              {usage.heading.trim() || "Heading"}
+              {usage.heading.trim() || tx("Heading")}
             </p>
             <ul className="mt-3 space-y-2">
               {usage.items.map((item) => (
@@ -194,7 +196,7 @@ export function PrivacyUsageEditor() {
                     item.isActive === false && "opacity-50",
                   )}
                 >
-                  {item.title || "Use"}
+                  {item.title || tx("Use")}
                   {item.isActive === false ? " · Hidden" : ""}
                 </li>
               ))}
@@ -216,6 +218,7 @@ function UsageForm({
   onClose: () => void;
   onSave: (draft: Draft) => Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(block);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -258,8 +261,8 @@ function UsageForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <PrivacyModal
         titleId="privacy-usage-modal"
-        title="Edit use"
-        description="How information is used, and the protection note."
+        title={tx("Edit use")}
+        description={tx("How information is used, and the protection note.")}
         size="lg"
         saving={saving}
         onClose={onClose}
@@ -271,14 +274,14 @@ function UsageForm({
         />
         <Labeled
           id={`${formId}-nav`}
-          label="Sidebar label"
+          label={tx("Sidebar label")}
           value={draft.navLabel}
           onChange={(navLabel) => setDraft({ ...draft, navLabel })}
         />
         <PrivacyIconPicker value={draft.icon} onChange={(icon) => setDraft({ ...draft, icon })} />
         <Labeled
           id={`${formId}-heading`}
-          label="Heading"
+          label={tx("Heading")}
           required
           value={draft.heading}
           invalid={Boolean(error) && !draft.heading.trim()}
@@ -289,13 +292,13 @@ function UsageForm({
         />
         <Labeled
           id={`${formId}-intro`}
-          label="Intro"
+          label={tx("Intro")}
           value={draft.intro}
           multiline
           onChange={(intro) => setDraft({ ...draft, intro })}
         />
         <section className="space-y-3 border-t border-neutral-100 pt-5">
-          <h3 className="text-sm font-semibold text-neutral-950">Uses</h3>
+          <h3 className="text-sm font-semibold text-neutral-950">{tx("Uses")}</h3>
           {draft.items.map((item, index) => (
             <div key={item.id} className="rounded-2xl bg-admin-canvas p-3">
               <ItemToolbar
@@ -318,7 +321,7 @@ function UsageForm({
               <div className="space-y-3">
                 <Labeled
                   id={`${formId}-title-${item.id}`}
-                  label="Title"
+                  label={tx("Title")}
                   required
                   value={item.title}
                   onChange={(title) => {
@@ -333,7 +336,7 @@ function UsageForm({
                 />
                 <Labeled
                   id={`${formId}-body-${item.id}`}
-                  label="Description"
+                  label={tx("Description")}
                   value={item.description}
                   multiline
                   onChange={(description) =>
@@ -363,7 +366,7 @@ function UsageForm({
             </div>
           ))}
           <AddButton
-            label="Add use"
+            label={tx("Add use")}
             onClick={() =>
               setDraft((current) => ({
                 ...current,
@@ -373,20 +376,20 @@ function UsageForm({
           />
         </section>
         <section className="space-y-3 border-t border-neutral-100 pt-5">
-          <h3 className="text-sm font-semibold text-neutral-950">Protection</h3>
+          <h3 className="text-sm font-semibold text-neutral-950">{tx("Protection")}</h3>
           <PrivacyIconPicker
             value={draft.protectionIcon}
             onChange={(protectionIcon) => setDraft({ ...draft, protectionIcon })}
           />
           <Labeled
             id={`${formId}-protect-title`}
-            label="Title"
+            label={tx("Title")}
             value={draft.protectionTitle}
             onChange={(protectionTitle) => setDraft({ ...draft, protectionTitle })}
           />
           <Labeled
             id={`${formId}-protect-body`}
-            label="Body"
+            label={tx("Body")}
             value={draft.protectionBody}
             multiline
             onChange={(protectionBody) => setDraft({ ...draft, protectionBody })}
@@ -429,7 +432,7 @@ function UsageForm({
                 />
                 <Labeled
                   id={`${formId}-badge-${badge.id}`}
-                  label="Label"
+                  label={tx("Label")}
                   required
                   value={badge.label}
                   onChange={(label) => {
@@ -462,7 +465,7 @@ function UsageForm({
             </div>
           ))}
           <AddButton
-            label="Add badge"
+            label={tx("Add badge")}
             onClick={() =>
               setDraft((current) => ({
                 ...current,

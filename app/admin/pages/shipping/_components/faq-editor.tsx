@@ -22,6 +22,7 @@ import {
   useShippingNav,
   VisibilitySwitch,
 } from "./shipping-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -46,6 +47,7 @@ function draftFrom(faq: ShippingFaq): Draft {
 }
 
 export function ShippingFaqEditor() {
+  const { tx } = useI18n();
   const [faq, setFaq] = useState<ShippingFaq | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -102,12 +104,12 @@ export function ShippingFaqEditor() {
         <ShippingHeader
           sectionId="faq"
           title="FAQ"
-          description="Short questions on this page."
+          description={tx("Short questions on this page.")}
           editLabel="Edit FAQ"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the FAQ…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the FAQ…")}</p>
       </div>
     );
   }
@@ -124,14 +126,14 @@ export function ShippingFaqEditor() {
       <ShippingHeader
         sectionId="faq"
         title="FAQ"
-        description="Short questions on this page."
+        description={tx("Short questions on this page.")}
         editLabel="Edit FAQ"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <ShippingPanel
@@ -144,12 +146,12 @@ export function ShippingFaqEditor() {
       >
         {empty ? (
           <div className="rounded-2xl bg-white px-4 py-12 text-center ring-1 ring-neutral-200/90">
-            <p className="text-sm font-semibold text-neutral-950">No FAQ copy yet</p>
-            <p className="mt-1 text-sm text-neutral-600">Add questions and a link.</p>
+            <p className="text-sm font-semibold text-neutral-950">{tx("No FAQ copy yet")}</p>
+            <p className="mt-1 text-sm text-neutral-600">{tx("Add questions and a link.")}</p>
           </div>
         ) : (
           <>
-            <p className="text-sm font-semibold text-neutral-950">{faq.title.trim() || "Questions"}</p>
+            <p className="text-sm font-semibold text-neutral-950">{faq.title.trim() || tx("Questions")}</p>
             <ul className="mt-3 space-y-2">
               {faq.items.map((item) => (
                 <li
@@ -159,7 +161,7 @@ export function ShippingFaqEditor() {
                     item.isActive === false && "opacity-50",
                   )}
                 >
-                  {item.question || "Question"}
+                  {item.question || tx("Question")}
                   {item.isActive === false ? " · Hidden" : ""}
                 </li>
               ))}
@@ -181,6 +183,7 @@ function FaqForm({
   onClose: () => void;
   onSave: (draft: Draft) => Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(faq);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -208,8 +211,8 @@ function FaqForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <ShippingModal
         titleId="shipping-faq-modal"
-        title="Edit FAQ"
-        description="Short questions at the bottom of the page."
+        title={tx("Edit FAQ")}
+        description={tx("Short questions at the bottom of the page.")}
         size="lg"
         saving={saving}
         onClose={onClose}
@@ -221,7 +224,7 @@ function FaqForm({
         />
         <Labeled
           id={`${formId}-title`}
-          label="Title"
+          label={tx("Title")}
           value={draft.title}
           onChange={(title) => setDraft({ ...draft, title })}
         />
@@ -248,7 +251,7 @@ function FaqForm({
               <div className="space-y-3">
                 <Labeled
                   id={`${formId}-q-${item.id}`}
-                  label="Question"
+                  label={tx("Question")}
                   required
                   value={item.question}
                   onChange={(question) => {
@@ -263,7 +266,7 @@ function FaqForm({
                 />
                 <Labeled
                   id={`${formId}-a-${item.id}`}
-                  label="Answer"
+                  label={tx("Answer")}
                   required
                   value={item.answer}
                   multiline
@@ -298,35 +301,35 @@ function FaqForm({
           ))}
         </ul>
         <AddButton
-          label="Add question"
+          label={tx("Add question")}
           onClick={() =>
             setDraft((current) => ({ ...current, items: [...current.items, blankShippingFaq()] }))
           }
         />
         <section className="space-y-3 border-t border-neutral-100 pt-5">
-          <h3 className="text-sm font-semibold text-neutral-950">More questions link</h3>
+          <h3 className="text-sm font-semibold text-neutral-950">{tx("More questions link")}</h3>
           <div className="grid gap-3 sm:grid-cols-2">
             <Labeled
               id={`${formId}-before`}
-              label="Text before"
+              label={tx("Text before")}
               value={draft.moreBefore}
               onChange={(moreBefore) => setDraft({ ...draft, moreBefore })}
             />
             <Labeled
               id={`${formId}-link`}
-              label="Link label"
+              label={tx("Link label")}
               value={draft.moreLinkLabel}
               onChange={(moreLinkLabel) => setDraft({ ...draft, moreLinkLabel })}
             />
             <Labeled
               id={`${formId}-href`}
-              label="Link"
+              label={tx("Link")}
               value={draft.moreHref}
               onChange={(moreHref) => setDraft({ ...draft, moreHref })}
             />
             <Labeled
               id={`${formId}-after`}
-              label="Text after"
+              label={tx("Text after")}
               value={draft.moreAfter}
               onChange={(moreAfter) => setDraft({ ...draft, moreAfter })}
             />

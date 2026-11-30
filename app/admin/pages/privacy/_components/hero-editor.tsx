@@ -17,6 +17,7 @@ import {
   usePrivacyNav,
   useReturnFocus,
 } from "./privacy-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -39,6 +40,7 @@ function draftFrom(hero: PrivacyHero): Draft {
 }
 
 export function PrivacyHeroEditor() {
+  const { tx } = useI18n();
   const [hero, setHero] = useState<PrivacyHero | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -91,13 +93,13 @@ export function PrivacyHeroEditor() {
       <div className="min-w-0 space-y-4">
         <PrivacyHeader
           sectionId="hero"
-          title="Hero"
-          description="Opening copy and last-updated date."
+          title={tx("Hero")}
+          description={tx("Opening copy and last-updated date.")}
           editLabel="Edit hero"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the hero…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the hero…")}</p>
       </div>
     );
   }
@@ -113,20 +115,20 @@ export function PrivacyHeroEditor() {
     <div className="min-w-0 space-y-4">
       <PrivacyHeader
         sectionId="hero"
-        title="Hero"
-        description="Opening copy and last-updated date."
+        title={tx("Hero")}
+        description={tx("Opening copy and last-updated date.")}
         editLabel="Edit hero"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <PrivacyPanel
         headingId="privacy-hero-card"
-        title="Hero"
+        title={tx("Hero")}
         description={
           hero.isActive === false
             ? "Hidden on the privacy page."
@@ -136,8 +138,8 @@ export function PrivacyHeroEditor() {
       >
         {empty ? (
           <div className="rounded-2xl bg-white px-4 py-12 text-center ring-1 ring-neutral-200/90">
-            <p className="text-sm font-semibold text-neutral-950">No hero copy yet</p>
-            <p className="mt-1 text-sm text-neutral-600">Add a title and the update line.</p>
+            <p className="text-sm font-semibold text-neutral-950">{tx("No hero copy yet")}</p>
+            <p className="mt-1 text-sm text-neutral-600">{tx("Add a title and the update line.")}</p>
           </div>
         ) : (
           <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(125deg,#072422_0%,#061018_52%,#05070c_100%)] px-4 py-8 text-center sm:px-8">
@@ -147,11 +149,11 @@ export function PrivacyHeroEditor() {
             />
             <div className="relative z-10">
               <p className="inline-flex items-center rounded-full bg-primary/15 px-3 py-1 text-xs font-medium tracking-wide text-[#7de0cf] uppercase ring-1 ring-primary/25">
-                {hero.eyebrow.trim() || "Eyebrow"}
+                {hero.eyebrow.trim() || tx("Eyebrow")}
               </p>
-              <p className="mt-2.5 text-xl font-semibold text-white">{hero.title.trim() || "Title"}</p>
+              <p className="mt-2.5 text-xl font-semibold text-white">{hero.title.trim() || tx("Title")}</p>
               <p className="mx-auto mt-2 max-w-lg text-sm text-white/75">
-                {hero.subtitle.trim() || "Subtitle"}
+                {hero.subtitle.trim() || tx("Subtitle")}
               </p>
               {updated ? (
                 <p className="mt-3 inline-flex items-center rounded-full bg-white/[0.07] px-3 py-1 text-xs text-white/70 ring-1 ring-white/12">
@@ -176,6 +178,7 @@ function HeroForm({
   onClose: () => void;
   onSave: (draft: Draft) => Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(hero);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -203,8 +206,8 @@ function HeroForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <PrivacyModal
         titleId="privacy-hero-modal"
-        title="Edit hero"
-        description="Leave the date empty to hide the update line."
+        title={tx("Edit hero")}
+        description={tx("Leave the date empty to hide the update line.")}
         saving={saving}
         onClose={onClose}
         onSave={save}
@@ -215,13 +218,13 @@ function HeroForm({
         />
         <Labeled
           id={`${formId}-eyebrow`}
-          label="Eyebrow"
+          label={tx("Eyebrow")}
           value={draft.eyebrow}
           onChange={(eyebrow) => setDraft({ ...draft, eyebrow })}
         />
         <Labeled
           id={`${formId}-title`}
-          label="Title"
+          label={tx("Title")}
           required
           value={draft.title}
           invalid={Boolean(error)}
@@ -232,7 +235,7 @@ function HeroForm({
         />
         <Labeled
           id={`${formId}-subtitle`}
-          label="Subtitle"
+          label={tx("Subtitle")}
           value={draft.subtitle}
           multiline
           onChange={(subtitle) => setDraft({ ...draft, subtitle })}
@@ -240,13 +243,13 @@ function HeroForm({
         <div className="grid gap-3 sm:grid-cols-2">
           <Labeled
             id={`${formId}-label`}
-            label="Update label"
+            label={tx("Update label")}
             value={draft.updatedLabel}
             onChange={(updatedLabel) => setDraft({ ...draft, updatedLabel })}
           />
           <Labeled
             id={`${formId}-date`}
-            label="Last updated"
+            label={tx("Last updated")}
             value={draft.lastUpdated}
             onChange={(lastUpdated) => setDraft({ ...draft, lastUpdated })}
           />

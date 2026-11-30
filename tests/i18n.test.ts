@@ -8,12 +8,17 @@ import {
   formatMoney,
   resolveLocale,
 } from "../lib/i18n/locale.ts";
-import { flattenKeys, translate } from "../lib/i18n/translate.ts";
+import { phraseBn, phraseEn } from "../lib/i18n/phrases.ts";
+import { flattenKeys, phrase, translate } from "../lib/i18n/translate.ts";
 
 test("bn and en dictionaries have the same keys", () => {
   const english = flattenKeys(en).sort();
   const bangla = flattenKeys(bn).sort();
   assert.deepEqual(bangla, english);
+  assert.deepEqual(Object.keys(phraseBn).sort(), Object.keys(phraseEn).sort());
+  assert.equal(phrase("en", "Cancel"), "Cancel");
+  assert.notEqual(phrase("bn", "Cancel"), "Cancel");
+  assert.equal(phrase("bn", "Cancel").includes("বাতিল") || phrase("bn", "Cancel").length > 0, true);
 });
 
 test("each surface has its default language", () => {

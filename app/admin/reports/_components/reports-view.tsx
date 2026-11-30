@@ -43,6 +43,7 @@ import { cn } from "@/lib/utils";
 import { ReportTable, sortRows, type ReportColumn } from "./report-table";
 import { SummaryCards, summaryCardsFrom } from "./summary-cards";
 import { SalesTrendChart } from "./trend-chart";
+import { useI18n } from "@/lib/i18n/provider";
 
 const TABS = [
   { id: "products", label: "Products" },
@@ -75,6 +76,7 @@ function isPreset(value: string | null): value is ReportPreset {
 }
 
 export function ReportsView() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -324,16 +326,16 @@ export function ReportsView() {
             <MaterialIcon name="analytics" className="text-[20px]" />
           </div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900 sm:text-2xl">
-            Reports
+            {tx("Reports")}
           </h1>
         </div>
         <p className="mt-1 flex flex-wrap items-center gap-1.5 text-sm text-slate-500 sm:pl-11">
-          {periodLabel || "Sales, profit, stock, and returns"}
+          {periodLabel || tx("Sales, profit, stock, and returns")}
           {previousLabel ? (
             <>
               <span className="mx-0.5 text-slate-300">•</span>
               <span className="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-600 ring-1 ring-inset ring-slate-200/60">
-                vs {previousLabel}
+                {tx("vs")} {previousLabel}
               </span>
             </>
           ) : null}
@@ -350,7 +352,7 @@ export function ReportsView() {
           }}
         >
           <MaterialIcon name="refresh" className="text-[16px] text-slate-500" />
-          Refresh
+          {tx("Refresh")}
         </button>
         <button 
           type="button" 
@@ -358,19 +360,19 @@ export function ReportsView() {
           onClick={() => window.print()}
         >
           <MaterialIcon name="print" className="text-[16px]" />
-          Print
+          {tx("Print")}
         </button>
       </div>
     </header>
   
     <p className="print-only text-sm text-slate-900">
-      Reports · {periodLabel}
-      {previousLabel ? ` · compared with ${previousLabel}` : ""} · Asia/Dhaka
+      {tx("Reports ·")} {periodLabel}
+      {previousLabel ? ` · compared with ${previousLabel}` : ""} {tx("· Asia/Dhaka")}
     </p>
   
     {/* Filter Bar */}
     <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] sm:p-5 print:hidden" data-print-hide>
-      <div className="flex flex-wrap gap-2" role="group" aria-label="Date range">
+      <div className="flex flex-wrap gap-2" role="group" aria-label={tx("Date range")}>
         {REPORT_PRESETS.map((preset) => (
           <button
             key={preset}
@@ -398,7 +400,7 @@ export function ReportsView() {
               : "bg-white text-slate-600 border border-slate-200 hover:bg-slate-50 hover:text-slate-900",
           )}
         >
-          Custom
+          {tx("Custom")}
         </button>
       </div>
       
@@ -406,7 +408,7 @@ export function ReportsView() {
         {custom ? (
           <>
             <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              From Date
+              {tx("From Date")}
               <input
                 type="date"
                 value={params.get("from") ?? ""}
@@ -415,7 +417,7 @@ export function ReportsView() {
               />
             </label>
             <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              To Date
+              {tx("To Date")}
               <input
                 type="date"
                 value={params.get("to") ?? ""}
@@ -428,26 +430,26 @@ export function ReportsView() {
         
         {tab === "coupons" ? (
           <p className="self-end text-[11px] font-medium leading-relaxed text-slate-500 sm:col-span-2">
-            Product, category, and channel filters do not apply to the coupon report.
+            {tx("Product, category, and channel filters do not apply to the coupon report.")}
           </p>
         ) : (
           <>
             <FilterSelect
-              label="Product"
+              label={tx("Product")}
               value={params.get("product_id") ?? ""}
               onChange={(value) => replace({ product_id: value || null }, true)}
               options={choices.products.map((product) => ({ id: product.id, label: product.title }))}
               allLabel="All products"
             />
             <FilterSelect
-              label="Category"
+              label={tx("Category")}
               value={params.get("category_id") ?? ""}
               onChange={(value) => replace({ category_id: value || null }, true)}
               options={choices.categories.map((category) => ({ id: category.id, label: category.label }))}
               allLabel="All categories"
             />
             <FilterSelect
-              label="Channel"
+              label={tx("Channel")}
               value={channelValue}
               onChange={(value) => replace({ channel: value || null }, true)}
               options={channelOptions.map((channel) => ({ id: channel, label: channel === "website" ? "Website" : channel }))}
@@ -474,16 +476,16 @@ export function ReportsView() {
           <AdminNotice tone="warning">
             <div className="flex flex-col gap-1 sm:flex-row sm:items-center sm:gap-1.5">
               <span>
-                <span className="font-bold">{overview.profit.unknownCostLines.toLocaleString("en-US")}</span> order{" "}
-                {overview.profit.unknownCostLines === 1 ? "line has" : "lines have"} no cost price (
-                {overview.profit.unknownCostUnits.toLocaleString("en-US")} units,{" "}
-                {formatReportMoney(overview.profit.unknownCostRevenue)}). Profit leaves them out.
+                <span className="font-bold">{overview.profit.unknownCostLines.toLocaleString("en-US")}</span> {tx("order")}{" "}
+                {overview.profit.unknownCostLines === 1 ? tx("line has") : tx("lines have")} {tx("no cost price (")}
+                {overview.profit.unknownCostUnits.toLocaleString("en-US")} {tx("units,")}{" "}
+                {formatReportMoney(overview.profit.unknownCostRevenue)}{tx("). Profit leaves them out.")}
               </span>
               <Link
                 href={params.get("product_id") ? `/admin/products/${params.get("product_id")}` : "/admin/products"}
                 className="font-bold underline decoration-amber-300 underline-offset-2 hover:text-amber-950 shrink-0"
               >
-                Fix cost prices
+                {tx("Fix cost prices")}
               </Link>
             </div>
           </AdminNotice>
@@ -493,12 +495,12 @@ export function ReportsView() {
         <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
           <div className="flex flex-col gap-3 border-b border-slate-100 bg-white p-4 sm:flex-row sm:items-start sm:justify-between sm:p-5">
             <div>
-              <h2 className="text-sm font-bold text-slate-900">Net sales and profit</h2>
+              <h2 className="text-sm font-bold text-slate-900">{tx("Net sales and profit")}</h2>
               <p className="mt-0.5 text-[11px] font-medium text-slate-500">
-                Each point is a {overview.trend.grain} in Asia/Dhaka.
+                {tx("Each point is a")} {overview.trend.grain} {tx("in Asia/Dhaka.")}
               </p>
             </div>
-            <div className="flex flex-wrap gap-1.5 print:hidden" role="group" aria-label="Chart grain" data-print-hide>
+            <div className="flex flex-wrap gap-1.5 print:hidden" role="group" aria-label={tx("Chart grain")} data-print-hide>
               {(["day", "week", "month"] as const).map((grain) => (
                 <button
                   key={grain}
@@ -526,7 +528,7 @@ export function ReportsView() {
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200",
                 )}
               >
-                Auto
+                {tx("Auto")}
               </button>
             </div>
           </div>
@@ -541,7 +543,7 @@ export function ReportsView() {
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
       <div className="flex flex-col gap-3 border-b border-slate-100 bg-white p-2 sm:px-3 lg:flex-row lg:items-center lg:justify-between">
         {/* Tab List */}
-        <div role="tablist" aria-label="Report tables" className="flex min-w-0 gap-1 overflow-x-auto pb-1 lg:pb-0">
+        <div role="tablist" aria-label={tx("Report tables")} className="flex min-w-0 gap-1 overflow-x-auto pb-1 lg:pb-0">
           {TABS.map((item, index) => (
             <button
               key={item.id}
@@ -567,7 +569,7 @@ export function ReportsView() {
                   : "text-slate-500 hover:bg-slate-50 hover:text-slate-900",
               )}
             >
-              {item.label}
+              {tx(item.label)}
               {tab === item.id && (
                 <span className="absolute inset-x-2 bottom-0 h-0.5 rounded-t-full bg-[#2bc0b5]" />
               )}
@@ -578,11 +580,11 @@ export function ReportsView() {
         {/* Table Toolbar */}
         <div className="flex flex-wrap items-center gap-2 px-2 pb-2 lg:p-0" data-print-hide>
           <label className="relative min-w-0 flex-1 sm:w-56 sm:flex-none">
-            <span className="sr-only">Search this table</span>
+            <span className="sr-only">{tx("Search this table")}</span>
             <input
               value={queryText}
               onChange={(event) => replace({ q: event.target.value || null }, true)}
-              placeholder="Search records..."
+              placeholder={tx("Search records...")}
               className={cn(adminFieldClass, "h-8 text-xs pl-3 focus-visible:border-[#2bc0b5] focus-visible:ring-[#2bc0b5]/20")}
             />
           </label>
@@ -600,7 +602,7 @@ export function ReportsView() {
             onClick={() => window.print()}
           >
             <MaterialIcon name="print" className="text-[14px] text-slate-500" />
-            Print
+            {tx("Print")}
           </button>
         </div>
       </div>
@@ -616,7 +618,7 @@ export function ReportsView() {
             </p>
           </div>
         ) : tableLoading ? (
-          <div className="flex h-64 items-center justify-center bg-slate-50/50" aria-busy="true" aria-label="Loading table">
+          <div className="flex h-64 items-center justify-center bg-slate-50/50" aria-busy="true" aria-label={tx("Loading table")}>
             <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-t-[#2bc0b5]" />
           </div>
         ) : (
@@ -704,8 +706,9 @@ function FilterSelect({
 }
 
 function CardsSkeleton() {
+  const { tx } = useI18n();
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true" aria-label="Loading summary">
+    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4" aria-busy="true" aria-label={tx("Loading summary")}>
       {Array.from({ length: 7 }, (_, index) => (
         <div key={index} className="h-28 animate-pulse rounded-2xl bg-white ring-1 ring-neutral-200/90" />
       ))}
@@ -734,13 +737,14 @@ function TabBody(props: {
   onSort: (column: string) => void;
   onPage: (page: number) => void;
 }) {
+  const { tx } = useI18n();
   const needle = props.query.trim().toLowerCase();
   if (props.tab === "products") {
     const columns = productColumns();
     const filtered = props.products.filter((row) => !needle || row.title.toLowerCase().includes(needle));
     return (
       <Paged
-        caption="Product sales"
+        caption={tx("Product sales")}
         columns={columns}
         rows={filtered}
         sort={props.sort}
@@ -765,17 +769,17 @@ function TabBody(props: {
       <>
         {props.stock ? (
           <p className="border-b border-neutral-100 px-4 py-3 text-xs leading-5 text-neutral-600 sm:px-5">
-            On hand right now ({props.stock.asOf}), not limited by the date range
-            {props.stock.filters.channelApplies ? "" : " or channel"}. Stock value{" "}
-            {formatReportMoney(props.stock.summary.stockValue)} · {props.stock.summary.lowStockCount} low (at or below{" "}
-            {props.stock.summary.lowStockAt}) · {props.stock.summary.noSale30dCount} with no sale since {props.stock.noSaleSince}.
+            {tx("On hand right now (")}{props.stock.asOf}{tx("), not limited by the date range")}
+            {props.stock.filters.channelApplies ? "" : " or channel"}{tx(". Stock value")}{" "}
+            {formatReportMoney(props.stock.summary.stockValue)} · {props.stock.summary.lowStockCount} {tx("low (at or below")}{" "}
+            {props.stock.summary.lowStockAt}) · {props.stock.summary.noSale30dCount} {tx("with no sale since")} {props.stock.noSaleSince}.
             {props.stock.summary.unknownCostUnits > 0
               ? ` ${props.stock.summary.unknownCostUnits} units have no cost price.`
               : ""}
           </p>
         ) : null}
         <Paged
-          caption="Stock on hand"
+          caption={tx("Stock on hand")}
           columns={columns}
           rows={filtered}
           sort={props.sort}
@@ -815,14 +819,13 @@ function TabBody(props: {
     return (
       <>
         <p className="border-b border-neutral-100 px-4 py-3 text-xs leading-5 text-neutral-600 sm:px-5">
-          Sale quantities are negative. Closing equals the opening balance plus opening, purchase, sale, return, cancel,
-          and adjustment. Channel is not applied.
+          {tx("Sale quantities are negative. Closing equals the opening balance plus opening, purchase, sale, return, cancel, and adjustment. Channel is not applied.")}
         </p>
         {quiet ? (
-          <AdminEmpty title="No stock movements in this period." />
+          <AdminEmpty title={tx("No stock movements in this period.")} />
         ) : (
           <Paged
-            caption="Stock movement"
+            caption={tx("Stock movement")}
             columns={columns}
             rows={rows.filter((row) => !needle || row.label.toLowerCase().includes(needle))}
             sort={props.sort}
@@ -866,10 +869,10 @@ function TabBody(props: {
     return (
       <>
         <p className="border-b border-neutral-100 px-4 py-3 text-xs leading-5 text-neutral-600 sm:px-5">
-          Uses, discount given, and sales for coupons used in this period. Product, category, and channel filters do not apply. Cancelled uses are left out.
+          {tx("Uses, discount given, and sales for coupons used in this period. Product, category, and channel filters do not apply. Cancelled uses are left out.")}
         </p>
         <Paged
-          caption="Coupon report"
+          caption={tx("Coupon report")}
           columns={columns}
           rows={filtered}
           sort={props.sort}
@@ -901,10 +904,10 @@ function TabBody(props: {
       { id: "count", label: "Count", align: "right", sortValue: (row) => row.count, render: (row) => row.display },
     ];
     const quiet = props.delivery.delivered === 0 && props.delivery.returned === 0 && props.delivery.cancelled === 0;
-    if (quiet) return <AdminEmpty title="No deliveries, returns, or cancellations in this period." />;
+    if (quiet) return <AdminEmpty title={tx("No deliveries, returns, or cancellations in this period.")} />;
     return (
       <Paged
-        caption="Delivery and returns"
+        caption={tx("Delivery and returns")}
         columns={columns}
         rows={rows.filter((row) => !needle || row.label.toLowerCase().includes(needle))}
         sort={props.sort}
@@ -917,7 +920,7 @@ function TabBody(props: {
       />
     );
   }
-  return <AdminEmpty title="Nothing to show for this period." />;
+  return <AdminEmpty title={tx("Nothing to show for this period.")} />;
 }
 
 function productColumns(): ReportColumn<ProductReportRow>[] {
@@ -1018,6 +1021,11 @@ function productColumns(): ReportColumn<ProductReportRow>[] {
   ];
 }
 
+function StockWord({ word }: { word: string }) {
+  const { tx } = useI18n();
+  return tx(word);
+}
+
 function stockColumns(): ReportColumn<StockRow>[] {
   return [
     {
@@ -1042,13 +1050,13 @@ function stockColumns(): ReportColumn<StockRow>[] {
       id: "low",
       label: "Low stock",
       sortValue: (row) => (row.lowStock ? 1 : 0),
-      render: (row) => (row.lowStock ? <span className="font-medium text-warning">Low</span> : "—"),
+      render: (row) => (row.lowStock ? <StockWord word="Low" /> : "—"),
     },
     {
       id: "idle",
       label: "No sale in 30 days",
       sortValue: (row) => (row.noSale30d ? 1 : 0),
-      render: (row) => (row.noSale30d ? "Yes" : "No"),
+      render: (row) => <StockWord word={row.noSale30d ? "Yes" : "No"} />,
     },
   ];
 }

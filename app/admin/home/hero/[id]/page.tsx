@@ -31,6 +31,7 @@ import {
 } from "../../../_components/admin-ui";
 import { HomeCmsHeader } from "../../_components/home-cms-header";
 import { useConfirmDelete } from "../../../_components/confirm-delete";
+import { useI18n } from "@/lib/i18n/provider";
 
 const ACCENTS: { id: HeroAccent; label: string; swatch: string; banner: string }[] = [
   { id: "gold", label: "Gold", swatch: "bg-[#c4a35a]", banner: "bg-[linear-gradient(100deg,#1c1408_0%,#0c0d12_42%,#05060a_100%)]" },
@@ -40,6 +41,7 @@ const ACCENTS: { id: HeroAccent; label: string; swatch: string; banner: string }
 ];
 
 export default function EditHomeHeroSlidePage() {
+  const { tx } = useI18n();
   const params = useParams<{ id: string }>();
   const id = decodeURIComponent(params.id ?? "");
   const creating = id === "new";
@@ -94,9 +96,9 @@ export default function EditHomeHeroSlidePage() {
   if (!banner) {
     return (
       <>
-        <AdminPageHeader title="Slide not found" />
+        <AdminPageHeader title={tx("Slide not found")} />
         <Link href="/admin/home/hero" className="text-sm font-medium text-primary">
-          Back to hero slides
+          {tx("Back to hero slides")}
         </Link>
       </>
     );
@@ -135,7 +137,7 @@ export default function EditHomeHeroSlidePage() {
             disabled={saving}
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
-            {saving ? "Saving…" : creating ? "Create slide" : "Save"}
+            {saving ? tx("Saving…") : creating ? tx("Create slide") : tx("Save")}
           </button>
         }
       />
@@ -146,9 +148,9 @@ export default function EditHomeHeroSlidePage() {
         <div className="mb-4 flex items-start gap-2.5 rounded-2xl border border-primary/20 bg-primary/[0.05] px-4 py-3 text-xs leading-relaxed text-neutral-700">
           <MaterialIcon name="panorama" className="mt-0.5 shrink-0 text-[18px] text-primary" />
           <p>
-            <strong className="font-semibold text-neutral-950">Full-Bleed Image template is active.</strong>{" "}
-            On the home page, this slide renders purely as a full-bleed image (recommended 1600×640 px) with zero text overlay, and clicking it opens the{" "}
-            <strong className="font-semibold text-neutral-950">Link</strong> URL below. Your headline, description, price, and button label remain saved in case you switch back to Classic.
+            <strong className="font-semibold text-neutral-950">{tx("Full-Bleed Image template is active.")}</strong>{" "}
+            {tx("On the home page, this slide renders purely as a full-bleed image (recommended 1600×640 px) with zero text overlay, and clicking it opens the")}{" "}
+            <strong className="font-semibold text-neutral-950">{tx("Link")}</strong> {tx("URL below. Your headline, description, price, and button label remain saved in case you switch back to Classic.")}
           </p>
         </div>
       ) : null}
@@ -156,57 +158,57 @@ export default function EditHomeHeroSlidePage() {
       <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
         <div className="order-2 flex flex-col gap-4 xl:order-1">
           <Panel
-            title="Copy"
+            title={tx("Copy")}
             badge={activeTemplate === "image_only" ? "Hidden in Image-Only" : undefined}
           >
             <div className="grid gap-4 sm:grid-cols-2">
               <Field
                 id="banner-eyebrow"
-                label="Eyebrow"
+                label={tx("Eyebrow")}
                 value={banner.eyebrow}
-                placeholder="Short line above the title"
+                placeholder={tx("Short line above the title")}
                 onChange={(eyebrow) => setBanner({ ...banner, eyebrow })}
               />
               <Field
                 id="banner-price"
-                label="Price"
+                label={tx("Price")}
                 value={banner.priceLabel}
-                placeholder="৳999"
+                placeholder={tx("৳999")}
                 onChange={(priceLabel) => setBanner({ ...banner, priceLabel })}
               />
             </div>
             <Field
               id="banner-title"
-              label="Title"
+              label={tx("Title")}
               value={banner.title}
-              placeholder="What visitors should notice"
+              placeholder={tx("What visitors should notice")}
               onChange={(title) => setBanner({ ...banner, title })}
             />
             <div>
-              <FieldLabel htmlFor="banner-description">Description</FieldLabel>
+              <FieldLabel htmlFor="banner-description">{tx("Description")}</FieldLabel>
               <textarea
                 id="banner-description"
                 value={banner.description}
                 rows={3}
-                placeholder="One or two lines under the title"
+                placeholder={tx("One or two lines under the title")}
                 onChange={(event) => setBanner({ ...banner, description: event.target.value })}
                 className={cn(adminFieldClass, "h-auto py-3")}
               />
             </div>
           </Panel>
 
-          <Panel title="Button">
+          <Panel title={tx("Button")}>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field
                 id="banner-cta"
-                label="Label"
+                label={tx("Label")}
                 value={banner.primaryCtaLabel}
-                placeholder="Order now"
+                placeholder={tx("Order now")}
                 onChange={(primaryCtaLabel) => setBanner({ ...banner, primaryCtaLabel })}
               />
               <Field
                 id="banner-cta-href"
-                label="Link"
+                label={tx("Link")}
                 value={banner.primaryCtaHref}
                 placeholder="/products"
                 onChange={(primaryCtaHref) => setBanner({ ...banner, primaryCtaHref })}
@@ -214,20 +216,20 @@ export default function EditHomeHeroSlidePage() {
             </div>
           </Panel>
 
-          <Panel title="Image">
+          <Panel title={tx("Image")}>
             <ImageField
               value={heroImage(banner.imageSrc)}
               onChange={(imageSrc) => setBanner({ ...banner, imageSrc })}
             />
             <Field
               id="banner-alt"
-              label="Image description"
+              label={tx("Image description")}
               value={banner.imageAlt}
-              placeholder="What the picture shows"
+              placeholder={tx("What the picture shows")}
               onChange={(imageAlt) => setBanner({ ...banner, imageAlt })}
             />
             <div>
-              <FieldLabel>Background</FieldLabel>
+              <FieldLabel>{tx("Background")}</FieldLabel>
               <div className="flex flex-wrap gap-2">
                 {ACCENTS.map((item) => {
                   const selected = banner.accent === item.id;
@@ -245,7 +247,7 @@ export default function EditHomeHeroSlidePage() {
                       )}
                     >
                       <span className={cn("size-3 rounded-full", item.swatch)} />
-                      {item.label}
+                      {tx(item.label)}
                     </button>
                   );
                 })}
@@ -253,12 +255,12 @@ export default function EditHomeHeroSlidePage() {
             </div>
           </Panel>
 
-          <Panel title="Visibility">
+          <Panel title={tx("Visibility")}>
             <div className="flex items-center justify-between gap-3">
               <div>
-                <p className="text-sm font-medium text-neutral-950">{banner.published ? "Live on the home page" : "Hidden"}</p>
+                <p className="text-sm font-medium text-neutral-950">{banner.published ? tx("Live on the home page") : tx("Hidden")}</p>
                 <p className="mt-0.5 text-xs text-neutral-500">
-                  {banner.published ? "Visitors can see this slide." : "Saved, but not shown until you publish it."}
+                  {banner.published ? tx("Visitors can see this slide.") : tx("Saved, but not shown until you publish it.")}
                 </p>
               </div>
               <button
@@ -297,7 +299,7 @@ export default function EditHomeHeroSlidePage() {
                   }
                   className="text-sm font-medium text-neutral-500 hover:text-red-600"
                 >
-                  Delete slide
+                  {tx("Delete slide")}
                 </button>
               </div>
             )}
@@ -308,22 +310,22 @@ export default function EditHomeHeroSlidePage() {
               href="/admin/home/hero"
               className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
             >
-              Cancel
+              {tx("Cancel")}
             </Link>
             <button
               type="submit"
               disabled={saving}
               className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
             >
-              {saving ? "Saving…" : creating ? "Create slide" : "Save changes"}
+              {saving ? tx("Saving…") : creating ? tx("Create slide") : tx("Save changes")}
             </button>
           </div>
         </div>
 
         <aside className="order-1 xl:order-2 xl:sticky xl:top-4">
           <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">Preview</p>
-            <div className="inline-flex rounded-full bg-neutral-200/75 p-0.5" role="tablist" aria-label="Preview template">
+            <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">{tx("Preview")}</p>
+            <div className="inline-flex rounded-full bg-neutral-200/75 p-0.5" role="tablist" aria-label={tx("Preview template")}>
               {(
                 [
                   { id: "classic", label: "Classic Split" },
@@ -344,8 +346,8 @@ export default function EditHomeHeroSlidePage() {
                       selected ? "bg-white text-neutral-950 shadow-xs" : "text-neutral-600 hover:text-neutral-900",
                     )}
                   >
-                    {isLive ? <span className="size-1.5 rounded-full bg-emerald-500" title="Live on home page" /> : null}
-                    {tab.label}
+                    {isLive ? <span className="size-1.5 rounded-full bg-emerald-500" title={tx("Live on home page")} /> : null}
+                    {tx(tab.label)}
                   </button>
                 );
               })}
@@ -376,7 +378,7 @@ export default function EditHomeHeroSlidePage() {
                 <div className="grid h-full place-items-center text-white/45">
                   <div className="flex flex-col items-center gap-1.5">
                     <MaterialIcon name="panorama" className="text-[36px]" />
-                    <span className="text-xs">Upload a 1600×640 px banner image</span>
+                    <span className="text-xs">{tx("Upload a 1600×640 px banner image")}</span>
                   </div>
                 </div>
               )}
@@ -399,16 +401,16 @@ export default function EditHomeHeroSlidePage() {
             <div className={cn("overflow-hidden rounded-2xl text-white", accent.banner)}>
               <div className="grid min-h-48 grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] items-center sm:h-72 lg:h-80">
                 <div className="min-w-0 px-4 py-4 sm:px-7 sm:py-6">
-                  <p className="text-[11px] font-medium text-primary">{banner.eyebrow || "Eyebrow"}</p>
+                  <p className="text-[11px] font-medium text-primary">{banner.eyebrow || tx("Eyebrow")}</p>
                   <p className="mt-1.5 text-lg font-bold leading-tight tracking-tight sm:mt-2 sm:text-3xl">
-                    {banner.title || "Slide title"}
+                    {banner.title || tx("Slide title")}
                   </p>
                   <p className="mt-1.5 line-clamp-2 max-w-[36ch] text-xs leading-relaxed text-white/70 sm:mt-2 sm:text-sm">
-                    {banner.description || "Description shows here."}
+                    {banner.description || tx("Description shows here.")}
                   </p>
                   <div className="mt-3 flex flex-wrap items-center gap-2.5 sm:mt-4 sm:gap-3">
                     <span className="inline-flex h-8 items-center rounded-full bg-primary px-3.5 text-xs font-semibold text-white sm:h-9 sm:px-4 sm:text-sm">
-                      {banner.primaryCtaLabel || "Button"}
+                      {banner.primaryCtaLabel || tx("Button")}
                     </span>
                     {banner.priceLabel ? (
                       <span className="text-xs font-semibold text-white/90 sm:text-sm">{banner.priceLabel}</span>
@@ -429,7 +431,7 @@ export default function EditHomeHeroSlidePage() {
           )}
 
           <p className="mt-3 text-xs text-neutral-500">
-            {banner.published ? "This preview matches a live slide." : "Hidden slides stay off the home page."}
+            {banner.published ? tx("This preview matches a live slide.") : tx("Hidden slides stay off the home page.")}
             {previewTemplate === "image_only"
               ? ` Clicking the banner navigates to ${banner.primaryCtaHref.trim() || "/products"}.`
               : ""}

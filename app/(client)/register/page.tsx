@@ -18,7 +18,7 @@ function RegisterForm() {
   const nextUrl = searchParams.get("next") || "/dashboard";
 
   const { register, isAuthenticated, isLoading } = useCustomerAuth();
-  const { t, errorText } = useI18n();
+  const { t, errorText, tx } = useI18n();
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -143,7 +143,7 @@ function RegisterForm() {
               type="text"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="e.g. মোঃ সাকিব হাসান"
+              placeholder={tx("e.g. মোঃ সাকিব হাসান")}
               required
               autoFocus
               className="h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50/50 pr-3.5 pl-9 text-sm text-neutral-900 shadow-2xs outline-none transition placeholder:text-neutral-400 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-100 dark:border-white/15 dark:bg-white/5 dark:text-white dark:focus:border-emerald-400 dark:focus:ring-emerald-950/50"
@@ -188,7 +188,7 @@ function RegisterForm() {
             </p>
           ) : (
             <p className="mt-1 text-[11px] text-neutral-400">
-              সরাসরি ১১ ডিজিটের ফোন নম্বর (013, 014, 017, 018, 019 ইত্যাদি)
+              {tx("সরাসরি ১১ ডিজিটের ফোন নম্বর (013, 014, 017, 018, 019 ইত্যাদি)")}
             </p>
           )}
         </div>
@@ -211,7 +211,7 @@ function RegisterForm() {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="name@example.com"
+              placeholder={tx("name@example.com")}
               autoComplete="email"
               className="h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50/50 pr-3.5 pl-9 text-sm text-neutral-900 shadow-2xs outline-none transition placeholder:text-neutral-400 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-100 dark:border-white/15 dark:bg-white/5 dark:text-white dark:focus:border-emerald-400 dark:focus:ring-emerald-950/50"
             />
@@ -238,7 +238,7 @@ function RegisterForm() {
                 setPassword(e.target.value);
                 if (passwordError) setPasswordError("");
               }}
-              placeholder="কমপক্ষে ৬ অক্ষর (Min 6 characters)"
+              placeholder={tx("কমপক্ষে ৬ অক্ষর (Min 6 characters)")}
               required
               autoComplete="new-password"
               className="h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50/50 pr-10 pl-9 text-sm text-neutral-900 shadow-2xs outline-none transition placeholder:text-neutral-400 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-100 dark:border-white/15 dark:bg-white/5 dark:text-white dark:focus:border-emerald-400 dark:focus:ring-emerald-950/50"
@@ -277,7 +277,7 @@ function RegisterForm() {
                 setConfirmPassword(e.target.value);
                 if (passwordError) setPasswordError("");
               }}
-              placeholder="পুনরায় পাসওয়ার্ডটি লিখুন"
+              placeholder={tx("পুনরায় পাসওয়ার্ডটি লিখুন")}
               required
               autoComplete="new-password"
               className="h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50/50 pr-10 pl-9 text-sm text-neutral-900 shadow-2xs outline-none transition placeholder:text-neutral-400 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-100 dark:border-white/15 dark:bg-white/5 dark:text-white dark:focus:border-emerald-400 dark:focus:ring-emerald-950/50"
@@ -332,13 +332,14 @@ function RegisterForm() {
 }
 
 export default function RegisterPage() {
+  const { tx } = useI18n();
   return (
     <main className="flex min-h-[80vh] w-full items-center justify-center bg-[#f8f9fa] px-4 py-12 dark:bg-[#0e1514]">
       <Container className="flex justify-center">
         <Suspense
           fallback={
             <div className="w-full max-w-md rounded-2xl border border-neutral-200/90 bg-white p-8 text-center text-sm text-neutral-500 shadow-sm dark:border-white/10 dark:bg-[#141c1b]">
-              Loading...
+              {tx("Loading...")}
             </div>
           }
         >

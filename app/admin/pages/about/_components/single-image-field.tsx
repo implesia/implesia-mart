@@ -6,6 +6,7 @@ import type { SingleImage } from "@/lib/mart-api/about-single-image-rules";
 
 import { adminFieldClass, FieldError, FieldLabel } from "../../../_components/admin-ui";
 import { ImageField } from "../../../_components/image-field";
+import { useI18n } from "@/lib/i18n/provider";
 
 /**
  * The one photo of a CMS section: upload, replace or remove, plus alt text. About
@@ -29,6 +30,7 @@ export function SingleImageField({
   onBusy: (busy: boolean) => void;
   optional?: boolean;
 }) {
+  const { tx } = useI18n();
   const image = value ?? { id: "photo", src: "", alt: "" };
   const root = useRef<HTMLDivElement>(null);
   const invalid = Boolean(photoError || altError);
@@ -56,7 +58,7 @@ export function SingleImageField({
       </div>
       <div>
         <FieldLabel htmlFor={`${id}-alt`}>
-          {optional ? "Photo description (required with a photo)" : "Photo description (required)"}
+          {optional ? tx("Photo description (required with a photo)") : tx("Photo description (required)")}
         </FieldLabel>
         <input
           id={`${id}-alt`}
@@ -64,7 +66,7 @@ export function SingleImageField({
           required={!optional || Boolean(image.src)}
           aria-invalid={altError ? true : undefined}
           aria-describedby={altError ? `${id}-alt-error` : undefined}
-          placeholder="What this photo shows, for screen readers"
+          placeholder={tx("What this photo shows, for screen readers")}
           onChange={(event) => onChange({ ...image, alt: event.target.value })}
           className={adminFieldClass}
         />

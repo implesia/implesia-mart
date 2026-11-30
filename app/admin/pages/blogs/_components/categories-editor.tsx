@@ -30,6 +30,7 @@ import {
   useReturnFocus,
   VisibilitySwitch,
 } from "./blog-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = BlogCategories;
 
@@ -48,6 +49,7 @@ function draftFrom(categories: BlogCategories): Draft {
 }
 
 export function BlogCategoriesEditor() {
+  const { tx } = useI18n();
   const [categories, setCategories] = useState<BlogCategories | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -100,14 +102,14 @@ export function BlogCategoriesEditor() {
       <div className="min-w-0 space-y-4">
         <BlogHeader
           sectionId="categories"
-          title="Categories"
-          description="Filter tags on the blog list."
+          title={tx("Categories")}
+          description={tx("Filter tags on the blog list.")}
           editLabel="Edit categories"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
         <p className="text-sm text-neutral-600">
-          {loadError || "Loading the categories…"}
+          {loadError || tx("Loading the categories…")}
         </p>
       </div>
     );
@@ -117,20 +119,20 @@ export function BlogCategoriesEditor() {
     <div className="min-w-0 space-y-4">
       <BlogHeader
         sectionId="categories"
-        title="Categories"
-        description="Filter tags on the blog list."
+        title={tx("Categories")}
+        description={tx("Filter tags on the blog list.")}
         editLabel="Edit categories"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <BlogCard
         headingId="blog-categories-card"
-        title="Categories"
+        title={tx("Categories")}
         description={
           categories.isActive === false
             ? "Filters are hidden. Articles still show under All."
@@ -150,7 +152,7 @@ export function BlogCategoriesEditor() {
                 item.isActive === false && "opacity-50",
               )}
             >
-              {item.label || "Category"}
+              {item.label || tx("Category")}
               {item.isActive === false ? " · Hidden" : ""}
             </li>
           ))}
@@ -176,6 +178,7 @@ function CategoriesForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(categories);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -204,8 +207,8 @@ function CategoriesForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <BlogModal
         titleId="blog-categories-modal-title"
-        title="Edit categories"
-        description="Readers use these to filter the blog list."
+        title={tx("Edit categories")}
+        description={tx("Readers use these to filter the blog list.")}
         saving={saving}
         onClose={onClose}
         onSave={save}
@@ -215,12 +218,11 @@ function CategoriesForm({
           onChange={(isActive) => setDraft({ ...draft, isActive })}
         />
         <p className="text-sm text-neutral-500">
-          Turning this off hides the filter chips. Articles stay on the list.
-          Removing a category does not delete its articles.
+          {tx("Turning this off hides the filter chips. Articles stay on the list. Removing a category does not delete its articles.")}
         </p>
         {draft.items.length === 0 ? (
           <p className="rounded-2xl bg-admin-canvas px-4 py-8 text-center text-sm text-neutral-500">
-            No categories yet.
+            {tx("No categories yet.")}
           </p>
         ) : (
           <ul className="space-y-3">
@@ -247,7 +249,7 @@ function CategoriesForm({
                 />
                 <Labeled
                   id={`${formId}-${item.id}`}
-                  label="Name"
+                  label={tx("Name")}
                   required
                   value={item.label}
                   invalid={Boolean(itemError && !item.label.trim())}
@@ -297,7 +299,7 @@ function CategoriesForm({
           className={adminButtonClass.secondary}
         >
           <MaterialIcon name="add" className="text-[18px]" />
-          Add category
+          {tx("Add category")}
         </button>
       </BlogModal>
     </FormCloseGuard>

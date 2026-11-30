@@ -32,8 +32,10 @@ import { FormCloseGuard } from "../../../_components/form-close-guard";
 import { AboutCmsHeader } from "./about-cms-header";
 import { SingleImageField } from "./single-image-field";
 import { useConfirmDelete } from "../../../_components/confirm-delete";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function AboutStoryEditor() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -137,8 +139,8 @@ export function AboutStoryEditor() {
   return (
     <div className="min-w-0 space-y-4">
       <AboutCmsHeader
-        title="Story"
-        description="Each story is one block on the about page. Hidden stories stay off the about page."
+        title={tx("Story")}
+        description={tx("Each story is one block on the about page. Hidden stories stay off the about page.")}
         sectionId="story"
         extra={
           <button
@@ -147,7 +149,7 @@ export function AboutStoryEditor() {
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="add" className="text-[18px]" />
-            Add story
+            {tx("Add story")}
           </button>
         }
       />
@@ -159,18 +161,18 @@ export function AboutStoryEditor() {
       ) : null}
       {notice && !drawerOpen ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice}. The about page is up to date.
+          {notice}{tx(". The about page is up to date.")}
         </p>
       ) : null}
       {missing ? (
         <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 ring-1 ring-neutral-200/90">
-          This story is no longer here.{" "}
+          {tx("This story is no longer here.")}{" "}
           <button
             type="button"
             onClick={() => openStory(null)}
             className="font-medium text-primary"
           >
-            Close
+            {tx("Close")}
           </button>
         </p>
       ) : null}
@@ -185,21 +187,21 @@ export function AboutStoryEditor() {
             className="text-sm font-semibold text-neutral-950"
           >
             {stories === null
-              ? "Stories"
+              ? tx("Stories")
               : stories.length === 1
-                ? "1 story"
+                ? tx("1 story")
                 : `${stories.length} stories`}
           </h2>
         </div>
         {stories === null ? (
-          <p className="px-4 py-12 text-center text-sm text-neutral-500">Loading stories…</p>
+          <p className="px-4 py-12 text-center text-sm text-neutral-500">{tx("Loading stories…")}</p>
         ) : stories.length === 0 ? (
           <div className="px-4 py-12 text-center">
             <p className="text-sm font-semibold text-neutral-950">
-              No stories yet
+              {tx("No stories yet")}
             </p>
             <p className="mx-auto mt-1 max-w-sm text-sm text-neutral-500">
-              Add a story with its writing, button, and photo.
+              {tx("Add a story with its writing, button, and photo.")}
             </p>
             <button
               type="button"
@@ -207,7 +209,7 @@ export function AboutStoryEditor() {
               className={cn(adminButtonClass.primary, "mt-4")}
             >
               <MaterialIcon name="add" className="text-[18px]" />
-              Add story
+              {tx("Add story")}
             </button>
           </div>
         ) : (
@@ -233,7 +235,7 @@ export function AboutStoryEditor() {
                       <span className="min-w-0 flex-1">
                         <span className="flex min-w-0 items-center gap-2">
                           <span className="truncate text-sm font-semibold text-neutral-950">
-                            {story.title.trim() || "Untitled story"}
+                            {story.title.trim() || tx("Untitled story")}
                           </span>
                           <VisibilityBadge active={isContentActive(story)} />
                         </span>
@@ -254,7 +256,7 @@ export function AboutStoryEditor() {
                             </span>
                           ) : (
                             <span className="text-xs text-neutral-500">
-                              No button
+                              {tx("No button")}
                             </span>
                           )}
                           {photos.map((image) => (
@@ -273,7 +275,7 @@ export function AboutStoryEditor() {
                           ))}
                           {photos.length === 0 ? (
                             <span className="text-xs text-neutral-500">
-                              No photo
+                              {tx("No photo")}
                             </span>
                           ) : null}
                         </span>
@@ -281,13 +283,13 @@ export function AboutStoryEditor() {
                     </button>
                     <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 border-t border-neutral-100/80 pt-2 lg:border-t-0 lg:pt-0">
                       <IconButton
-                        label="Move earlier"
+                        label={tx("Move earlier")}
                         icon="arrow_upward"
                         disabled={index === 0}
                         onClick={() => moveStory(story.id, -1)}
                       />
                       <IconButton
-                        label="Move later"
+                        label={tx("Move later")}
                         icon="arrow_downward"
                         disabled={index === items.length - 1}
                         onClick={() => moveStory(story.id, 1)}
@@ -297,7 +299,7 @@ export function AboutStoryEditor() {
                         onClick={() => openStory(story.id)}
                         className={adminButtonClass.quiet}
                       >
-                        Edit
+                        {tx("Edit")}
                       </button>
                       <IconButton
                         label={`Remove ${story.title.trim() || "story"}`}
@@ -343,6 +345,7 @@ function StoryForm({
   onClose: () => void;
   onSave: (story: AboutStory) => Promise<void>;
 }) {
+  const { tx } = useI18n();
   const [story, setStory] = useState(() => ({ ...initial, isActive: initial.isActive !== false }));
   const [baseline] = useState(story);
   const [error, setError] = useState("");
@@ -390,19 +393,19 @@ function StoryForm({
             id="about-story-drawer-title"
             className="text-lg font-semibold text-neutral-950"
           >
-            {creating ? "Add story" : "Edit story"}
+            {creating ? tx("Add story") : tx("Edit story")}
           </h2>
           <p className="mt-1 text-sm text-neutral-500">
             {creating
-              ? "Write the story, button, and photo together."
-              : "Update this story."}
+              ? tx("Write the story, button, and photo together.")
+              : tx("Update this story.")}
           </p>
         </div>
         <button
           type="button"
           data-form-dismiss=""
-          aria-label="Close"
-          title="Close"
+          aria-label={tx("Close")}
+          title={tx("Close")}
           onClick={onClose}
           className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
@@ -420,18 +423,18 @@ function StoryForm({
             id={`${formId}-content`}
             className="text-sm font-semibold text-neutral-950"
           >
-            Content
+            {tx("Content")}
           </h3>
           <p className="mt-1 text-sm text-neutral-500">
-            The words on the left of the story block.
+            {tx("The words on the left of the story block.")}
           </p>
           <div className="mt-3 grid gap-3">
             <div>
-              <FieldLabel htmlFor={`${formId}-kicker`}>Eyebrow</FieldLabel>
+              <FieldLabel htmlFor={`${formId}-kicker`}>{tx("Eyebrow")}</FieldLabel>
               <input
                 id={`${formId}-kicker`}
                 value={story.kicker}
-                placeholder="Short line above the title"
+                placeholder={tx("Short line above the title")}
                 onChange={(event) =>
                   setStory({ ...story, kicker: event.target.value })
                 }
@@ -439,12 +442,12 @@ function StoryForm({
               />
             </div>
             <div>
-              <FieldLabel htmlFor={`${formId}-title`}>Title</FieldLabel>
+              <FieldLabel htmlFor={`${formId}-title`}>{tx("Title")}</FieldLabel>
               <input
                 id={`${formId}-title`}
                 autoFocus
                 value={story.title}
-                placeholder="What this story is about"
+                placeholder={tx("What this story is about")}
                 onChange={(event) => {
                   setStory({ ...story, title: event.target.value });
                   setError("");
@@ -453,13 +456,13 @@ function StoryForm({
               />
             </div>
             <div className="space-y-2">
-              <p className="text-sm font-medium text-neutral-700">Story text</p>
+              <p className="text-sm font-medium text-neutral-700">{tx("Story text")}</p>
               {story.paragraphs.map((paragraph, index) => (
                 <div key={paragraph.id} className="flex items-start gap-2">
                   <textarea
                     value={paragraph.text}
                     rows={4}
-                    placeholder="A few lines of the story"
+                    placeholder={tx("A few lines of the story")}
                     aria-label={`Paragraph ${index + 1}`}
                     onChange={(event) => {
                       setStory({
@@ -501,7 +504,7 @@ function StoryForm({
                 className={adminButtonClass.secondary}
               >
                 <MaterialIcon name="add" className="text-[18px]" />
-                Add paragraph
+                {tx("Add paragraph")}
               </button>
             </div>
           </div>
@@ -515,20 +518,20 @@ function StoryForm({
             id={`${formId}-button`}
             className="text-sm font-semibold text-neutral-950"
           >
-            Button
+            {tx("Button")}
           </h3>
           <p className="mt-1 text-sm text-neutral-500">
-            Optional. Shown under the story text.
+            {tx("Optional. Shown under the story text.")}
           </p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <div>
               <FieldLabel htmlFor={`${formId}-button-label`}>
-                Button label
+                {tx("Button label")}
               </FieldLabel>
               <input
                 id={`${formId}-button-label`}
                 value={story.cta.label}
-                placeholder="See all products"
+                placeholder={tx("See all products")}
                 onChange={(event) => {
                   setStory({
                     ...story,
@@ -541,7 +544,7 @@ function StoryForm({
             </div>
             <div>
               <FieldLabel htmlFor={`${formId}-button-link`}>
-                Button link
+                {tx("Button link")}
               </FieldLabel>
               <input
                 id={`${formId}-button-link`}
@@ -568,10 +571,10 @@ function StoryForm({
             id={`${formId}-images`}
             className="text-sm font-semibold text-neutral-950"
           >
-            Photo
+            {tx("Photo")}
           </h3>
           <p className="mt-1 text-sm text-neutral-500">
-            One photo sits beside the story. Use Replace to change it.
+            {tx("One photo sits beside the story. Use Replace to change it.")}
           </p>
           <div className="mt-3">
             <SingleImageField
@@ -609,7 +612,7 @@ function StoryForm({
           onClick={onClose}
           className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
         >
-          Cancel
+          {tx("Cancel")}
         </button>
         <button
           type="button"
@@ -618,12 +621,12 @@ function StoryForm({
           className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
         >
           {saving
-            ? "Saving…"
+            ? tx("Saving…")
             : uploading > 0
-              ? "Uploading…"
+              ? tx("Uploading…")
               : creating
-                ? "Add story"
-                : "Save changes"}
+                ? tx("Add story")
+                : tx("Save changes")}
         </button>
       </div>
     </div>

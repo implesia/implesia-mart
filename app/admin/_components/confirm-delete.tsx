@@ -17,6 +17,7 @@ import { MartApiError } from "@/lib/mart-api/products";
 import { cn } from "@/lib/utils";
 
 import { adminButtonClass } from "./admin-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 /**
  * One confirm modal for every delete in the admin.
@@ -226,6 +227,7 @@ function ConfirmDeleteDialog({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
+  const { tx } = useI18n();
   const dialogRef = useRef<HTMLDivElement>(null);
   const cancelRef = useRef<HTMLButtonElement>(null);
 
@@ -310,7 +312,7 @@ function ConfirmDeleteDialog({
             onClick={onCancel}
             disabled={busy}
           >
-            Cancel
+            {tx("Cancel")}
           </button>
           <button
             type="button"

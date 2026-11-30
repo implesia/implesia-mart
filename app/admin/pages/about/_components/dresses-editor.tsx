@@ -32,6 +32,7 @@ import { FormCloseGuard } from "../../../_components/form-close-guard";
 import { AboutCmsHeader } from "./about-cms-header";
 import { SingleImageField } from "./single-image-field";
 import { useConfirmDelete } from "../../../_components/confirm-delete";
+import { useI18n } from "@/lib/i18n/provider";
 
 const ICONS: { name: string; label: string }[] = [
   { name: "design_services", label: "Design" },
@@ -46,6 +47,7 @@ const ICONS: { name: string; label: string }[] = [
 ];
 
 export function AboutDressesEditor() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -151,8 +153,8 @@ export function AboutDressesEditor() {
   return (
     <div className="min-w-0 space-y-4">
       <AboutCmsHeader
-        title="Custom dresses"
-        description="Each block is one section on the about page. Hidden blocks stay off the about page."
+        title={tx("Custom dresses")}
+        description={tx("Each block is one section on the about page. Hidden blocks stay off the about page.")}
         sectionId="custom-dresses"
         extra={
           <button
@@ -161,7 +163,7 @@ export function AboutDressesEditor() {
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="add" className="text-[18px]" />
-            Add custom dress
+            {tx("Add custom dress")}
           </button>
         }
       />
@@ -173,18 +175,18 @@ export function AboutDressesEditor() {
       ) : null}
       {notice && !drawerOpen ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice}. The about page is up to date.
+          {notice}{tx(". The about page is up to date.")}
         </p>
       ) : null}
       {missing ? (
         <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 ring-1 ring-neutral-200/90">
-          This block is no longer here.{" "}
+          {tx("This block is no longer here.")}{" "}
           <button
             type="button"
             onClick={() => openDress(null)}
             className="font-medium text-primary"
           >
-            Close
+            {tx("Close")}
           </button>
         </p>
       ) : null}
@@ -199,23 +201,23 @@ export function AboutDressesEditor() {
             className="text-sm font-semibold text-neutral-950"
           >
             {dresses === null
-              ? "Custom dresses"
+              ? tx("Custom dresses")
               : dresses.length === 1
-                ? "1 custom dress"
+                ? tx("1 custom dress")
                 : `${dresses.length} custom dresses`}
           </h2>
         </div>
         {dresses === null ? (
           <p className="px-4 py-12 text-center text-sm text-neutral-500">
-            Loading custom dresses…
+            {tx("Loading custom dresses…")}
           </p>
         ) : dresses.length === 0 ? (
           <div className="px-4 py-12 text-center">
             <p className="text-sm font-semibold text-neutral-950">
-              No custom dresses yet
+              {tx("No custom dresses yet")}
             </p>
             <p className="mx-auto mt-1 max-w-sm text-sm text-neutral-500">
-              Add a block with its writing, buttons, and photos.
+              {tx("Add a block with its writing, buttons, and photos.")}
             </p>
             <button
               type="button"
@@ -223,7 +225,7 @@ export function AboutDressesEditor() {
               className={cn(adminButtonClass.primary, "mt-4")}
             >
               <MaterialIcon name="add" className="text-[18px]" />
-              Add custom dress
+              {tx("Add custom dress")}
             </button>
           </div>
         ) : (
@@ -247,7 +249,7 @@ export function AboutDressesEditor() {
                       <span className="min-w-0 flex-1">
                         <span className="flex min-w-0 items-center gap-2">
                           <span className="truncate text-sm font-semibold text-neutral-950">
-                            {dress.title.trim() || "Untitled custom dress"}
+                            {dress.title.trim() || tx("Untitled custom dress")}
                           </span>
                           <VisibilityBadge active={isContentActive(dress)} />
                         </span>
@@ -268,7 +270,7 @@ export function AboutDressesEditor() {
                             </span>
                           ) : (
                             <span className="text-xs text-neutral-500">
-                              No button
+                              {tx("No button")}
                             </span>
                           )}
                           {dress.secondaryCta.label.trim() ? (
@@ -292,7 +294,7 @@ export function AboutDressesEditor() {
                           ))}
                           {photos.length === 0 ? (
                             <span className="text-xs text-neutral-500">
-                              No photo
+                              {tx("No photo")}
                             </span>
                           ) : null}
                         </span>
@@ -300,13 +302,13 @@ export function AboutDressesEditor() {
                     </button>
                     <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 border-t border-neutral-100/80 pt-2 lg:border-t-0 lg:pt-0">
                       <IconButton
-                        label="Move earlier"
+                        label={tx("Move earlier")}
                         icon="arrow_upward"
                         disabled={index === 0}
                         onClick={() => moveDress(dress.id, -1)}
                       />
                       <IconButton
-                        label="Move later"
+                        label={tx("Move later")}
                         icon="arrow_downward"
                         disabled={index === items.length - 1}
                         onClick={() => moveDress(dress.id, 1)}
@@ -316,7 +318,7 @@ export function AboutDressesEditor() {
                         onClick={() => openDress(dress.id)}
                         className={adminButtonClass.quiet}
                       >
-                        Edit
+                        {tx("Edit")}
                       </button>
                       <IconButton
                         label={`Remove ${dress.title.trim() || "custom dress"}`}
@@ -362,6 +364,7 @@ function DressForm({
   onClose: () => void;
   onSave: (dress: AboutDress) => Promise<void>;
 }) {
+  const { tx } = useI18n();
   const [dress, setDress] = useState(() => ({ ...initial, isActive: initial.isActive !== false }));
   const [baseline] = useState(dress);
   const [error, setError] = useState("");
@@ -418,19 +421,19 @@ function DressForm({
             id="about-dress-drawer-title"
             className="text-lg font-semibold text-neutral-950"
           >
-            {creating ? "Add custom dress" : "Edit custom dress"}
+            {creating ? tx("Add custom dress") : tx("Edit custom dress")}
           </h2>
           <p className="mt-1 text-sm text-neutral-500">
             {creating
-              ? "Add the writing, buttons, and photos for this block."
-              : "Update this custom dress block."}
+              ? tx("Add the writing, buttons, and photos for this block.")
+              : tx("Update this custom dress block.")}
           </p>
         </div>
         <button
           type="button"
           data-form-dismiss=""
-          aria-label="Close"
-          title="Close"
+          aria-label={tx("Close")}
+          title={tx("Close")}
           onClick={onClose}
           className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
@@ -448,18 +451,18 @@ function DressForm({
             id={`${formId}-content`}
             className="text-sm font-semibold text-neutral-950"
           >
-            Content
+            {tx("Content")}
           </h3>
           <p className="mt-1 text-sm text-neutral-500">
-            The words beside the photos.
+            {tx("The words beside the photos.")}
           </p>
           <div className="mt-3 grid gap-3">
             <div>
-              <FieldLabel htmlFor={`${formId}-kicker`}>Eyebrow</FieldLabel>
+              <FieldLabel htmlFor={`${formId}-kicker`}>{tx("Eyebrow")}</FieldLabel>
               <input
                 id={`${formId}-kicker`}
                 value={dress.kicker}
-                placeholder="Short line above the title"
+                placeholder={tx("Short line above the title")}
                 onChange={(event) =>
                   setDress({ ...dress, kicker: event.target.value })
                 }
@@ -467,12 +470,12 @@ function DressForm({
               />
             </div>
             <div>
-              <FieldLabel htmlFor={`${formId}-title`}>Title</FieldLabel>
+              <FieldLabel htmlFor={`${formId}-title`}>{tx("Title")}</FieldLabel>
               <input
                 id={`${formId}-title`}
                 autoFocus
                 value={dress.title}
-                placeholder="What this block is about"
+                placeholder={tx("What this block is about")}
                 onChange={(event) => {
                   setDress({ ...dress, title: event.target.value });
                   setError("");
@@ -481,11 +484,11 @@ function DressForm({
               />
             </div>
             <div>
-              <FieldLabel htmlFor={`${formId}-text`}>Text</FieldLabel>
+              <FieldLabel htmlFor={`${formId}-text`}>{tx("Text")}</FieldLabel>
               <textarea
                 id={`${formId}-text`}
                 value={dress.subtitle}
-                placeholder="A few lines about your custom dresses"
+                placeholder={tx("A few lines about your custom dresses")}
                 rows={4}
                 onChange={(event) => {
                   setDress({ ...dress, subtitle: event.target.value });
@@ -495,12 +498,12 @@ function DressForm({
               />
             </div>
             <div className="space-y-2">
-              <p className="text-sm font-medium text-neutral-700">Highlights</p>
+              <p className="text-sm font-medium text-neutral-700">{tx("Highlights")}</p>
               {dress.features.map((feature, index) => (
                 <div key={feature.id} className="rounded-xl bg-[#f5f6f8] p-3">
                   <div className="mb-2 flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-neutral-500">
-                      Highlight {index + 1}
+                      {tx("Highlight")} {index + 1}
                     </span>
                     <IconButton
                       label={`Remove highlight ${index + 1}`}
@@ -519,7 +522,7 @@ function DressForm({
                   <div className="grid gap-2">
                     <label>
                       <span className="mb-1 block text-xs font-medium text-neutral-600">
-                        Icon
+                        {tx("Icon")}
                       </span>
                       <select
                         aria-label={`Icon for highlight ${index + 1}`}
@@ -543,11 +546,11 @@ function DressForm({
                     </label>
                     <label>
                       <span className="mb-1 block text-xs font-medium text-neutral-600">
-                        Title
+                        {tx("Title")}
                       </span>
                       <input
                         value={feature.title}
-                        placeholder="Your own design"
+                        placeholder={tx("Your own design")}
                         aria-label={`Title for highlight ${index + 1}`}
                         onChange={(event) =>
                           setDress({
@@ -562,11 +565,11 @@ function DressForm({
                     </label>
                     <label>
                       <span className="mb-1 block text-xs font-medium text-neutral-600">
-                        Text
+                        {tx("Text")}
                       </span>
                       <textarea
                         value={feature.description}
-                        placeholder="One line that explains it"
+                        placeholder={tx("One line that explains it")}
                         rows={2}
                         aria-label={`Text for highlight ${index + 1}`}
                         onChange={(event) =>
@@ -602,7 +605,7 @@ function DressForm({
                 className={adminButtonClass.secondary}
               >
                 <MaterialIcon name="add" className="text-[18px]" />
-                Add highlight
+                {tx("Add highlight")}
               </button>
             </div>
           </div>
@@ -616,21 +619,21 @@ function DressForm({
             id={`${formId}-buttons`}
             className="text-sm font-semibold text-neutral-950"
           >
-            Buttons
+            {tx("Buttons")}
           </h3>
           <p className="mt-1 text-sm text-neutral-500">
-            Optional. The first button is filled. The second is an outline.
+            {tx("Optional. The first button is filled. The second is an outline.")}
           </p>
           <div className="mt-3 grid gap-4">
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <FieldLabel htmlFor={`${formId}-primary-label`}>
-                  First button
+                  {tx("First button")}
                 </FieldLabel>
                 <input
                   id={`${formId}-primary-label`}
                   value={dress.primaryCta.label}
-                  placeholder="Order now"
+                  placeholder={tx("Order now")}
                   onChange={(event) => {
                     setDress({
                       ...dress,
@@ -646,7 +649,7 @@ function DressForm({
               </div>
               <div>
                 <FieldLabel htmlFor={`${formId}-primary-link`}>
-                  First button link
+                  {tx("First button link")}
                 </FieldLabel>
                 <input
                   id={`${formId}-primary-link`}
@@ -669,12 +672,12 @@ function DressForm({
             <div className="grid gap-3 sm:grid-cols-2">
               <div>
                 <FieldLabel htmlFor={`${formId}-secondary-label`}>
-                  Second button
+                  {tx("Second button")}
                 </FieldLabel>
                 <input
                   id={`${formId}-secondary-label`}
                   value={dress.secondaryCta.label}
-                  placeholder="See all dresses"
+                  placeholder={tx("See all dresses")}
                   onChange={(event) => {
                     setDress({
                       ...dress,
@@ -690,7 +693,7 @@ function DressForm({
               </div>
               <div>
                 <FieldLabel htmlFor={`${formId}-secondary-link`}>
-                  Second button link
+                  {tx("Second button link")}
                 </FieldLabel>
                 <input
                   id={`${formId}-secondary-link`}
@@ -721,10 +724,10 @@ function DressForm({
             id={`${formId}-images`}
             className="text-sm font-semibold text-neutral-950"
           >
-            Photo
+            {tx("Photo")}
           </h3>
           <p className="mt-1 text-sm text-neutral-500">
-            One photo sits on the left of this block. Use Replace to change it.
+            {tx("One photo sits on the left of this block. Use Replace to change it.")}
           </p>
           <div className="mt-3">
             <SingleImageField
@@ -762,7 +765,7 @@ function DressForm({
           onClick={onClose}
           className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
         >
-          Cancel
+          {tx("Cancel")}
         </button>
         <button
           type="button"
@@ -771,12 +774,12 @@ function DressForm({
           className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
         >
           {saving
-            ? "Saving…"
+            ? tx("Saving…")
             : uploading > 0
-              ? "Uploading…"
+              ? tx("Uploading…")
               : creating
-                ? "Add custom dress"
-                : "Save changes"}
+                ? tx("Add custom dress")
+                : tx("Save changes")}
         </button>
       </div>
     </div>

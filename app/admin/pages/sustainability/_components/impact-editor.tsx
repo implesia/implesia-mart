@@ -30,8 +30,10 @@ import {
   useSustainNav,
 } from "./sustain-shared";
 import { useConfirmDelete } from "../../../_components/confirm-delete";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function SustainabilityImpactEditor() {
+  const { tx } = useI18n();
   const [impact, setImpact] = useState<SustainabilityImpact | null>(null);
   const [loadError, setLoadError] = useState("");
   const [actionError, setActionError] = useState("");
@@ -199,11 +201,11 @@ export function SustainabilityImpactEditor() {
       <div className="min-w-0 space-y-4">
         <SustainHeader
           sectionId="impact"
-          title="Habits"
-          description="COD, returns, checks, and packing stats."
+          title={tx("Habits")}
+          description={tx("COD, returns, checks, and packing stats.")}
         />
         <p className="text-sm text-neutral-600">
-          {loadError || "Loading the habits…"}
+          {loadError || tx("Loading the habits…")}
         </p>
       </div>
     );
@@ -215,9 +217,9 @@ export function SustainabilityImpactEditor() {
     <div className="min-w-0 space-y-4">
       <SustainHeader
         sectionId="impact"
-        title="Habits"
-        description="COD, returns, checks, and packing stats."
-        extra={<AddButton onClick={() => setEdit("new")}>Add stat</AddButton>}
+        title={tx("Habits")}
+        description={tx("COD, returns, checks, and packing stats.")}
+        extra={<AddButton onClick={() => setEdit("new")}>{tx("Add stat")}</AddButton>}
       />
       <SavedLine notice={notice} open={drawerOpen} />
       {actionError ? (
@@ -230,10 +232,10 @@ export function SustainabilityImpactEditor() {
       <section className="overflow-hidden rounded-2xl bg-admin-canvas ring-1 ring-neutral-200/90">
         <div className="px-4 pt-4 sm:px-5">
           <h2 className="text-sm font-semibold text-neutral-950">
-            Storefront preview
+            {tx("Storefront preview")}
           </h2>
           <p className="mt-1 text-sm text-neutral-500">
-            Shown under the hero. Hidden stats stay off this preview.
+            {tx("Shown under the hero. Hidden stats stay off this preview.")}
           </p>
         </div>
         <div className="p-4 sm:p-5">

@@ -34,6 +34,7 @@ import {
   useReturnFocus,
 } from "./faq-shared";
 import { useConfirmDelete } from "../../../_components/confirm-delete";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   id: string;
@@ -58,6 +59,7 @@ function categoryLabel(categories: FaqCategories | null, id: string) {
 }
 
 export function FaqItemsEditor() {
+  const { tx } = useI18n();
   const [items, setItems] = useState<FaqItem[] | null>(null);
   const [categories, setCategories] = useState<FaqCategories | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -160,13 +162,13 @@ export function FaqItemsEditor() {
       <div className="min-w-0 space-y-4">
         <FaqHeader
           sectionId="items"
-          title="Questions"
-          description="Each question and answer."
+          title={tx("Questions")}
+          description={tx("Each question and answer.")}
           editLabel="Add question"
           onEdit={() => setFaqQuery(router, pathname, "question", "new")}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the questions…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the questions…")}</p>
       </div>
     );
   }
@@ -175,22 +177,22 @@ export function FaqItemsEditor() {
     <div className="min-w-0 space-y-4">
       <FaqHeader
         sectionId="items"
-        title="Questions"
-        description="Each question and answer."
+        title={tx("Questions")}
+        description={tx("Each question and answer.")}
         editLabel="Add question"
         onEdit={() => setFaqQuery(router, pathname, "question", "new")}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} The question list is up to date.
+          {notice} {tx("The question list is up to date.")}
         </p>
       ) : null}
       {items.length === 0 ? (
         <div className="rounded-2xl bg-white px-4 py-12 text-center ring-1 ring-neutral-200/90">
-          <p className="text-sm font-semibold text-neutral-950">No questions yet</p>
+          <p className="text-sm font-semibold text-neutral-950">{tx("No questions yet")}</p>
           <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">
-            Add the first question. It shows on the FAQ page when it is active.
+            {tx("Add the first question. It shows on the FAQ page when it is active.")}
           </p>
         </div>
       ) : (
@@ -206,24 +208,24 @@ export function FaqItemsEditor() {
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-2">
                   <p className="text-sm font-semibold text-neutral-950">
-                    {item.question || "Untitled"}
+                    {item.question || tx("Untitled")}
                   </p>
                   <VisibilityBadge active={item.isActive !== false} />
                 </div>
                 <p className="mt-1 text-xs text-neutral-500">
-                  {categoryLabel(categories, item.categoryId) || "No category"}
+                  {categoryLabel(categories, item.categoryId) || tx("No category")}
                   {item.isActive === false ? " · Hidden" : ""}
                 </p>
               </div>
               <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 border-t border-neutral-100/80 pt-2 sm:border-t-0 sm:pt-0">
                 <MoveButton
-                  label="Move question earlier"
+                  label={tx("Move question earlier")}
                   icon="arrow_upward"
                   disabled={index === 0}
                   onClick={() => void move(index, -1)}
                 />
                 <MoveButton
-                  label="Move question later"
+                  label={tx("Move question later")}
                   icon="arrow_downward"
                   disabled={index === items.length - 1}
                   onClick={() => void move(index, 1)}
@@ -233,7 +235,7 @@ export function FaqItemsEditor() {
                   onClick={() => setFaqQuery(router, pathname, "question", item.id)}
                   className={adminButtonClass.secondary}
                 >
-                  Edit
+                  {tx("Edit")}
                 </button>
               </div>
             </li>
@@ -270,6 +272,7 @@ function QuestionForm({
   onSave: (draft: Draft) => void | Promise<void>;
   onRemove?: () => void;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(item);
   const [rawDraft, setDraft] = useState(initial);
   // A new item defaults to the first category until the editor picks one.
@@ -315,7 +318,7 @@ function QuestionForm({
       <FaqModal
         titleId="faq-question-modal-title"
         title={isNew ? "Add question" : "Edit question"}
-        description="Shown in the FAQ list for its category."
+        description={tx("Shown in the FAQ list for its category.")}
         saving={saving}
         saveLabel={isNew ? "Add question" : "Save changes"}
         onClose={onClose}
@@ -326,7 +329,7 @@ function QuestionForm({
           onChange={(isActive) => setDraft({ ...draft, isActive })}
         />
         <div>
-          <FieldLabel htmlFor={`${formId}-category`}>Category *</FieldLabel>
+          <FieldLabel htmlFor={`${formId}-category`}>{tx("Category *")}</FieldLabel>
           <select
             id={`${formId}-category`}
             value={draft.categoryId}
@@ -334,11 +337,11 @@ function QuestionForm({
             className={adminFieldClass}
           >
             {options.length === 0 ? (
-              <option value="">Add a category first</option>
+              <option value="">{tx("Add a category first")}</option>
             ) : (
               options.map((category) => (
                 <option key={category.id} value={category.id}>
-                  {category.label || "Untitled"}
+                  {category.label || tx("Untitled")}
                 </option>
               ))
             )}
@@ -346,7 +349,7 @@ function QuestionForm({
         </div>
         <Labeled
           id={`${formId}-question`}
-          label="Question"
+          label={tx("Question")}
           required
           value={draft.question}
           invalid={error === "Question is required."}
@@ -357,7 +360,7 @@ function QuestionForm({
         />
         <Labeled
           id={`${formId}-answer`}
-          label="Answer"
+          label={tx("Answer")}
           required
           value={draft.answer}
           multiline
@@ -374,7 +377,7 @@ function QuestionForm({
             onClick={onRemove}
             className="text-sm font-medium text-red-600 hover:underline"
           >
-            Remove question
+            {tx("Remove question")}
           </button>
         ) : null}
       </FaqModal>

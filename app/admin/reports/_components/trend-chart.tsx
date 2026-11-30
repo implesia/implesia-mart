@@ -17,6 +17,7 @@ import {
   YAxis,
 } from "recharts";
 import { BarChart3 } from "lucide-react";
+import { useI18n } from "@/lib/i18n/provider";
 
 type ChartRow = {
   label: string;
@@ -37,6 +38,7 @@ export function SalesTrendChart({
   empty?: boolean;
   showCost?: boolean;
 }) {
+  const { tx } = useI18n();
   const rows: ChartRow[] = points.map((point) => ({
     label: formatBucketLabel(point.start, grain),
     start: point.start,
@@ -56,20 +58,20 @@ export function SalesTrendChart({
         <div className="flex flex-wrap items-center gap-2.5">
           <span className="inline-flex items-center gap-1.5 rounded-md bg-[#2bc0b5]/10 px-2 py-1 text-[11px] font-semibold text-[#0b3d39] ring-1 ring-inset ring-[#2bc0b5]/25">
             <span className="h-2 w-2 rounded-full bg-[#2bc0b5]" />
-            Revenue (Net Sales)
+            {tx("Revenue (Net Sales)")}
           </span>
           {showCost ? (
             <span className="inline-flex items-center gap-1.5 rounded-md bg-amber-50 px-2 py-1 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200/70">
               <span className="h-2 w-2 rounded-full bg-amber-500" />
-              Cost (COGS)
+              {tx("Cost (COGS)")}
             </span>
           ) : null}
           <span className="inline-flex items-center gap-1.5 rounded-md bg-indigo-50 px-2 py-1 text-[11px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200/60">
             <span className="h-2 w-2 rounded-full bg-indigo-500" />
-            Profit
+            {tx("Profit")}
           </span>
         </div>
-        <span className="text-[11px] font-medium text-slate-500">Asia/Dhaka · {grain}</span>
+        <span className="text-[11px] font-medium text-slate-500">{tx("Asia/Dhaka ·")} {grain}</span>
       </div>
 
       {quiet ? (
@@ -77,8 +79,8 @@ export function SalesTrendChart({
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-50 text-slate-400 ring-1 ring-inset ring-slate-100">
             <BarChart3 className="h-6 w-6" />
           </div>
-          <h3 className="mt-3 text-sm font-semibold text-slate-900">No sales in this period</h3>
-          <p className="mt-1 text-xs font-medium text-slate-500">Try adjusting your date range or filters.</p>
+          <h3 className="mt-3 text-sm font-semibold text-slate-900">{tx("No sales in this period")}</h3>
+          <p className="mt-1 text-xs font-medium text-slate-500">{tx("Try adjusting your date range or filters.")}</p>
         </div>
       ) : (
         <div className="h-72 w-full min-w-0" role="img" aria-label={`${grain} net sales, cost, and profit`}>
@@ -131,7 +133,7 @@ export function SalesTrendChart({
                         <div className="flex items-center justify-between gap-4">
                           <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-300">
                             <span className="h-1.5 w-1.5 rounded-full bg-[#2bc0b5]" />
-                            Net Sales
+                            {tx("Net Sales")}
                           </span>
                           <span className="text-xs font-bold tabular-nums text-white">
                             {formatReportMoney(row.net)}
@@ -141,7 +143,7 @@ export function SalesTrendChart({
                           <div className="flex items-center justify-between gap-4">
                             <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-300">
                               <span className="h-1.5 w-1.5 rounded-full bg-amber-400" />
-                              Cost (COGS)
+                              {tx("Cost (COGS)")}
                             </span>
                             <span className="text-xs font-bold tabular-nums text-white">
                               {formatReportMoney(row.cost)}
@@ -151,7 +153,7 @@ export function SalesTrendChart({
                         <div className="flex items-center justify-between gap-4">
                           <span className="flex items-center gap-1.5 text-[11px] font-medium text-slate-300">
                             <span className="h-1.5 w-1.5 rounded-full bg-indigo-400" />
-                            Profit
+                            {tx("Profit")}
                           </span>
                           <span className="text-xs font-bold tabular-nums text-white">
                             {formatReportMoney(row.profit)}
@@ -201,13 +203,13 @@ export function SalesTrendChart({
 
       {/* Accessible Data Table */}
       <table className="sr-only">
-        <caption>Net sales, cost, and profit by {grain}</caption>
+        <caption>{tx("Net sales, cost, and profit by")} {grain}</caption>
         <thead>
           <tr>
-            <th>Period</th>
-            <th>Net sales</th>
-            {showCost ? <th>Cost</th> : null}
-            <th>Profit</th>
+            <th>{tx("Period")}</th>
+            <th>{tx("Net sales")}</th>
+            {showCost ? <th>{tx("Cost")}</th> : null}
+            <th>{tx("Profit")}</th>
           </tr>
         </thead>
         <tbody>

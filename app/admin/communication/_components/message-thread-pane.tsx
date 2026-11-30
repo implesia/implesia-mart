@@ -29,6 +29,7 @@ import {
   type MessageItem,
 } from "@/lib/mart-api/communication";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 const QUICK_REPLIES: Array<{ label: string; text: string }> = [
   {
@@ -94,6 +95,7 @@ export function MessageThreadPane({
   onSendMessage,
   onTyping,
 }: Props) {
+  const { tx } = useI18n();
   const [draft, setDraft] = useState("");
   const [noteMode, setNoteMode] = useState(false);
   const [showQuickReplies, setShowQuickReplies] = useState(false);
@@ -117,11 +119,10 @@ export function MessageThreadPane({
           <MaterialIcon name="forum" className="text-[32px]" />
         </span>
         <p className="text-sm font-bold text-slate-800">
-          Select a conversation from the inbox
+          {tx("Select a conversation from the inbox")}
         </p>
         <p className="mt-1 max-w-sm text-xs leading-relaxed text-slate-500">
-          Reply to customers, sellers, and dropshippers in real time, paste screenshots directly,
-          or leave private internal staff notes.
+          {tx("Reply to customers, sellers, and dropshippers in real time, paste screenshots directly, or leave private internal staff notes.")}
         </p>
       </section>
     );
@@ -182,7 +183,7 @@ export function MessageThreadPane({
           <button
             type="button"
             onClick={onBackMobile}
-            aria-label="Back to list"
+            aria-label={tx("Back to list")}
             className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-slate-200 text-slate-600 lg:hidden"
           >
             <MaterialIcon name="arrow_back" className="text-[18px]" />
@@ -244,7 +245,7 @@ export function MessageThreadPane({
         <div className="flex shrink-0 items-center gap-2">
           {onUpdateStatus && canWrite ? (
             <select
-              aria-label="Conversation status"
+              aria-label={tx("Conversation status")}
               disabled={updating}
               value={conversation.status}
               onChange={(e) => onUpdateStatus(e.target.value as ConversationStatus)}
@@ -253,10 +254,10 @@ export function MessageThreadPane({
                 badge.className,
               )}
             >
-              <option value="open">Open</option>
-              <option value="pending">Pending</option>
-              <option value="resolved">Resolved</option>
-              <option value="closed">Closed</option>
+              <option value="open">{tx("Open")}</option>
+              <option value="pending">{tx("Pending")}</option>
+              <option value="resolved">{tx("Resolved")}</option>
+              <option value="closed">{tx("Closed")}</option>
             </select>
           ) : (
             <span className={cn("rounded-full px-2.5 py-1 text-[11px] font-bold", badge.className)}>
@@ -269,7 +270,7 @@ export function MessageThreadPane({
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 xl:hidden"
           >
             <MaterialIcon name="info" className="text-[16px]" />
-            <span className="hidden sm:inline">Details</span>
+            <span className="hidden sm:inline">{tx("Details")}</span>
           </button>
         </div>
       </div>
@@ -284,18 +285,18 @@ export function MessageThreadPane({
               onClick={onLoadOlder}
               className="rounded-full border border-slate-200 bg-white px-3.5 py-1 text-xs font-semibold text-slate-700 shadow-2xs hover:bg-slate-50 disabled:opacity-50"
             >
-              {loadingOlder ? "Loading..." : "Load older messages"}
+              {loadingOlder ? tx("Loading...") : tx("Load older messages")}
             </button>
           </div>
         ) : null}
 
         {loading ? (
           <div className="flex flex-1 items-center justify-center text-xs text-slate-500">
-            Loading thread history...
+            {tx("Loading thread history...")}
           </div>
         ) : grouped.length === 0 ? (
           <div className="flex flex-1 items-center justify-center text-xs text-slate-500">
-            No messages in this thread yet.
+            {tx("No messages in this thread yet.")}
           </div>
         ) : (
           grouped.map((entry) => {
@@ -373,7 +374,7 @@ export function MessageThreadPane({
                     {isNote ? (
                       <div className="mb-1 flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider text-amber-700">
                         <MaterialIcon name="lock" className="text-[13px]" />
-                        <span>Internal Staff Note</span>
+                        <span>{tx("Internal Staff Note")}</span>
                       </div>
                     ) : null}
 
@@ -386,7 +387,7 @@ export function MessageThreadPane({
                         {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={msg.attachmentUrl}
-                          alt="Chat attachment"
+                          alt={tx("Chat attachment")}
                           className="max-h-60 w-auto rounded-xl object-cover transition hover:opacity-95"
                         />
                       </button>
@@ -442,7 +443,7 @@ export function MessageThreadPane({
       {/* Composer */}
       {!canWrite ? (
         <div className="border-t border-slate-200 bg-slate-100 px-4 py-3 text-center text-xs font-medium text-slate-600">
-          Read-only access to Communication. Ask a Superadmin for Write permission to reply.
+          {tx("Read-only access to Communication. Ask a Superadmin for Write permission to reply.")}
         </div>
       ) : (
         <div
@@ -465,7 +466,7 @@ export function MessageThreadPane({
                 )}
               >
                 <MaterialIcon name="reply" className="text-[15px]" />
-                <span>Public Reply</span>
+                <span>{tx("Public Reply")}</span>
               </button>
               <button
                 type="button"
@@ -478,7 +479,7 @@ export function MessageThreadPane({
                 )}
               >
                 <MaterialIcon name="lock" className="text-[14px]" />
-                <span>Internal Note</span>
+                <span>{tx("Internal Note")}</span>
               </button>
             </div>
 
@@ -495,11 +496,11 @@ export function MessageThreadPane({
                   )}
                 >
                   <MaterialIcon name="bolt" className="text-[15px]" />
-                  <span>Quick Replies</span>
+                  <span>{tx("Quick Replies")}</span>
                 </button>
               ) : null}
               <span className="hidden text-[11px] text-slate-400 md:inline">
-                {noteMode ? "Hidden from user" : "Ctrl+V to paste image"}
+                {noteMode ? tx("Hidden from user") : tx("Ctrl+V to paste image")}
               </span>
             </div>
           </div>
@@ -518,7 +519,7 @@ export function MessageThreadPane({
                   className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-2xs transition hover:border-indigo-300 hover:bg-indigo-50 hover:text-indigo-700"
                 >
                   <MaterialIcon name="add" className="text-[13px]" />
-                  <span>{qr.label}</span>
+                  <span>{tx(qr.label)}</span>
                 </button>
               ))}
             </div>
@@ -529,17 +530,17 @@ export function MessageThreadPane({
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={attachment.previewUrl}
-                alt="Upload preview"
+                alt={tx("Upload preview")}
                 className="size-11 rounded-lg object-cover ring-1 ring-slate-200"
               />
               <span className="flex-1 text-xs font-medium text-slate-600">
-                Image attached · Ready to send
+                {tx("Image attached · Ready to send")}
               </span>
               <button
                 type="button"
                 onClick={() => setAttachment(null)}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/60 hover:text-rose-600"
-                aria-label="Remove attachment"
+                aria-label={tx("Remove attachment")}
               >
                 <MaterialIcon name="close" className="text-[17px]" />
               </button>
@@ -558,8 +559,8 @@ export function MessageThreadPane({
               type="button"
               disabled={uploading}
               onClick={() => fileInputRef.current?.click()}
-              title="Attach image"
-              aria-label="Attach image"
+              title={tx("Attach image")}
+              aria-label={tx("Attach image")}
               className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 disabled:opacity-40"
             >
               <MaterialIcon
@@ -601,7 +602,7 @@ export function MessageThreadPane({
               )}
             >
               <MaterialIcon name={noteMode ? "lock" : "send"} className="text-[16px]" />
-              <span>{sending ? "Sending..." : noteMode ? "Save Note" : "Send"}</span>
+              <span>{sending ? tx("Sending...") : noteMode ? tx("Save Note") : tx("Send")}</span>
             </button>
           </div>
         </div>

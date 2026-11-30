@@ -42,6 +42,7 @@ import { ExportExcelButton, ImportExcelButton } from "../_components/excel-actio
 import { InventorySubNav } from "../_components/inventory-nav";
 import { InventoryPager } from "../_components/pager";
 import { useInventoryWriter } from "../_components/use-inventory-role";
+import { useI18n } from "@/lib/i18n/provider";
 
 const PAGE_SIZE = 20;
 
@@ -55,6 +56,7 @@ const TYPE_CLASS: Record<StockMovementType, string> = {
 };
 
 export default function StockHistoryPage() {
+  const { tx } = useI18n();
   const canWrite = useInventoryWriter();
   const notify = useAdminNotify();
   const [opening, setOpening] = useState(false);
@@ -168,15 +170,15 @@ export default function StockHistoryPage() {
   return (
     <div className="min-w-0 space-y-4">
       <AdminPageHeader
-        title="Stock history"
-        description="Every change in on-hand stock. Times are shown in Asia/Dhaka. Stock history cannot be edited."
+        title={tx("Stock history")}
+        description={tx("Every change in on-hand stock. Times are shown in Asia/Dhaka. Stock history cannot be edited.")}
         action={
           <div className="flex flex-wrap gap-2">
             <ExportExcelButton onExport={exportFile} filename="movements.xlsx" />
-            <ExportExcelButton onExport={exportProducts} filename="products.xlsx" label="Products" />
+            <ExportExcelButton onExport={exportProducts} filename="products.xlsx" label={tx("Products")} />
             {canWrite ? (
               <button type="button" className={adminButtonClass.secondary} onClick={() => void recordOpening()} disabled={opening}>
-                {opening ? "Recording…" : "Record opening stock"}
+                {opening ? tx("Recording…") : tx("Record opening stock")}
               </button>
             ) : null}
             <ImportExcelButton
@@ -192,26 +194,26 @@ export default function StockHistoryPage() {
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Total Movements</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{tx("Total Movements")}</p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-slate-950">{rows ? total : "—"}</p>
-          <p className="mt-0.5 text-xs text-slate-400">Ledger entries in range</p>
+          <p className="mt-0.5 text-xs text-slate-400">{tx("Ledger entries in range")}</p>
         </div>
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Stock In (Page)</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{tx("Stock In (Page)")}</p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-emerald-700">
             {rows ? `+${flowSummary.stockIn.toLocaleString("en-US")}` : "—"}
           </p>
-          <p className="mt-0.5 text-xs text-slate-400">Purchases, returns, +adj</p>
+          <p className="mt-0.5 text-xs text-slate-400">{tx("Purchases, returns, +adj")}</p>
         </div>
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Stock Out (Page)</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{tx("Stock Out (Page)")}</p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-rose-700">
             {rows ? `−${flowSummary.stockOut.toLocaleString("en-US")}` : "—"}
           </p>
-          <p className="mt-0.5 text-xs text-slate-400">Sales &amp; negative adj</p>
+          <p className="mt-0.5 text-xs text-slate-400">{tx("Sales &amp; negative adj")}</p>
         </div>
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">Net Change (Page)</p>
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{tx("Net Change (Page)")}</p>
           <p
             className={cn(
               "mt-2 text-2xl font-bold tabular-nums",
@@ -226,13 +228,13 @@ export default function StockHistoryPage() {
               ? `${flowSummary.net > 0 ? "+" : ""}${flowSummary.net.toLocaleString("en-US")}`
               : "—"}
           </p>
-          <p className="mt-0.5 text-xs text-slate-400">In minus Out on page</p>
+          <p className="mt-0.5 text-xs text-slate-400">{tx("In minus Out on page")}</p>
         </div>
       </div>
 
       <section className="overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200/90">
         <div className="space-y-3 border-b border-neutral-100 px-4 py-4 sm:px-5">
-          <div className="flex flex-wrap gap-2" role="group" aria-label="Date range">
+          <div className="flex flex-wrap gap-2" role="group" aria-label={tx("Date range")}>
             {(
               [
                 ["week", "This week"],
@@ -261,7 +263,7 @@ export default function StockHistoryPage() {
             {preset === "custom" ? (
               <>
                 <label className="block text-sm">
-                  <span className="mb-1.5 block font-medium text-neutral-700">From</span>
+                  <span className="mb-1.5 block font-medium text-neutral-700">{tx("From")}</span>
                   <input
                     type="date"
                     value={customFrom}
@@ -273,7 +275,7 @@ export default function StockHistoryPage() {
                   />
                 </label>
                 <label className="block text-sm">
-                  <span className="mb-1.5 block font-medium text-neutral-700">To</span>
+                  <span className="mb-1.5 block font-medium text-neutral-700">{tx("To")}</span>
                   <input
                     type="date"
                     value={customTo}
@@ -287,7 +289,7 @@ export default function StockHistoryPage() {
               </>
             ) : null}
             <label className="block text-sm">
-              <span className="mb-1.5 block font-medium text-neutral-700">Product</span>
+              <span className="mb-1.5 block font-medium text-neutral-700">{tx("Product")}</span>
               <select
                 value={productId}
                 onChange={(event) => {
@@ -296,7 +298,7 @@ export default function StockHistoryPage() {
                 }}
                 className={adminFieldClass}
               >
-                <option value="">All products</option>
+                <option value="">{tx("All products")}</option>
                 {products.map((product) => (
                   <option key={product.id} value={product.id}>
                     {product.name}
@@ -305,7 +307,7 @@ export default function StockHistoryPage() {
               </select>
             </label>
             <label className="block text-sm">
-              <span className="mb-1.5 block font-medium text-neutral-700">Type</span>
+              <span className="mb-1.5 block font-medium text-neutral-700">{tx("Type")}</span>
               <select
                 value={type}
                 onChange={(event) => {
@@ -314,7 +316,7 @@ export default function StockHistoryPage() {
                 }}
                 className={adminFieldClass}
               >
-                <option value="">All types</option>
+                <option value="">{tx("All types")}</option>
                 {STOCK_MOVEMENT_TYPES.map((item) => (
                   <option key={item} value={item}>
                     {movementLabel(item)}
@@ -332,14 +334,14 @@ export default function StockHistoryPage() {
           </div>
         ) : null}
         {rows && rows.length === 0 && !error ? (
-          <AdminEmpty title="No stock movements" detail="Purchases, sales, and adjustments show up here." />
+          <AdminEmpty title={tx("No stock movements")} detail="Purchases, sales, and adjustments show up here." />
         ) : null}
         {rows && rows.length > 0 ? (
           <>
             <BulkSelectionBar count={selection.selectedCount} onClear={selection.clear} />
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
-                <caption className="sr-only">Stock history</caption>
+                <caption className="sr-only">{tx("Stock history")}</caption>
                 <thead className="bg-slate-50/70 text-xs font-semibold tracking-wide text-neutral-500 uppercase">
                   <tr>
                     <th className="w-10 px-3 py-3 text-center">
@@ -347,15 +349,15 @@ export default function StockHistoryPage() {
                         checked={selection.allSelected}
                         indeterminate={selection.someSelected}
                         onChange={selection.toggleAll}
-                        label="Select all stock movements"
+                        label={tx("Select all stock movements")}
                       />
                     </th>
                     <th className="w-11 px-2 py-3 text-center">#</th>
-                    <th className="px-4 py-3">Date</th>
-                    <th className="px-4 py-3">Product</th>
-                    <th className="px-4 py-3">Type</th>
-                    <th className="px-4 py-3 text-right">Qty</th>
-                    <th className="px-4 py-3">Who</th>
+                    <th className="px-4 py-3">{tx("Date")}</th>
+                    <th className="px-4 py-3">{tx("Product")}</th>
+                    <th className="px-4 py-3">{tx("Type")}</th>
+                    <th className="px-4 py-3 text-right">{tx("Qty")}</th>
+                    <th className="px-4 py-3">{tx("Who")}</th>
                   </tr>
                 </thead>
                 <tbody>

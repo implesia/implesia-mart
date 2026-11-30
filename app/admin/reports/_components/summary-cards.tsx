@@ -14,6 +14,7 @@ import {
   RotateCcw,
   AlertTriangle,
 } from "lucide-react";
+import { useI18n } from "@/lib/i18n/provider";
 
 export type SummaryCardModel = {
   label: string;
@@ -63,8 +64,9 @@ const DEFAULT_STYLE = {
 };
 
 export function SummaryCards({ cards }: { cards: SummaryCardModel[] }) {
+  const { tx } = useI18n();
   return (
-    <section aria-label="Summary" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <section aria-label={tx("Summary")} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
       {cards.map((card) => {
         const style = CARD_STYLES[card.label] ?? DEFAULT_STYLE;
         const Icon = style.icon;

@@ -32,10 +32,12 @@ import {
   ReviewSubNav,
   StarRating,
 } from "../_components/review-moderation";
+import { useI18n } from "@/lib/i18n/provider";
 
 const PAGE_SIZE = 20;
 
 export default function AdminReviewsByProductPage() {
+  const { tx } = useI18n();
   const [searchInput, setSearchInput] = useState("");
   const [appliedSearch, setAppliedSearch] = useState("");
   const [page, setPage] = useState(1);
@@ -85,15 +87,15 @@ export default function AdminReviewsByProductPage() {
   return (
     <div className="min-w-0 space-y-4">
       <AdminPageHeader
-        title="Reviews by Product"
-        description="Product-level rating summary. Open any product to moderate all of its reviews."
+        title={tx("Reviews by Product")}
+        description={tx("Product-level rating summary. Open any product to moderate all of its reviews.")}
       />
 
       <ReviewSubNav />
 
       <div className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
         <p className="text-xs font-medium text-slate-600">
-          Showing <span className="font-bold text-slate-900">{total}</span> reviewed products
+          {tx("Showing")} <span className="font-bold text-slate-900">{total}</span> {tx("reviewed products")}
         </p>
         <form onSubmit={handleSearch} className="flex items-center gap-2">
           <div className="relative flex-1 sm:w-72">
@@ -105,12 +107,12 @@ export default function AdminReviewsByProductPage() {
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search product name or slug..."
+              placeholder={tx("Search product name or slug...")}
               className="h-9 w-full rounded-lg border border-slate-200 bg-white pr-3 pl-9 text-sm text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none"
             />
           </div>
           <button type="submit" className={adminButtonClass.secondary}>
-            Search
+            {tx("Search")}
           </button>
         </form>
       </div>
@@ -127,7 +129,7 @@ export default function AdminReviewsByProductPage() {
         ) : rows.length === 0 ? (
           <div className="p-8">
             <AdminEmpty
-              title="No reviewed products found"
+              title={tx("No reviewed products found")}
               detail="Products with at least one customer review will appear here."
             />
           </div>
@@ -141,16 +143,16 @@ export default function AdminReviewsByProductPage() {
                       checked={selection.allSelected}
                       indeterminate={selection.someSelected}
                       onChange={selection.toggleAll}
-                      label="Select all products"
+                      label={tx("Select all products")}
                     />
                   </th>
                   <th className="w-11 px-2 py-3 text-center">#</th>
-                  <th className="px-4 py-3">Product</th>
-                  <th className="px-4 py-3 text-right">Reviews</th>
-                  <th className="px-4 py-3">Average Rating</th>
-                  <th className="px-4 py-3">Visibility</th>
-                  <th className="px-4 py-3">Latest Review</th>
-                  <th className="px-4 py-3 text-right">Actions</th>
+                  <th className="px-4 py-3">{tx("Product")}</th>
+                  <th className="px-4 py-3 text-right">{tx("Reviews")}</th>
+                  <th className="px-4 py-3">{tx("Average Rating")}</th>
+                  <th className="px-4 py-3">{tx("Visibility")}</th>
+                  <th className="px-4 py-3">{tx("Latest Review")}</th>
+                  <th className="px-4 py-3 text-right">{tx("Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -194,11 +196,11 @@ export default function AdminReviewsByProductPage() {
                     </td>
                     <td className="px-4 py-3 text-xs">
                       <span className="font-semibold text-emerald-700">
-                        {row.publishedCount} live
+                        {row.publishedCount} {tx("live")}
                       </span>
                       {row.hiddenCount > 0 ? (
                         <span className="ml-1.5 text-slate-500">
-                          · {row.hiddenCount} hidden
+                          · {row.hiddenCount} {tx("hidden")}
                         </span>
                       ) : null}
                     </td>
@@ -212,7 +214,7 @@ export default function AdminReviewsByProductPage() {
                         href={`/admin/reviews/products/${row.productId}`}
                         className={adminButtonClass.secondary}
                       >
-                        View Reviews
+                        {tx("View Reviews")}
                       </Link>
                     </td>
                   </tr>

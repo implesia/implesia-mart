@@ -42,11 +42,13 @@ import { cn } from "@/lib/utils";
 import { AdminNotice, AdminPageHeader, adminFieldClass } from "../../_components/admin-ui";
 import { useAdminPermissions } from "../../_components/use-admin-permissions";
 import { useIsSuperadmin } from "../../_components/use-superadmin";
+import { useI18n } from "@/lib/i18n/provider";
 
 type HubTab = "returns" | "finance";
 type ReturnFilter = "all" | "received" | "in_transit";
 
 export function CourierHub() {
+  const { tx } = useI18n();
   const { canWrite } = useAdminPermissions("orders");
   const isSuperadmin = useIsSuperadmin();
 
@@ -315,8 +317,8 @@ export function CourierHub() {
   return (
     <div className="min-w-0 space-y-5 pb-12">
       <AdminPageHeader
-        title="Courier Hub — Steadfast"
-        description="Monitor Steadfast parcel states, verify physical warehouse returns, and reconcile COD payouts."
+        title={tx("Courier Hub — Steadfast")}
+        description={tx("Monitor Steadfast parcel states, verify physical warehouse returns, and reconcile COD payouts.")}
         action={
           <div className="flex flex-wrap items-center gap-2">
             {/* Live Connection Status Pill */}
@@ -332,18 +334,18 @@ export function CourierHub() {
                     ? "border-emerald-200 bg-emerald-50 text-emerald-700"
                     : "border-amber-200 bg-amber-50 text-amber-800",
               )}
-              title="Click to re-test Steadfast connection"
+              title={tx("Click to re-test Steadfast connection")}
             >
               <RefreshCw className={cn("h-3.5 w-3.5", pinging && "animate-spin")} />
               {pinging
-                ? "Checking Steadfast…"
+                ? tx("Checking Steadfast…")
                 : ping?.circuitOpen
                   ? `Circuit Breaker Open (${ping.circuitRetryAfterSeconds}s)`
                   : ping?.ok
-                    ? "Steadfast Connected"
+                    ? tx("Steadfast Connected")
                     : ping?.configured
-                      ? "Steadfast Unreachable"
-                      : "Not Configured"}
+                      ? tx("Steadfast Unreachable")
+                      : tx("Not Configured")}
             </button>
 
             {canWrite ? (
@@ -354,7 +356,7 @@ export function CourierHub() {
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-[#0b3d39] px-3.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#09322f]"
                 >
                   <Truck className="h-3.5 w-3.5" />
-                  Request Pickup
+                  {tx("Request Pickup")}
                 </button>
                 <button
                   type="button"
@@ -363,7 +365,7 @@ export function CourierHub() {
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50 disabled:opacity-50"
                 >
                   <MapPin className="h-3.5 w-3.5 text-indigo-600" />
-                  {syncingLocations ? "Syncing…" : "Sync Delivery Thanas"}
+                  {syncingLocations ? tx("Syncing…") : tx("Sync Delivery Thanas")}
                 </button>
               </>
             ) : null}
@@ -379,12 +381,10 @@ export function CourierHub() {
         >
           <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
           <div>
-            <p className="font-bold">Steadfast 401 Circuit Breaker Tripped</p>
+            <p className="font-bold">{tx("Steadfast 401 Circuit Breaker Tripped")}</p>
             <p className="mt-0.5 text-xs leading-relaxed text-rose-700">
-              Steadfast rejected API credentials {ping.consecutiveAuthFailures} times consecutively.
-              Outbound API calls are paused for {ping.circuitRetryAfterSeconds}s to prevent a
-              60-minute IP lockout. Verify <code>STEADFAST_API_KEY</code> and{" "}
-              <code>STEADFAST_SECRET_KEY</code> on the backend.
+              {tx("Steadfast rejected API credentials")} {ping.consecutiveAuthFailures} {tx("times consecutively. Outbound API calls are paused for")} {ping.circuitRetryAfterSeconds}{tx("s to prevent a 60-minute IP lockout. Verify")} <code>STEADFAST_API_KEY</code> {tx("and")}{" "}
+              <code>STEADFAST_SECRET_KEY</code> {tx("on the backend.")}
             </p>
           </div>
         </div>
@@ -403,7 +403,7 @@ export function CourierHub() {
       {/* Top 4 Lightweight KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <KpiCard
-          label="In Review"
+          label={tx("In Review")}
           count={kpis.inReview.count}
           codAmount={kpis.inReview.codAmount}
           loading={loadingOverview}
@@ -411,7 +411,7 @@ export function CourierHub() {
           icon={<Clock className="h-4 w-4" />}
         />
         <KpiCard
-          label="Delivery Processing"
+          label={tx("Delivery Processing")}
           count={kpis.deliveryProcessing.count}
           codAmount={kpis.deliveryProcessing.codAmount}
           loading={loadingOverview}
@@ -419,7 +419,7 @@ export function CourierHub() {
           icon={<Truck className="h-4 w-4" />}
         />
         <KpiCard
-          label="COD Processing"
+          label={tx("COD Processing")}
           count={kpis.codProcessing.count}
           codAmount={kpis.codProcessing.codAmount}
           loading={loadingOverview}
@@ -427,7 +427,7 @@ export function CourierHub() {
           icon={<Wallet className="h-4 w-4" />}
         />
         <KpiCard
-          label="Return Requests"
+          label={tx("Return Requests")}
           count={kpis.returnRequests.count || returns.length}
           codAmount={kpis.returnRequests.codAmount}
           loading={loadingOverview}
@@ -438,7 +438,7 @@ export function CourierHub() {
 
       {/* Tabs */}
       <div className="border-b border-slate-200">
-        <nav className="-mb-px flex gap-6" aria-label="Courier Hub sections">
+        <nav className="-mb-px flex gap-6" aria-label={tx("Courier Hub sections")}>
           <button
             type="button"
             onClick={() => handleSelectTab("returns")}
@@ -450,7 +450,7 @@ export function CourierHub() {
             )}
           >
             <PackageCheck className="h-4 w-4" />
-            Return Requests & Warehouse Check
+            {tx("Return Requests & Warehouse Check")}
             <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold text-slate-600">
               {returns.length}
             </span>
@@ -468,9 +468,9 @@ export function CourierHub() {
               )}
             >
               <Wallet className="h-4 w-4" />
-              Courier Finance & COD Reconciliation
+              {tx("Courier Finance & COD Reconciliation")}
               <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-bold uppercase text-amber-800 ring-1 ring-inset ring-amber-200">
-                Superadmin
+                {tx("Superadmin")}
               </span>
             </button>
           ) : null}
@@ -484,11 +484,12 @@ export function CourierHub() {
             <div className="flex flex-wrap items-center gap-2">
               {(
                 [
-                  { id: "all", label: `All (${returns.length})` },
-                  { id: "received", label: `Return Received (${receivedCount})` },
+                  { id: "all", label: "All", count: returns.length },
+                  { id: "received", label: "Return Received", count: receivedCount },
                   {
                     id: "in_transit",
-                    label: `In Transit Back (${Math.max(returns.length - receivedCount, 0)})`,
+                    label: "In Transit Back",
+                    count: Math.max(returns.length - receivedCount, 0),
                   },
                 ] as const
               ).map((f) => (
@@ -503,7 +504,7 @@ export function CourierHub() {
                       : "bg-white text-slate-600 ring-1 ring-slate-200 hover:bg-slate-50",
                   )}
                 >
-                  {f.label}
+                  {tx(f.label)} ({f.count})
                 </button>
               ))}
             </div>
@@ -514,7 +515,7 @@ export function CourierHub() {
               className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
               <RefreshCw className={cn("h-3.5 w-3.5", loadingReturns && "animate-spin")} />
-              Refresh
+              {tx("Refresh")}
             </button>
           </div>
 
@@ -524,18 +525,18 @@ export function CourierHub() {
             </div>
           ) : filteredReturns.length === 0 ? (
             <div className="px-6 py-16 text-center text-sm text-slate-500">
-              No Steadfast return requests match this filter.
+              {tx("No Steadfast return requests match this filter.")}
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full min-w-[720px] text-left text-sm">
                 <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500">
                   <tr>
-                    <th className="px-4 py-3 font-semibold">Request / CID</th>
-                    <th className="px-4 py-3 font-semibold">Invoice / Tracking</th>
-                    <th className="px-4 py-3 font-semibold">Warehouse Receipt</th>
-                    <th className="px-4 py-3 font-semibold">Reason</th>
-                    <th className="px-4 py-3 text-right font-semibold">Updated</th>
+                    <th className="px-4 py-3 font-semibold">{tx("Request / CID")}</th>
+                    <th className="px-4 py-3 font-semibold">{tx("Invoice / Tracking")}</th>
+                    <th className="px-4 py-3 font-semibold">{tx("Warehouse Receipt")}</th>
+                    <th className="px-4 py-3 font-semibold">{tx("Reason")}</th>
+                    <th className="px-4 py-3 text-right font-semibold">{tx("Updated")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100">
@@ -551,7 +552,7 @@ export function CourierHub() {
                         #{item.id}
                         {item.consignmentId ? (
                           <span className="mt-0.5 block text-[11px] font-normal text-slate-500">
-                            CID: {item.consignmentId}
+                            {tx("CID:")} {item.consignmentId}
                           </span>
                         ) : null}
                       </td>
@@ -569,12 +570,12 @@ export function CourierHub() {
                         {item.isReturnReceived ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">
                             <CheckCircle2 className="h-3.5 w-3.5" />
-                            Return Received · Ready to Restock
+                            {tx("Return Received · Ready to Restock")}
                           </span>
                         ) : (
                           <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
                             <Clock className="h-3.5 w-3.5" />
-                            In Transit to Warehouse ({item.status.replace(/_/g, " ")})
+                            {tx("In Transit to Warehouse (")}{item.status.replace(/_/g, " ")})
                           </span>
                         )}
                       </td>
@@ -600,11 +601,11 @@ export function CourierHub() {
           <div className="flex flex-col gap-4 rounded-xl border border-teal-200 bg-gradient-to-r from-[#0b3d39] to-teal-900 p-5 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between">
             <div>
               <p className="text-xs font-semibold uppercase tracking-wider text-teal-200">
-                Steadfast Current Balance (Unpaid COD Owed to Implesia Mart)
+                {tx("Steadfast Current Balance (Unpaid COD Owed to Implesia Mart)")}
               </p>
               <p className="mt-1 text-3xl font-bold tabular-nums">
                 {loadingFinance
-                  ? "Loading…"
+                  ? tx("Loading…")
                   : balance?.currentBalance != null
                     ? formatTaka(Math.round(balance.currentBalance))
                     : "—"}
@@ -617,7 +618,7 @@ export function CourierHub() {
               className="inline-flex h-9 items-center gap-1.5 self-start rounded-lg bg-white/15 px-3.5 text-xs font-semibold text-white backdrop-blur transition hover:bg-white/25 sm:self-center"
             >
               <RefreshCw className={cn("h-3.5 w-3.5", loadingFinance && "animate-spin")} />
-              Refresh Balance & Payouts
+              {tx("Refresh Balance & Payouts")}
             </button>
           </div>
 
@@ -625,14 +626,14 @@ export function CourierHub() {
           <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
             <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/50 px-4 py-3">
               <div>
-                <h2 className="text-sm font-bold text-slate-900">Steadfast Payouts History</h2>
+                <h2 className="text-sm font-bold text-slate-900">{tx("Steadfast Payouts History")}</h2>
                 <p className="text-xs text-slate-500">
-                  Click any payout to inspect matched Implesia orders and reconcile COD settlement.
+                  {tx("Click any payout to inspect matched Implesia orders and reconcile COD settlement.")}
                 </p>
               </div>
               {paymentsPage ? (
                 <span className="text-xs font-medium text-slate-500">
-                  {paymentsPage.total} payout(s)
+                  {paymentsPage.total} {tx("payout(s)")}
                 </span>
               ) : null}
             </div>
@@ -643,7 +644,7 @@ export function CourierHub() {
               </div>
             ) : !paymentsPage || paymentsPage.items.length === 0 ? (
               <div className="px-6 py-16 text-center text-sm text-slate-500">
-                No Steadfast payouts found yet.
+                {tx("No Steadfast payouts found yet.")}
               </div>
             ) : (
               <>
@@ -651,12 +652,12 @@ export function CourierHub() {
                   <table className="w-full min-w-[640px] text-left text-sm">
                     <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500">
                       <tr>
-                        <th className="px-4 py-3 font-semibold">Payout ID</th>
-                        <th className="px-4 py-3 font-semibold">Method</th>
-                        <th className="px-4 py-3 font-semibold">Status</th>
-                        <th className="px-4 py-3 text-right font-semibold">Amount</th>
-                        <th className="px-4 py-3 text-right font-semibold">Date</th>
-                        <th className="px-4 py-3 text-right font-semibold">Action</th>
+                        <th className="px-4 py-3 font-semibold">{tx("Payout ID")}</th>
+                        <th className="px-4 py-3 font-semibold">{tx("Method")}</th>
+                        <th className="px-4 py-3 font-semibold">{tx("Status")}</th>
+                        <th className="px-4 py-3 text-right font-semibold">{tx("Amount")}</th>
+                        <th className="px-4 py-3 text-right font-semibold">{tx("Date")}</th>
+                        <th className="px-4 py-3 text-right font-semibold">{tx("Action")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100">
@@ -690,7 +691,7 @@ export function CourierHub() {
                               }}
                               className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                             >
-                              Inspect & Reconcile
+                              {tx("Inspect & Reconcile")}
                             </button>
                           </td>
                         </tr>
@@ -702,7 +703,7 @@ export function CourierHub() {
                 {paymentsPage.pages > 1 ? (
                   <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs">
                     <span className="text-slate-500">
-                      Page {paymentsPage.page} of {paymentsPage.pages}
+                      {tx("Page")} {paymentsPage.page} {tx("of")} {paymentsPage.pages}
                     </span>
                     <div className="flex gap-2">
                       <button
@@ -711,7 +712,7 @@ export function CourierHub() {
                         onClick={() => handleFinancePageChange(Math.max(1, payPageNum - 1))}
                         className="rounded-lg border border-slate-200 px-3 py-1 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
                       >
-                        Previous
+                        {tx("Previous")}
                       </button>
                       <button
                         type="button"
@@ -719,7 +720,7 @@ export function CourierHub() {
                         onClick={() => handleFinancePageChange(payPageNum + 1)}
                         className="rounded-lg border border-slate-200 px-3 py-1 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
                       >
-                        Next
+                        {tx("Next")}
                       </button>
                     </div>
                   </div>
@@ -742,19 +743,19 @@ export function CourierHub() {
             <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
-                  Payout #{drawerPaymentId} — COD Reconciliation
+                  {tx("Payout #")}{drawerPaymentId} {tx("— COD Reconciliation")}
                 </h3>
                 {drawerDetail ? (
                   <p className="mt-0.5 text-xs text-slate-500">
-                    Pending reconcile:{" "}
+                    {tx("Pending reconcile:")}{" "}
                     <strong className="text-amber-700">
                       {drawerDetail.pendingReconcileCount}
                     </strong>{" "}
-                    · Already reconciled:{" "}
+                    {tx("· Already reconciled:")}{" "}
                     <strong className="text-emerald-700">
                       {drawerDetail.alreadyReconciledCount}
                     </strong>{" "}
-                    · Unmatched parcels:{" "}
+                    {tx("· Unmatched parcels:")}{" "}
                     <strong className="text-slate-700">
                       {drawerDetail.unmatchedParcels.length}
                     </strong>
@@ -768,7 +769,7 @@ export function CourierHub() {
                   setDrawerDetail(null);
                 }}
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                aria-label="Close payout drawer"
+                aria-label={tx("Close payout drawer")}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -784,22 +785,22 @@ export function CourierHub() {
                   {/* Matched Orders */}
                   <div>
                     <h4 className="mb-2 text-xs font-bold uppercase tracking-wider text-slate-500">
-                      Matched Implesia Orders ({drawerDetail.matchedOrders.length})
+                      {tx("Matched Implesia Orders (")}{drawerDetail.matchedOrders.length})
                     </h4>
                     {drawerDetail.matchedOrders.length === 0 ? (
                       <p className="rounded-lg border border-dashed border-slate-200 p-4 text-xs text-slate-500">
-                        No Implesia orders matched the parcels in this payout.
+                        {tx("No Implesia orders matched the parcels in this payout.")}
                       </p>
                     ) : (
                       <div className="overflow-x-auto rounded-xl border border-slate-200">
                         <table className="w-full text-left text-xs">
                           <thead className="border-b border-slate-200 bg-slate-50 text-[10px] uppercase text-slate-500">
                             <tr>
-                              <th className="px-3 py-2 font-semibold">Order</th>
-                              <th className="px-3 py-2 text-right font-semibold">Order Total</th>
-                              <th className="px-3 py-2 text-right font-semibold">Due Now</th>
-                              <th className="px-3 py-2 text-right font-semibold">Settled</th>
-                              <th className="px-3 py-2 text-right font-semibold">Status</th>
+                              <th className="px-3 py-2 font-semibold">{tx("Order")}</th>
+                              <th className="px-3 py-2 text-right font-semibold">{tx("Order Total")}</th>
+                              <th className="px-3 py-2 text-right font-semibold">{tx("Due Now")}</th>
+                              <th className="px-3 py-2 text-right font-semibold">{tx("Settled")}</th>
+                              <th className="px-3 py-2 text-right font-semibold">{tx("Status")}</th>
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-slate-100">
@@ -830,11 +831,11 @@ export function CourierHub() {
                                 <td className="px-3 py-2 text-right">
                                   {ord.alreadyReconciled ? (
                                     <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                                      Reconciled
+                                      {tx("Reconciled")}
                                     </span>
                                   ) : (
                                     <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-amber-200">
-                                      Pending
+                                      {tx("Pending")}
                                     </span>
                                   )}
                                 </td>
@@ -851,7 +852,7 @@ export function CourierHub() {
                     <div>
                       <h4 className="mb-2 flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-amber-700">
                         <AlertTriangle className="h-3.5 w-3.5" />
-                        Unmatched Parcels ({drawerDetail.unmatchedParcels.length})
+                        {tx("Unmatched Parcels (")}{drawerDetail.unmatchedParcels.length})
                       </h4>
                       <ul className="divide-y divide-amber-100 rounded-xl border border-amber-200 bg-amber-50/40 text-xs">
                         {drawerDetail.unmatchedParcels.map((p, idx) => (
@@ -860,7 +861,7 @@ export function CourierHub() {
                             className="flex items-center justify-between px-3 py-2"
                           >
                             <span className="font-mono text-slate-800">
-                              Invoice: {String(p.invoice ?? "—")} · CID:{" "}
+                              {tx("Invoice:")} {String(p.invoice ?? "—")} {tx("· CID:")}{" "}
                               {String(p.consignment_id ?? "—")}
                             </span>
                             <span className="font-semibold tabular-nums text-slate-700">
@@ -887,7 +888,7 @@ export function CourierHub() {
                 }}
                 className="h-9 rounded-lg border border-slate-200 bg-white px-4 text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
-                Close
+                {tx("Close")}
               </button>
               <button
                 type="button"
@@ -902,9 +903,9 @@ export function CourierHub() {
               >
                 <CheckCircle2 className="h-4 w-4" />
                 {reconciling
-                  ? "Reconciling…"
+                  ? tx("Reconciling…")
                   : drawerDetail && drawerDetail.pendingReconcileCount === 0
-                    ? "All Matched Orders Reconciled"
+                    ? tx("All Matched Orders Reconciled")
                     : `Reconcile & Mark COD Paid (${drawerDetail?.pendingReconcileCount ?? 0})`}
               </button>
             </div>
@@ -918,11 +919,11 @@ export function CourierHub() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Request Steadfast Pickup"
+          aria-label={tx("Request Steadfast Pickup")}
         >
           <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">Request Steadfast Pickup</h3>
+              <h3 className="text-base font-bold text-slate-900">{tx("Request Steadfast Pickup")}</h3>
               <button
                 type="button"
                 onClick={() => setPickupOpen(false)}
@@ -932,20 +933,20 @@ export function CourierHub() {
               </button>
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              Leave address or phone blank to use your default backend pickup settings.
+              {tx("Leave address or phone blank to use your default backend pickup settings.")}
             </p>
             <div className="mt-3 space-y-3">
               <label className="block text-xs font-semibold text-slate-700">
-                Pickup Address (optional)
+                {tx("Pickup Address (optional)")}
                 <input
                   value={pickupAddress}
                   onChange={(e) => setPickupAddress(e.target.value)}
-                  placeholder="Default warehouse pickup address"
+                  placeholder={tx("Default warehouse pickup address")}
                   className={cn(adminFieldClass, "mt-1 h-9 text-xs")}
                 />
               </label>
               <label className="block text-xs font-semibold text-slate-700">
-                Phone (optional)
+                {tx("Phone (optional)")}
                 <input
                   value={pickupPhone}
                   onChange={(e) => setPickupPhone(e.target.value)}
@@ -954,12 +955,12 @@ export function CourierHub() {
                 />
               </label>
               <label className="block text-xs font-semibold text-slate-700">
-                Note (optional)
+                {tx("Note (optional)")}
                 <textarea
                   rows={2}
                   value={pickupNote}
                   onChange={(e) => setPickupNote(e.target.value)}
-                  placeholder="e.g. Parcels packed and ready for rider pickup"
+                  placeholder={tx("e.g. Parcels packed and ready for rider pickup")}
                   className={cn(adminFieldClass, "mt-1 h-auto py-2 text-xs")}
                 />
               </label>
@@ -970,7 +971,7 @@ export function CourierHub() {
                 onClick={() => setPickupOpen(false)}
                 className="h-9 rounded-lg border border-slate-200 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="button"
@@ -978,7 +979,7 @@ export function CourierHub() {
                 onClick={() => void handlePickupSubmit()}
                 className="h-9 rounded-lg bg-[#0b3d39] px-4 text-xs font-semibold text-white hover:bg-[#09322f] disabled:opacity-50"
               >
-                {submittingPickup ? "Submitting…" : "Request Pickup"}
+                {submittingPickup ? tx("Submitting…") : tx("Request Pickup")}
               </button>
             </div>
           </div>
@@ -1003,6 +1004,7 @@ function KpiCard({
   accent: "indigo" | "teal" | "amber" | "rose";
   icon: React.ReactNode;
 }) {
+  const { tx } = useI18n();
   const iconColors = {
     indigo: "bg-indigo-50 text-indigo-700",
     teal: "bg-teal-50 text-[#0b3d39]",
@@ -1021,7 +1023,7 @@ function KpiCard({
         {loading ? "…" : count.toLocaleString("en-US")}
       </p>
       <p className="mt-0.5 text-xs font-medium tabular-nums text-slate-500">
-        {loading ? "Loading…" : codAmount > 0 ? `COD ${formatTaka(codAmount)}` : "Parcels"}
+        {loading ? tx("Loading…") : codAmount > 0 ? `COD ${formatTaka(codAmount)}` : tx("Parcels")}
       </p>
     </div>
   );

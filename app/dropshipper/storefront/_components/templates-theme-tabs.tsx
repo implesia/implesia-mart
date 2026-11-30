@@ -6,6 +6,7 @@ import type {
   StoreThemeConfig,
 } from "@/lib/mart-api/dropshipper-store";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 const TEMPLATES: {
   id: StoreTemplateId;
@@ -102,12 +103,13 @@ export function TemplatesTab({
   selected: StoreTemplateId;
   onSelect: (id: StoreTemplateId) => void;
 }) {
+  const { tx } = useI18n();
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-base font-bold text-slate-900">Choose Your Storefront Template</h2>
+        <h2 className="text-base font-bold text-slate-900">{tx("Choose Your Storefront Template")}</h2>
         <p className="text-xs text-slate-500">
-          Switch templates anytime without losing your products, colors, or SEO configuration.
+          {tx("Switch templates anytime without losing your products, colors, or SEO configuration.")}
         </p>
       </div>
 
@@ -152,17 +154,17 @@ export function TemplatesTab({
                 {active ? (
                   <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow">
                     <MaterialIcon name="check" className="text-[13px]" />
-                    Active
+                    {tx("Active")}
                   </span>
                 ) : null}
               </div>
 
               <div className="flex flex-1 flex-col p-4">
                 <span className="inline-block w-fit rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                  {tpl.badge}
+                  {tx(tpl.badge)}
                 </span>
-                <h3 className="mt-2 text-sm font-bold text-slate-900">{tpl.name}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">{tpl.description}</p>
+                <h3 className="mt-2 text-sm font-bold text-slate-900">{tx(tpl.name)}</h3>
+                <p className="mt-1 text-xs leading-relaxed text-slate-500">{tx(tpl.description)}</p>
               </div>
             </button>
           );
@@ -191,13 +193,14 @@ export function ThemeColorsTab({
   shopName: string;
   onChange: (next: StoreThemeConfig) => void;
 }) {
+  const { tx } = useI18n();
   return (
     <div className="grid gap-5 lg:grid-cols-5">
       <div className="space-y-4 lg:col-span-3">
         <div>
-          <h2 className="text-base font-bold text-slate-900">Theme &amp; Brand Colors</h2>
+          <h2 className="text-base font-bold text-slate-900">{tx("Theme &amp; Brand Colors")}</h2>
           <p className="text-xs text-slate-500">
-            Pick a preset palette or customize individual hex colors with instant live preview.
+            {tx("Pick a preset palette or customize individual hex colors with instant live preview.")}
           </p>
         </div>
 
@@ -214,7 +217,7 @@ export function ThemeColorsTab({
                 className="h-3.5 w-3.5 rounded-full border border-black/10"
                 style={{ backgroundColor: preset.theme.primaryColor }}
               />
-              {preset.name}
+              {tx(preset.name)}
             </button>
           ))}
         </div>
@@ -226,7 +229,7 @@ export function ThemeColorsTab({
               key={field.key}
               className="flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-white p-3"
             >
-              <label className="text-xs font-semibold text-slate-700">{field.label}</label>
+              <label className="text-xs font-semibold text-slate-700">{tx(field.label)}</label>
               <div className="flex items-center gap-2">
                 <input
                   type="color"
@@ -251,7 +254,7 @@ export function ThemeColorsTab({
       <div className="lg:col-span-2">
         <div className="sticky top-24 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs space-y-3">
           <p className="text-xs font-bold text-slate-500 uppercase tracking-wide">
-            Live Component Preview
+            {tx("Live Component Preview")}
           </p>
           <div
             className="overflow-hidden rounded-xl border border-slate-200"
@@ -266,13 +269,13 @@ export function ThemeColorsTab({
                 className="text-xs font-extrabold tracking-tight"
                 style={{ color: theme.primaryColor }}
               >
-                {shopName || "Your Shop"}
+                {shopName || tx("Your Shop")}
               </span>
               <span
                 className="rounded-full px-2 py-0.5 text-[10px] font-bold text-white"
                 style={{ backgroundColor: theme.accentColor }}
               >
-                COD Ready
+                {tx("COD Ready")}
               </span>
             </div>
 
@@ -289,16 +292,16 @@ export function ThemeColorsTab({
                   className="mt-2.5 text-xs font-bold"
                   style={{ color: theme.secondaryColor }}
                 >
-                  Signature Cotton Panjabi
+                  {tx("Signature Cotton Panjabi")}
                 </p>
                 <div className="mt-1 flex items-baseline gap-2">
                   <span
                     className="text-sm font-extrabold"
                     style={{ color: theme.primaryColor }}
                   >
-                    ৳1,250
+                    {tx("৳1,250")}
                   </span>
-                  <span className="text-[11px] text-slate-400 line-through">৳1,590</span>
+                  <span className="text-[11px] text-slate-400 line-through">{tx("৳1,590")}</span>
                 </div>
                 <button
                   type="button"
@@ -308,7 +311,7 @@ export function ThemeColorsTab({
                     color: theme.buttonTextColor,
                   }}
                 >
-                  Order Now (COD)
+                  {tx("Order Now (COD)")}
                 </button>
               </div>
             </div>

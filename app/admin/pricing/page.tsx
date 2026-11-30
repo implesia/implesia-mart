@@ -23,6 +23,7 @@ import { cn } from "@/lib/utils";
 import { adminFieldClass } from "../_components/admin-ui";
 import { QuantityTiersEditor } from "../_components/quantity-tiers-editor";
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = { enabled: boolean; cap: string; maxQuantity: string; rows: TierRow[] };
 
@@ -39,6 +40,7 @@ function toDraft(settings: PricingSettings): Draft {
 const EXAMPLE = { regular: 1000, price: 720, basePercent: 28 };
 
 export default function AdminPricingPage() {
+  const { tx } = useI18n();
   const [stored, setStored] = useState<PricingSettings | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saved, setSaved] = useState(false);
@@ -156,9 +158,9 @@ export default function AdminPricingPage() {
         {/* Sticky Header */}
         <div className="sticky top-0 z-10 flex flex-col gap-3 border-b border-neutral-100 bg-white/90 px-4 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="min-w-0">
-            <h2 className="text-base font-semibold text-neutral-950">Quantity discounts</h2>
+            <h2 className="text-base font-semibold text-neutral-950">{tx("Quantity discounts")}</h2>
             <p className="mt-0.5 text-[13px] text-neutral-500">
-              Each product has a regular price and a base discount %. Buying more pieces adds the extra % below, worked out on the regular price. The total never goes above the maximum.
+              {tx("Each product has a regular price and a base discount %. Buying more pieces adds the extra % below, worked out on the regular price. The total never goes above the maximum.")}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-4">
@@ -175,7 +177,7 @@ export default function AdminPricingPage() {
                   : "bg-neutral-950 text-white hover:bg-neutral-800 active:scale-95",
               )}
             >
-              {saving ? "Saving..." : "Save changes"}
+              {saving ? tx("Saving...") : tx("Save changes")}
             </button>
           </div>
         </div>
@@ -190,10 +192,10 @@ export default function AdminPricingPage() {
               <div className="flex items-center justify-between gap-4 rounded-xl border border-neutral-200/80 bg-neutral-50 px-4 py-3 shadow-sm">
                 <div className="min-w-0">
                   <span className="block text-sm font-semibold text-neutral-950">
-                    Store-wide tiers
+                    {tx("Store-wide tiers")}
                   </span>
                   <span className="mt-0.5 block text-[11px] leading-relaxed text-neutral-500">
-                    Off: products on store-wide tiers get only their base discount. Products with custom tiers keep them.
+                    {tx("Off: products on store-wide tiers get only their base discount. Products with custom tiers keep them.")}
                   </span>
                 </div>
                 <label className="relative inline-flex cursor-pointer items-center shrink-0">
@@ -213,7 +215,7 @@ export default function AdminPricingPage() {
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label htmlFor="pricing-cap" className="text-sm font-medium text-neutral-800">
-                    Maximum total discount %
+                    {tx("Maximum total discount %")}
                   </label>
                   <input
                     id="pricing-cap"
@@ -233,7 +235,7 @@ export default function AdminPricingPage() {
                 </div>
                 <div>
                   <label htmlFor="pricing-max-quantity" className="text-sm font-medium text-neutral-800">
-                    সর্বোচ্চ quantity প্রতি অর্ডার
+                    {tx("সর্বোচ্চ quantity প্রতি অর্ডার")}
                   </label>
                   <input
                     id="pricing-max-quantity"
@@ -269,19 +271,19 @@ export default function AdminPricingPage() {
               <div className="border-b border-neutral-100 bg-neutral-50 px-4 py-3">
                 <p className="flex items-center gap-1.5 text-sm font-semibold text-neutral-950">
                   <MaterialIcon name="receipt_long" className="text-[18px] text-primary" />
-                  Live Example
+                  {tx("Live Example")}
                 </p>
                 <p className="mt-1 text-xs text-neutral-500">
-                  Regular {formatTaka(EXAMPLE.regular)} · Base discount {EXAMPLE.basePercent}%
+                  {tx("Regular")} {formatTaka(EXAMPLE.regular)} {tx("· Base discount")} {EXAMPLE.basePercent}%
                 </p>
               </div>
               <div className="flex-1 overflow-x-auto">
                 <table className="w-full text-sm tabular-nums">
                   <thead>
                     <tr className="border-b border-neutral-100 bg-neutral-50/50 text-[10px] uppercase tracking-wider text-neutral-500">
-                      <th className="px-4 py-2 text-left font-semibold">Pieces</th>
-                      <th className="px-4 py-2 text-left font-semibold">Total Discount</th>
-                      <th className="px-4 py-2 text-right font-semibold">Price / Each</th>
+                      <th className="px-4 py-2 text-left font-semibold">{tx("Pieces")}</th>
+                      <th className="px-4 py-2 text-left font-semibold">{tx("Total Discount")}</th>
+                      <th className="px-4 py-2 text-right font-semibold">{tx("Price / Each")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100 text-neutral-700">
@@ -306,7 +308,7 @@ export default function AdminPricingPage() {
               </div>
               {maxQuantity != null && (
                 <div className="mt-auto border-t border-neutral-100 bg-neutral-50 px-4 py-2 text-[11px] text-neutral-500">
-                  * Rows crossed out exceed the maximum order quantity ({maxQuantity}).
+                  {tx("* Rows crossed out exceed the maximum order quantity (")}{maxQuantity}).
                 </div>
               )}
             </div>
@@ -322,7 +324,7 @@ export default function AdminPricingPage() {
             ) : (
               <>
                 <span className="mb-3 size-6 animate-spin rounded-full border-2 border-neutral-300 border-t-primary" />
-                <p className="text-sm text-neutral-500">Loading discount settings…</p>
+                <p className="text-sm text-neutral-500">{tx("Loading discount settings…")}</p>
               </>
             )}
           </div>

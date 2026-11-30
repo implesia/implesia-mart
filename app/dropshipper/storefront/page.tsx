@@ -16,6 +16,7 @@ import { cn } from "@/lib/utils";
 import { BrandHeroTab, HomepageSectionsTab } from "./_components/brand-sections-tabs";
 import { SeoTrackingTab, StoreProductsTab } from "./_components/products-seo-tabs";
 import { TemplatesTab, ThemeColorsTab } from "./_components/templates-theme-tabs";
+import { useI18n } from "@/lib/i18n/provider";
 
 type StudioTab = "templates" | "theme" | "brand" | "sections" | "products" | "seo";
 
@@ -29,6 +30,7 @@ const STUDIO_TABS: { id: StudioTab; label: string; icon: string }[] = [
 ];
 
 export default function DropshipperStorefrontStudioPage() {
+  const { tx } = useI18n();
   const [activeTab, setActiveTab] = useState<StudioTab>("templates");
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -120,7 +122,7 @@ export default function DropshipperStorefrontStudioPage() {
   if (loading || !draft || !savedStore) {
     return (
       <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-        Loading Storefront Builder Studio...
+        {tx("Loading Storefront Builder Studio...")}
       </div>
     );
   }
@@ -153,7 +155,7 @@ export default function DropshipperStorefrontStudioPage() {
                 draft.isPublished ? "text-emerald-700" : "text-slate-600",
               )}
             >
-              {draft.isPublished ? "Published Live" : "Draft"}
+              {draft.isPublished ? tx("Published Live") : tx("Draft")}
             </span>
           </label>
 
@@ -166,7 +168,7 @@ export default function DropshipperStorefrontStudioPage() {
               type="button"
               onClick={copyLink}
               className="rounded p-1 text-indigo-600 hover:bg-indigo-100"
-              title="Copy Store Link"
+              title={tx("Copy Store Link")}
             >
               <MaterialIcon
                 name={copiedUrl ? "check" : "content_copy"}
@@ -179,7 +181,7 @@ export default function DropshipperStorefrontStudioPage() {
               rel="noreferrer"
               className="inline-flex items-center gap-0.5 rounded-lg bg-indigo-600 px-2 py-0.5 text-[11px] font-bold text-white hover:bg-indigo-700"
             >
-              Open
+              {tx("Open")}
               <MaterialIcon name="open_in_new" className="text-[12px]" />
             </a>
           </div>
@@ -197,7 +199,7 @@ export default function DropshipperStorefrontStudioPage() {
           )}
         >
           <MaterialIcon name="save" className="text-[15px]" />
-          {saving ? "Saving..." : isDirty ? "Save Changes" : "Saved"}
+          {saving ? tx("Saving...") : isDirty ? tx("Save Changes") : tx("Saved")}
         </button>
       </div>
 
@@ -227,7 +229,7 @@ export default function DropshipperStorefrontStudioPage() {
             )}
           >
             <MaterialIcon name={t.icon} className="text-[16px]" />
-            {t.label}
+            {tx(t.label)}
           </button>
         ))}
       </div>

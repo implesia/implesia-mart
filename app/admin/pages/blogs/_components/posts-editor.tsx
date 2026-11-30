@@ -64,6 +64,7 @@ import {
   VisibilitySwitch,
 } from "./blog-shared";
 import { useConfirmDelete } from "../../../_components/confirm-delete";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   id: string;
@@ -110,6 +111,7 @@ function draftFrom(post: BlogPostRecord): Draft {
 }
 
 export function BlogPostsEditor() {
+  const { tx } = useI18n();
   const [posts, setPosts] = useState<BlogPostRecord[] | null>(null);
   const [loadError, setLoadError] = useState("");
   const [categories, setCategories] = useState<BlogCategories | null>(null);
@@ -213,25 +215,25 @@ export function BlogPostsEditor() {
     <div className="min-w-0 space-y-4">
       <BlogHeader
         sectionId="posts"
-        title="Posts"
-        description="Articles, covers, and body."
+        title={tx("Posts")}
+        description={tx("Articles, covers, and body.")}
         editLabel="Add post"
         onEdit={openNew}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} The article list is up to date.
+          {notice} {tx("The article list is up to date.")}
         </p>
       ) : null}
       {loadError ? <p className="text-sm text-red-700">{loadError}</p> : null}
       {posts === null ? (
-        <p className="text-sm text-neutral-500">Loading the articles…</p>
+        <p className="text-sm text-neutral-500">{tx("Loading the articles…")}</p>
       ) : posts.length === 0 ? (
         <div className="rounded-2xl bg-white px-4 py-12 text-center ring-1 ring-neutral-200/90">
-          <p className="text-sm font-semibold text-neutral-950">No articles yet</p>
+          <p className="text-sm font-semibold text-neutral-950">{tx("No articles yet")}</p>
           <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">
-            Add the first guide. It shows on the blog list when it is active.
+            {tx("Add the first guide. It shows on the blog list when it is active.")}
           </p>
         </div>
       ) : (
@@ -252,17 +254,17 @@ export function BlogPostsEditor() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <p className="truncate text-sm font-semibold text-neutral-950">
-                      {post.title || "Untitled"}
+                      {post.title || tx("Untitled")}
                     </p>
                     <VisibilityBadge active={post.isActive !== false} />
                     {post.coverNeedsUpload ? (
                       <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-amber-200">
-                        Cover needs re-upload
+                        {tx("Cover needs re-upload")}
                       </span>
                     ) : null}
                   </div>
                   <p className="mt-1 text-xs text-neutral-500">
-                    {[label, post.publishedAt].filter(Boolean).join(" · ") || "No category"}
+                    {[label, post.publishedAt].filter(Boolean).join(" · ") || tx("No category")}
                     {post.isActive === false ? " · Hidden" : ""}
                   </p>
                 </div>
@@ -286,7 +288,7 @@ export function BlogPostsEditor() {
                       rel="noreferrer"
                       className={adminButtonClass.quiet}
                     >
-                      View
+                      {tx("View")}
                     </a>
                   ) : null}
                   <button
@@ -294,7 +296,7 @@ export function BlogPostsEditor() {
                     onClick={() => openPost(post.id)}
                     className={adminButtonClass.secondary}
                   >
-                    Edit
+                    {tx("Edit")}
                   </button>
                 </div>
               </li>
@@ -413,6 +415,7 @@ function PostForm({
   onRemove?: () => void;
   onReloadCategories: () => void;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(post);
   const [rawDraft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -549,7 +552,7 @@ function PostForm({
       <BlogModal
         titleId="blog-post-modal-title"
         title={isNew ? "Add post" : "Edit post"}
-        description="Cover, details, and the article body."
+        description={tx("Cover, details, and the article body.")}
         size="lg"
         saving={saving}
         saveLabel={isNew ? "Add post" : "Save changes"}
@@ -564,7 +567,7 @@ function PostForm({
         />
         <Labeled
           id={f("title")}
-          label="Title"
+          label={tx("Title")}
           required
           value={draft.title}
           error={field.title}
@@ -573,7 +576,7 @@ function PostForm({
         <div className="grid gap-3 sm:grid-cols-2">
           <Labeled
             id={f("slug")}
-            label="Slug"
+            label={tx("Slug")}
             required
             value={draft.slug}
             placeholder="power-bank-guide"
@@ -581,7 +584,7 @@ function PostForm({
             onChange={(slug) => edit("slug", { slug })}
           />
           <div>
-            <FieldLabel htmlFor={f("category")}>Category *</FieldLabel>
+            <FieldLabel htmlFor={f("category")}>{tx("Category *")}</FieldLabel>
             <select
               id={f("category")}
               value={draft.categoryId}
@@ -592,12 +595,12 @@ function PostForm({
             >
               {categoryOptions.length === 0 ? (
                 <option value="">
-                  {categories === null ? "Loading categories…" : "Add a category first"}
+                  {categories === null ? tx("Loading categories…") : tx("Add a category first")}
                 </option>
               ) : (
                 categoryOptions.map((item) => (
                   <option key={item.id} value={item.id}>
-                    {item.label || "Untitled"}
+                    {item.label || tx("Untitled")}
                   </option>
                 ))
               )}
@@ -611,14 +614,14 @@ function PostForm({
                   rel="noreferrer"
                   className="font-medium text-primary underline"
                 >
-                  Add a category (opens in a new tab)
+                  {tx("Add a category (opens in a new tab)")}
                 </a>
                 <button
                   type="button"
                   onClick={onReloadCategories}
                   className="font-medium text-neutral-800 underline"
                 >
-                  Reload categories
+                  {tx("Reload categories")}
                 </button>
               </p>
             ) : null}
@@ -626,7 +629,7 @@ function PostForm({
         </div>
         <Labeled
           id={f("excerpt")}
-          label="Excerpt"
+          label={tx("Excerpt")}
           value={draft.excerpt}
           multiline
           error={field.excerpt}
@@ -637,12 +640,11 @@ function PostForm({
             data-testid="cover-legacy-warning"
             className="rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-900 ring-1 ring-amber-200"
           >
-            This article&apos;s saved cover can no longer be shown (it was never uploaded). Choose
-            the photo again, or save the article hidden and add it later.
+            {tx("This article&apos;s saved cover can no longer be shown (it was never uploaded). Choose the photo again, or save the article hidden and add it later.")}
           </p>
         ) : null}
         <ImageField
-          label="Cover photo"
+          label={tx("Cover photo")}
           variant="thumb"
           inputId={f("cover")}
           error={field.cover}
@@ -651,7 +653,7 @@ function PostForm({
         />
         <Labeled
           id={f("coverAlt")}
-          label="Cover description"
+          label={tx("Cover description")}
           value={draft.coverAlt}
           error={field.coverAlt}
           onChange={(coverAlt) => edit("coverAlt", { coverAlt })}
@@ -659,7 +661,7 @@ function PostForm({
         <div className="grid gap-3 sm:grid-cols-2">
           <Labeled
             id={f("seoTitle")}
-            label="SEO title (optional, max 70)"
+            label={tx("SEO title (optional, max 70)")}
             value={draft.seoTitle}
             maxLength={70}
             placeholder={draft.title}
@@ -668,7 +670,7 @@ function PostForm({
           />
           <Labeled
             id={f("seoDescription")}
-            label="SEO description (optional, max 200)"
+            label={tx("SEO description (optional, max 200)")}
             value={draft.seoDescription}
             maxLength={200}
             placeholder={draft.excerpt}
@@ -679,31 +681,31 @@ function PostForm({
         <div className="grid gap-3 sm:grid-cols-2">
           <Labeled
             id={f("author")}
-            label="Author"
+            label={tx("Author")}
             value={draft.author}
             error={field.author}
             onChange={(author) => edit("author", { author })}
           />
           <Labeled
             id={f("authorRole")}
-            label="Author role"
+            label={tx("Author role")}
             value={draft.authorRole}
             error={field.authorRole}
             onChange={(authorRole) => edit("authorRole", { authorRole })}
           />
           <Labeled
             id={f("publishedAt")}
-            label="Date"
+            label={tx("Date")}
             value={draft.publishedAt}
-            placeholder="3 Oct 2026"
+            placeholder={tx("3 Oct 2026")}
             error={field.publishedAt}
             onChange={(publishedAt) => edit("publishedAt", { publishedAt })}
           />
           <Labeled
             id={f("readTime")}
-            label="Read time"
+            label={tx("Read time")}
             value={draft.readTime}
-            placeholder="4 min"
+            placeholder={tx("4 min")}
             error={field.readTime}
             onChange={(readTime) => edit("readTime", { readTime })}
           />
@@ -711,17 +713,17 @@ function PostForm({
         <div>
           <Labeled
             id={f("tags")}
-            label="Tags"
+            label={tx("Tags")}
             value={draft.tagsText}
-            placeholder="guide, gadget"
+            placeholder={tx("guide, gadget")}
             error={field.tags}
             onChange={(tagsText) => edit("tags", { tagsText })}
           />
-          <p className="mt-1.5 text-sm text-neutral-500">Separate tags with commas.</p>
+          <p className="mt-1.5 text-sm text-neutral-500">{tx("Separate tags with commas.")}</p>
         </div>
         <section className="border-t border-neutral-100 pt-5">
           <h3 id={`${f("related")}-heading`} className="text-sm font-semibold text-neutral-950">
-            Mentioned products
+            {tx("Mentioned products")}
           </h3>
           <ul
             id={f("related")}
@@ -755,10 +757,10 @@ function PostForm({
           <InlineError id={`${f("related")}-error`} message={field.related} />
         </section>
         <section className="space-y-3 border-t border-neutral-100 pt-5">
-          <h3 className="text-sm font-semibold text-neutral-950">Body</h3>
+          <h3 className="text-sm font-semibold text-neutral-950">{tx("Body")}</h3>
           {draft.content.length === 0 ? (
             <p className="rounded-2xl bg-admin-canvas px-4 py-8 text-center text-sm text-neutral-500">
-              No blocks yet.
+              {tx("No blocks yet.")}
             </p>
           ) : (
             <ul className="space-y-3">
@@ -782,7 +784,7 @@ function PostForm({
                       dropBlockError(block.id);
                     }}
                   />
-                  <FieldLabel htmlFor={`${formId}-type-${block.id}`}>Type</FieldLabel>
+                  <FieldLabel htmlFor={`${formId}-type-${block.id}`}>{tx("Type")}</FieldLabel>
                   <select
                     id={`${formId}-type-${block.id}`}
                     value={block.type === "callout" ? block.variant : block.type}
@@ -794,11 +796,11 @@ function PostForm({
                     }
                     className={adminFieldClass}
                   >
-                    <option value="paragraph">Paragraph</option>
-                    <option value="heading">Heading</option>
-                    <option value="list">List</option>
-                    <option value="tip">Tip</option>
-                    <option value="note">Note</option>
+                    <option value="paragraph">{tx("Paragraph")}</option>
+                    <option value="heading">{tx("Heading")}</option>
+                    <option value="list">{tx("List")}</option>
+                    <option value="tip">{tx("Tip")}</option>
+                    <option value="note">{tx("Note")}</option>
                   </select>
                   <div className="mt-3">
                     <BlockFields
@@ -831,7 +833,7 @@ function PostForm({
             className={adminButtonClass.secondary}
           >
             <MaterialIcon name="add" className="text-[18px]" />
-            Add block
+            {tx("Add block")}
           </button>
           <InlineError id={`${f("body")}-error`} message={field.body} />
         </section>
@@ -841,7 +843,7 @@ function PostForm({
             onClick={onRemove}
             className="text-sm font-medium text-red-600 hover:underline"
           >
-            Remove post
+            {tx("Remove post")}
           </button>
         ) : null}
       </BlogModal>
@@ -914,14 +916,15 @@ function BlockFields({
   error?: string;
   onChange: (block: BlogBlock) => void;
 }) {
+  const { tx } = useI18n();
   if (block.type === "list") {
     return (
       <Labeled
         id={`${formId}-list-${block.id}`}
-        label="Items"
+        label={tx("Items")}
         required
         value={block.items.join("\n")}
-        placeholder="One item on each line"
+        placeholder={tx("One item on each line")}
         multiline
         error={error}
         onChange={(value) => onChange({ ...block, items: value.split("\n") })}
@@ -934,7 +937,7 @@ function BlockFields({
       <div className="space-y-3">
         <Labeled
           id={`${formId}-callout-title-${block.id}`}
-          label="Title"
+          label={tx("Title")}
           required
           value={block.title}
           error={onText ? undefined : error}
@@ -942,7 +945,7 @@ function BlockFields({
         />
         <Labeled
           id={`${formId}-callout-text-${block.id}`}
-          label="Text"
+          label={tx("Text")}
           value={block.text}
           multiline
           error={onText ? error : undefined}

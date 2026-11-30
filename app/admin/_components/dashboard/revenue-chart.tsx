@@ -6,6 +6,7 @@ import { formatTaka } from "@/lib/mart-mock/store";
 import { type DashboardPoint } from "@/lib/mart-api/dashboard";
 import { formatCompactTaka } from "@/lib/mart-mock/dashboard";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function RevenueChart({
   points,
@@ -14,6 +15,7 @@ export function RevenueChart({
   points: DashboardPoint[];
   grainLabel: string;
 }) {
+  const { tx } = useI18n();
   const [active, setActive] = useState<number | null>(null);
   const hasActivity = points.some(
     (point) =>
@@ -22,7 +24,7 @@ export function RevenueChart({
   if (!hasActivity) {
     return (
       <p className="px-1 py-16 text-center text-sm text-neutral-500">
-        No order data available for this period.
+        {tx("No order data available for this period.")}
       </p>
     );
   }
@@ -75,11 +77,11 @@ export function RevenueChart({
     <div>
       <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-neutral-500">
         <span className="font-medium text-neutral-700">{grainLabel}</span>
-        <Legend swatch="bg-primary" label="Revenue" />
-        <Legend swatch="bg-neutral-950" label="Orders" />
+        <Legend swatch="bg-primary" label={tx("Revenue")} />
+        <Legend swatch="bg-neutral-950" label={tx("Orders")} />
         <span className="inline-flex items-center gap-2">
           <span className="h-px w-4 border-t border-dashed border-neutral-400" />
-          Previous revenue
+          {tx("Previous revenue")}
         </span>
       </div>
       <div className="relative">
@@ -185,23 +187,23 @@ export function RevenueChart({
           >
             <p className="font-semibold">{selected.label}</p>
             <p className="mt-1 text-white/80">
-              Revenue {formatTaka(selected.revenue)}
+              {tx("Revenue")} {formatTaka(selected.revenue)}
             </p>
-            <p className="text-white/80">Orders {selected.orders}</p>
+            <p className="text-white/80">{tx("Orders")} {selected.orders}</p>
             <p className="text-white/60">
-              Previous {formatTaka(selected.previousRevenue)}
+              {tx("Previous")} {formatTaka(selected.previousRevenue)}
             </p>
           </div>
         ) : null}
       </div>
       <table className="sr-only">
-        <caption>{grainLabel} revenue, orders, and previous revenue</caption>
+        <caption>{grainLabel} {tx("revenue, orders, and previous revenue")}</caption>
         <thead>
           <tr>
-            <th>Period</th>
-            <th>Revenue</th>
-            <th>Orders</th>
-            <th>Previous revenue</th>
+            <th>{tx("Period")}</th>
+            <th>{tx("Revenue")}</th>
+            <th>{tx("Orders")}</th>
+            <th>{tx("Previous revenue")}</th>
           </tr>
         </thead>
         <tbody>

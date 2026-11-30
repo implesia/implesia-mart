@@ -9,8 +9,10 @@ import {
 } from "@/lib/mart-api/dropshipper";
 
 import { useDropshipperPortal } from "../_components/dropshipper-shell";
+import { useI18n } from "@/lib/i18n/provider";
 
 export default function DropshipperSettingsPage() {
+  const { tx } = useI18n();
   const { profile, reloadProfile } = useDropshipperPortal();
 
   const [shopName, setShopName] = useState(profile.shopName);
@@ -80,10 +82,9 @@ export default function DropshipperSettingsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">Shop &amp; Payout Settings</h1>
+        <h1 className="text-xl font-bold tracking-tight text-slate-900">{tx("Shop &amp; Payout Settings")}</h1>
         <p className="text-xs text-slate-500">
-          Updates here apply to all future white-label invoices, 4×6 courier labels, and payout
-          requests.
+          {tx("Updates here apply to all future white-label invoices, 4×6 courier labels, and payout requests.")}
         </p>
       </div>
 
@@ -100,10 +101,10 @@ export default function DropshipperSettingsPage() {
 
       <form onSubmit={handleSave} className="space-y-5">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-          <h2 className="text-sm font-bold text-slate-900">White-Label Branding</h2>
+          <h2 className="text-sm font-bold text-slate-900">{tx("White-Label Branding")}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Shop Name *</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Shop Name *")}</label>
               <input
                 type="text"
                 required
@@ -115,7 +116,7 @@ export default function DropshipperSettingsPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Shop Helpline Phone *
+                {tx("Shop Helpline Phone *")}
               </label>
               <input
                 type="tel"
@@ -127,7 +128,7 @@ export default function DropshipperSettingsPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Shop Logo</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Shop Logo")}</label>
               <div className="flex items-center gap-3">
                 {shopLogoPreview ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -148,7 +149,7 @@ export default function DropshipperSettingsPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Facebook Page / Website URL
+                {tx("Facebook Page / Website URL")}
               </label>
               <input
                 type="url"
@@ -159,7 +160,7 @@ export default function DropshipperSettingsPage() {
             </div>
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Shop Address
+                {tx("Shop Address")}
               </label>
               <input
                 type="text"
@@ -172,26 +173,26 @@ export default function DropshipperSettingsPage() {
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-          <h2 className="text-sm font-bold text-slate-900">Payout Account Details</h2>
+          <h2 className="text-sm font-bold text-slate-900">{tx("Payout Account Details")}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Payout Method *
+                {tx("Payout Method *")}
               </label>
               <select
                 value={payoutMethod}
                 onChange={(e) => setPayoutMethod(e.target.value as PayoutMethod)}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
               >
-                <option value="bkash">bKash</option>
-                <option value="nagad">Nagad</option>
-                <option value="rocket">Rocket</option>
-                <option value="bank">Bank Transfer</option>
+                <option value="bkash">{tx("bKash")}</option>
+                <option value="nagad">{tx("Nagad")}</option>
+                <option value="rocket">{tx("Rocket")}</option>
+                <option value="bank">{tx("Bank Transfer")}</option>
               </select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Account Number *
+                {tx("Account Number *")}
               </label>
               <input
                 type="text"
@@ -204,7 +205,7 @@ export default function DropshipperSettingsPage() {
             </div>
             <div className={payoutMethod === "bank" ? "" : "sm:col-span-2"}>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Account Holder Name
+                {tx("Account Holder Name")}
               </label>
               <input
                 type="text"
@@ -217,7 +218,7 @@ export default function DropshipperSettingsPage() {
               <>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Bank Name
+                    {tx("Bank Name")}
                   </label>
                   <input
                     type="text"
@@ -228,7 +229,7 @@ export default function DropshipperSettingsPage() {
                 </div>
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Branch Name
+                    {tx("Branch Name")}
                   </label>
                   <input
                     type="text"
@@ -243,7 +244,7 @@ export default function DropshipperSettingsPage() {
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-          <h2 className="text-sm font-bold text-slate-900">Order Fulfillment Workflow</h2>
+          <h2 className="text-sm font-bold text-slate-900">{tx("Order Fulfillment Workflow")}</h2>
           <label className="flex items-start gap-3 rounded-xl border border-[#2bc0b5]/40 bg-[#d6f7f5]/35 p-3.5 text-xs">
             <input
               type="checkbox"
@@ -253,12 +254,10 @@ export default function DropshipperSettingsPage() {
             />
             <span>
               <strong className="text-[#0b5e56]">
-                Auto-Forward Store Orders to Implesia Warehouse
+                {tx("Auto-Forward Store Orders to Implesia Warehouse")}
               </strong>
               <span className="mt-0.5 block text-slate-600">
-                When disabled (recommended), orders from your live storefront stay in &ldquo;Pending
-                Confirmation&rdquo; so you can call the buyer and run Steadfast Fraud Check before
-                clicking &ldquo;Confirm &amp; Send to Implesia&rdquo;.
+                {tx("When disabled (recommended), orders from your live storefront stay in &ldquo;Pending Confirmation&rdquo; so you can call the buyer and run Steadfast Fraud Check before clicking &ldquo;Confirm &amp; Send to Implesia&rdquo;.")}
               </span>
             </span>
           </label>
@@ -270,7 +269,7 @@ export default function DropshipperSettingsPage() {
             disabled={saving || uploading}
             className="rounded-xl bg-[#0b5e56] px-6 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-[#094c45] disabled:opacity-50"
           >
-            {saving ? "Saving..." : "Save Settings"}
+            {saving ? tx("Saving...") : tx("Save Settings")}
           </button>
         </div>
       </form>

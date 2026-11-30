@@ -9,6 +9,7 @@ import {
   type StorePagesConfig,
   type StoreSectionConfig,
 } from "@/lib/mart-api/dropshipper-store";
+import { useI18n } from "@/lib/i18n/provider";
 
 const DEFAULT_PAGES: StorePagesConfig = {
   about: "",
@@ -18,6 +19,7 @@ const DEFAULT_PAGES: StorePagesConfig = {
 };
 
 export default function StorefrontSectionsPagesCms() {
+  const { tx } = useI18n();
   const [sections, setSections] = useState<StoreSectionConfig[]>([]);
   const [pages, setPages] = useState<StorePagesConfig>(DEFAULT_PAGES);
   const [loading, setLoading] = useState(true);
@@ -74,17 +76,16 @@ export default function StorefrontSectionsPagesCms() {
   }
 
   if (loading) {
-    return <div className="p-8 text-center text-xs text-slate-500">Loading Sections &amp; Pages CMS...</div>;
+    return <div className="p-8 text-center text-xs text-slate-500">{tx("Loading Sections &amp; Pages CMS...")}</div>;
   }
 
   return (
     <form onSubmit={handleSave} className="mx-auto max-w-4xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">Sections &amp; Pages</h1>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">{tx("Sections &amp; Pages")}</h1>
           <p className="text-xs text-slate-500">
-            Reorder or toggle homepage sections and edit your store&apos;s About, FAQ, Return
-            Policy, and Privacy Policy content.
+            {tx("Reorder or toggle homepage sections and edit your store&apos;s About, FAQ, Return Policy, and Privacy Policy content.")}
           </p>
         </div>
         <button
@@ -92,7 +93,7 @@ export default function StorefrontSectionsPagesCms() {
           disabled={saving}
           className="rounded-xl bg-[#0b5e56] px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#094c45] disabled:opacity-50"
         >
-          {saving ? "Saving..." : "Save Changes"}
+          {saving ? tx("Saving...") : tx("Save Changes")}
         </button>
       </div>
 
@@ -109,7 +110,7 @@ export default function StorefrontSectionsPagesCms() {
 
       {/* Homepage Sections */}
       <section className="space-y-3 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-        <h2 className="text-sm font-bold text-slate-900">Homepage Section Layout</h2>
+        <h2 className="text-sm font-bold text-slate-900">{tx("Homepage Section Layout")}</h2>
         <div className="space-y-2">
           {sections.map((sec, idx) => (
             <div
@@ -140,7 +141,7 @@ export default function StorefrontSectionsPagesCms() {
                   disabled={idx === 0}
                   onClick={() => moveSection(idx, -1)}
                   className="rounded-lg border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-30"
-                  aria-label="Move up"
+                  aria-label={tx("Move up")}
                 >
                   <MaterialIcon name="arrow_upward" className="text-[15px]" />
                 </button>
@@ -149,7 +150,7 @@ export default function StorefrontSectionsPagesCms() {
                   disabled={idx === sections.length - 1}
                   onClick={() => moveSection(idx, 1)}
                   className="rounded-lg border border-slate-200 bg-white p-1 text-slate-600 hover:bg-slate-100 disabled:opacity-30"
-                  aria-label="Move down"
+                  aria-label={tx("Move down")}
                 >
                   <MaterialIcon name="arrow_downward" className="text-[15px]" />
                 </button>
@@ -161,7 +162,7 @@ export default function StorefrontSectionsPagesCms() {
 
       {/* Policy & Info Pages */}
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-        <h2 className="text-sm font-bold text-slate-900">Storefront Policy &amp; Info Pages</h2>
+        <h2 className="text-sm font-bold text-slate-900">{tx("Storefront Policy &amp; Info Pages")}</h2>
         {(
           [
             ["about", "About Us", "Tell shoppers about your brand, quality promise, and helpline..."],

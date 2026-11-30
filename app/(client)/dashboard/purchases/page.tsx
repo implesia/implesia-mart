@@ -17,6 +17,7 @@ import {
   DashboardOrderStatusBadge,
   formatBanglaDate,
 } from "../_components/dashboard-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 type PaymentFilter = "all" | "online" | "cod";
 
@@ -93,6 +94,7 @@ function getPaymentStatusBadge(status: string): {
 }
 
 export default function DashboardPurchasesPage() {
+  const { tx } = useI18n();
   const [items, setItems] = useState<PurchasedProductItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -160,7 +162,7 @@ export default function DashboardPurchasesPage() {
       <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
         <div className="rounded-2xl border border-neutral-200/90 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.03)] dark:border-white/10 dark:bg-[#131c1b]">
           <p className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
-            মোট ক্রয় রেকর্ড
+            {tx("মোট ক্রয় রেকর্ড")}
           </p>
           <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-neutral-950 dark:text-white">
             {loading ? "..." : summary.lines}
@@ -168,7 +170,7 @@ export default function DashboardPurchasesPage() {
         </div>
         <div className="rounded-2xl border border-neutral-200/90 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.03)] dark:border-white/10 dark:bg-[#131c1b]">
           <p className="text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
-            মোট পিস সংখ্যা
+            {tx("মোট পিস সংখ্যা")}
           </p>
           <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-neutral-950 dark:text-white">
             {loading ? "..." : summary.totalUnits}
@@ -176,7 +178,7 @@ export default function DashboardPurchasesPage() {
         </div>
         <div className="rounded-2xl border border-[#2bc0b5]/30 bg-gradient-to-br from-[#d6f7f5]/40 to-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.03)] dark:border-[#3dd4c8]/25 dark:from-[#0b5e56]/25 dark:to-[#131c1b]">
           <p className="text-[11px] font-semibold text-[#0b5e56] dark:text-[#3dd4c8]">
-            মোট পণ্যের মূল্য
+            {tx("মোট পণ্যের মূল্য")}
           </p>
           <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-neutral-950 dark:text-white">
             {loading ? "..." : formatCartMoney(summary.totalValue)}
@@ -184,7 +186,7 @@ export default function DashboardPurchasesPage() {
         </div>
         <div className="rounded-2xl border border-amber-200/80 bg-gradient-to-br from-amber-50/50 to-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.03)] dark:border-amber-900/40 dark:from-amber-950/25 dark:to-[#131c1b]">
           <p className="text-[11px] font-semibold text-amber-800 dark:text-amber-300">
-            রিভিউ দেওয়ার বাকি
+            {tx("রিভিউ দেওয়ার বাকি")}
           </p>
           <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-amber-950 dark:text-amber-100">
             {loading ? "..." : summary.reviewableCount}
@@ -197,10 +199,10 @@ export default function DashboardPurchasesPage() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-lg font-bold tracking-tight text-neutral-950 sm:text-xl dark:text-white">
-              কেনা পণ্যের হিস্ট্রি
+              {tx("কেনা পণ্যের হিস্ট্রি")}
             </h2>
             <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-              কনফার্ম ও ডেলিভারি হওয়া অর্ডারের প্রতিটি পণ্যের তালিকা এবং রিভিউ অপশন
+              {tx("কনফার্ম ও ডেলিভারি হওয়া অর্ডারের প্রতিটি পণ্যের তালিকা এবং রিভিউ অপশন")}
             </p>
           </div>
 
@@ -214,7 +216,7 @@ export default function DashboardPurchasesPage() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="পণ্য বা অর্ডার নং খুঁজুন..."
+                placeholder={tx("পণ্য বা অর্ডার নং খুঁজুন...")}
                 className="h-9 w-full rounded-xl border border-neutral-200 bg-neutral-50/70 pr-3 pl-9 text-xs text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-emerald-500 focus:bg-white sm:w-52 dark:border-white/10 dark:bg-white/5 dark:text-white dark:focus:bg-[#131c1b]"
               />
             </div>
@@ -235,7 +237,7 @@ export default function DashboardPurchasesPage() {
                     )}
                   >
                     <MaterialIcon name={tab.icon} className="text-[15px]" />
-                    <span>{tab.label}</span>
+                    <span>{tx(tab.label)}</span>
                   </button>
                 );
               })}
@@ -252,7 +254,7 @@ export default function DashboardPurchasesPage() {
       ) : loading ? (
         <DashboardCard className="py-12 text-center text-xs text-neutral-500">
           <div className="mx-auto size-8 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
-          <p className="mt-3">কেনা পণ্যের তালিকা লোড হচ্ছে...</p>
+          <p className="mt-3">{tx("কেনা পণ্যের তালিকা লোড হচ্ছে...")}</p>
         </DashboardCard>
       ) : filteredItems.length === 0 ? (
         <DashboardCard className="py-12 text-center">
@@ -261,19 +263,19 @@ export default function DashboardPurchasesPage() {
             className="text-[36px] text-neutral-400"
           />
           <h3 className="mt-2 text-sm font-bold text-neutral-900 dark:text-white">
-            কোনো কেনা পণ্য পাওয়া যায়নি
+            {tx("কোনো কেনা পণ্য পাওয়া যায়নি")}
           </h3>
           <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
             {items.length === 0
-              ? "আপনার অর্ডার কনফার্ম বা ডেলিভারি হলে কেনা পণ্যগুলো এখানে দেখতে পাবেন।"
-              : "অন্য ফিল্টার বা সার্চ শব্দ দিয়ে চেষ্টা করুন।"}
+              ? tx("আপনার অর্ডার কনফার্ম বা ডেলিভারি হলে কেনা পণ্যগুলো এখানে দেখতে পাবেন।")
+              : tx("অন্য ফিল্টার বা সার্চ শব্দ দিয়ে চেষ্টা করুন।")}
           </p>
           <Link
             href="/products"
             className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
           >
             <MaterialIcon name="storefront" className="text-[16px]" />
-            <span>পণ্য দেখুন</span>
+            <span>{tx("পণ্য দেখুন")}</span>
           </Link>
         </DashboardCard>
       ) : (
@@ -328,7 +330,7 @@ export default function DashboardPurchasesPage() {
                         <span>{formatBanglaDate(item.purchasedAt)}</span>
                         <span>•</span>
                         <span className="font-semibold text-neutral-700 dark:text-neutral-300">
-                          {item.quantity} পিস × {formatCartMoney(item.price)}
+                          {item.quantity} {tx("পিস ×")} {formatCartMoney(item.price)}
                         </span>
                       </div>
 
@@ -359,13 +361,13 @@ export default function DashboardPurchasesPage() {
                   {/* Price & Actions */}
                   <div className="flex flex-col items-start justify-between gap-3 border-t border-neutral-100 pt-3 sm:items-end sm:border-0 sm:pt-0 dark:border-white/5">
                     <div className="sm:text-right">
-                      <p className="text-[10px] text-neutral-400">লাইন মূল্য</p>
+                      <p className="text-[10px] text-neutral-400">{tx("লাইন মূল্য")}</p>
                       <p className="text-base font-extrabold tabular-nums text-neutral-950 sm:text-lg dark:text-white">
                         {formatCartMoney(item.lineTotal)}
                       </p>
                       {item.dueAmount > 0 ? (
                         <p className="text-[10px] text-amber-700 dark:text-amber-400">
-                          অর্ডার বাকি: {formatCartMoney(item.dueAmount)}
+                          {tx("অর্ডার বাকি:")} {formatCartMoney(item.dueAmount)}
                         </p>
                       ) : null}
                     </div>
@@ -379,7 +381,7 @@ export default function DashboardPurchasesPage() {
                           name="replay"
                           className="text-[15px] text-neutral-500"
                         />
-                        <span>আবার কিনুন</span>
+                        <span>{tx("আবার কিনুন")}</span>
                       </Link>
 
                       {item.canReview ? (
@@ -388,7 +390,7 @@ export default function DashboardPurchasesPage() {
                           className="inline-flex items-center gap-1.5 rounded-xl bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-neutral-950 shadow-xs transition-colors hover:bg-amber-400"
                         >
                           <MaterialIcon name="star" className="text-[15px]" />
-                          <span>রিভিউ দিন</span>
+                          <span>{tx("রিভিউ দিন")}</span>
                         </Link>
                       ) : (
                         <span className="inline-flex items-center gap-1 rounded-xl bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-950/60 dark:text-emerald-300">
@@ -396,7 +398,7 @@ export default function DashboardPurchasesPage() {
                             name="verified"
                             className="text-[15px]"
                           />
-                          <span>রিভিউ দেওয়া হয়েছে</span>
+                          <span>{tx("রিভিউ দেওয়া হয়েছে")}</span>
                         </span>
                       )}
                     </div>

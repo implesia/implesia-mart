@@ -14,6 +14,7 @@ import {
   type ConversationStatus,
 } from "@/lib/mart-api/communication";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 const CHANNEL_TABS: Array<{ id: ChannelGroup; label: string }> = [
   { id: "all", label: "All" },
@@ -117,6 +118,7 @@ export function ConversationListPane({
   onSearchChange,
   onSelect,
 }: Props) {
+  const { tx } = useI18n();
   const hasFilters = Boolean(search.trim() || statusFilter || assignedFilter);
   const empty = emptyStateCopy(channelGroup, hasFilters);
 
@@ -140,7 +142,7 @@ export function ConversationListPane({
                     : "bg-slate-100/80 text-slate-600 hover:bg-slate-200/70 hover:text-slate-900",
                 )}
               >
-                <span>{tab.label}</span>
+                <span>{tx(tab.label)}</span>
                 {unread > 0 ? (
                   <span
                     className={cn(
@@ -170,7 +172,7 @@ export function ConversationListPane({
             type="search"
             value={search}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Search name, phone, or message..."
+            placeholder={tx("Search name, phone, or message...")}
             className="w-full rounded-xl border border-slate-200 bg-slate-50 py-2 pr-3 pl-8 text-xs text-slate-900 placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white focus:outline-none"
           />
         </div>
@@ -194,7 +196,7 @@ export function ConversationListPane({
                     : "bg-slate-100 text-slate-600 hover:bg-slate-200/80 hover:text-slate-900",
                 )}
               >
-                {chip.label}
+                {tx(chip.label)}
               </button>
             );
           })}

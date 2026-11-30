@@ -34,6 +34,7 @@ import { InventoryDialog } from "../_components/inventory-dialog";
 import { InventorySubNav } from "../_components/inventory-nav";
 import { InventoryPager } from "../_components/pager";
 import { useInventoryWriter } from "../_components/use-inventory-role";
+import { useI18n } from "@/lib/i18n/provider";
 
 const PAGE_SIZE = 20;
 
@@ -69,6 +70,7 @@ function getBadgeColor(name: string): string {
 }
 
 export default function SuppliersPage() {
+  const { tx } = useI18n();
   const canWrite = useInventoryWriter();
   const canDelete = useIsSuperadmin();
   const notify = useAdminNotify();
@@ -169,8 +171,8 @@ export default function SuppliersPage() {
     <div className="min-w-0 space-y-5">
       {/* Page Header */}
       <AdminPageHeader
-        title="Suppliers"
-        description="Manage vendors, procurement contacts, and distributor directory for stock purchases."
+        title={tx("Suppliers")}
+        description={tx("Manage vendors, procurement contacts, and distributor directory for stock purchases.")}
         action={
           <div className="flex flex-wrap items-center gap-2.5">
             <button
@@ -180,14 +182,14 @@ export default function SuppliersPage() {
                 setIsRefreshing(true);
                 setReload((v) => v + 1);
               }}
-              title="Refresh suppliers list"
+              title={tx("Refresh suppliers list")}
               disabled={isRefreshing}
             >
               <MaterialIcon
                 name="refresh"
                 className={cn("text-[18px]", isRefreshing && "animate-spin")}
               />
-              <span className="hidden sm:inline">Refresh</span>
+              <span className="hidden sm:inline">{tx("Refresh")}</span>
             </button>
             {canWrite ? (
               <button
@@ -196,7 +198,7 @@ export default function SuppliersPage() {
                 onClick={() => setEditing({ draft: EMPTY })}
               >
                 <MaterialIcon name="add" className="text-[18px]" />
-                Add Supplier
+                {tx("Add Supplier")}
               </button>
             ) : null}
           </div>
@@ -210,7 +212,7 @@ export default function SuppliersPage() {
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              Total Suppliers
+              {tx("Total Suppliers")}
             </span>
             <span className="grid size-7 place-items-center rounded-lg bg-indigo-50 text-indigo-600">
               <MaterialIcon name="business" className="text-[17px]" />
@@ -219,13 +221,13 @@ export default function SuppliersPage() {
           <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
             {rows ? total : "—"}
           </p>
-          <p className="mt-0.5 text-xs text-slate-400">Active registered vendors</p>
+          <p className="mt-0.5 text-xs text-slate-400">{tx("Active registered vendors")}</p>
         </div>
 
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              YTD Purchase Spend
+              {tx("YTD Purchase Spend")}
             </span>
             <span className="grid size-7 place-items-center rounded-lg bg-teal-50 text-[#0b3d39]">
               <MaterialIcon name="payments" className="text-[17px]" />
@@ -234,13 +236,13 @@ export default function SuppliersPage() {
           <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
             {totalPurchaseSpend != null ? formatReportMoney(totalPurchaseSpend) : "—"}
           </p>
-          <p className="mt-0.5 text-xs text-slate-400">This year procurement total</p>
+          <p className="mt-0.5 text-xs text-slate-400">{tx("This year procurement total")}</p>
         </div>
 
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              Linked Products
+              {tx("Linked Products")}
             </span>
             <span className="grid size-7 place-items-center rounded-lg bg-sky-50 text-sky-600">
               <MaterialIcon name="inventory_2" className="text-[17px]" />
@@ -249,13 +251,13 @@ export default function SuppliersPage() {
           <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
             {totalPurchaseSpend != null ? metrics.totalLinked : "—"}
           </p>
-          <p className="mt-0.5 text-xs text-slate-400">Assigned across vendors</p>
+          <p className="mt-0.5 text-xs text-slate-400">{tx("Assigned across vendors")}</p>
         </div>
 
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
           <div className="flex items-center justify-between">
             <span className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-              With Contact Phone
+              {tx("With Contact Phone")}
             </span>
             <span className="grid size-7 place-items-center rounded-lg bg-emerald-50 text-emerald-600">
               <MaterialIcon name="call" className="text-[17px]" />
@@ -264,7 +266,7 @@ export default function SuppliersPage() {
           <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
             {rows ? metrics.withPhone : "—"}
           </p>
-          <p className="mt-0.5 text-xs text-slate-400">On current page</p>
+          <p className="mt-0.5 text-xs text-slate-400">{tx("On current page")}</p>
         </div>
       </div>
 
@@ -280,7 +282,7 @@ export default function SuppliersPage() {
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search by supplier name..."
+              placeholder={tx("Search by supplier name...")}
               className="h-9.5 w-full rounded-xl border border-slate-200 bg-white pl-9 pr-9 text-sm text-slate-900 shadow-xs outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
             />
             {query ? (
@@ -288,7 +290,7 @@ export default function SuppliersPage() {
                 type="button"
                 onClick={() => setQuery("")}
                 className="absolute top-1/2 right-2.5 -translate-y-1/2 rounded-full p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
-                title="Clear search"
+                title={tx("Clear search")}
               >
                 <MaterialIcon name="close" className="text-[16px]" />
               </button>
@@ -299,12 +301,12 @@ export default function SuppliersPage() {
             <span className="text-xs font-medium text-slate-500">
               {rows ? (
                 <>
-                  Showing <strong className="text-slate-800">{rows.length}</strong> of{" "}
+                  {tx("Showing")} <strong className="text-slate-800">{rows.length}</strong> {tx("of")}{" "}
                   <strong className="text-slate-800">{total}</strong> {total === 1 ? "supplier" : "suppliers"}
-                  {applied ? <span className="text-indigo-600"> for &ldquo;{applied}&rdquo;</span> : null}
+                  {applied ? <span className="text-indigo-600"> {tx("for &ldquo;")}{applied}{tx("&rdquo;")}</span> : null}
                 </>
               ) : (
-                "Loading suppliers..."
+                tx("Loading suppliers...")
               )}
             </span>
           </div>
@@ -329,9 +331,9 @@ export default function SuppliersPage() {
                   <MaterialIcon name="search_off" className="text-[24px]" />
                 </span>
                 <div>
-                  <h3 className="text-base font-semibold text-slate-900">No suppliers found</h3>
+                  <h3 className="text-base font-semibold text-slate-900">{tx("No suppliers found")}</h3>
                   <p className="mt-1 text-sm text-slate-500">
-                    No supplier matching &ldquo;{applied}&rdquo; was found.
+                    {tx("No supplier matching &ldquo;")}{applied}{tx("&rdquo; was found.")}
                   </p>
                 </div>
                 <button
@@ -339,13 +341,13 @@ export default function SuppliersPage() {
                   className={adminButtonClass.secondary}
                   onClick={() => setQuery("")}
                 >
-                  Clear search
+                  {tx("Clear search")}
                 </button>
               </div>
             ) : (
               <div className="space-y-4">
                 <AdminEmpty
-                  title="No suppliers yet"
+                  title={tx("No suppliers yet")}
                   detail="Add a supplier to your directory so you can record inventory stock and track purchase orders."
                 />
                 {canWrite ? (
@@ -355,7 +357,7 @@ export default function SuppliersPage() {
                     onClick={() => setEditing({ draft: EMPTY })}
                   >
                     <MaterialIcon name="add" className="text-[18px]" />
-                    Add First Supplier
+                    {tx("Add First Supplier")}
                   </button>
                 ) : null}
               </div>
@@ -370,7 +372,7 @@ export default function SuppliersPage() {
             {/* Desktop Table View */}
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
-                <caption className="sr-only">Suppliers Directory</caption>
+                <caption className="sr-only">{tx("Suppliers Directory")}</caption>
                 <thead className="border-b border-slate-200/80 bg-slate-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
                   <tr>
                     <th scope="col" className="w-10 px-3 py-3.5 text-center">
@@ -378,27 +380,27 @@ export default function SuppliersPage() {
                         checked={selection.allSelected}
                         indeterminate={selection.someSelected}
                         onChange={selection.toggleAll}
-                        label="Select all suppliers"
+                        label={tx("Select all suppliers")}
                       />
                     </th>
                     <th scope="col" className="w-11 px-2 py-3.5 text-center">
                       #
                     </th>
                     <th scope="col" className="px-5 py-3.5">
-                      Supplier / Vendor
+                      {tx("Supplier / Vendor")}
                     </th>
                     <th scope="col" className="px-5 py-3.5">
-                      Phone Number
+                      {tx("Phone Number")}
                     </th>
                     <th scope="col" className="px-5 py-3.5">
-                      Address
+                      {tx("Address")}
                     </th>
                     <th scope="col" className="px-5 py-3.5">
-                      Notes / Terms
+                      {tx("Notes / Terms")}
                     </th>
                     {canWrite ? (
                       <th scope="col" className="px-5 py-3.5 text-right">
-                        Actions
+                        {tx("Actions")}
                       </th>
                     ) : null}
                   </tr>
@@ -440,12 +442,12 @@ export default function SuppliersPage() {
                               </p>
                               <div className="mt-0.5 flex flex-wrap items-center gap-1.5">
                                 <span className="font-mono text-[11px] text-slate-400">
-                                  ID: {supplier.id.slice(0, 8)}
+                                  {tx("ID:")} {supplier.id.slice(0, 8)}
                                 </span>
                                 {supplierStats[supplier.id] ? (
                                   <span className="rounded-full bg-teal-50 px-2 py-0.5 text-[10px] font-semibold text-[#0b3d39] ring-1 ring-teal-200/70 tabular-nums">
-                                    {supplierStats[supplier.id].linkedProducts} products ·{" "}
-                                    {supplierStats[supplier.id].purchases} purchases
+                                    {supplierStats[supplier.id].linkedProducts} {tx("products ·")}{" "}
+                                    {supplierStats[supplier.id].purchases} {tx("purchases")}
                                   </span>
                                 ) : null}
                               </div>
@@ -526,10 +528,10 @@ export default function SuppliersPage() {
                                     },
                                   })
                                 }
-                                title="Edit supplier details"
+                                title={tx("Edit supplier details")}
                               >
                                 <MaterialIcon name="edit" className="text-[15px] text-slate-500" />
-                                <span>Edit</span>
+                                <span>{tx("Edit")}</span>
                               </button>
 
                               {canDelete ? (
@@ -537,10 +539,10 @@ export default function SuppliersPage() {
                                   type="button"
                                   className="inline-flex h-8 items-center gap-1 rounded-lg border border-transparent px-2.5 text-xs font-semibold text-slate-500 transition hover:border-rose-200 hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
                                   onClick={() => handleDelete(supplier)}
-                                  title="Delete or merge supplier (Admin only)"
+                                  title={tx("Delete or merge supplier (Admin only)")}
                                 >
                                   <MaterialIcon name="delete_outline" className="text-[16px]" />
-                                  <span className="hidden lg:inline">Delete</span>
+                                  <span className="hidden lg:inline">{tx("Delete")}</span>
                                 </button>
                               ) : null}
                             </div>
@@ -575,7 +577,7 @@ export default function SuppliersPage() {
                             {supplier.name}
                           </p>
                           <span className="font-mono text-[10px] text-slate-400">
-                            ID: {supplier.id.slice(0, 8)}
+                            {tx("ID:")} {supplier.id.slice(0, 8)}
                           </span>
                         </div>
                       </div>
@@ -596,7 +598,7 @@ export default function SuppliersPage() {
                                 },
                               })
                             }
-                            title="Edit"
+                            title={tx("Edit")}
                           >
                             <MaterialIcon name="edit" className="text-[16px]" />
                           </button>
@@ -605,7 +607,7 @@ export default function SuppliersPage() {
                               type="button"
                               className="grid size-8 place-items-center rounded-lg border border-transparent text-slate-400 hover:border-rose-200 hover:bg-rose-50 hover:text-rose-600"
                               onClick={() => handleDelete(supplier)}
-                              title="Delete or merge supplier (Admin only)"
+                              title={tx("Delete or merge supplier (Admin only)")}
                             >
                               <MaterialIcon name="delete_outline" className="text-[17px]" />
                             </button>
@@ -638,7 +640,7 @@ export default function SuppliersPage() {
                         <div className="mt-2 rounded-lg bg-slate-50 p-2.5 text-xs text-slate-600 border border-slate-100 leading-relaxed">
                           <div className="flex items-center gap-1 font-semibold text-slate-700 mb-0.5">
                             <MaterialIcon name="notes" className="text-[14px]" />
-                            <span>Notes:</span>
+                            <span>{tx("Notes:")}</span>
                           </div>
                           {supplier.note}
                         </div>
@@ -700,6 +702,7 @@ function SupplierDialog({
   onClose: () => void;
   onSaved: (message: string) => void;
 }) {
+  const { tx } = useI18n();
   const titleId = useId();
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState("");
@@ -751,7 +754,7 @@ function SupplierDialog({
             className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-800"
           >
             <MaterialIcon name="business" className="text-[16px] text-indigo-600" />
-            <span>Supplier / Company Name</span>
+            <span>{tx("Supplier / Company Name")}</span>
             <span className="text-rose-500">*</span>
           </label>
           <input
@@ -761,7 +764,7 @@ function SupplierDialog({
               setDraft({ ...draft, name: event.target.value });
               if (nameError) setNameError("");
             }}
-            placeholder="e.g. Vision Electronics Ltd. / Walton Hi-Tech Industries"
+            placeholder={tx("e.g. Vision Electronics Ltd. / Walton Hi-Tech Industries")}
             autoFocus
             required
             aria-invalid={nameError ? true : undefined}
@@ -779,7 +782,7 @@ function SupplierDialog({
             </p>
           ) : (
             <p className="mt-1 text-[11px] text-slate-400">
-              Official legal name or commercial trading name of the supplier.
+              {tx("Official legal name or commercial trading name of the supplier.")}
             </p>
           )}
         </div>
@@ -791,18 +794,18 @@ function SupplierDialog({
             className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-800"
           >
             <MaterialIcon name="call" className="text-[16px] text-emerald-600" />
-            <span>Contact Phone Number</span>
+            <span>{tx("Contact Phone Number")}</span>
           </label>
           <input
             id="supplier-phone"
             value={draft.phone}
             onChange={(event) => setDraft({ ...draft, phone: event.target.value })}
-            placeholder="e.g. +880 1711-234567 or 01812-345678"
+            placeholder={tx("e.g. +880 1711-234567 or 01812-345678")}
             autoComplete="tel"
             className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3.5 text-sm text-slate-900 shadow-2xs outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
           />
           <p className="mt-1 text-[11px] text-slate-400">
-            Direct sales representative or accounts phone number.
+            {tx("Direct sales representative or accounts phone number.")}
           </p>
         </div>
 
@@ -813,18 +816,18 @@ function SupplierDialog({
             className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-800"
           >
             <MaterialIcon name="location_on" className="text-[16px] text-sky-600" />
-            <span>Business / Warehouse Address</span>
+            <span>{tx("Business / Warehouse Address")}</span>
           </label>
           <textarea
             id="supplier-address"
             value={draft.address}
             onChange={(event) => setDraft({ ...draft, address: event.target.value })}
-            placeholder="e.g. House 14, Road 5, Motijheel Commercial Area, Dhaka - 1000"
+            placeholder={tx("e.g. House 14, Road 5, Motijheel Commercial Area, Dhaka - 1000")}
             rows={2}
             className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900 shadow-2xs outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
           />
           <p className="mt-1 text-[11px] text-slate-400">
-            Physical dispatch warehouse or office billing address.
+            {tx("Physical dispatch warehouse or office billing address.")}
           </p>
         </div>
 
@@ -835,18 +838,18 @@ function SupplierDialog({
             className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-800"
           >
             <MaterialIcon name="notes" className="text-[16px] text-amber-600" />
-            <span>Notes & Payment Terms</span>
+            <span>{tx("Notes & Payment Terms")}</span>
           </label>
           <textarea
             id="supplier-note"
             value={draft.note}
             onChange={(event) => setDraft({ ...draft, note: event.target.value })}
-            placeholder="e.g. Authorized distributor for kitchen appliances. Net 30 days credit limit. Contact: Mr. Rafiq (Accounts Manager)."
+            placeholder={tx("e.g. Authorized distributor for kitchen appliances. Net 30 days credit limit. Contact: Mr. Rafiq (Accounts Manager).")}
             rows={3}
             className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm text-slate-900 shadow-2xs outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
           />
           <p className="mt-1 text-[11px] text-slate-400">
-            Optional credit terms, representative contacts, or product specialties.
+            {tx("Optional credit terms, representative contacts, or product specialties.")}
           </p>
         </div>
 
@@ -865,7 +868,7 @@ function SupplierDialog({
             onClick={onClose}
             disabled={busy}
           >
-            Cancel
+            {tx("Cancel")}
           </button>
           <button
             type="submit"
@@ -875,12 +878,12 @@ function SupplierDialog({
             {busy ? (
               <span className="flex items-center gap-2">
                 <span className="size-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-                <span>Saving…</span>
+                <span>{tx("Saving…")}</span>
               </span>
             ) : id ? (
-              "Save Changes"
+              tx("Save Changes")
             ) : (
-              "Create Supplier"
+              tx("Create Supplier")
             )}
           </button>
         </div>

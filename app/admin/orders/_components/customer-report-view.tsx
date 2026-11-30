@@ -45,6 +45,7 @@ import {
 } from "../../_components/admin-ui";
 import { OriginBadge } from "./order-badges";
 import { RiskBadge } from "./customer-risk-badge";
+import { useI18n } from "@/lib/i18n/provider";
 
 type LoadState = {
   phone: string;
@@ -57,6 +58,7 @@ function messageOf(reason: unknown, fallback: string) {
 }
 
 export function CustomerReportView() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const router = useRouter();
   const urlPhone = params.get("phone") ?? "";
@@ -173,13 +175,13 @@ export function CustomerReportView() {
   return (
     <div className="min-w-0 space-y-4 pb-10">
       <AdminPageHeader
-        title="Customer Report"
-        description="Orders and courier history for one Bangladesh mobile. The link keeps ?phone= so other staff can open the same report. No storefront tracking is sent."
+        title={tx("Customer Report")}
+        description={tx("Orders and courier history for one Bangladesh mobile. The link keeps ?phone= so other staff can open the same report. No storefront tracking is sent.")}
       />
 
       <form onSubmit={search} className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] sm:p-5">
         <label htmlFor="customer-report-phone" className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-          Phone
+          {tx("Phone")}
         </label>
         <div className="mt-1.5 flex flex-col gap-2 sm:flex-row">
           <input
@@ -197,12 +199,12 @@ export function CustomerReportView() {
           />
           <button type="submit" className={cn(adminButtonClass.primary, "w-full sm:w-auto")}>
             <Search className="h-4 w-4" />
-            Search
+            {tx("Search")}
           </button>
         </div>
         <FieldError message={fieldError || (draft.trim() === urlPhone.trim() ? urlError || undefined : undefined)} />
         <p className="mt-2 text-[11px] font-medium text-slate-500">
-          11 digits, starting with 013–019. +880 and Bangla digits are accepted.
+          {tx("11 digits, starting with 013–019. +880 and Bangla digits are accepted.")}
         </p>
       </form>
 
@@ -220,14 +222,14 @@ export function CustomerReportView() {
 
       {!normalized && !urlError ? (
         <section className="rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
-          <AdminEmpty title="Search a customer" detail="Enter a mobile number to see past orders, the success rate, and courier history." />
+          <AdminEmpty title={tx("Search a customer")} detail="Enter a mobile number to see past orders, the success rate, and courier history." />
         </section>
       ) : null}
 
       {report ? (
         <>
           <section className="rounded-xl border border-slate-200 bg-white px-4 py-3 shadow-[0_1px_3px_rgba(0,0,0,0.02)] sm:px-5">
-            <p className="text-sm font-semibold text-slate-900">{report.customer?.name || "No saved account"}</p>
+            <p className="text-sm font-semibold text-slate-900">{report.customer?.name || tx("No saved account")}</p>
             <p className="mt-0.5 text-xs font-medium text-slate-500">
               {report.phone}
               {report.customer?.email ? ` · ${report.customer.email}` : ""}
@@ -250,6 +252,7 @@ export function CustomerReportView() {
 }
 
 function SummaryGrid({ report }: { report: CustomerReport }) {
+  const { tx } = useI18n();
   const { summary } = report;
   const cancelledOrReturned = summary.cancelledCount + summary.returnedCount;
   const cards = [
@@ -275,7 +278,7 @@ function SummaryGrid({ report }: { report: CustomerReport }) {
     { label: "Last order", value: formatDhakaDateTime(summary.lastOrderAt), hint: "Asia/Dhaka", icon: CalendarRange, tone: "blue" as const },
   ];
   return (
-    <section aria-label="Customer summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+    <section aria-label={tx("Customer summary")} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       {cards.map((card) => (
         <Kpi key={card.label} {...card} />
       ))}
@@ -321,14 +324,15 @@ function Kpi({
 }
 
 function StatusBreakdown({ report }: { report: CustomerReport }) {
+  const { tx } = useI18n();
   return (
     <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] sm:p-5">
-      <h2 className="text-sm font-semibold text-slate-900">Status breakdown</h2>
+      <h2 className="text-sm font-semibold text-slate-900">{tx("Status breakdown")}</h2>
       <ul className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-7">
         {CUSTOMER_REPORT_STATUSES.map((status) => (
           <li key={status} className="rounded-lg bg-slate-50 px-3 py-2 ring-1 ring-slate-100">
             <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              {ADMIN_ORDER_STATUS_LABEL[status]}
+              {tx(ADMIN_ORDER_STATUS_LABEL[status])}
             </p>
             <p className="mt-1 text-lg font-semibold tabular-nums text-slate-900">{report.summary.byStatus[status]}</p>
           </li>
@@ -339,13 +343,14 @@ function StatusBreakdown({ report }: { report: CustomerReport }) {
 }
 
 function OrdersTable({ report }: { report: CustomerReport }) {
+  const { tx } = useI18n();
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
       <div className="border-b border-slate-100 px-4 py-3 sm:px-5">
-        <h2 className="text-sm font-semibold text-slate-900">Orders</h2>
+        <h2 className="text-sm font-semibold text-slate-900">{tx("Orders")}</h2>
       </div>
       {report.orders.length === 0 ? (
-        <AdminEmpty title="No orders for this number" detail="A later order with this phone will show up here." />
+        <AdminEmpty title={tx("No orders for this number")} detail="A later order with this phone will show up here." />
       ) : (
         <>
           <ul className="divide-y divide-slate-100 md:hidden">
@@ -376,12 +381,12 @@ function OrdersTable({ report }: { report: CustomerReport }) {
             <table className="w-full min-w-[40rem] text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50/40 text-[11px] uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-4 py-2.5 font-semibold">Order</th>
-                  <th className="px-4 py-2.5 font-semibold">Status</th>
-                  <th className="px-4 py-2.5 font-semibold">Origin</th>
-                  <th className="px-4 py-2.5 font-semibold">Placed</th>
-                  <th className="px-4 py-2.5 font-semibold">Tracking</th>
-                  <th className="px-4 py-2.5 text-right font-semibold">Total</th>
+                  <th className="px-4 py-2.5 font-semibold">{tx("Order")}</th>
+                  <th className="px-4 py-2.5 font-semibold">{tx("Status")}</th>
+                  <th className="px-4 py-2.5 font-semibold">{tx("Origin")}</th>
+                  <th className="px-4 py-2.5 font-semibold">{tx("Placed")}</th>
+                  <th className="px-4 py-2.5 font-semibold">{tx("Tracking")}</th>
+                  <th className="px-4 py-2.5 text-right font-semibold">{tx("Total")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -423,6 +428,7 @@ function CourierHistory({
   error: string | null;
   onCheckAgain: () => void;
 }) {
+  const { tx } = useI18n();
   const unconfigured = courierCheckIsUnconfigured(check);
   return (
     <section
@@ -432,9 +438,9 @@ function CourierHistory({
     >
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">Courier history</h2>
+          <h2 className="text-sm font-semibold text-slate-900">{tx("Courier history")}</h2>
           <p className="mt-1 text-[11px] font-medium text-slate-500">
-            {check.checkedAt ? `Last checked ${formatDhakaDateTime(check.checkedAt)}` : "No courier check stored yet"}
+            {check.checkedAt ? `Last checked ${formatDhakaDateTime(check.checkedAt)}` : tx("No courier check stored yet")}
           </p>
         </div>
         <button
@@ -445,7 +451,7 @@ function CourierHistory({
           className={cn(adminButtonClass.secondary, "w-full sm:w-auto")}
         >
           <RefreshCw className={cn("h-4 w-4", checking && "animate-spin")} />
-          {checking ? "Checking…" : check.checkedAt ? "Check again" : "Check live now"}
+          {checking ? tx("Checking…") : check.checkedAt ? tx("Check again") : tx("Check live now")}
         </button>
       </div>
 
@@ -461,24 +467,24 @@ function CourierHistory({
         <>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <div>
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Combined success</p>
+              <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{tx("Combined success")}</p>
               <p className="mt-1 text-2xl font-semibold tabular-nums text-slate-900">{formatSuccessRate(check.totals.successRate)}</p>
             </div>
             <RiskBadge level={check.riskLevel} />
             <p className="text-xs font-medium text-slate-500">
-              {check.totals.totalParcels} parcels · {check.totals.delivered} delivered · {check.totals.returnedOrCancelled} returned or cancelled
+              {check.totals.totalParcels} {tx("parcels ·")} {check.totals.delivered} {tx("delivered ·")} {check.totals.returnedOrCancelled} {tx("returned or cancelled")}
             </p>
           </div>
           {!check.enabled ? (
             <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2.5 text-xs font-medium leading-relaxed text-amber-900 ring-1 ring-amber-200">
-              Live courier API check is currently turned off on the server (<code className="rounded bg-amber-100 px-1 py-0.5 font-mono">COURIER_CHECK_ENABLED=false</code>). Set{" "}
-              <code className="rounded bg-amber-100 px-1 py-0.5 font-mono">COURIER_CHECK_ENABLED=true</code> in the backend environment and restart the API to fetch live Steadfast parcel history.
+              {tx("Live courier API check is currently turned off on the server (")}<code className="rounded bg-amber-100 px-1 py-0.5 font-mono">{tx("COURIER_CHECK_ENABLED=false")}</code>{tx("). Set")}{" "}
+              <code className="rounded bg-amber-100 px-1 py-0.5 font-mono">{tx("COURIER_CHECK_ENABLED=true")}</code> {tx("in the backend environment and restart the API to fetch live Steadfast parcel history.")}
             </p>
           ) : check.stale ? (
             <p className="mt-3 rounded-lg bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900 ring-1 ring-amber-200">
               {checking
-                ? "Fetching fresh courier history from configured providers…"
-                : "This courier check is out of date. Check again for a fresh result."}
+                ? tx("Fetching fresh courier history from configured providers…")
+                : tx("This courier check is out of date. Check again for a fresh result.")}
             </p>
           ) : null}
           <ul className="mt-4 space-y-2">
@@ -501,6 +507,7 @@ function ProviderRow({
   enabled: boolean;
   checking: boolean;
 }) {
+  const { tx } = useI18n();
   const isUncached = row.status === "error" && row.errorMessage === "No cached result";
   return (
     <li className="rounded-lg border border-slate-200 px-3 py-2.5">
@@ -508,7 +515,7 @@ function ProviderRow({
         <p className="text-sm font-semibold capitalize text-slate-900">{row.provider}</p>
         {isUncached ? (
           <span className="inline-flex rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
-            {checking ? "Checking…" : enabled ? "Not checked yet" : "Disabled"}
+            {checking ? tx("Checking…") : enabled ? tx("Not checked yet") : tx("Disabled")}
           </span>
         ) : (
           <ProviderStatus status={row.status} />
@@ -518,22 +525,22 @@ function ProviderRow({
         <p className="mt-1.5 text-sm leading-relaxed text-slate-600">{COURIER_NOT_CONFIGURED_MESSAGE}</p>
       ) : (
         <p className="mt-1.5 text-xs font-medium text-slate-500">
-          {row.totalParcels} parcels · {row.delivered} delivered · {row.returnedOrCancelled} returned or cancelled · {formatSuccessRate(row.successRate)}
+          {row.totalParcels} {tx("parcels ·")} {row.delivered} {tx("delivered ·")} {row.returnedOrCancelled} {tx("returned or cancelled ·")} {formatSuccessRate(row.successRate)}
         </p>
       )}
       {isUncached ? (
         <p className="mt-1 text-xs font-medium text-slate-500">
           {checking
-            ? "Requesting live parcel history from Steadfast…"
+            ? tx("Requesting live parcel history from Steadfast…")
             : enabled
-              ? "Click “Check live now” to fetch parcel history from this courier."
-              : "Enable COURIER_CHECK_ENABLED=true on the backend to query this courier."}
+              ? tx("Click “Check live now” to fetch parcel history from this courier.")
+              : tx("Enable COURIER_CHECK_ENABLED=true on the backend to query this courier.")}
         </p>
       ) : row.status === "error" ? (
-        <p className="mt-1 text-sm font-medium text-rose-700">{row.errorMessage || "This courier check failed."}</p>
+        <p className="mt-1 text-sm font-medium text-rose-700">{row.errorMessage || tx("This courier check failed.")}</p>
       ) : null}
       {row.status === "unverified" ? (
-        <p className="mt-1 text-xs font-medium text-amber-800">This provider did not confirm the result.</p>
+        <p className="mt-1 text-xs font-medium text-amber-800">{tx("This provider did not confirm the result.")}</p>
       ) : null}
     </li>
   );

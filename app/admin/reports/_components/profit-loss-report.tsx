@@ -23,8 +23,10 @@ import {
   ReportSectionCard,
   ReportShell,
 } from "./report-shell";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function ProfitLossReportView() {
+  const { tx } = useI18n();
   const query = useReportQuery();
   const [reload, setReload] = useState(0);
   const [state, setState] = useState<{
@@ -74,8 +76,8 @@ export function ProfitLossReportView() {
 
   return (
     <ReportShell
-      title="Profit & Loss Statement"
-      subtitle="Accounting-grade income statement across gross sales, discounts, returns, COGS, net profit, and cash collection."
+      title={tx("Profit & Loss Statement")}
+      subtitle={tx("Accounting-grade income statement across gross sales, discounts, returns, COGS, net profit, and cash collection.")}
       query={query}
       exportKind="profit-loss"
       exportLabel="Export P&L Excel"
@@ -87,28 +89,28 @@ export function ProfitLossReportView() {
         <ReportErrorBanner message={error} onRetry={() => setReload((n) => n + 1)} />
       ) : !report ? (
         <ReportEmptyState
-          title="No Profit & Loss data"
-          description="No realized orders match the active period and filters."
+          title={tx("No Profit & Loss data")}
+          description={tx("No realized orders match the active period and filters.")}
         />
       ) : (
         <div className="space-y-5">
           {/* Top KPI Summary */}
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <ReportKpiCard
-              label="Net Realized Sales"
+              label={tx("Net Realized Sales")}
               value={formatReportMoney(report.netRealizedSales)}
               icon="account_balance"
               tone="accent"
               hint={`Gross ${formatReportMoney(report.grossSales)} − Discounts ${formatReportMoney(totalDiscounts)}`}
             />
             <ReportKpiCard
-              label="Cost of Goods Sold (COGS)"
+              label={tx("Cost of Goods Sold (COGS)")}
               value={formatReportMoney(report.totalCost)}
               icon="inventory"
-              hint="Sum of line qty × recorded unit cost"
+              hint={tx("Sum of line qty × recorded unit cost")}
             />
             <ReportKpiCard
-              label="Net Profit / Loss"
+              label={tx("Net Profit / Loss")}
               value={formatReportMoney(report.netProfit)}
               icon="trending_up"
               tone={
@@ -128,7 +130,7 @@ export function ProfitLossReportView() {
                         : "bg-emerald-100 text-emerald-700",
                     )}
                   >
-                    {formatReportPercent(report.marginPercent)} margin
+                    {formatReportPercent(report.marginPercent)} {tx("margin")}
                   </span>
                 ) : null
               }
@@ -139,7 +141,7 @@ export function ProfitLossReportView() {
               }
             />
             <ReportKpiCard
-              label="Cash Collected vs Due"
+              label={tx("Cash Collected vs Due")}
               value={formatReportMoney(report.collectedAmount)}
               icon="payments"
               tone={report.dueAmount > 0 ? "warning" : "positive"}
@@ -153,13 +155,11 @@ export function ProfitLossReportView() {
               <div className="flex items-start gap-3">
                 <MaterialIcon name="fact_check" className="mt-0.5 text-[22px] text-amber-700" />
                 <div>
-                  <p className="font-bold">Unknown-Cost Audit Notice</p>
+                  <p className="font-bold">{tx("Unknown-Cost Audit Notice")}</p>
                   <p className="mt-0.5 text-xs text-amber-900">
-                    <strong>{formatReportCount(report.unknownCostLines)}</strong> order lines (
-                    <strong>{formatReportCount(report.unknownCostUnits)}</strong> units,{" "}
-                    <strong>{formatReportMoney(report.unknownCostRevenue)}</strong> revenue) had no
-                    recorded unit cost at sale time. COGS &amp; Net Profit are calculated strictly
-                    from known-cost lines without guessing.
+                    <strong>{formatReportCount(report.unknownCostLines)}</strong> {tx("order lines (")}
+                    <strong>{formatReportCount(report.unknownCostUnits)}</strong> {tx("units,")}{" "}
+                    <strong>{formatReportMoney(report.unknownCostRevenue)}</strong> {tx("revenue) had no recorded unit cost at sale time. COGS &amp; Net Profit are calculated strictly from known-cost lines without guessing.")}
                   </p>
                 </div>
               </div>
@@ -167,7 +167,7 @@ export function ProfitLossReportView() {
                 href={query.hrefFor("/admin/reports/products", { profit_filter: "unknown_cost" })}
                 className="rounded-xl bg-amber-900 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-amber-800"
               >
-                Review missing-cost products
+                {tx("Review missing-cost products")}
               </Link>
             </div>
           ) : null}
@@ -175,7 +175,7 @@ export function ProfitLossReportView() {
           {/* Main Accounting P&L Statement + Collection Breakdown */}
           <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_22rem]">
             <ReportSectionCard
-              title="Income Statement (P&L Waterfall)"
+              title={tx("Income Statement (P&L Waterfall)")}
               subtitle={`Accounting breakdown for ${query.rangeLabel} (Asia/Dhaka).`}
               padded={false}
             >
@@ -184,20 +184,20 @@ export function ProfitLossReportView() {
                   <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500">
                     <tr>
                       <th className="w-11 px-3 py-3 text-center font-semibold">#</th>
-                      <th className="px-5 py-3 font-semibold">Line Item</th>
-                      <th className="px-5 py-3 text-right font-semibold">Amount (BDT)</th>
+                      <th className="px-5 py-3 font-semibold">{tx("Line Item")}</th>
+                      <th className="px-5 py-3 text-right font-semibold">{tx("Amount (BDT)")}</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
                     <PlRow
                       index={1}
-                      label="Gross Sales (List Value)"
+                      label={tx("Gross Sales (List Value)")}
                       note="Regular / list price × units delivered"
                       amount={formatReportMoney(report.grossSales)}
                     />
                     <PlRow
                       index={2}
-                      label="(−) Product & Quantity Discounts"
+                      label={tx("(−) Product & Quantity Discounts")}
                       note="Catalog base discounts & bulk quantity tier savings"
                       amount={report.productDiscount > 0 ? `−${formatReportMoney(report.productDiscount)}` : formatReportMoney(0)}
                       tone="muted"
@@ -205,7 +205,7 @@ export function ProfitLossReportView() {
                     />
                     <PlRow
                       index={3}
-                      label="(−) Coupon Discounts"
+                      label={tx("(−) Coupon Discounts")}
                       note="Promo code discounts applied on orders"
                       amount={report.couponDiscount > 0 ? `−${formatReportMoney(report.couponDiscount)}` : formatReportMoney(0)}
                       tone="muted"
@@ -213,7 +213,7 @@ export function ProfitLossReportView() {
                     />
                     <PlRow
                       index={4}
-                      label="(−) Manual / Staff Discounts"
+                      label={tx("(−) Manual / Staff Discounts")}
                       note="Offline or negotiated manual discounts"
                       amount={report.manualDiscount > 0 ? `−${formatReportMoney(report.manualDiscount)}` : formatReportMoney(0)}
                       tone="muted"
@@ -221,28 +221,28 @@ export function ProfitLossReportView() {
                     />
                     <PlRow
                       index={5}
-                      label="(=) Net Merchandise Sales"
+                      label={tx("(=) Net Merchandise Sales")}
                       note="Delivered product revenue after all discounts"
                       amount={formatReportMoney(netMerchandiseSales)}
                       emphasis="subtotal"
                     />
                     <PlRow
                       index={6}
-                      label="(+) Delivery Charges"
+                      label={tx("(+) Delivery Charges")}
                       note="Shipping fees collected on delivered orders"
                       amount={formatReportMoney(report.deliveryCharge)}
                       indent
                     />
                     <PlRow
                       index={7}
-                      label="(=) Net Realized Sales"
+                      label={tx("(=) Net Realized Sales")}
                       note="Total realized sales (excludes returned orders)"
                       amount={formatReportMoney(report.netRealizedSales)}
                       emphasis="subtotal"
                     />
                     <PlRow
                       index={8}
-                      label="(−) Cost of Goods Sold (COGS)"
+                      label={tx("(−) Cost of Goods Sold (COGS)")}
                       note="Unit cost × quantity across known-cost lines"
                       amount={
                         report.totalCost != null
@@ -253,7 +253,7 @@ export function ProfitLossReportView() {
                     />
                     <PlRow
                       index={9}
-                      label="(=) Gross Profit"
+                      label={tx("(=) Gross Profit")}
                       note="Known-cost net merchandise revenue minus COGS"
                       amount={formatReportMoney(report.grossProfit)}
                       emphasis="subtotal"
@@ -261,7 +261,7 @@ export function ProfitLossReportView() {
                     {report.lossAmount > 0 ? (
                       <PlRow
                         index={10}
-                        label="Memo: Below-Cost Line Losses"
+                        label={tx("Memo: Below-Cost Line Losses")}
                         note="Sum of negative-profit lines already reflected in Net Profit"
                         amount={`−${formatReportMoney(report.lossAmount)}`}
                         tone="negative"
@@ -269,7 +269,7 @@ export function ProfitLossReportView() {
                       />
                     ) : null}
                     <PlRow
-                      label="Memo: Returned Orders Value"
+                      label={tx("Memo: Returned Orders Value")}
                       note="Value of orders returned in this window (already excluded above)"
                       amount={formatReportMoney(report.returnedOrderValue)}
                       tone="muted"
@@ -285,7 +285,7 @@ export function ProfitLossReportView() {
                     >
                       <td className="px-5 py-4">
                         <div className="flex flex-wrap items-center gap-2">
-                          <span className="text-base">Net Profit / Loss</span>
+                          <span className="text-base">{tx("Net Profit / Loss")}</span>
                           {report.marginPercent != null ? (
                             <span
                               className={cn(
@@ -295,12 +295,12 @@ export function ProfitLossReportView() {
                                   : "bg-emerald-200/80 text-emerald-950",
                               )}
                             >
-                              {formatReportPercent(report.marginPercent)} Margin
+                              {formatReportPercent(report.marginPercent)} {tx("Margin")}
                             </span>
                           ) : null}
                         </div>
                         <p className="mt-0.5 text-xs font-normal opacity-80">
-                          Bottom-line realized profit after COGS &amp; discounts
+                          {tx("Bottom-line realized profit after COGS &amp; discounts")}
                         </p>
                       </td>
                       <td className="px-5 py-4 text-right text-lg tabular-nums">
@@ -315,13 +315,13 @@ export function ProfitLossReportView() {
             {/* Right column: Collection & Receivables */}
             <div className="space-y-4">
               <ReportSectionCard
-                title="Receivables & Cash Collection"
-                subtitle="Settled payments vs remaining customer due."
+                title={tx("Receivables & Cash Collection")}
+                subtitle={tx("Settled payments vs remaining customer due.")}
               >
                 <div className="space-y-4">
                   <div>
                     <div className="mb-1.5 flex items-center justify-between text-xs font-semibold">
-                      <span className="text-slate-600">Collection Rate</span>
+                      <span className="text-slate-600">{tx("Collection Rate")}</span>
                       <span className="tabular-nums text-slate-950">{collectionRate}%</span>
                     </div>
                     <div className="h-3 overflow-hidden rounded-full bg-slate-100">
@@ -334,19 +334,19 @@ export function ProfitLossReportView() {
 
                   <dl className="space-y-2.5 text-sm">
                     <div className="flex items-center justify-between rounded-xl bg-emerald-50/70 px-3.5 py-2.5">
-                      <dt className="font-medium text-emerald-900">Collected Amount</dt>
+                      <dt className="font-medium text-emerald-900">{tx("Collected Amount")}</dt>
                       <dd className="font-bold tabular-nums text-emerald-800">
                         {formatReportMoney(report.collectedAmount)}
                       </dd>
                     </div>
                     <div className="flex items-center justify-between rounded-xl bg-amber-50/70 px-3.5 py-2.5">
-                      <dt className="font-medium text-amber-900">Uncollected Due</dt>
+                      <dt className="font-medium text-amber-900">{tx("Uncollected Due")}</dt>
                       <dd className="font-bold tabular-nums text-amber-800">
                         {formatReportMoney(report.dueAmount)}
                       </dd>
                     </div>
                     <div className="flex items-center justify-between rounded-xl bg-slate-50 px-3.5 py-2.5">
-                      <dt className="font-medium text-slate-600">Returned Value</dt>
+                      <dt className="font-medium text-slate-600">{tx("Returned Value")}</dt>
                       <dd className="font-bold tabular-nums text-slate-900">
                         {formatReportMoney(report.returnedOrderValue)}
                       </dd>
@@ -356,29 +356,29 @@ export function ProfitLossReportView() {
               </ReportSectionCard>
 
               <ReportSectionCard
-                title="Drill-Down Shortcuts"
-                subtitle="Continue investigating this period."
+                title={tx("Drill-Down Shortcuts")}
+                subtitle={tx("Continue investigating this period.")}
               >
                 <div className="space-y-2">
                   <Link
                     href={query.hrefFor("/admin/reports/products", { profit_filter: "loss" })}
                     className="flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50"
                   >
-                    <span>Inspect loss-making products</span>
+                    <span>{tx("Inspect loss-making products")}</span>
                     <MaterialIcon name="arrow_forward" className="text-[16px] text-slate-400" />
                   </Link>
                   <Link
                     href={query.hrefFor("/admin/reports/sales")}
                     className="flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50"
                   >
-                    <span>Channel &amp; payment breakdown</span>
+                    <span>{tx("Channel &amp; payment breakdown")}</span>
                     <MaterialIcon name="arrow_forward" className="text-[16px] text-slate-400" />
                   </Link>
                   <Link
                     href={query.hrefFor("/admin/reports/suppliers")}
                     className="flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50"
                   >
-                    <span>Supplier profit performance</span>
+                    <span>{tx("Supplier profit performance")}</span>
                     <MaterialIcon name="arrow_forward" className="text-[16px] text-slate-400" />
                   </Link>
                 </div>

@@ -9,8 +9,10 @@ import {
   type DropshipperCatalogProduct,
 } from "@/lib/mart-api/dropshipper";
 import { formatTaka } from "@/lib/mart-mock/store";
+import { useI18n } from "@/lib/i18n/provider";
 
 export default function DropshipperCatalogPage() {
+  const { tx } = useI18n();
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -61,10 +63,10 @@ export default function DropshipperCatalogPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            Wholesale Product Catalog
+            {tx("Wholesale Product Catalog")}
           </h1>
           <p className="text-xs text-slate-500">
-            {total} dropship-ready products · Copy marketing kit or place a white-label COD order.
+            {total} {tx("dropship-ready products · Copy marketing kit or place a white-label COD order.")}
           </p>
         </div>
         <form
@@ -79,14 +81,14 @@ export default function DropshipperCatalogPage() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search products..."
+            placeholder={tx("Search products...")}
             className="w-56 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
           />
           <button
             type="submit"
             className="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-semibold text-white hover:bg-slate-800"
           >
-            Search
+            {tx("Search")}
           </button>
         </form>
       </div>
@@ -108,7 +110,7 @@ export default function DropshipperCatalogPage() {
         </div>
       ) : items.length === 0 ? (
         <div className="rounded-2xl border border-slate-200 bg-white p-10 text-center text-sm text-slate-500">
-          No dropship products match your search.
+          {tx("No dropship products match your search.")}
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -132,10 +134,10 @@ export default function DropshipperCatalogPage() {
                     />
                   ) : null}
                   <span className="absolute top-2.5 left-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-bold text-slate-700 shadow-xs">
-                    {product.categoryName || "Catalog"}
+                    {product.categoryName || tx("Catalog")}
                   </span>
                   <span className="absolute top-2.5 right-2.5 rounded-full bg-emerald-600/95 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-xs">
-                    {product.stockQuantity == null ? "In Stock" : `${product.stockQuantity} left`}
+                    {product.stockQuantity == null ? tx("In Stock") : `${product.stockQuantity} left`}
                   </span>
                 </div>
 
@@ -152,7 +154,7 @@ export default function DropshipperCatalogPage() {
                   <div className="mt-3 grid grid-cols-2 gap-2 rounded-xl bg-slate-50 p-2.5 text-xs">
                     <div>
                       <p className="text-[10px] font-medium text-slate-500 uppercase">
-                        Wholesale Price
+                        {tx("Wholesale Price")}
                       </p>
                       <p className="text-base font-extrabold text-indigo-700 tabular-nums">
                         {formatTaka(product.dropshipPrice)}
@@ -160,24 +162,24 @@ export default function DropshipperCatalogPage() {
                     </div>
                     <div className="text-right">
                       <p className="text-[10px] font-medium text-slate-500 uppercase">
-                        Suggested Retail
+                        {tx("Suggested Retail")}
                       </p>
                       <p className="text-sm font-bold text-slate-800 tabular-nums">
                         {formatTaka(product.suggestedRetailPrice)}
                       </p>
                       <p className="text-[10px] font-semibold text-emerald-700">
-                        ~{formatTaka(suggestedProfit)} profit
+                        ~{formatTaka(suggestedProfit)} {tx("profit")}
                       </p>
                     </div>
                   </div>
 
                   <div className="mt-2 flex flex-wrap items-center gap-2 text-[11px] text-slate-500">
-                    {product.weightGrams ? <span>Weight: {product.weightGrams}g</span> : null}
+                    {product.weightGrams ? <span>{tx("Weight:")} {product.weightGrams}g</span> : null}
                     {product.minSellPrice != null ? (
-                      <span>Min: {formatTaka(product.minSellPrice)}</span>
+                      <span>{tx("Min:")} {formatTaka(product.minSellPrice)}</span>
                     ) : null}
                     {product.maxSellPrice != null ? (
-                      <span>Max: {formatTaka(product.maxSellPrice)}</span>
+                      <span>{tx("Max:")} {formatTaka(product.maxSellPrice)}</span>
                     ) : null}
                   </div>
 
@@ -186,13 +188,13 @@ export default function DropshipperCatalogPage() {
                       type="button"
                       onClick={() => copyMarketingCopy(product)}
                       className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
-                      title="Copy marketing text"
+                      title={tx("Copy marketing text")}
                     >
                       <MaterialIcon
                         name={copiedId === product.id ? "check" : "content_copy"}
                         className="text-[15px]"
                       />
-                      {copiedId === product.id ? "Copied" : "Copy Copy"}
+                      {copiedId === product.id ? tx("Copied") : tx("Copy Copy")}
                     </button>
                     {product.imageSrc ? (
                       <a
@@ -201,7 +203,7 @@ export default function DropshipperCatalogPage() {
                         target="_blank"
                         rel="noreferrer"
                         className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50"
-                        title="Download product image"
+                        title={tx("Download product image")}
                       >
                         <MaterialIcon name="download" className="text-[16px]" />
                       </a>
@@ -210,7 +212,7 @@ export default function DropshipperCatalogPage() {
                       href={`/dropshipper/orders/new?product=${encodeURIComponent(product.id)}`}
                       className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700"
                     >
-                      Order Now
+                      {tx("Order Now")}
                     </Link>
                   </div>
                 </div>
@@ -228,10 +230,10 @@ export default function DropshipperCatalogPage() {
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
           >
-            Previous
+            {tx("Previous")}
           </button>
           <span className="text-xs font-medium text-slate-600">
-            Page {page} of {pages}
+            {tx("Page")} {page} {tx("of")} {pages}
           </span>
           <button
             type="button"
@@ -239,7 +241,7 @@ export default function DropshipperCatalogPage() {
             onClick={() => setPage((p) => Math.min(pages, p + 1))}
             className="rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 disabled:opacity-40"
           >
-            Next
+            {tx("Next")}
           </button>
         </div>
       ) : null}

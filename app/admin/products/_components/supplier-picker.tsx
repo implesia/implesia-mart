@@ -7,6 +7,7 @@ import { fetchSuppliers, type Supplier } from "@/lib/mart-api/inventory";
 import { cn } from "@/lib/utils";
 
 import { adminFieldClass, FieldLabel } from "../../_components/admin-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function SupplierPicker({
   id,
@@ -21,6 +22,7 @@ export function SupplierPicker({
   onChange: (supplierId: string | null, supplierName: string | null) => void;
   error?: string;
 }) {
+  const { tx } = useI18n();
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(false);
@@ -79,7 +81,7 @@ export function SupplierPicker({
 
   return (
     <div ref={containerRef} className="relative">
-      <FieldLabel htmlFor={id}>Supplier (optional)</FieldLabel>
+      <FieldLabel htmlFor={id}>{tx("Supplier (optional)")}</FieldLabel>
       <div className="flex items-center gap-2">
         <button
           id={id}
@@ -93,7 +95,7 @@ export function SupplierPicker({
           )}
         >
           <span className={cn("truncate", !displayLabel && "text-neutral-400")}>
-            {displayLabel || (loading ? "Loading suppliers…" : "No supplier selected")}
+            {displayLabel || (loading ? tx("Loading suppliers…") : tx("No supplier selected"))}
           </span>
           <MaterialIcon
             name={open ? "expand_less" : "expand_more"}
@@ -108,10 +110,10 @@ export function SupplierPicker({
               setOpen(false);
             }}
             className="inline-flex h-11 shrink-0 items-center gap-1 rounded-xl border border-neutral-200 bg-white px-3 text-xs font-medium text-neutral-600 transition hover:bg-neutral-50 hover:text-neutral-900"
-            title="Clear supplier"
+            title={tx("Clear supplier")}
           >
             <MaterialIcon name="close" className="text-[16px]" />
-            Clear
+            {tx("Clear")}
           </button>
         ) : null}
       </div>
@@ -128,7 +130,7 @@ export function SupplierPicker({
                 type="text"
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search supplier by name or phone…"
+                placeholder={tx("Search supplier by name or phone…")}
                 autoFocus
                 className="h-9 w-full rounded-lg border border-neutral-200 bg-neutral-50/60 pr-3 pl-9 text-sm text-neutral-900 outline-none focus:border-primary focus:bg-white"
               />
@@ -149,13 +151,13 @@ export function SupplierPicker({
                   !value && "bg-primary/5 font-semibold text-primary",
                 )}
               >
-                <span>No supplier</span>
+                <span>{tx("No supplier")}</span>
                 {!value ? <MaterialIcon name="check" className="text-[16px]" /> : null}
               </button>
             </li>
             {filtered.length === 0 ? (
               <li className="px-3 py-3 text-center text-xs text-neutral-400">
-                {loading ? "Loading suppliers…" : "No matching suppliers found."}
+                {loading ? tx("Loading suppliers…") : tx("No matching suppliers found.")}
               </li>
             ) : (
               filtered.map((supplier) => {
@@ -193,7 +195,7 @@ export function SupplierPicker({
       ) : null}
 
       <p className="mt-1.5 text-xs text-neutral-500">
-        Admin only — links this product to a vendor for supplier performance &amp; purchase reports.
+        {tx("Admin only — links this product to a vendor for supplier performance &amp; purchase reports.")}
       </p>
     </div>
   );

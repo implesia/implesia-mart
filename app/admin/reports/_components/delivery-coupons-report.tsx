@@ -30,8 +30,10 @@ import {
 } from "./report-shell";
 import { ReportTable, sortRows, type ReportColumn } from "./report-table";
 import { SalesTrendChart } from "./trend-chart";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function DeliveryCouponsReportView() {
+  const { tx } = useI18n();
   const query = useReportQuery();
   const [reload, setReload] = useState(0);
   const [sortCol, setSortCol] = useState("totalSales");
@@ -186,11 +188,11 @@ export function DeliveryCouponsReportView() {
               {(row.totalSales / row.totalDiscount).toFixed(1)}×
             </span>
           ) : (
-            <span className="text-xs text-slate-400">Free delivery</span>
+            <span className="text-xs text-slate-400">{tx("Free delivery")}</span>
           ),
       },
     ],
-    [],
+    [tx],
   );
 
   const sortedCoupons = useMemo(
@@ -227,14 +229,14 @@ export function DeliveryCouponsReportView() {
 
   return (
     <ReportShell
-      title="Delivery, Returns & Coupons"
-      subtitle="Track fulfilment success, return rates, cancellation impact, and promotional coupon ROI."
+      title={tx("Delivery, Returns & Coupons")}
+      subtitle={tx("Track fulfilment success, return rates, cancellation impact, and promotional coupon ROI.")}
       query={query}
       exportKind="delivery"
       exportLabel="Export Delivery Excel"
       extraActions={
         <ExportExcelButton
-          label="Export Coupons Excel"
+          label={tx("Export Coupons Excel")}
           filename={query.exportFilename("coupons")}
           onExport={() => downloadCouponReport(query.call, query.now)}
         />
@@ -248,36 +250,36 @@ export function DeliveryCouponsReportView() {
       ) : !delivery ? (
         <ReportEmptyState
           icon="local_shipping"
-          title="No fulfilment data available"
-          description="No delivered, returned, or cancelled orders were found for this window."
+          title={tx("No fulfilment data available")}
+          description={tx("No delivered, returned, or cancelled orders were found for this window.")}
         />
       ) : (
         <div className="space-y-5">
           {/* Delivery & Returns KPI Strip */}
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <ReportKpiCard
-              label="Delivered Orders"
+              label={tx("Delivered Orders")}
               value={formatReportCount(delivery.delivered)}
               icon="check_circle"
               tone="positive"
               hint={`${deliveredPct}% of closed order outcomes`}
             />
             <ReportKpiCard
-              label="Returned Orders"
+              label={tx("Returned Orders")}
               value={formatReportCount(delivery.returned)}
               icon="assignment_return"
               tone={delivery.returned > 0 ? "negative" : "neutral"}
               hint={`Returned value ${formatReportMoney(delivery.returnedValue ?? 0)}`}
             />
             <ReportKpiCard
-              label="Cancelled Orders"
+              label={tx("Cancelled Orders")}
               value={formatReportCount(delivery.cancelled)}
               icon="cancel"
               tone={delivery.cancelled > 0 ? "warning" : "neutral"}
               hint={`${cancelledPct}% of closed outcomes`}
             />
             <ReportKpiCard
-              label="Return Rate"
+              label={tx("Return Rate")}
               value={formatReportPercent(delivery.returnRatePercent)}
               icon="percent"
               tone={
@@ -297,23 +299,23 @@ export function DeliveryCouponsReportView() {
                         : "bg-emerald-50 text-emerald-700",
                     )}
                   >
-                    {returnRateDelta.direction === "up" ? "↑" : "↓"} {returnRateDelta.text} vs prev
+                    {returnRateDelta.direction === "up" ? "↑" : "↓"} {returnRateDelta.text} {tx("vs prev")}
                   </span>
                 ) : null
               }
-              hint="Returned ÷ delivered × 100"
+              hint={tx("Returned ÷ delivered × 100")}
             />
           </section>
 
           {/* Fulfillment Outcomes Visual Bar + Sales/Profit Trend */}
           <div className="grid gap-5 xl:grid-cols-[24rem_minmax(0,1fr)]">
             <ReportSectionCard
-              title="Order Outcome Mix"
-              subtitle="Delivered vs Returned vs Cancelled ratio."
+              title={tx("Order Outcome Mix")}
+              subtitle={tx("Delivered vs Returned vs Cancelled ratio.")}
             >
               {totalOutcomes === 0 ? (
                 <p className="py-8 text-center text-xs text-slate-400">
-                  No completed order outcomes in this range.
+                  {tx("No completed order outcomes in this range.")}
                 </p>
               ) : (
                 <div className="space-y-4">
@@ -338,7 +340,7 @@ export function DeliveryCouponsReportView() {
                     <div className="flex items-center justify-between rounded-xl bg-emerald-50/70 px-3.5 py-2.5">
                       <dt className="flex items-center gap-2 font-medium text-emerald-950">
                         <span className="size-2.5 rounded-full bg-emerald-500" />
-                        Delivered
+                        {tx("Delivered")}
                       </dt>
                       <dd className="font-bold tabular-nums text-emerald-800">
                         {formatReportCount(delivery.delivered)} ({deliveredPct}%)
@@ -347,7 +349,7 @@ export function DeliveryCouponsReportView() {
                     <div className="flex items-center justify-between rounded-xl bg-rose-50/70 px-3.5 py-2.5">
                       <dt className="flex items-center gap-2 font-medium text-rose-950">
                         <span className="size-2.5 rounded-full bg-rose-500" />
-                        Returned
+                        {tx("Returned")}
                       </dt>
                       <dd className="font-bold tabular-nums text-rose-800">
                         {formatReportCount(delivery.returned)} ({returnedPct}%)
@@ -356,7 +358,7 @@ export function DeliveryCouponsReportView() {
                     <div className="flex items-center justify-between rounded-xl bg-amber-50/70 px-3.5 py-2.5">
                       <dt className="flex items-center gap-2 font-medium text-amber-950">
                         <span className="size-2.5 rounded-full bg-amber-400" />
-                        Cancelled
+                        {tx("Cancelled")}
                       </dt>
                       <dd className="font-bold tabular-nums text-amber-800">
                         {formatReportCount(delivery.cancelled)} ({cancelledPct}%)
@@ -365,9 +367,9 @@ export function DeliveryCouponsReportView() {
                   </dl>
                   {prevDelivery ? (
                     <p className="text-[11px] text-slate-500">
-                      Previous period: {formatReportCount(prevDelivery.delivered)} delivered,{" "}
-                      {formatReportCount(prevDelivery.returned)} returned (
-                      {formatReportPercent(prevDelivery.returnRatePercent)} rate).
+                      {tx("Previous period:")} {formatReportCount(prevDelivery.delivered)} {tx("delivered,")}{" "}
+                      {formatReportCount(prevDelivery.returned)} {tx("returned (")}
+                      {formatReportPercent(prevDelivery.returnRatePercent)} {tx("rate).")}
                     </p>
                   ) : null}
                 </div>
@@ -375,45 +377,45 @@ export function DeliveryCouponsReportView() {
             </ReportSectionCard>
 
             <ReportSectionCard
-              title="Realized Sales & Profit Trajectory"
-              subtitle="Track how fulfilment and returns impact realized revenue over time."
+              title={tx("Realized Sales & Profit Trajectory")}
+              subtitle={tx("Track how fulfilment and returns impact realized revenue over time.")}
             >
               {trend ? (
                 <SalesTrendChart points={trend.points} grain={trend.grain} />
               ) : (
-                <p className="py-12 text-center text-xs text-slate-400">Trend unavailable.</p>
+                <p className="py-12 text-center text-xs text-slate-400">{tx("Trend unavailable.")}</p>
               )}
             </ReportSectionCard>
           </div>
 
           {/* Coupon ROI Report */}
           <ReportSectionCard
-            title="Coupon ROI & Discount Impact"
-            subtitle="Active coupon redemptions, discount cost, net sales driven, and revenue generated per ৳1 discounted."
+            title={tx("Coupon ROI & Discount Impact")}
+            subtitle={tx("Active coupon redemptions, discount cost, net sales driven, and revenue generated per ৳1 discounted.")}
             padded={false}
           >
             {coupons ? (
               <div className="grid gap-3 border-b border-slate-100 bg-slate-50/50 p-4 sm:grid-cols-2 lg:grid-cols-4">
                 <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200/80">
-                  <p className="text-[11px] font-semibold uppercase text-slate-500">Coupon Uses</p>
+                  <p className="text-[11px] font-semibold uppercase text-slate-500">{tx("Coupon Uses")}</p>
                   <p className="mt-1 text-lg font-bold tabular-nums text-slate-950">
                     {formatReportCount(coupons.timesUsed)}
                   </p>
                 </div>
                 <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200/80">
-                  <p className="text-[11px] font-semibold uppercase text-slate-500">Total Discount</p>
+                  <p className="text-[11px] font-semibold uppercase text-slate-500">{tx("Total Discount")}</p>
                   <p className="mt-1 text-lg font-bold tabular-nums text-rose-700">
                     −{formatReportMoney(coupons.totalDiscount)}
                   </p>
                 </div>
                 <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200/80">
-                  <p className="text-[11px] font-semibold uppercase text-slate-500">Net Sales Driven</p>
+                  <p className="text-[11px] font-semibold uppercase text-slate-500">{tx("Net Sales Driven")}</p>
                   <p className="mt-1 text-lg font-bold tabular-nums text-[#0b3d39]">
                     {formatReportMoney(coupons.totalSales)}
                   </p>
                 </div>
                 <div className="rounded-xl bg-white p-3 ring-1 ring-slate-200/80">
-                  <p className="text-[11px] font-semibold uppercase text-slate-500">Blended Coupon ROI</p>
+                  <p className="text-[11px] font-semibold uppercase text-slate-500">{tx("Blended Coupon ROI")}</p>
                   <p className="mt-1 text-lg font-bold tabular-nums text-emerald-700">{couponRoi}</p>
                 </div>
               </div>
@@ -422,8 +424,8 @@ export function DeliveryCouponsReportView() {
             {sortedCoupons.length === 0 ? (
               <ReportEmptyState
                 icon="confirmation_number"
-                title="No coupon redemptions in this period"
-                description="When customers redeem active coupons, discount cost and ROI will appear here."
+                title={tx("No coupon redemptions in this period")}
+                description={tx("When customers redeem active coupons, discount cost and ROI will appear here.")}
               />
             ) : (
               <>
@@ -440,24 +442,24 @@ export function DeliveryCouponsReportView() {
                         <span className="text-xs font-bold text-emerald-700">
                           {row.totalDiscount > 0
                             ? `${(row.totalSales / row.totalDiscount).toFixed(1)}× ROI`
-                            : "Free delivery"}
+                            : tx("Free delivery")}
                         </span>
                       </div>
                       <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2.5 text-xs tabular-nums">
                         <div>
-                          <span className="block text-[10px] uppercase text-slate-400">Uses</span>
+                          <span className="block text-[10px] uppercase text-slate-400">{tx("Uses")}</span>
                           <span className="font-semibold text-slate-900">
                             {formatReportCount(row.timesUsed)}
                           </span>
                         </div>
                         <div>
-                          <span className="block text-[10px] uppercase text-slate-400">Discount</span>
+                          <span className="block text-[10px] uppercase text-slate-400">{tx("Discount")}</span>
                           <span className="font-semibold text-rose-700">
                             −{formatReportMoney(row.totalDiscount)}
                           </span>
                         </div>
                         <div>
-                          <span className="block text-[10px] uppercase text-slate-400">Net Sales</span>
+                          <span className="block text-[10px] uppercase text-slate-400">{tx("Net Sales")}</span>
                           <span className="font-semibold text-slate-950">
                             {formatReportMoney(row.totalSales)}
                           </span>
@@ -469,7 +471,7 @@ export function DeliveryCouponsReportView() {
 
                 <div className="hidden md:block">
                   <ReportTable
-                    caption="Coupon ROI report"
+                    caption={tx("Coupon ROI report")}
                     rows={sortedCoupons}
                     columns={couponColumns}
                     sort={sortCol}

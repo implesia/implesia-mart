@@ -26,6 +26,7 @@ import {
   useContactNav,
   useReturnFocus,
 } from "./contact-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -52,6 +53,7 @@ function draftFrom(hero: ContactHero): Draft {
 }
 
 export function ContactHeroEditor() {
+  const { tx } = useI18n();
   const [hero, setHero] = useState<ContactHero | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -116,14 +118,14 @@ export function ContactHeroEditor() {
       <div className="min-w-0 space-y-4">
         <ContactHeader
           sectionId="hero"
-          title="Hero"
-          description="Opening copy and buttons."
+          title={tx("Hero")}
+          description={tx("Opening copy and buttons.")}
           editLabel="Edit hero"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
         <p className="text-sm text-neutral-600">
-          {loadError || "Loading the hero…"}
+          {loadError || tx("Loading the hero…")}
         </p>
       </div>
     );
@@ -133,20 +135,20 @@ export function ContactHeroEditor() {
     <div className="min-w-0 space-y-4">
       <ContactHeader
         sectionId="hero"
-        title="Hero"
-        description="Opening copy and buttons."
+        title={tx("Hero")}
+        description={tx("Opening copy and buttons.")}
         editLabel="Edit hero"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <ContactCard
         headingId="contact-hero-card"
-        title="Hero"
+        title={tx("Hero")}
         description={
           hero.isActive === false
             ? "Hidden on the contact page."
@@ -167,6 +169,7 @@ export function ContactHeroEditor() {
 }
 
 function HeroPreview({ hero }: { hero: ContactHero }) {
+  const { tx } = useI18n();
   return (
     <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(125deg,#072422_0%,#061018_52%,#05070c_100%)] px-4 py-8 text-center sm:px-8">
       <div
@@ -175,13 +178,13 @@ function HeroPreview({ hero }: { hero: ContactHero }) {
       />
       <div className="relative z-10">
         <p className="inline-flex items-center rounded-full bg-primary/15 px-3 py-1 text-xs font-medium tracking-wide text-primary uppercase ring-1 ring-primary/25">
-          {hero.eyebrow.trim() || "Eyebrow"}
+          {hero.eyebrow.trim() || tx("Eyebrow")}
         </p>
         <p className="mt-2.5 text-xl font-semibold text-white">
-          {hero.title.trim() || "Title"}
+          {hero.title.trim() || tx("Title")}
         </p>
         <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-white/75">
-          {hero.subtitle.trim() || "Subtitle"}
+          {hero.subtitle.trim() || tx("Subtitle")}
         </p>
         <div className="mt-5 flex flex-col items-stretch justify-center gap-2 sm:flex-row sm:items-center">
           {hero.primaryCta.label.trim() ? (
@@ -210,6 +213,7 @@ function HeroForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(hero);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -239,8 +243,8 @@ function HeroForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <ContactModal
         titleId="contact-hero-drawer-title"
-        title="Edit hero"
-        description="Update the banner at the top of the contact page."
+        title={tx("Edit hero")}
+        description={tx("Update the banner at the top of the contact page.")}
         saving={saving}
         onClose={onClose}
         onSave={save}
@@ -254,25 +258,25 @@ function HeroForm({
             id={`${formId}-content`}
             className="text-sm font-semibold text-neutral-950"
           >
-            Content
+            {tx("Content")}
           </h3>
           <div className="mt-3 grid gap-3">
             <Field
               id={`${formId}-eyebrow`}
-              label="Eyebrow"
+              label={tx("Eyebrow")}
               value={draft.eyebrow}
-              placeholder="Short line above the title"
+              placeholder={tx("Short line above the title")}
               onChange={(eyebrow) => setDraft({ ...draft, eyebrow })}
             />
             <div>
               <FieldLabel htmlFor={`${formId}-title`}>
-                Title <span className="text-red-700">*</span>
+                {tx("Title")} <span className="text-red-700">*</span>
               </FieldLabel>
               <input
                 id={`${formId}-title`}
                 autoFocus
                 value={draft.title}
-                placeholder="The main line on the contact page"
+                placeholder={tx("The main line on the contact page")}
                 aria-invalid={titleError ? true : undefined}
                 onChange={(event) => {
                   setDraft({ ...draft, title: event.target.value });
@@ -284,10 +288,10 @@ function HeroForm({
             </div>
             <Area
               id={`${formId}-subtitle`}
-              label="Subtitle"
+              label={tx("Subtitle")}
               value={draft.subtitle}
               rows={3}
-              placeholder="A short line under the title"
+              placeholder={tx("A short line under the title")}
               onChange={(subtitle) => setDraft({ ...draft, subtitle })}
             />
           </div>
@@ -300,41 +304,40 @@ function HeroForm({
             id={`${formId}-buttons`}
             className="text-sm font-semibold text-neutral-950"
           >
-            Buttons
+            {tx("Buttons")}
           </h3>
           <p className="mt-1 text-sm text-neutral-500">
-            The filled button is first. The outline button is second. Leave a
-            label empty to hide that button.
+            {tx("The filled button is first. The outline button is second. Leave a label empty to hide that button.")}
           </p>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
             <Field
               id={`${formId}-primary-label`}
-              label="Primary button label"
+              label={tx("Primary button label")}
               value={draft.primaryLabel}
-              placeholder="WhatsApp"
+              placeholder={tx("WhatsApp")}
               onChange={(primaryLabel) => setDraft({ ...draft, primaryLabel })}
             />
             <Field
               id={`${formId}-primary-link`}
-              label="Primary button link"
+              label={tx("Primary button link")}
               value={draft.primaryHref}
               placeholder="https://wa.me/..."
               onChange={(primaryHref) => setDraft({ ...draft, primaryHref })}
             />
             <Field
               id={`${formId}-secondary-label`}
-              label="Secondary button label"
+              label={tx("Secondary button label")}
               value={draft.secondaryLabel}
-              placeholder="Call"
+              placeholder={tx("Call")}
               onChange={(secondaryLabel) =>
                 setDraft({ ...draft, secondaryLabel })
               }
             />
             <Field
               id={`${formId}-secondary-link`}
-              label="Secondary button link"
+              label={tx("Secondary button link")}
               value={draft.secondaryHref}
-              placeholder="tel:+880..."
+              placeholder={tx("tel:+880...")}
               onChange={(secondaryHref) =>
                 setDraft({ ...draft, secondaryHref })
               }

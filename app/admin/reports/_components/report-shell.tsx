@@ -12,6 +12,7 @@ import type { ReportExportKind } from "@/lib/mart-mock/reports";
 import { cn } from "@/lib/utils";
 
 import { ReportFilterBar, type ReportQueryState } from "./report-filters";
+import { useI18n } from "@/lib/i18n/provider";
 
 export { REPORT_PAGES };
 
@@ -44,6 +45,7 @@ export function ReportShell({
   filterNote?: string;
   children: React.ReactNode;
 }) {
+  const { tx } = useI18n();
   const pathname = usePathname();
 
   return (
@@ -77,14 +79,14 @@ export function ReportShell({
             className={adminButtonClass.secondary}
           >
             <MaterialIcon name="print" className="text-[18px]" />
-            Print / PDF
+            {tx("Print / PDF")}
           </button>
         </div>
       </header>
 
       {/* Sub-navigation across the 7 SaaS Report Pages */}
       <nav
-        aria-label="Reports suite"
+        aria-label={tx("Reports suite")}
         className="flex gap-1.5 overflow-x-auto rounded-2xl border border-slate-200/90 bg-white p-1.5 shadow-xs print:hidden"
       >
         {REPORT_PAGES.map((page) => {
@@ -216,10 +218,11 @@ export function ProfitPill({
   marginPercent?: number | null;
   showMargin?: boolean;
 }) {
+  const { tx } = useI18n();
   if (profit == null) {
     return (
       <span className="inline-flex items-center rounded-full bg-amber-50 px-2 py-0.5 text-xs font-semibold text-amber-800 ring-1 ring-amber-200/70">
-        Unknown cost
+        {tx("Unknown cost")}
       </span>
     );
   }
@@ -244,8 +247,9 @@ export function ProfitPill({
 }
 
 export function ReportLoadingSkeleton({ cards = 4 }: { cards?: number }) {
+  const { tx } = useI18n();
   return (
-    <div className="space-y-4" aria-busy="true" aria-label="Loading report">
+    <div className="space-y-4" aria-busy="true" aria-label={tx("Loading report")}>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {Array.from({ length: cards }).map((_, idx) => (
           <div
@@ -270,6 +274,7 @@ export function ReportErrorBanner({
   message: string;
   onRetry?: () => void;
 }) {
+  const { tx } = useI18n();
   return (
     <div
       role="alert"
@@ -285,7 +290,7 @@ export function ReportErrorBanner({
           onClick={onRetry}
           className="rounded-lg bg-white px-3 py-1.5 text-xs font-semibold text-rose-800 shadow-xs ring-1 ring-rose-200 hover:bg-rose-100"
         >
-          Retry
+          {tx("Retry")}
         </button>
       ) : null}
     </div>

@@ -19,8 +19,10 @@ import { useRealtimeEvent } from "@/lib/realtime/use-realtime";
 import { cn } from "@/lib/utils";
 
 import { useDropshipperPortal } from "../_components/dropshipper-shell";
+import { useI18n } from "@/lib/i18n/provider";
 
 export default function DropshipperSupportChatPage() {
+  const { tx } = useI18n();
   const { customer } = useCustomerAuth();
   const { profile } = useDropshipperPortal();
   const [conversation, setConversation] = useState<ConversationItem | null>(null);
@@ -105,9 +107,9 @@ export default function DropshipperSupportChatPage() {
             <MaterialIcon name="support_agent" className="text-[20px]" />
           </span>
           <div>
-            <h1 className="text-sm font-bold text-slate-900">Dropshipper Partner Support</h1>
+            <h1 className="text-sm font-bold text-slate-900">{tx("Dropshipper Partner Support")}</h1>
             <p className="text-[11px] text-slate-500">
-              Dedicated channel (`dropshipper_support`) · Direct line to Implesia Mart ops team
+              {tx("Dedicated channel (`dropshipper_support`) · Direct line to Implesia Mart ops team")}
             </p>
           </div>
         </div>
@@ -121,11 +123,10 @@ export default function DropshipperSupportChatPage() {
 
       <div className="flex-1 space-y-3 overflow-y-auto p-4 bg-slate-50/50">
         {loading ? (
-          <p className="py-10 text-center text-xs text-slate-400">Connecting to support chat...</p>
+          <p className="py-10 text-center text-xs text-slate-400">{tx("Connecting to support chat...")}</p>
         ) : messages.length === 0 ? (
           <div className="py-12 text-center text-xs text-slate-500">
-            Start a conversation with our dropshipping operations team about orders, payouts, or
-            catalog requests.
+            {tx("Start a conversation with our dropshipping operations team about orders, payouts, or catalog requests.")}
           </div>
         ) : (
           messages.map((msg) => {
@@ -146,7 +147,7 @@ export default function DropshipperSupportChatPage() {
                   <p className="whitespace-pre-wrap break-words">{msg.body}</p>
                 </div>
                 <span className="mt-1 px-1 text-[10px] text-slate-400">
-                  {mine ? "You" : msg.senderName || "Support"} · {formatChatTime(msg.createdAt)}
+                  {mine ? tx("You") : msg.senderName || tx("Support")} · {formatChatTime(msg.createdAt)}
                 </span>
               </div>
             );
@@ -163,7 +164,7 @@ export default function DropshipperSupportChatPage() {
           type="text"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
-          placeholder="Type your message to partner support..."
+          placeholder={tx("Type your message to partner support...")}
           className="flex-1 rounded-xl border border-slate-300 px-3.5 py-2 text-sm focus:border-indigo-500 focus:outline-none"
         />
         <button
@@ -172,7 +173,7 @@ export default function DropshipperSupportChatPage() {
           className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
         >
           <MaterialIcon name="send" className="text-[16px]" />
-          Send
+          {tx("Send")}
         </button>
       </form>
     </div>

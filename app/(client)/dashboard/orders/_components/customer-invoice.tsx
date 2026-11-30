@@ -4,6 +4,7 @@ import type { CustomerOrderDetail } from "@/lib/mart-api/customer";
 import { qrSvg } from "@/lib/admin/qr";
 import { SITE_NAME, SITE_URL } from "@/lib/seo";
 import { DEFAULT_SITE_CONTACT, type SiteContact } from "@/lib/site-contact";
+import { useI18n } from "@/lib/i18n/provider";
 
 const LOGO_PATH = "/images/common/logo.png";
 
@@ -141,6 +142,7 @@ export function CustomerInvoice({
 }: {
   detail: CustomerOrderDetail;
 } & CustomerInvoiceOptions) {
+  const { tx } = useI18n();
   const contact = siteContact ?? DEFAULT_SITE_CONTACT;
   const badge = getPaymentBadge(detail);
   const qrMarkup = generateQrMarkup(detail.number);
@@ -160,12 +162,12 @@ export function CustomerInvoice({
             className="h-12 w-auto object-contain"
           />
           <p className="mt-2 text-[11px] font-medium text-neutral-500">
-            Original Gadgets &amp; Custom Fashion · Nationwide Delivery
+            {tx("Original Gadgets &amp; Custom Fashion · Nationwide Delivery")}
           </p>
           <p className="mt-1 text-[11px] text-neutral-600">
-            Phone: <strong className="font-semibold text-neutral-800">{contact.phone}</strong>
+            {tx("Phone:")} <strong className="font-semibold text-neutral-800">{contact.phone}</strong>
             {" · "}
-            Email: <strong className="font-semibold text-neutral-800">{contact.email}</strong>
+            {tx("Email:")} <strong className="font-semibold text-neutral-800">{contact.email}</strong>
           </p>
           <p className="text-[11px] font-medium text-[#0b5e56]">{SITE_URL}</p>
         </div>
@@ -178,7 +180,7 @@ export function CustomerInvoice({
             #{detail.number}
           </p>
           <p className="mt-0.5 text-[11px] text-neutral-500">
-            Order Date: {formatInvoiceDate(detail.createdAt, true)}
+            {tx("Order Date:")} {formatInvoiceDate(detail.createdAt, true)}
           </p>
           <span
             className="mt-2 inline-block rounded-full px-2.5 py-0.5 text-[10px] font-bold tracking-wider uppercase"
@@ -197,7 +199,7 @@ export function CustomerInvoice({
       <section className="mt-5 grid grid-cols-2 gap-4">
         <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-4">
           <p className="text-[10px] font-bold tracking-wider text-neutral-500 uppercase">
-            Bill To / Ship To
+            {tx("Bill To / Ship To")}
           </p>
           <p className="mt-1.5 text-sm font-bold text-neutral-950">
             {detail.customerName}
@@ -216,34 +218,34 @@ export function CustomerInvoice({
 
         <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-4">
           <p className="text-[10px] font-bold tracking-wider text-neutral-500 uppercase">
-            Order &amp; Delivery Details
+            {tx("Order &amp; Delivery Details")}
           </p>
           <dl className="mt-1.5 space-y-1 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-neutral-500">Delivery Zone</dt>
+              <dt className="text-neutral-500">{tx("Delivery Zone")}</dt>
               <dd className="font-semibold text-neutral-900">{deliveryZone}</dd>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-neutral-500">Payment Method</dt>
+              <dt className="text-neutral-500">{tx("Payment Method")}</dt>
               <dd className="font-semibold text-neutral-900">
                 {formatPaymentMethod(detail.paymentMethod)}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <dt className="text-neutral-500">Order Status</dt>
+              <dt className="text-neutral-500">{tx("Order Status")}</dt>
               <dd className="font-semibold text-neutral-900">
                 {formatOrderStatus(detail.status)}
               </dd>
             </div>
             {detail.courierName ? (
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-neutral-500">Courier</dt>
+                <dt className="text-neutral-500">{tx("Courier")}</dt>
                 <dd className="font-semibold text-neutral-900">{detail.courierName}</dd>
               </div>
             ) : null}
             {detail.trackingNumber ? (
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-neutral-500">Tracking ID</dt>
+                <dt className="text-neutral-500">{tx("Tracking ID")}</dt>
                 <dd className="font-mono font-semibold text-neutral-900">
                   {detail.trackingNumber}
                 </dd>
@@ -251,7 +253,7 @@ export function CustomerInvoice({
             ) : null}
             {detail.deliveredAt ? (
               <div className="flex items-center justify-between gap-2">
-                <dt className="text-neutral-500">Delivered On</dt>
+                <dt className="text-neutral-500">{tx("Delivered On")}</dt>
                 <dd className="font-semibold text-emerald-700">
                   {formatInvoiceDate(detail.deliveredAt)}
                 </dd>
@@ -267,10 +269,10 @@ export function CustomerInvoice({
           <thead>
             <tr className="border-b border-neutral-200 bg-neutral-100/90 text-[11px] font-bold tracking-wide text-neutral-600 uppercase">
               <th className="w-10 px-3 py-2.5 text-center">#</th>
-              <th className="px-3 py-2.5">Item Description</th>
-              <th className="w-16 px-3 py-2.5 text-center">Qty</th>
-              <th className="w-28 px-3 py-2.5 text-right">Unit Price (BDT)</th>
-              <th className="w-28 px-3 py-2.5 text-right">Total (BDT)</th>
+              <th className="px-3 py-2.5">{tx("Item Description")}</th>
+              <th className="w-16 px-3 py-2.5 text-center">{tx("Qty")}</th>
+              <th className="w-28 px-3 py-2.5 text-right">{tx("Unit Price (BDT)")}</th>
+              <th className="w-28 px-3 py-2.5 text-right">{tx("Total (BDT)")}</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-200">
@@ -283,7 +285,7 @@ export function CustomerInvoice({
                   <p className="font-semibold text-neutral-950">{item.title}</p>
                   {item.sku ? (
                     <p className="mt-0.5 font-mono text-[11px] text-neutral-500">
-                      SKU: {item.sku}
+                      {tx("SKU:")} {item.sku}
                     </p>
                   ) : null}
                 </td>
@@ -307,14 +309,14 @@ export function CustomerInvoice({
         <div className="w-full max-w-[300px] rounded-xl border border-neutral-200 bg-neutral-50/70 p-4 text-xs">
           <div className="space-y-1.5">
             <div className="flex items-center justify-between text-neutral-600">
-              <span>Subtotal</span>
+              <span>{tx("Subtotal")}</span>
               <span className="font-semibold tabular-nums text-neutral-900">
                 {formatBdt(detail.subtotal)}
               </span>
             </div>
             {detail.couponDiscount > 0 ? (
               <div className="flex items-center justify-between text-emerald-700">
-                <span>Coupon Discount</span>
+                <span>{tx("Coupon Discount")}</span>
                 <span className="font-semibold tabular-nums">
                   −{formatBdt(detail.couponDiscount)}
                 </span>
@@ -322,25 +324,25 @@ export function CustomerInvoice({
             ) : null}
             {detail.manualDiscount > 0 ? (
               <div className="flex items-center justify-between text-emerald-700">
-                <span>Discount</span>
+                <span>{tx("Discount")}</span>
                 <span className="font-semibold tabular-nums">
                   −{formatBdt(detail.manualDiscount)}
                 </span>
               </div>
             ) : null}
             <div className="flex items-center justify-between text-neutral-600">
-              <span>Delivery Charge</span>
+              <span>{tx("Delivery Charge")}</span>
               <span className="font-semibold tabular-nums text-neutral-900">
                 {formatBdt(detail.shipping)}
               </span>
             </div>
             <div className="flex items-center justify-between border-t border-neutral-300 pt-2 text-sm font-extrabold text-neutral-950">
-              <span>Grand Total</span>
+              <span>{tx("Grand Total")}</span>
               <span className="tabular-nums">{formatBdt(detail.total)}</span>
             </div>
             {detail.paidAmount > 0 ? (
               <div className="flex items-center justify-between text-emerald-700">
-                <span>Advance / Paid</span>
+                <span>{tx("Advance / Paid")}</span>
                 <span className="font-semibold tabular-nums">
                   {formatBdt(detail.paidAmount)}
                 </span>
@@ -364,7 +366,7 @@ export function CustomerInvoice({
                   }
             }
           >
-            <span>{isPaidInFull ? "Amount Paid" : "Amount Due"}</span>
+            <span>{isPaidInFull ? tx("Amount Paid") : tx("Amount Due")}</span>
             <span className="tabular-nums">
               {isPaidInFull ? formatBdt(detail.total) : formatBdt(detail.dueAmount)}
             </span>
@@ -376,16 +378,15 @@ export function CustomerInvoice({
       <footer className="mt-auto flex items-end justify-between gap-6 border-t border-neutral-200 pt-5">
         <div className="max-w-md space-y-1 text-[11px] text-neutral-600">
           <p className="text-xs font-bold text-neutral-900">
-            Thank you for shopping with {SITE_NAME}!
+            {tx("Thank you for shopping with")} {SITE_NAME}!
           </p>
           <p>
-            Need help with your order? Contact us at{" "}
-            <strong className="font-semibold text-neutral-800">{contact.phone}</strong> or{" "}
+            {tx("Need help with your order? Contact us at")}{" "}
+            <strong className="font-semibold text-neutral-800">{contact.phone}</strong> {tx("or")}{" "}
             <strong className="font-semibold text-neutral-800">{contact.email}</strong>.
           </p>
           <p className="text-[10px] leading-relaxed text-neutral-500">
-            Please inspect your parcel upon delivery. Keep this invoice as proof of purchase
-            for returns, exchanges, or warranty support.
+            {tx("Please inspect your parcel upon delivery. Keep this invoice as proof of purchase for returns, exchanges, or warranty support.")}
           </p>
         </div>
 
@@ -396,7 +397,7 @@ export function CustomerInvoice({
               dangerouslySetInnerHTML={{ __html: qrMarkup }}
             />
             <p className="mt-1.5 max-w-[140px] text-[9.5px] leading-tight font-semibold text-neutral-700">
-              Scan to verify &amp; visit mart.implesia.com
+              {tx("Scan to verify &amp; visit mart.implesia.com")}
             </p>
           </div>
         ) : null}

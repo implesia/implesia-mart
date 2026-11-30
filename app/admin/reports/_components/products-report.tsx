@@ -27,6 +27,7 @@ import {
   ReportShell,
 } from "./report-shell";
 import { ReportTable, sortRows, type ReportColumn } from "./report-table";
+import { useI18n } from "@/lib/i18n/provider";
 
 const PROFIT_FILTER_PILLS: Array<{ id: ReportProfitFilter; label: string; tone: string }> = [
   { id: "all", label: "All Products", tone: "bg-[#0b3d39] text-white" },
@@ -38,6 +39,7 @@ const PROFIT_FILTER_PILLS: Array<{ id: ReportProfitFilter; label: string; tone: 
 const PAGE_SIZE = 20;
 
 export function ProductsReportView() {
+  const { tx } = useI18n();
   const query = useReportQuery();
   const [reload, setReload] = useState(0);
   const [search, setSearch] = useState("");
@@ -229,7 +231,7 @@ export function ProductsReportView() {
         sortValue: (row) => row.currentStock ?? -1,
         render: (row) =>
           row.currentStock == null ? (
-            <span className="text-xs text-slate-400">Unlimited</span>
+            <span className="text-xs text-slate-400">{tx("Unlimited")}</span>
           ) : (
             formatReportCount(row.currentStock)
           ),
@@ -242,7 +244,7 @@ export function ProductsReportView() {
         render: (row) => formatReportMoney(row.stockValue),
       },
     ],
-    [],
+    [tx],
   );
 
   const sorted = useMemo(
@@ -292,8 +294,8 @@ export function ProductsReportView() {
 
   return (
     <ReportShell
-      title="Product Profitability & Sales"
-      subtitle="Compare revenue, average selling price, cost, net profit/loss, margin %, returns, and current stock value per product."
+      title={tx("Product Profitability & Sales")}
+      subtitle={tx("Compare revenue, average selling price, cost, net profit/loss, margin %, returns, and current stock value per product.")}
       query={query}
       exportKind="products"
       exportLabel="Export Products Excel"
@@ -307,26 +309,26 @@ export function ProductsReportView() {
           {/* Summary Strip */}
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <ReportKpiCard
-              label="Matched Products"
+              label={tx("Matched Products")}
               value={formatReportCount(filtered.length)}
               icon="inventory_2"
               hint={`${formatReportCount(totals.units)} units sold in period`}
             />
             <ReportKpiCard
-              label="Total Revenue"
+              label={tx("Total Revenue")}
               value={formatReportMoney(totals.revenue)}
               icon="payments"
               tone="accent"
-              hint="Realized net merchandise revenue"
+              hint={tx("Realized net merchandise revenue")}
             />
             <ReportKpiCard
-              label="Total Cost (COGS)"
+              label={tx("Total Cost (COGS)")}
               value={formatReportMoney(totals.cost)}
               icon="shopping_cart"
-              hint="Known-cost items only"
+              hint={tx("Known-cost items only")}
             />
             <ReportKpiCard
-              label="Net Profit / Loss"
+              label={tx("Net Profit / Loss")}
               value={formatReportMoney(totals.profit)}
               icon="trending_up"
               tone={
@@ -336,13 +338,13 @@ export function ProductsReportView() {
                     ? "negative"
                     : "positive"
               }
-              hint="Across matched products"
+              hint={tx("Across matched products")}
             />
           </section>
 
           {/* Profit Filter Pills + Search */}
           <ReportSectionCard
-            title="Product Breakdown"
+            title={tx("Product Breakdown")}
             subtitle={
               state.truncated
                 ? `Showing first ${items.length} of ${state.total} products. Export Excel for the complete sheet.`
@@ -351,7 +353,7 @@ export function ProductsReportView() {
             padded={false}
             action={
               <div className="flex flex-wrap items-center gap-2 print:hidden">
-                <div className="flex flex-wrap items-center gap-1" role="group" aria-label="Profitability filter">
+                <div className="flex flex-wrap items-center gap-1" role="group" aria-label={tx("Profitability filter")}>
                   {PROFIT_FILTER_PILLS.map((pill) => {
                     const active = query.profitFilter === pill.id;
                     return (
@@ -371,7 +373,7 @@ export function ProductsReportView() {
                             : "bg-slate-100 text-slate-600 hover:bg-slate-200 hover:text-slate-900",
                         )}
                       >
-                        {pill.label}
+                        {tx(pill.label)}
                       </button>
                     );
                   })}
@@ -389,8 +391,8 @@ export function ProductsReportView() {
                       setSearch(event.target.value);
                       setPage(1);
                     }}
-                    placeholder="Filter title, SKU, supplier…"
-                    aria-label="Filter products in table"
+                    placeholder={tx("Filter title, SKU, supplier…")}
+                    aria-label={tx("Filter products in table")}
                     className="h-8 w-52 rounded-lg border border-slate-200 bg-white pr-2.5 pl-8 text-xs outline-none focus:border-[#2bc0b5] focus:ring-2 focus:ring-[#2bc0b5]/25"
                   />
                 </label>
@@ -400,8 +402,8 @@ export function ProductsReportView() {
             {visible.length === 0 ? (
               <ReportEmptyState
                 icon="inventory_2"
-                title="No products match these filters"
-                description="Try switching the profitability pill, clearing search text, or widening the date range."
+                title={tx("No products match these filters")}
+                description={tx("Try switching the profitability pill, clearing search text, or widening the date range.")}
               />
             ) : (
               <>
@@ -422,7 +424,7 @@ export function ProductsReportView() {
                             <p className="truncate text-sm font-bold text-slate-950">{row.title}</p>
                           )}
                           <p className="text-xs text-slate-500">
-                            {row.categoryName || "Uncategorized"}
+                            {row.categoryName || tx("Uncategorized")}
                             {row.supplierName ? ` · ${row.supplierName}` : ""}
                           </p>
                         </div>
@@ -430,7 +432,7 @@ export function ProductsReportView() {
                       </div>
                       <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2.5 text-xs tabular-nums">
                         <div>
-                          <span className="block text-[10px] uppercase text-slate-400">Qty / Rev</span>
+                          <span className="block text-[10px] uppercase text-slate-400">{tx("Qty / Rev")}</span>
                           <span className="font-semibold text-slate-900">
                             {row.unitsSold} · {formatReportMoney(row.revenue)}
                           </span>
@@ -442,7 +444,7 @@ export function ProductsReportView() {
                           </span>
                         </div>
                         <div>
-                          <span className="block text-[10px] uppercase text-slate-400">Stock / Val</span>
+                          <span className="block text-[10px] uppercase text-slate-400">{tx("Stock / Val")}</span>
                           <span className="font-semibold text-slate-700">
                             {row.currentStock ?? "∞"} · {formatReportMoney(row.stockValue)}
                           </span>
@@ -455,7 +457,7 @@ export function ProductsReportView() {
                 {/* Desktop Sortable Table */}
                 <div className="hidden lg:block">
                   <ReportTable
-                    caption="Product profitability and sales report"
+                    caption={tx("Product profitability and sales report")}
                     rows={visible}
                     columns={columns}
                     sort={sortCol}

@@ -22,6 +22,7 @@ import {
   formatBanglaDate,
 } from "../_components/dashboard-ui";
 import { printCustomerInvoice } from "./_components/customer-invoice";
+import { useI18n } from "@/lib/i18n/provider";
 
 type FilterTab = "all" | "running" | "delivered" | "cancelled";
 
@@ -45,6 +46,7 @@ function paymentMethodLabel(method: string): string {
 }
 
 function OrdersContent() {
+  const { tx } = useI18n();
   const searchParams = useSearchParams();
   const initialOrderQuery = searchParams.get("order")?.trim() ?? "";
   const { customer } = useCustomerAuth();
@@ -165,10 +167,10 @@ function OrdersContent() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-lg font-bold tracking-tight text-neutral-950 sm:text-xl dark:text-white">
-              আমার অর্ডারসমূহ
+              {tx("আমার অর্ডারসমূহ")}
             </h2>
             <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-              আপনার সমস্ত কেনাকাটা, বিস্তারিত রসিদ ও ডেলিভারি স্ট্যাটাস দেখুন
+              {tx("আপনার সমস্ত কেনাকাটা, বিস্তারিত রসিদ ও ডেলিভারি স্ট্যাটাস দেখুন")}
             </p>
           </div>
 
@@ -182,7 +184,7 @@ function OrdersContent() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="অর্ডার নং বা পণ্য খুঁজুন..."
+                placeholder={tx("অর্ডার নং বা পণ্য খুঁজুন...")}
                 className="h-9 w-full rounded-xl border border-neutral-200 bg-neutral-50/70 pr-3 pl-9 text-xs text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-emerald-500 focus:bg-white sm:w-52 dark:border-white/10 dark:bg-white/5 dark:text-white dark:focus:bg-[#131c1b]"
               />
             </div>
@@ -203,7 +205,7 @@ function OrdersContent() {
                     )}
                   >
                     <MaterialIcon name={tab.icon} className="text-[15px]" />
-                    <span>{tab.label}</span>
+                    <span>{tx(tab.label)}</span>
                   </button>
                 );
               })}
@@ -220,25 +222,25 @@ function OrdersContent() {
       ) : loading ? (
         <DashboardCard className="py-12 text-center text-xs text-neutral-500">
           <div className="mx-auto size-8 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
-          <p className="mt-3">অর্ডার লোড হচ্ছে...</p>
+          <p className="mt-3">{tx("অর্ডার লোড হচ্ছে...")}</p>
         </DashboardCard>
       ) : filteredOrders.length === 0 ? (
         <DashboardCard className="py-12 text-center">
           <MaterialIcon name="inbox" className="text-[36px] text-neutral-400" />
           <h3 className="mt-2 text-sm font-bold text-neutral-900 dark:text-white">
-            কোনো অর্ডার পাওয়া যায়নি
+            {tx("কোনো অর্ডার পাওয়া যায়নি")}
           </h3>
           <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
             {activeTab === "all" && !search.trim()
-              ? "আপনি এখনও কোনো অর্ডার করেননি।"
-              : "এই ফিল্টারে বর্তমানে কোনো অর্ডার নেই।"}
+              ? tx("আপনি এখনও কোনো অর্ডার করেননি।")
+              : tx("এই ফিল্টারে বর্তমানে কোনো অর্ডার নেই।")}
           </p>
           <Link
             href="/products"
             className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
           >
             <MaterialIcon name="storefront" className="text-[16px]" />
-            <span>শপিং শুরু করুন</span>
+            <span>{tx("শপিং শুরু করুন")}</span>
           </Link>
         </DashboardCard>
       ) : (
@@ -285,15 +287,15 @@ function OrdersContent() {
                         {order.firstItemTitle || `অর্ডার #${order.number}`}
                       </p>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
-                        <span>মোট {order.itemsCount}টি আইটেম</span>
+                        <span>{tx("মোট")} {order.itemsCount}{tx("টি আইটেম")}</span>
                         <span>•</span>
                         <span className="font-medium text-neutral-700 dark:text-neutral-300">
-                          {paymentMethodLabel(order.paymentMethod || "cod")}
+                          {tx(paymentMethodLabel(order.paymentMethod || "cod"))}
                         </span>
                       </div>
                       {order.courierName ? (
                         <p className="mt-1 text-[11px] text-emerald-700 dark:text-emerald-400">
-                          কুরিয়ার: <strong>{order.courierName}</strong>
+                          {tx("কুরিয়ার:")} <strong>{order.courierName}</strong>
                           {order.trackingNumber
                             ? ` (ট্র্যাকিং: ${order.trackingNumber})`
                             : ""}
@@ -303,7 +305,7 @@ function OrdersContent() {
                   </div>
 
                   <div className="flex flex-col items-start gap-0.5 sm:items-end">
-                    <p className="text-[11px] text-neutral-400">সর্বমোট বিল</p>
+                    <p className="text-[11px] text-neutral-400">{tx("সর্বমোট বিল")}</p>
                     <p className="text-lg font-extrabold tabular-nums text-neutral-950 sm:text-xl dark:text-white">
                       {formatCartMoney(order.total)}
                     </p>
@@ -321,7 +323,7 @@ function OrdersContent() {
                       name="receipt_long"
                       className="text-[16px] text-neutral-500"
                     />
-                    <span>রসিদ / বিবরণ</span>
+                    <span>{tx("রসিদ / বিবরণ")}</span>
                   </button>
 
                   <Link
@@ -329,7 +331,7 @@ function OrdersContent() {
                     className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-800"
                   >
                     <MaterialIcon name="local_shipping" className="text-[16px]" />
-                    <span>ট্র্যাকিং দেখুন</span>
+                    <span>{tx("ট্র্যাকিং দেখুন")}</span>
                   </Link>
                 </div>
               </div>
@@ -361,7 +363,7 @@ function OrdersContent() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-sm font-bold text-neutral-950 sm:text-base dark:text-white">
-                      অর্ডার রসিদ #{modalOrderNumber}
+                      {tx("অর্ডার রসিদ #")}{modalOrderNumber}
                     </h2>
                     {detail ? (
                       <DashboardOrderStatusBadge status={detail.status} />
@@ -369,7 +371,7 @@ function OrdersContent() {
                   </div>
                   {detail ? (
                     <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
-                      অর্ডার তারিখ: {formatBanglaDate(detail.createdAt, true)}
+                      {tx("অর্ডার তারিখ:")} {formatBanglaDate(detail.createdAt, true)}
                     </p>
                   ) : null}
                 </div>
@@ -377,7 +379,7 @@ function OrdersContent() {
               <button
                 type="button"
                 onClick={() => setModalOrderNumber(null)}
-                aria-label="বন্ধ করুন"
+                aria-label={tx("বন্ধ করুন")}
                 className="inline-flex size-8 items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 <MaterialIcon name="close" className="text-[20px]" />
@@ -389,7 +391,7 @@ function OrdersContent() {
               {detailLoading ? (
                 <div className="flex flex-col items-center justify-center py-12 text-xs text-neutral-500">
                   <div className="size-7 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
-                  <p className="mt-3">অর্ডারের বিস্তারিত লোড হচ্ছে...</p>
+                  <p className="mt-3">{tx("অর্ডারের বিস্তারিত লোড হচ্ছে...")}</p>
                 </div>
               ) : detailError ? (
                 <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-center text-xs text-rose-800 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-300">
@@ -399,7 +401,7 @@ function OrdersContent() {
                     onClick={() => void fetchOrderDetail(modalOrderNumber)}
                     className="mt-3 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
                   >
-                    আবার চেষ্টা করুন
+                    {tx("আবার চেষ্টা করুন")}
                   </button>
                 </div>
               ) : detail ? (
@@ -409,7 +411,7 @@ function OrdersContent() {
                     <div className="rounded-xl border border-neutral-100 bg-neutral-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
                       <p className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-500 dark:text-neutral-400">
                         <MaterialIcon name="location_on" className="text-[15px] text-emerald-600" />
-                        <span>ডেলিভারি ঠিকানা</span>
+                        <span>{tx("ডেলিভারি ঠিকানা")}</span>
                       </p>
                       <p className="mt-2 font-bold text-neutral-950 dark:text-white">
                         {detail.customerName}
@@ -427,30 +429,30 @@ function OrdersContent() {
                     <div className="rounded-xl border border-neutral-100 bg-neutral-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
                       <p className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-500 dark:text-neutral-400">
                         <MaterialIcon name="local_shipping" className="text-[15px] text-emerald-600" />
-                        <span>পেমেন্ট ও কুরিয়ার তথ্য</span>
+                        <span>{tx("পেমেন্ট ও কুরিয়ার তথ্য")}</span>
                       </p>
                       <div className="mt-2 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-neutral-500 dark:text-neutral-400">পেমেন্ট:</span>
+                          <span className="text-neutral-500 dark:text-neutral-400">{tx("পেমেন্ট:")}</span>
                           <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-950/60 dark:text-emerald-300">
-                            {paymentMethodLabel(detail.paymentMethod)}
+                            {tx(paymentMethodLabel(detail.paymentMethod))}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-neutral-500 dark:text-neutral-400">কুরিয়ার:</span>
+                          <span className="text-neutral-500 dark:text-neutral-400">{tx("কুরিয়ার:")}</span>
                           <span className="font-semibold text-neutral-900 dark:text-white">
-                            {detail.courierName || "নির্ধারিত হয়নি"}
+                            {detail.courierName || tx("নির্ধারিত হয়নি")}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-neutral-500 dark:text-neutral-400">ট্র্যাকিং কোড:</span>
+                          <span className="text-neutral-500 dark:text-neutral-400">{tx("ট্র্যাকিং কোড:")}</span>
                           <span className="font-mono font-semibold text-neutral-900 dark:text-white">
-                            {detail.trackingNumber || "প্রযোজ্য নয়"}
+                            {detail.trackingNumber || tx("প্রযোজ্য নয়")}
                           </span>
                         </div>
                         {detail.deliveredAt ? (
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-neutral-500 dark:text-neutral-400">ডেলিভারি:</span>
+                            <span className="text-neutral-500 dark:text-neutral-400">{tx("ডেলিভারি:")}</span>
                             <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                               {formatBanglaDate(detail.deliveredAt)}
                             </span>
@@ -463,7 +465,7 @@ function OrdersContent() {
                   {/* Itemized Product List */}
                   <div className="overflow-hidden rounded-xl border border-neutral-200/80 dark:border-white/10">
                     <div className="border-b border-neutral-100 bg-neutral-50/70 px-4 py-2.5 text-[11px] font-bold text-neutral-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-neutral-300">
-                      অর্ডারকৃত পণ্যসমূহ ({detail.items.length}টি লাইন)
+                      {tx("অর্ডারকৃত পণ্যসমূহ (")}{detail.items.length}{tx("টি লাইন)")}
                     </div>
                     <div className="divide-y divide-neutral-100 dark:divide-white/5">
                       {detail.items.map((item, idx) => (
@@ -492,7 +494,7 @@ function OrdersContent() {
                                 {item.title}
                               </Link>
                               <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
-                                {formatCartMoney(item.unitPrice)} × {item.quantity} পিস
+                                {formatCartMoney(item.unitPrice)} × {item.quantity} {tx("পিস")}
                                 {item.sku ? ` · SKU: ${item.sku}` : ""}
                               </p>
                             </div>
@@ -509,20 +511,20 @@ function OrdersContent() {
                   <div className="rounded-xl border border-neutral-200/80 bg-neutral-50/50 p-4 dark:border-white/10 dark:bg-white/[0.02]">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-neutral-600 dark:text-neutral-300">
-                        <span>সাবটোটাল</span>
+                        <span>{tx("সাবটোটাল")}</span>
                         <span className="font-semibold tabular-nums">
                           {formatCartMoney(detail.subtotal)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-neutral-600 dark:text-neutral-300">
-                        <span>ডেলিভারি চার্জ</span>
+                        <span>{tx("ডেলিভারি চার্জ")}</span>
                         <span className="font-semibold tabular-nums">
                           {formatCartMoney(detail.shipping)}
                         </span>
                       </div>
                       {detail.couponDiscount > 0 ? (
                         <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400">
-                          <span>কুপন ছাড়</span>
+                          <span>{tx("কুপন ছাড়")}</span>
                           <span className="font-semibold tabular-nums">
                             −{formatCartMoney(detail.couponDiscount)}
                           </span>
@@ -530,14 +532,14 @@ function OrdersContent() {
                       ) : null}
                       {detail.manualDiscount > 0 ? (
                         <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400">
-                          <span>অতিরিক্ত ছাড়</span>
+                          <span>{tx("অতিরিক্ত ছাড়")}</span>
                           <span className="font-semibold tabular-nums">
                             −{formatCartMoney(detail.manualDiscount)}
                           </span>
                         </div>
                       ) : null}
                       <div className="flex items-center justify-between border-t border-neutral-200 pt-2.5 text-sm font-extrabold text-neutral-950 dark:border-white/10 dark:text-white">
-                        <span>সর্বমোট বিল</span>
+                        <span>{tx("সর্বমোট বিল")}</span>
                         <span className="tabular-nums text-emerald-700 dark:text-emerald-400">
                           {formatCartMoney(detail.total)}
                         </span>
@@ -545,7 +547,7 @@ function OrdersContent() {
                       <div className="grid grid-cols-2 gap-2.5 pt-2">
                         <div className="rounded-lg bg-emerald-50/70 px-3 py-2 dark:bg-emerald-950/30">
                           <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                            পরিশোধিত
+                            {tx("পরিশোধিত")}
                           </p>
                           <p className="mt-0.5 text-sm font-bold tabular-nums text-emerald-900 dark:text-emerald-200">
                             {formatCartMoney(detail.paidAmount)}
@@ -553,7 +555,7 @@ function OrdersContent() {
                         </div>
                         <div className="rounded-lg bg-amber-50/80 px-3 py-2 dark:bg-amber-950/30">
                           <p className="text-[10px] font-semibold text-amber-800 dark:text-amber-300">
-                            বাকি (Due)
+                            {tx("বাকি (Due)")}
                           </p>
                           <p className="mt-0.5 text-sm font-bold tabular-nums text-amber-950 dark:text-amber-200">
                             {formatCartMoney(detail.dueAmount)}
@@ -582,7 +584,7 @@ function OrdersContent() {
                 className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-bold text-neutral-900 shadow-2xs transition-colors hover:bg-neutral-100 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10"
               >
                 <MaterialIcon name="print" className="text-[17px]" />
-                <span>Print Invoice</span>
+                <span>{tx("Print Invoice")}</span>
               </button>
 
               <div className="flex items-center gap-2">
@@ -591,7 +593,7 @@ function OrdersContent() {
                   onClick={() => setModalOrderNumber(null)}
                   className="rounded-xl border border-neutral-200 px-3.5 py-2 text-xs font-semibold text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/10"
                 >
-                  বন্ধ করুন
+                  {tx("বন্ধ করুন")}
                 </button>
                 <Link
                   href={`/dashboard/tracking?order=${encodeURIComponent(modalOrderNumber)}`}
@@ -599,7 +601,7 @@ function OrdersContent() {
                   className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
                 >
                   <MaterialIcon name="local_shipping" className="text-[16px]" />
-                  <span>ট্র্যাকিং দেখুন</span>
+                  <span>{tx("ট্র্যাকিং দেখুন")}</span>
                 </Link>
               </div>
             </div>
@@ -611,11 +613,12 @@ function OrdersContent() {
 }
 
 export default function DashboardOrdersPage() {
+  const { tx } = useI18n();
   return (
     <Suspense
       fallback={
         <DashboardCard className="py-12 text-center text-xs text-neutral-500">
-          অর্ডার লোড হচ্ছে...
+          {tx("অর্ডার লোড হচ্ছে...")}
         </DashboardCard>
       }
     >

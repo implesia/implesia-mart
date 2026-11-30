@@ -1,5 +1,7 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n/provider";
+
 export function InventoryPager({
   page,
   pages,
@@ -13,16 +15,17 @@ export function InventoryPager({
   pageSize: number;
   onPage: (page: number) => void;
 }) {
+  const { tx } = useI18n();
   if (total <= 0) return null;
   const start = (page - 1) * pageSize + 1;
   const end = Math.min(page * pageSize, total);
   return (
     <nav
-      aria-label="Pagination"
+      aria-label={tx("Pagination")}
       className="flex flex-wrap items-center justify-between gap-3 border-t border-neutral-100 px-4 py-3 text-sm"
     >
       <span className="text-neutral-600">
-        {start}–{end} of {total}
+        {start}–{end} {tx("of")} {total}
       </span>
       <span className="flex gap-2">
         <button
@@ -31,7 +34,7 @@ export function InventoryPager({
           disabled={page <= 1}
           onClick={() => onPage(page - 1)}
         >
-          Previous
+          {tx("Previous")}
         </button>
         <button
           type="button"
@@ -39,7 +42,7 @@ export function InventoryPager({
           disabled={page >= pages}
           onClick={() => onPage(page + 1)}
         >
-          Next
+          {tx("Next")}
         </button>
       </span>
     </nav>

@@ -10,6 +10,7 @@ import { CustomerAvatar } from "../../_components/common/customer-avatar";
 import { MaterialIcon } from "../../_components/common/material-icon";
 import { useCustomerAuth } from "../../_providers/customer-auth-provider";
 import { DashboardCard } from "../_components/dashboard-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 const ALLOWED_IMAGE_TYPES = new Set([
   "image/jpeg",
@@ -33,6 +34,7 @@ function ProfileDetailsForm({
     email: string | null;
   }) => Promise<void>;
 }) {
+  const { tx } = useI18n();
   const [fullName, setFullName] = useState(customer.fullName || "");
   const [phone, setPhone] = useState(customer.phone || "");
   const [email, setEmail] = useState(customer.email || "");
@@ -77,10 +79,10 @@ function ProfileDetailsForm({
     <DashboardCard>
       <div className="border-b border-neutral-100 pb-3.5 dark:border-white/10">
         <h3 className="text-sm font-bold text-neutral-950 dark:text-white">
-          ব্যক্তিগত তথ্য
+          {tx("ব্যক্তিগত তথ্য")}
         </h3>
         <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
-          আপনার নাম, মোবাইল নম্বর এবং ইমেইল ঠিকানা পরিচালনা করুন
+          {tx("আপনার নাম, মোবাইল নম্বর এবং ইমেইল ঠিকানা পরিচালনা করুন")}
         </p>
       </div>
 
@@ -108,14 +110,14 @@ function ProfileDetailsForm({
               htmlFor="fullName"
               className="mb-1.5 block text-xs font-semibold text-neutral-700 dark:text-neutral-300"
             >
-              পুরো নাম <span className="text-red-500">*</span>
+              {tx("পুরো নাম")} <span className="text-red-500">*</span>
             </label>
             <Input
               id="fullName"
               name="fullName"
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
-              placeholder="যেমন: রাকিব হাসান"
+              placeholder={tx("যেমন: রাকিব হাসান")}
               required
               minLength={2}
               className={fieldClass}
@@ -127,8 +129,8 @@ function ProfileDetailsForm({
               htmlFor="phone"
               className="mb-1.5 block text-xs font-semibold text-neutral-700 dark:text-neutral-300"
             >
-              মোবাইল নম্বর{" "}
-              <span className="text-[10px] text-neutral-400">(১১ ডিজিট)</span>
+              {tx("মোবাইল নম্বর")}{" "}
+              <span className="text-[10px] text-neutral-400">{tx("(১১ ডিজিট)")}</span>
             </label>
             <Input
               id="phone"
@@ -136,7 +138,7 @@ function ProfileDetailsForm({
               type="tel"
               value={phone}
               onChange={(e) => setPhone(e.target.value)}
-              placeholder="যেমন: 017XXXXXXXX"
+              placeholder={tx("যেমন: 017XXXXXXXX")}
               className={fieldClass}
             />
           </div>
@@ -147,9 +149,9 @@ function ProfileDetailsForm({
                 htmlFor="email"
                 className="text-xs font-semibold text-neutral-700 dark:text-neutral-300"
               >
-                ইমেইল ঠিকানা{" "}
+                {tx("ইমেইল ঠিকানা")}{" "}
                 <span className="text-[10px] text-neutral-400">
-                  (ঐচ্ছিক — খালি রেখে সেভ করলে মুছে যাবে)
+                  {tx("(ঐচ্ছিক — খালি রেখে সেভ করলে মুছে যাবে)")}
                 </span>
               </label>
               {email ? (
@@ -158,7 +160,7 @@ function ProfileDetailsForm({
                   onClick={() => setEmail("")}
                   className="text-[11px] font-semibold text-neutral-400 hover:text-rose-600 dark:hover:text-rose-400"
                 >
-                  খালি করুন
+                  {tx("খালি করুন")}
                 </button>
               ) : null}
             </div>
@@ -168,7 +170,7 @@ function ProfileDetailsForm({
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="যেমন: name@example.com"
+              placeholder={tx("যেমন: name@example.com")}
               className={fieldClass}
             />
           </div>
@@ -180,7 +182,7 @@ function ProfileDetailsForm({
             className="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
           >
             <MaterialIcon name="location_on" className="text-[16px]" />
-            <span>ডেলিভারি ঠিকানা পরিচালনা করুন</span>
+            <span>{tx("ডেলিভারি ঠিকানা পরিচালনা করুন")}</span>
           </Link>
 
           <button
@@ -191,12 +193,12 @@ function ProfileDetailsForm({
             {saving ? (
               <>
                 <div className="size-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                <span>সংরক্ষণ হচ্ছে...</span>
+                <span>{tx("সংরক্ষণ হচ্ছে...")}</span>
               </>
             ) : (
               <>
                 <MaterialIcon name="save" className="text-[17px]" />
-                <span>পরিবর্তন সংরক্ষণ করুন</span>
+                <span>{tx("পরিবর্তন সংরক্ষণ করুন")}</span>
               </>
             )}
           </button>
@@ -207,6 +209,7 @@ function ProfileDetailsForm({
 }
 
 export default function DashboardProfilePage() {
+  const { tx } = useI18n();
   const { customer, updateProfile, uploadAvatar, deleteAvatar } =
     useCustomerAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -281,7 +284,7 @@ export default function DashboardProfilePage() {
                 type="button"
                 disabled={avatarBusy}
                 onClick={() => fileInputRef.current?.click()}
-                aria-label="প্রোফাইল ছবি পরিবর্তন করুন"
+                aria-label={tx("প্রোফাইল ছবি পরিবর্তন করুন")}
                 className="absolute -right-1 -bottom-1 grid size-7 place-items-center rounded-full border-2 border-white bg-emerald-700 text-white shadow-sm transition-colors hover:bg-emerald-800 disabled:opacity-50 dark:border-[#131c1b]"
               >
                 <MaterialIcon name="photo_camera" className="text-[14px]" />
@@ -290,10 +293,10 @@ export default function DashboardProfilePage() {
 
             <div className="min-w-0">
               <h2 className="text-base font-bold text-neutral-950 sm:text-lg dark:text-white">
-                প্রোফাইল ছবি
+                {tx("প্রোফাইল ছবি")}
               </h2>
               <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-                JPG, PNG, WEBP বা GIF ফরম্যাট (সর্বোচ্চ ৫ মেগাবাইট)
+                {tx("JPG, PNG, WEBP বা GIF ফরম্যাট (সর্বোচ্চ ৫ মেগাবাইট)")}
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <input
@@ -312,8 +315,8 @@ export default function DashboardProfilePage() {
                   <MaterialIcon name="upload" className="text-[16px]" />
                   <span>
                     {avatarBusy
-                      ? "আপডেট হচ্ছে..."
-                      : "ছবি আপলোড / পরিবর্তন করুন"}
+                      ? tx("আপডেট হচ্ছে...")
+                      : tx("ছবি আপলোড / পরিবর্তন করুন")}
                   </span>
                 </button>
 
@@ -328,7 +331,7 @@ export default function DashboardProfilePage() {
                       name="delete_outline"
                       className="text-[16px]"
                     />
-                    <span>ছবি মুছুন</span>
+                    <span>{tx("ছবি মুছুন")}</span>
                   </button>
                 ) : null}
               </div>

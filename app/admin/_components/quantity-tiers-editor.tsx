@@ -5,6 +5,7 @@ import { MAX_TIER_ROWS, type TierRow } from "@/lib/mart-api/pricing";
 import { cn } from "@/lib/utils";
 
 import { adminButtonClass, adminFieldClass } from "./admin-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 /** Quantity tiers (buy N or more -> extra %), shared by Settings and the product form. */
 export function QuantityTiersEditor({
@@ -18,6 +19,7 @@ export function QuantityTiersEditor({
   onChange: (rows: TierRow[]) => void;
   error?: string;
 }) {
+  const { tx } = useI18n();
   function update(index: number, patch: Partial<TierRow>) {
     onChange(rows.map((row, at) => (at === index ? { ...row, ...patch } : row)));
   }
@@ -26,8 +28,8 @@ export function QuantityTiersEditor({
       {rows.length ? (
         <div className="space-y-2">
           <div className="grid grid-cols-[1fr_1fr_auto] gap-2 text-xs font-medium text-neutral-500">
-            <span>Buy at least (pieces)</span>
-            <span>Extra discount %</span>
+            <span>{tx("Buy at least (pieces)")}</span>
+            <span>{tx("Extra discount %")}</span>
             <span className="w-10" aria-hidden />
           </div>
           {rows.map((row, index) => (
@@ -62,7 +64,7 @@ export function QuantityTiersEditor({
         </div>
       ) : (
         <p className="rounded-xl bg-[#f5f6f8] px-3 py-2.5 text-sm text-neutral-600">
-          No quantity tiers. Every quantity gets only the base discount.
+          {tx("No quantity tiers. Every quantity gets only the base discount.")}
         </p>
       )}
       {error ? (
@@ -77,7 +79,7 @@ export function QuantityTiersEditor({
         className={cn(adminButtonClass.quiet, "mt-2")}
       >
         <MaterialIcon name="add" className="text-[18px]" />
-        Add tier
+        {tx("Add tier")}
       </button>
     </div>
   );

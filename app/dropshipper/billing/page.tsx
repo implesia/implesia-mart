@@ -20,8 +20,10 @@ import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
 import { useDropshipperPortal } from "../_components/dropshipper-shell";
+import { useI18n } from "@/lib/i18n/provider";
 
 export default function DropshipperBillingPage() {
+  const { tx } = useI18n();
   const { profile, reloadProfile } = useDropshipperPortal();
 
   const [plans, setPlans] = useState<DropshipperPlan[]>([]);
@@ -140,11 +142,10 @@ export default function DropshipperBillingPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            Subscription &amp; Plans
+            {tx("Subscription &amp; Plans")}
           </h1>
           <p className="text-xs text-slate-500">
-            Upgrade instantaneously from your Dropshipper Wallet or via bKash / Nagad / Bangla QR.
-            Your Implesia dropship orders and payouts are never locked.
+            {tx("Upgrade instantaneously from your Dropshipper Wallet or via bKash / Nagad / Bangla QR. Your Implesia dropship orders and payouts are never locked.")}
           </p>
         </div>
 
@@ -158,7 +159,7 @@ export default function DropshipperBillingPage() {
               cycle === "monthly" ? "bg-[#0b5e56] text-white" : "text-slate-600",
             )}
           >
-            Monthly
+            {tx("Monthly")}
           </button>
           <button
             type="button"
@@ -168,9 +169,9 @@ export default function DropshipperBillingPage() {
               cycle === "yearly" ? "bg-[#0b5e56] text-white" : "text-slate-600",
             )}
           >
-            Yearly
+            {tx("Yearly")}
             <span className="rounded-full bg-[#2bc0b5]/25 px-1.5 py-0.5 text-[10px]">
-              Save 2 Mo
+              {tx("Save 2 Mo")}
             </span>
           </button>
         </div>
@@ -191,17 +192,17 @@ export default function DropshipperBillingPage() {
       {effective ? (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#2bc0b5]/50 bg-[#d6f7f5]/40 p-4">
           <div className="space-y-0.5">
-            <p className="text-xs font-semibold text-slate-500">Current Active Plan</p>
+            <p className="text-xs font-semibold text-slate-500">{tx("Current Active Plan")}</p>
             <div className="flex items-center gap-2">
               <span className="text-lg font-extrabold text-[#0b5e56]">{effective.plan.name}</span>
               {effective.in_grace_period ? (
                 <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold uppercase text-rose-700">
-                  3-Day Grace Period
+                  {tx("3-Day Grace Period")}
                 </span>
               ) : null}
             </div>
             <p className="text-xs text-slate-600">
-              Wallet Available: <strong>{formatTaka(profile.availableBalance)}</strong>
+              {tx("Wallet Available:")} <strong>{formatTaka(profile.availableBalance)}</strong>
               {effective.days_remaining !== null
                 ? ` · ${effective.days_remaining} day(s) remaining`
                 : " · Free Forever"}
@@ -217,7 +218,7 @@ export default function DropshipperBillingPage() {
                 onChange={(e) => void handleAutoRenewToggle(e.target.checked)}
                 className="h-4 w-4 accent-[#0b5e56]"
               />
-              Auto-Renew from Wallet
+              {tx("Auto-Renew from Wallet")}
             </label>
           ) : null}
         </section>
@@ -225,7 +226,7 @@ export default function DropshipperBillingPage() {
 
       {/* 3 Dynamic Plan Cards */}
       {loading ? (
-        <div className="p-8 text-center text-xs text-slate-500">Loading plans...</div>
+        <div className="p-8 text-center text-xs text-slate-500">{tx("Loading plans...")}</div>
       ) : (
         <div className="grid gap-5 lg:grid-cols-3">
           {plans.map((plan) => {
@@ -246,7 +247,7 @@ export default function DropshipperBillingPage() {
                   <h2 className="text-base font-extrabold text-slate-900">{plan.name}</h2>
                   {isCurrent ? (
                     <span className="rounded-full bg-[#d6f7f5] px-2.5 py-0.5 text-[10px] font-bold uppercase text-[#0b5e56]">
-                      Current Plan
+                      {tx("Current Plan")}
                     </span>
                   ) : null}
                 </div>
@@ -257,7 +258,7 @@ export default function DropshipperBillingPage() {
                     ৳{price.toLocaleString("en-US")}
                   </span>
                   <span className="text-xs text-slate-500">
-                    {isFree ? "/ forever" : cycle === "yearly" ? "/ year" : "/ month"}
+                    {isFree ? tx("/ forever") : cycle === "yearly" ? tx("/ year") : tx("/ month")}
                   </span>
                 </div>
 
@@ -266,7 +267,7 @@ export default function DropshipperBillingPage() {
                     <Check className="h-3.5 w-3.5 text-[#0b5e56]" />
                     <span>
                       {plan.max_external_products === null
-                        ? "Unlimited External Products"
+                        ? tx("Unlimited External Products")
                         : `${plan.max_external_products} External Products`}
                     </span>
                   </li>
@@ -274,7 +275,7 @@ export default function DropshipperBillingPage() {
                     <Check className="h-3.5 w-3.5 text-[#0b5e56]" />
                     <span>
                       {plan.max_monthly_offline_orders === null
-                        ? "Unlimited Offline Orders / mo"
+                        ? tx("Unlimited Offline Orders / mo")
                         : `${plan.max_monthly_offline_orders} Offline Orders / mo`}
                     </span>
                   </li>
@@ -306,7 +307,7 @@ export default function DropshipperBillingPage() {
                       className="w-full rounded-xl bg-[#0b5e56] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#094c45] disabled:opacity-45"
                     >
                       {busyPlanId === plan.id
-                        ? "Processing..."
+                        ? tx("Processing...")
                         : canWalletPay
                           ? `1-Click Pay from Wallet (৳${price})`
                           : `Insufficient Wallet (৳${profile.availableBalance})`}
@@ -316,12 +317,12 @@ export default function DropshipperBillingPage() {
                       onClick={() => setManualPlan(plan)}
                       className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 hover:border-[#0b5e56] hover:text-[#0b5e56]"
                     >
-                      Pay via bKash / Nagad / Bangla QR
+                      {tx("Pay via bKash / Nagad / Bangla QR")}
                     </button>
                   </div>
                 ) : (
                   <div className="mt-5 rounded-xl bg-slate-50 px-3 py-2 text-center text-xs font-semibold text-slate-500">
-                    Included Free Forever
+                    {tx("Included Free Forever")}
                   </div>
                 )}
               </div>
@@ -333,24 +334,24 @@ export default function DropshipperBillingPage() {
       {/* Payment History */}
       <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
         <div className="border-b border-slate-100 px-5 py-3.5">
-          <h2 className="text-sm font-bold text-slate-900">Manual Upgrade Payment History</h2>
+          <h2 className="text-sm font-bold text-slate-900">{tx("Manual Upgrade Payment History")}</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold text-slate-500">
-                <th className="px-4 py-2.5">Date</th>
-                <th className="px-4 py-2.5">Plan</th>
-                <th className="px-4 py-2.5">Method &amp; TrxID</th>
-                <th className="px-4 py-2.5 text-right">Amount</th>
-                <th className="px-4 py-2.5">Status</th>
+                <th className="px-4 py-2.5">{tx("Date")}</th>
+                <th className="px-4 py-2.5">{tx("Plan")}</th>
+                <th className="px-4 py-2.5">{tx("Method &amp; TrxID")}</th>
+                <th className="px-4 py-2.5 text-right">{tx("Amount")}</th>
+                <th className="px-4 py-2.5">{tx("Status")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {payments.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-8 text-center text-xs text-slate-500">
-                    No manual payment requests yet.
+                    {tx("No manual payment requests yet.")}
                   </td>
                 </tr>
               ) : (
@@ -405,10 +406,10 @@ export default function DropshipperBillingPage() {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
-                  Upgrade to {manualPlan.name} ({cycle})
+                  {tx("Upgrade to")} {manualPlan.name} ({cycle})
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Amount:{" "}
+                  {tx("Amount:")}{" "}
                   <strong className="text-[#0b5e56]">
                     {formatTaka(
                       cycle === "yearly" ? manualPlan.yearly_price : manualPlan.monthly_price,
@@ -428,7 +429,7 @@ export default function DropshipperBillingPage() {
             <div className="space-y-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Payment Method
+                  {tx("Payment Method")}
                 </label>
                 <select
                   value={payMethod}
@@ -439,16 +440,16 @@ export default function DropshipperBillingPage() {
                   }
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-[#0b5e56] focus:outline-none"
                 >
-                  <option value="bkash">bKash</option>
-                  <option value="nagad">Nagad</option>
-                  <option value="rocket">Rocket</option>
-                  <option value="bangla_qr">Bangla QR</option>
-                  <option value="bank">Bank Transfer</option>
+                  <option value="bkash">{tx("bKash")}</option>
+                  <option value="nagad">{tx("Nagad")}</option>
+                  <option value="rocket">{tx("Rocket")}</option>
+                  <option value="bangla_qr">{tx("Bangla QR")}</option>
+                  <option value="bank">{tx("Bank Transfer")}</option>
                 </select>
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Sender Mobile / Account Number *
+                  {tx("Sender Mobile / Account Number *")}
                 </label>
                 <input
                   type="text"
@@ -461,14 +462,14 @@ export default function DropshipperBillingPage() {
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Transaction ID (TrxID) *
+                  {tx("Transaction ID (TrxID) *")}
                 </label>
                 <input
                   type="text"
                   required
                   value={trxId}
                   onChange={(e) => setTrxId(e.target.value)}
-                  placeholder="e.g. BKA987654321"
+                  placeholder={tx("e.g. BKA987654321")}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs focus:border-[#0b5e56] focus:outline-none"
                 />
               </div>
@@ -480,14 +481,14 @@ export default function DropshipperBillingPage() {
                 onClick={() => setManualPlan(null)}
                 className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700"
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="submit"
                 disabled={submittingManual}
                 className="rounded-xl bg-[#0b5e56] px-4 py-2 text-xs font-bold text-white hover:bg-[#094c45] disabled:opacity-50"
               >
-                {submittingManual ? "Submitting..." : "Submit TrxID"}
+                {submittingManual ? tx("Submitting...") : tx("Submit TrxID")}
               </button>
             </div>
           </form>

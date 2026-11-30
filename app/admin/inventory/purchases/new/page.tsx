@@ -33,6 +33,7 @@ import {
 } from "../../../_components/admin-ui";
 import { useAdminNotify } from "../../../_components/confirm-delete";
 import { useInventoryWriter } from "../../_components/use-inventory-role";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Line = {
   key: string;
@@ -71,6 +72,7 @@ function choiceDetail(product: { optionLabel: string; sku: string }) {
 }
 
 export default function NewPurchasePage() {
+  const { tx } = useI18n();
   const router = useRouter();
   const notify = useAdminNotify();
   const canWrite = useInventoryWriter();
@@ -239,8 +241,8 @@ export default function NewPurchasePage() {
   if (!canWrite) {
     return (
       <AdminPageHeader
-        title="New purchase"
-        description="Your role can view purchases. Recording one needs an editor."
+        title={tx("New purchase")}
+        description={tx("Your role can view purchases. Recording one needs an editor.")}
       />
     );
   }
@@ -248,11 +250,11 @@ export default function NewPurchasePage() {
   return (
     <div className="min-w-0 space-y-4">
       <AdminPageHeader
-        title="New purchase"
-        description="Search by product name or SKU. A product that tracks stock per option is listed once for each option, and each option is its own line. Dates are Asia/Dhaka."
+        title={tx("New purchase")}
+        description={tx("Search by product name or SKU. A product that tracks stock per option is listed once for each option, and each option is its own line. Dates are Asia/Dhaka.")}
         action={
           <Link href="/admin/inventory/purchases" className={adminButtonClass.secondary}>
-            Back to purchases
+            {tx("Back to purchases")}
           </Link>
         }
       />
@@ -261,7 +263,7 @@ export default function NewPurchasePage() {
         <section className="rounded-2xl bg-white p-4 ring-1 ring-neutral-200/90 sm:p-5">
           <div className="grid gap-4 sm:grid-cols-3">
             <div>
-              <FieldLabel htmlFor={`${formId}-supplier`}>Supplier</FieldLabel>
+              <FieldLabel htmlFor={`${formId}-supplier`}>{tx("Supplier")}</FieldLabel>
               <select
                 id={`${formId}-supplier`}
                 value={supplierId}
@@ -269,7 +271,7 @@ export default function NewPurchasePage() {
                 aria-invalid={issueFor(issues, "supplierId") ? true : undefined}
                 className={adminFieldClass}
               >
-                <option value="">Choose a supplier</option>
+                <option value="">{tx("Choose a supplier")}</option>
                 {suppliers.map((supplier) => (
                   <option key={supplier.id} value={supplier.id}>
                     {supplier.name}
@@ -279,7 +281,7 @@ export default function NewPurchasePage() {
               <FieldMessage id={`${formId}-supplier-error`} message={issueFor(issues, "supplierId")} />
             </div>
             <div>
-              <FieldLabel htmlFor={`${formId}-date`}>Date</FieldLabel>
+              <FieldLabel htmlFor={`${formId}-date`}>{tx("Date")}</FieldLabel>
               <input
                 id={`${formId}-date`}
                 type="date"
@@ -291,7 +293,7 @@ export default function NewPurchasePage() {
               <FieldMessage id={`${formId}-date-error`} message={issueFor(issues, "purchasedOn")} />
             </div>
             <div>
-              <FieldLabel htmlFor={`${formId}-invoice`}>Invoice no (optional)</FieldLabel>
+              <FieldLabel htmlFor={`${formId}-invoice`}>{tx("Invoice no (optional)")}</FieldLabel>
               <input
                 id={`${formId}-invoice`}
                 value={invoiceNo}
@@ -303,7 +305,7 @@ export default function NewPurchasePage() {
             </div>
           </div>
           <div className="mt-4">
-            <FieldLabel htmlFor={`${formId}-note`}>Note (optional)</FieldLabel>
+            <FieldLabel htmlFor={`${formId}-note`}>{tx("Note (optional)")}</FieldLabel>
             <textarea
               id={`${formId}-note`}
               value={note}
@@ -317,7 +319,7 @@ export default function NewPurchasePage() {
         </section>
 
         <section className="rounded-2xl bg-white p-4 ring-1 ring-neutral-200/90 sm:p-5">
-          <FieldLabel htmlFor={`${formId}-search`}>Add a product</FieldLabel>
+          <FieldLabel htmlFor={`${formId}-search`}>{tx("Add a product")}</FieldLabel>
           <div className="relative">
             <MaterialIcon
               name="search"
@@ -343,7 +345,7 @@ export default function NewPurchasePage() {
                   addProduct(results[activeResult]);
                 }
               }}
-              placeholder="Search by name or SKU"
+              placeholder={tx("Search by name or SKU")}
               role="combobox"
               aria-expanded={results.length > 0}
               aria-controls={`${formId}-results`}
@@ -374,7 +376,7 @@ export default function NewPurchasePage() {
                         <span className="min-w-0">
                           <span className="block truncate font-medium text-neutral-950">{product.name}</span>
                           <span className="mt-0.5 block truncate text-xs text-neutral-500">
-                            {product.needsVariant ? "Options could not be loaded" : choiceDetail(product)}
+                            {product.needsVariant ? tx("Options could not be loaded") : choiceDetail(product)}
                           </span>
                         </span>
                       </span>
@@ -383,12 +385,12 @@ export default function NewPurchasePage() {
                           {product.needsVariant
                             ? ""
                             : product.quantity == null
-                              ? "Made to order"
+                              ? tx("Made to order")
                               : `${product.quantity} in stock`}
                         </span>
                         {!product.needsVariant && product.costPrice != null ? (
                           <span className="mt-0.5 block tabular-nums text-neutral-500">
-                            Cost: {formatTakaAmount(product.costPrice)}
+                            {tx("Cost:")} {formatTakaAmount(product.costPrice)}
                           </span>
                         ) : null}
                       </span>
@@ -398,12 +400,12 @@ export default function NewPurchasePage() {
               </ul>
             ) : null}
           </div>
-          {searching ? <p className="mt-2 text-xs text-neutral-500">Searching…</p> : null}
+          {searching ? <p className="mt-2 text-xs text-neutral-500">{tx("Searching…")}</p> : null}
           <FieldMessage id={`${formId}-lines-error`} message={issueFor(issues, "lines")} />
 
           {lines.length === 0 ? (
             <p className="mt-4 rounded-xl bg-neutral-50 px-4 py-8 text-center text-sm text-neutral-600">
-              No lines yet. Search for a product to add one.
+              {tx("No lines yet. Search for a product to add one.")}
             </p>
           ) : (
             <div className="mt-4 space-y-3">
@@ -428,12 +430,12 @@ export default function NewPurchasePage() {
                         className={adminButtonClass.quiet}
                         onClick={() => setLines((current) => current.filter((item) => item.key !== line.key))}
                       >
-                        Remove
+                        {tx("Remove")}
                       </button>
                     </div>
                     <div className="mt-3 grid gap-3 sm:grid-cols-3">
                       <div>
-                        <FieldLabel htmlFor={`${formId}-qty-${line.key}`}>Quantity</FieldLabel>
+                        <FieldLabel htmlFor={`${formId}-qty-${line.key}`}>{tx("Quantity")}</FieldLabel>
                         <input
                           id={`${formId}-qty-${line.key}`}
                           inputMode="numeric"
@@ -445,7 +447,7 @@ export default function NewPurchasePage() {
                         <FieldMessage id={`${formId}-qty-${line.key}-error`} message={quantityError} />
                       </div>
                       <div>
-                        <FieldLabel htmlFor={`${formId}-cost-${line.key}`}>Unit cost</FieldLabel>
+                        <FieldLabel htmlFor={`${formId}-cost-${line.key}`}>{tx("Unit cost")}</FieldLabel>
                         <input
                           id={`${formId}-cost-${line.key}`}
                           inputMode="decimal"
@@ -457,7 +459,7 @@ export default function NewPurchasePage() {
                         <FieldMessage id={`${formId}-cost-${line.key}-error`} message={costError} />
                       </div>
                       <div>
-                        <p className="mb-1.5 text-sm font-medium text-neutral-700">Line total</p>
+                        <p className="mb-1.5 text-sm font-medium text-neutral-700">{tx("Line total")}</p>
                         <p className="flex h-11 items-center text-sm font-semibold tabular-nums text-neutral-950" aria-live="polite">
                           {amount == null ? "—" : formatTakaAmount(amount)}
                         </p>
@@ -470,7 +472,7 @@ export default function NewPurchasePage() {
           )}
 
           <div className="mt-4 flex items-center justify-between border-t border-neutral-100 pt-4">
-            <p className="text-sm text-neutral-600">Grand total</p>
+            <p className="text-sm text-neutral-600">{tx("Grand total")}</p>
             <p className="text-lg font-semibold tabular-nums text-neutral-950" aria-live="polite">
               {formatTakaAmount(grand)}
             </p>
@@ -485,10 +487,10 @@ export default function NewPurchasePage() {
 
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <Link href="/admin/inventory/purchases" className={adminButtonClass.secondary}>
-            Cancel
+            {tx("Cancel")}
           </Link>
           <button type="submit" className={adminButtonClass.primary} disabled={busy}>
-            {busy ? "Saving…" : "Save purchase"}
+            {busy ? tx("Saving…") : tx("Save purchase")}
           </button>
         </div>
       </form>

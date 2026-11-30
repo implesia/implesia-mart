@@ -22,6 +22,7 @@ import {
 } from "@/lib/mart-api/dropshipper-hybrid";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 type FilterTab =
   | "all"
@@ -51,6 +52,7 @@ const SELF_STATUSES = [
 ] as const;
 
 function MyOrdersContent() {
+  const { tx } = useI18n();
   const searchParams = useSearchParams();
   const createdBanner = searchParams.get("created");
 
@@ -192,10 +194,9 @@ function MyOrdersContent() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">All Orders</h1>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">{tx("All Orders")}</h1>
           <p className="text-xs text-slate-500">
-            Verify buyers with Steadfast Fraud Check, forward Implesia orders in 1 click, or manage
-            self-fulfilled external orders.
+            {tx("Verify buyers with Steadfast Fraud Check, forward Implesia orders in 1 click, or manage self-fulfilled external orders.")}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -204,21 +205,21 @@ function MyOrdersContent() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <MaterialIcon name="shopping_cart_checkout" className="text-[16px]" />
-            Incomplete Carts
+            {tx("Incomplete Carts")}
           </Link>
           <Link
             href="/dropshipper/orders/new"
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b5e56] px-4 py-2 text-xs font-bold text-white hover:bg-[#094c45]"
           >
             <MaterialIcon name="add" className="text-[16px]" />
-            Create Offline Order
+            {tx("Create Offline Order")}
           </Link>
         </div>
       </div>
 
       {createdBanner ? (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800">
-          Order #{createdBanner} created successfully!
+          {tx("Order #")}{createdBanner} {tx("created successfully!")}
         </div>
       ) : null}
 
@@ -252,7 +253,7 @@ function MyOrdersContent() {
                   : "bg-slate-100 text-slate-600 hover:bg-slate-200/70",
               )}
             >
-              {t.label}
+              {tx(t.label)}
             </button>
           ))}
         </div>
@@ -268,14 +269,14 @@ function MyOrdersContent() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search order #, phone, buyer..."
+            placeholder={tx("Search order #, phone, buyer...")}
             className="w-52 rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-[#0b5e56] focus:outline-none"
           />
           <button
             type="submit"
             className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
-            Search
+            {tx("Search")}
           </button>
         </form>
       </div>
@@ -286,25 +287,25 @@ function MyOrdersContent() {
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold text-slate-500">
-                <th className="px-4 py-2.5">Order #</th>
-                <th className="px-4 py-2.5">Customer &amp; Fraud Check</th>
-                <th className="px-4 py-2.5">Fulfillment</th>
-                <th className="px-4 py-2.5 text-right">COD / Profit</th>
-                <th className="px-4 py-2.5">Status</th>
-                <th className="px-4 py-2.5 text-right">Actions</th>
+                <th className="px-4 py-2.5">{tx("Order #")}</th>
+                <th className="px-4 py-2.5">{tx("Customer &amp; Fraud Check")}</th>
+                <th className="px-4 py-2.5">{tx("Fulfillment")}</th>
+                <th className="px-4 py-2.5 text-right">{tx("COD / Profit")}</th>
+                <th className="px-4 py-2.5">{tx("Status")}</th>
+                <th className="px-4 py-2.5 text-right">{tx("Actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-10 text-center text-xs text-slate-400">
-                    Loading orders...
+                    {tx("Loading orders...")}
                   </td>
                 </tr>
               ) : filteredItems.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-4 py-10 text-center text-xs text-slate-500">
-                    No orders match this filter.
+                    {tx("No orders match this filter.")}
                   </td>
                 </tr>
               ) : (
@@ -353,7 +354,7 @@ function MyOrdersContent() {
                               className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-white px-2 py-0.5 text-[10px] font-semibold text-slate-600 hover:border-[#0b5e56] hover:text-[#0b5e56]"
                             >
                               <MaterialIcon name="verified_user" className="text-[12px]" />
-                              {fraudLoading === order.id ? "Checking..." : "Fraud Check"}
+                              {fraudLoading === order.id ? tx("Checking...") : tx("Fraud Check")}
                             </button>
                           )}
                         </div>
@@ -367,7 +368,7 @@ function MyOrdersContent() {
                               : "bg-[#d6f7f5] text-[#0b5e56]",
                           )}
                         >
-                          {isSelfFulfilled ? "Self-Fulfilled" : "Implesia"}
+                          {isSelfFulfilled ? tx("Self-Fulfilled") : tx("Implesia")}
                         </span>
                       </td>
                       <td className="px-4 py-2.5 text-right">
@@ -407,7 +408,7 @@ function MyOrdersContent() {
                                 : "bg-slate-100 text-slate-700",
                             )}
                           >
-                            {isPendingPartner ? "Pending Confirmation" : order.status}
+                            {isPendingPartner ? tx("Pending Confirmation") : order.status}
                           </span>
                         )}
                       </td>
@@ -422,8 +423,8 @@ function MyOrdersContent() {
                             >
                               <MaterialIcon name="send" className="text-[13px]" />
                               {busyOrder === order.number
-                                ? "Sending..."
-                                : "Confirm & Send to Implesia"}
+                                ? tx("Sending...")
+                                : tx("Confirm & Send to Implesia")}
                             </button>
                           ) : null}
                           {!isSelfFulfilled ? (
@@ -433,7 +434,7 @@ function MyOrdersContent() {
                               onClick={() => void openTracking(order.number)}
                               className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                             >
-                              Track
+                              {tx("Track")}
                             </button>
                           ) : null}
                           <button
@@ -442,7 +443,7 @@ function MyOrdersContent() {
                             onClick={() => void openInvoice(order.number)}
                             className="rounded-lg border border-[#2bc0b5]/50 bg-[#d6f7f5]/50 px-2.5 py-1 text-xs font-semibold text-[#0b5e56] hover:bg-[#d6f7f5]"
                           >
-                            Invoice
+                            {tx("Invoice")}
                           </button>
                         </div>
                       </td>
@@ -461,10 +462,10 @@ function MyOrdersContent() {
               onClick={() => setPage((p) => Math.max(1, p - 1))}
               className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold disabled:opacity-40"
             >
-              Prev
+              {tx("Prev")}
             </button>
             <span className="text-xs text-slate-600">
-              Page {page} of {pages}
+              {tx("Page")} {page} {tx("of")} {pages}
             </span>
             <button
               type="button"
@@ -472,7 +473,7 @@ function MyOrdersContent() {
               onClick={() => setPage((p) => Math.min(pages, p + 1))}
               className="rounded-lg border border-slate-200 px-3 py-1 text-xs font-semibold disabled:opacity-40"
             >
-              Next
+              {tx("Next")}
             </button>
           </div>
         ) : null}
@@ -491,10 +492,10 @@ function MyOrdersContent() {
             <div className="flex items-center justify-between border-b border-slate-100 pb-3">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">
-                  Live Tracking · {trackingModal.orderNumber}
+                  {tx("Live Tracking ·")} {trackingModal.orderNumber}
                 </h3>
                 <p className="text-xs text-slate-500">
-                  Courier: {trackingModal.courierName || "Not dispatched yet"}
+                  {tx("Courier:")} {trackingModal.courierName || tx("Not dispatched yet")}
                   {trackingModal.consignmentId ? ` · CID: ${trackingModal.consignmentId}` : ""}
                 </p>
               </div>
@@ -508,7 +509,7 @@ function MyOrdersContent() {
             </div>
             {trackingModal.events.length === 0 ? (
               <p className="py-4 text-center text-xs text-slate-500">
-                No courier tracking events yet. Current order status:{" "}
+                {tx("No courier tracking events yet. Current order status:")}{" "}
                 <span className="font-bold capitalize">{trackingModal.orderStatus}</span>.
               </p>
             ) : (
@@ -550,17 +551,17 @@ function MyOrdersContent() {
                 ) : null}
                 <div>
                   <p className="text-base font-extrabold text-slate-900">
-                    {invoiceModal.whiteLabelShopName || "Partner Shop"}
+                    {invoiceModal.whiteLabelShopName || tx("Partner Shop")}
                   </p>
                   {invoiceModal.whiteLabelShopPhone ? (
                     <p className="text-[11px] text-slate-500">
-                      Helpline: {invoiceModal.whiteLabelShopPhone}
+                      {tx("Helpline:")} {invoiceModal.whiteLabelShopPhone}
                     </p>
                   ) : null}
                 </div>
               </div>
               <div className="text-right">
-                <p className="font-bold uppercase text-slate-400">White-Label Invoice</p>
+                <p className="font-bold uppercase text-slate-400">{tx("White-Label Invoice")}</p>
                 <p className="font-mono font-bold text-slate-900">{invoiceModal.number}</p>
               </div>
             </div>
@@ -578,10 +579,10 @@ function MyOrdersContent() {
             <table className="w-full text-left">
               <thead>
                 <tr className="border-b border-slate-200 text-[11px] text-slate-500">
-                  <th className="py-1">Item</th>
-                  <th className="py-1 text-right">Qty</th>
-                  <th className="py-1 text-right">Price</th>
-                  <th className="py-1 text-right">Total</th>
+                  <th className="py-1">{tx("Item")}</th>
+                  <th className="py-1 text-right">{tx("Qty")}</th>
+                  <th className="py-1 text-right">{tx("Price")}</th>
+                  <th className="py-1 text-right">{tx("Total")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -600,15 +601,15 @@ function MyOrdersContent() {
 
             <div className="ml-auto w-56 space-y-1 border-t border-slate-200 pt-2">
               <div className="flex justify-between">
-                <span className="text-slate-500">Subtotal</span>
+                <span className="text-slate-500">{tx("Subtotal")}</span>
                 <span className="tabular-nums">{formatTaka(invoiceModal.customerSubtotal)}</span>
               </div>
               <div className="flex justify-between">
-                <span className="text-slate-500">Delivery</span>
+                <span className="text-slate-500">{tx("Delivery")}</span>
                 <span className="tabular-nums">{formatTaka(invoiceModal.shipping)}</span>
               </div>
               <div className="flex justify-between font-bold text-slate-900">
-                <span>COD Total</span>
+                <span>{tx("COD Total")}</span>
                 <span className="tabular-nums">{formatTaka(invoiceModal.customerTotal)}</span>
               </div>
             </div>
@@ -619,7 +620,7 @@ function MyOrdersContent() {
                 onClick={() => setInvoiceModal(null)}
                 className="rounded-xl bg-[#0b5e56] px-4 py-1.5 text-xs font-semibold text-white hover:bg-[#094c45]"
               >
-                Close Preview
+                {tx("Close Preview")}
               </button>
             </div>
           </div>
@@ -630,9 +631,10 @@ function MyOrdersContent() {
 }
 
 export default function DropshipperOrdersPage() {
+  const { tx } = useI18n();
   return (
     <Suspense
-      fallback={<div className="p-8 text-center text-sm text-slate-500">Loading Orders...</div>}
+      fallback={<div className="p-8 text-center text-sm text-slate-500">{tx("Loading Orders...")}</div>}
     >
       <MyOrdersContent />
     </Suspense>

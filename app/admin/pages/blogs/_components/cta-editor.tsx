@@ -17,6 +17,7 @@ import {
   useBlogNav,
   useReturnFocus,
 } from "./blog-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -41,6 +42,7 @@ function draftFrom(cta: BlogCta): Draft {
 }
 
 export function BlogCtaEditor() {
+  const { tx } = useI18n();
   const [cta, setCta] = useState<BlogCta | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -92,12 +94,12 @@ export function BlogCtaEditor() {
         <BlogHeader
           sectionId="cta"
           title="CTA"
-          description="Closing banner on each article."
+          description={tx("Closing banner on each article.")}
           editLabel="Edit CTA"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the call to action…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the call to action…")}</p>
       </div>
     );
   }
@@ -109,14 +111,14 @@ export function BlogCtaEditor() {
       <BlogHeader
         sectionId="cta"
         title="CTA"
-        description="Closing banner on each article."
+        description={tx("Closing banner on each article.")}
         editLabel="Edit CTA"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <BlogCard
@@ -138,9 +140,9 @@ export function BlogCtaEditor() {
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_0%,rgba(43,192,181,0.24),transparent_60%)]"
           />
           <div className="relative z-10">
-            <p className="text-lg font-semibold text-white">{cta.title.trim() || "Title"}</p>
+            <p className="text-lg font-semibold text-white">{cta.title.trim() || tx("Title")}</p>
             <p className="mt-2 max-w-lg text-sm leading-relaxed text-white/75">
-              {cta.subtitle.trim() || "Subtitle"}
+              {cta.subtitle.trim() || tx("Subtitle")}
             </p>
             <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
               {cta.primaryLabel.trim() ? (
@@ -171,6 +173,7 @@ function CtaForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(cta);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -198,8 +201,8 @@ function CtaForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <BlogModal
         titleId="blog-cta-modal-title"
-        title="Edit CTA"
-        description="The same banner closes every article."
+        title={tx("Edit CTA")}
+        description={tx("The same banner closes every article.")}
         saving={saving}
         onClose={onClose}
         onSave={save}
@@ -211,7 +214,7 @@ function CtaForm({
         <div>
           <Labeled
             id={`${formId}-title`}
-            label="Title"
+            label={tx("Title")}
             required
             value={draft.title}
             invalid={Boolean(titleError)}
@@ -224,7 +227,7 @@ function CtaForm({
         </div>
         <Labeled
           id={`${formId}-subtitle`}
-          label="Subtitle"
+          label={tx("Subtitle")}
           value={draft.subtitle}
           multiline
           onChange={(subtitle) => setDraft({ ...draft, subtitle })}
@@ -232,32 +235,32 @@ function CtaForm({
         <div className="grid gap-3 sm:grid-cols-2">
           <Labeled
             id={`${formId}-primary-label`}
-            label="Primary button label"
+            label={tx("Primary button label")}
             value={draft.primaryLabel}
             onChange={(primaryLabel) => setDraft({ ...draft, primaryLabel })}
           />
           <Labeled
             id={`${formId}-primary-href`}
-            label="Primary button link"
+            label={tx("Primary button link")}
             value={draft.primaryHref}
             placeholder="/products"
             onChange={(primaryHref) => setDraft({ ...draft, primaryHref })}
           />
           <Labeled
             id={`${formId}-secondary-label`}
-            label="Secondary button label"
+            label={tx("Secondary button label")}
             value={draft.secondaryLabel}
             onChange={(secondaryLabel) => setDraft({ ...draft, secondaryLabel })}
           />
           <Labeled
             id={`${formId}-secondary-href`}
-            label="Secondary button link"
+            label={tx("Secondary button link")}
             value={draft.secondaryHref}
             placeholder="https://wa.me/..."
             onChange={(secondaryHref) => setDraft({ ...draft, secondaryHref })}
           />
         </div>
-        <p className="text-sm text-neutral-500">Leave a label empty to hide that button.</p>
+        <p className="text-sm text-neutral-500">{tx("Leave a label empty to hide that button.")}</p>
       </BlogModal>
     </FormCloseGuard>
   );
