@@ -11,6 +11,8 @@ import {
   type ReactNode,
 } from "react";
 
+import { writeLocaleCookies } from "@/lib/i18n/locale";
+import { syncSavedLanguage } from "@/lib/i18n/preferences";
 import {
   clearGuestCartToken,
   mergeGuestCart,
@@ -158,6 +160,8 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const login = useCallback(
     async (identifier: string, password: string) => {
       const profile = await loginCustomer(identifier, password);
+      const saved = await syncSavedLanguage("portal");
+      if (saved) writeLocaleCookies("portal", saved);
       setCustomerCartAuthenticated(true);
       await mergeGuestCartIfPresent();
       setCustomer(profile);
@@ -170,6 +174,8 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const register = useCallback(
     async (input: CustomerRegisterInput) => {
       const profile = await registerCustomer(input);
+      const saved = await syncSavedLanguage("portal");
+      if (saved) writeLocaleCookies("portal", saved);
       setCustomerCartAuthenticated(true);
       await mergeGuestCartIfPresent();
       setCustomer(profile);

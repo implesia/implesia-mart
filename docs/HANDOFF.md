@@ -1,3 +1,11 @@
+# How to add a translated string (2026-11-30)
+
+UI copy for the customer dashboard, dropshipper portal, admin chrome, and auth pages lives in `lib/i18n/messages.ts`. Add the same key under both `en` and `bn`. Read it with `t("group.key")` from `useI18n()`. A missing Bangla key falls back to English and logs a warning when `NODE_ENV` is not `production`. Do not hardcode a new sentence in those surfaces.
+
+Auth errors shown to the user should use the API `error.code` and `errorText(code, fallback)`. New codes need an `errors.<code>` entry in both dictionaries. The backend stores the choice on `users.preferred_language` and `users.admin_preferred_language` (migration `0123`).
+
+---
+
 # Daily Handoff & Cross-Device Sync — 2026-11-25
 
 > **Status update (2026-11-24):** This handoff was written on 2026-11-22. Production is no longer waiting on migrations `0100`–`0107`. As of 24 Nov 2026 the production API is on `main` `87b65c2` at Alembic `0109`, and the storefront is on `main` `f9373d06` (Cloudflare version `bdc65f69`). For current planning and release facts, start at `docs/README.md`, then `docs/planning/` and `docs/ops/RELEASE_LOG.md`.

@@ -18,6 +18,8 @@ import {
   type PartnerAnalyticsOverview,
 } from "@/lib/mart-api/dropshipper-hybrid";
 import { getMyStore } from "@/lib/mart-api/dropshipper-store";
+import { LanguageSwitch } from "@/lib/i18n/language-switch";
+import { useI18n } from "@/lib/i18n/provider";
 import { cn } from "@/lib/utils";
 
 import {
@@ -53,6 +55,7 @@ function tierLabel(tier: DropshipperProfile["tier"]): string {
 }
 
 export function DropshipperShell({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
   const pathname = usePathname();
   const router = useRouter();
   const { isAuthenticated, isLoading: authLoading, logout } = useCustomerAuth();
@@ -189,7 +192,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
         (subscription.days_remaining !== null && subscription.days_remaining <= 7)),
   );
 
-  const pageTitle = currentDropshipperPageTitle(pathname);
+  const pageTitle = t(`nav.${currentDropshipperPageTitle(pathname)}`);
   const liveStoreUrl = `/s/${storeSlug || profile.shopSlug}`;
 
   const toggleGroup = (id: string) => {
@@ -261,7 +264,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
                     onClick={() => toggleGroup(group.id)}
                     className="flex w-full items-center justify-between px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600"
                   >
-                    <span>{group.label}</span>
+                    <span>{t(`nav.${group.label}`)}</span>
                     <MaterialIcon
                       name={isOpen ? "expand_more" : "chevron_right"}
                       className="text-[14px]"
@@ -277,7 +280,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
                         key={item.href}
                         href={item.href}
                         onClick={() => setMobileOpen(false)}
-                        title={isCollapsed ? item.label : undefined}
+                        title={isCollapsed ? t(`nav.${item.label}`) : undefined}
                         className={cn(
                           "group relative flex items-center rounded-lg text-[13px] font-medium transition-all",
                           isCollapsed ? "justify-center px-0 py-2" : "gap-2.5 px-2.5 py-1.5",
@@ -299,7 +302,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
                           )}
                         />
                         {!isCollapsed ? (
-                          <span className="truncate">{item.label}</span>
+                          <span className="truncate">{t(`nav.${item.label}`)}</span>
                         ) : null}
 
                         {item.badge === "incomplete" && incompleteCount > 0 ? (
@@ -401,19 +404,20 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
                 type="button"
                 onClick={() => setMobileOpen(true)}
                 className="rounded-lg p-1.5 text-slate-700 hover:bg-slate-100 lg:hidden"
-                aria-label="Open menu"
+                aria-label={t("partner.menu")}
               >
                 <MaterialIcon name="menu" className="text-[21px]" />
               </button>
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-slate-900">{pageTitle}</p>
                 <p className="hidden text-[11px] text-slate-400 sm:block">
-                  Partner Portal · {profile.shopName}
+                  {t("partner.portal")} · {profile.shopName}
                 </p>
               </div>
             </div>
 
             <div className="flex items-center gap-2">
+              <LanguageSwitch />
               {/* Active Plan Pill */}
               <Link
                 href="/dropshipper/billing"
@@ -425,7 +429,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
                 )}
               >
                 <MaterialIcon name="workspace_premium" className="text-[14px]" />
-                {planName} Plan
+                {planName} {t("partner.plan")}
               </Link>
 
               {/* Live Store Button */}
@@ -441,7 +445,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
                     storePublished ? "bg-emerald-500" : "bg-amber-400",
                   )}
                 />
-                <span className="hidden sm:inline">Live Store</span>
+                <span className="hidden sm:inline">{t("partner.liveStore")}</span>
                 <MaterialIcon name="open_in_new" className="text-[14px]" />
               </Link>
 

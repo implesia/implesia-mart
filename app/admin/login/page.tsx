@@ -7,6 +7,9 @@ import { useId, useState, useSyncExternalStore } from "react";
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import { SiteLogo } from "@/app/(client)/_components/common/site-logo";
 import { Input } from "@/components/ui/input";
+import { writeLocaleCookies } from "@/lib/i18n/locale";
+import { syncSavedLanguage } from "@/lib/i18n/preferences";
+import { useI18n } from "@/lib/i18n/provider";
 import { MartApiError, loginMart } from "@/lib/mart-api/products";
 import {
   clearPasswordChanged,
@@ -42,6 +45,7 @@ function emailProblem(value: string) {
 
 export default function AdminLoginPage() {
   const router = useRouter();
+  const { t, errorText } = useI18n();
   const formErrorId = useId();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -67,13 +71,15 @@ export default function AdminLoginPage() {
     event.preventDefault();
     const next = {
       email: emailProblem(email),
-      password: password.trim() ? undefined : "Enter a password.",
+      password: password.trim() ? undefined : t("auth.passwordRequired"),
     };
     setErrors(next);
     if (next.email || next.password || pending) return;
     setPending(true);
     try {
       const account = await loginMart(email.trim(), password);
+      const saved = await syncSavedLanguage("admin");
+      if (saved) writeLocaleCookies("admin", saved);
       clearPasswordChanged();
       writeSession(account.email, account.role);
       router.replace("/admin");
@@ -82,8 +88,8 @@ export default function AdminLoginPage() {
       setErrors({
         form:
           error instanceof MartApiError
-            ? error.message
-            : "Sign in failed. Try again.",
+            ? errorText(error.code, error.message)
+            : t("auth.signInFailed"),
       });
     }
   }
@@ -102,14 +108,13 @@ export default function AdminLoginPage() {
         <SiteLogo tone="onDark" priority className="relative h-11 w-44" />
         <div className="relative max-w-md">
           <p className="text-sm font-medium tracking-wide text-[#9fe8e2]">
-            Store admin
+            {t("auth.adminKicker")}
           </p>
           <h2 className="mt-3 text-4xl font-semibold leading-tight tracking-tight">
-            Your shop, ready when you are.
+            {t("auth.adminTitle")}
           </h2>
           <p className="mt-4 text-base leading-relaxed text-white/75">
-            Sign in to update products, follow orders, and edit the pages
-            customers see.
+            {t("auth.adminBody")}
           </p>
         </div>
         <ul className="relative flex flex-col gap-3">
@@ -138,13 +143,13 @@ export default function AdminLoginPage() {
             className="mb-8 h-10 w-40 lg:hidden"
           />
           <p className="text-sm font-medium tracking-wide text-primary lg:hidden">
-            Store admin
+            {t("auth.adminKicker")}
           </p>
           <h1 className="mt-1 text-3xl font-semibold tracking-tight text-neutral-950">
-            Welcome back
+            {t("auth.welcomeBack")}
           </h1>
           <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-            Sign in with your Implesia Mart admin account.
+            {t("auth.adminHint")}
           </p>
 
           {passwordUpdated ? (
@@ -153,7 +158,7 @@ export default function AdminLoginPage() {
               className="mt-5 flex items-start gap-2 rounded-2xl bg-emerald-50 px-3.5 py-3 text-sm leading-relaxed text-emerald-900 ring-1 ring-emerald-100"
             >
               <MaterialIcon name="check_circle" className="mt-0.5 text-[18px]" />
-              <span>Password updated. Sign in with your new password.</span>
+              <span>{t("auth.passwordUpdated")}</span>
             </p>
           ) : null}
 
@@ -175,7 +180,7 @@ export default function AdminLoginPage() {
             aria-describedby={errors.form ? formErrorId : undefined}
           >
             <div>
-              <FieldLabel htmlFor="admin-email">Email</FieldLabel>
+              <FieldLabel htmlFor="admin-email">{t("auth.emailLabel")}</FieldLabel>
               <div className="relative">
                 <MaterialIcon
                   name="mail"
@@ -217,7 +222,7 @@ export default function AdminLoginPage() {
             </div>
 
             <div>
-              <FieldLabel htmlFor="admin-password">Password</FieldLabel>
+              <FieldLabel htmlFor="admin-password">{t("auth.password")}</FieldLabel>
               <div className="relative">
                 <MaterialIcon
                   name="lock"
@@ -290,10 +295,10 @@ export default function AdminLoginPage() {
               className="mt-1 inline-flex h-12 items-center justify-center gap-2 rounded-full bg-primary text-sm font-semibold text-white transition-colors hover:bg-primary/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40 disabled:opacity-60"
             >
               {pending ? (
-                "Signing in…"
+                t("auth.signingIn")
               ) : (
                 <>
-                  Sign in
+                  {t("auth.signIn")}
                   <MaterialIcon name="arrow_forward" className="text-[18px]" />
                 </>
               )}
@@ -305,7 +310,7 @@ export default function AdminLoginPage() {
               href="/"
               className="font-medium text-neutral-700 underline-offset-4 hover:underline"
             >
-              Back to the store
+              {t("auth.backToStore")}
             </Link>
           </p>
         </div>
