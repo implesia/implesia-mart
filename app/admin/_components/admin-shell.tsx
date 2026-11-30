@@ -479,7 +479,7 @@ function SidebarNav({
   onNavigate?: () => void;
   collapsed?: boolean;
 }) {
-  const { t } = useI18n();
+  const { t, tx } = useI18n();
   const [openMap, setOpenMap] = useState<Record<string, boolean>>(() =>
     openMapForPath(pathname),
   );
@@ -508,8 +508,8 @@ function SidebarNav({
       >
         <Link
           href="/admin"
-          aria-label="Implesia Mart"
-          title="Implesia Mart"
+          aria-label={tx("Implesia Mart")}
+          title={tx("Implesia Mart")}
           className={cn(
             "block shrink-0 overflow-hidden",
             collapsed ? "size-9" : "h-9",
@@ -593,7 +593,7 @@ function AdminHeader({
   onChangePassword: () => void;
   onLogout: () => void;
 }) {
-  const { t } = useI18n();
+  const { t, tx } = useI18n();
   const page = currentAdminPage(pathname);
   const [profileOpen, setProfileOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -695,16 +695,16 @@ function AdminHeader({
               </span>
               <span className="block max-w-[120px] truncate text-[10px] font-medium leading-tight text-slate-500">
                 {session.role === "superadmin"
-                  ? "Super Admin"
+                  ? tx("Super Admin")
                   : session.role === "editor"
-                    ? "Editor"
+                    ? tx("Editor")
                     : session.role === "viewer"
-                      ? "Viewer"
+                      ? tx("Viewer")
                       : session.role
                         ? session.role
                             .replaceAll("_", " ")
                             .replace(/\b\w/g, (c) => c.toUpperCase())
-                        : "Administrator"}
+                        : tx("Administrator")}
               </span>
             </span>
             
@@ -796,7 +796,7 @@ function AdminHeader({
 }
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
-  const { t } = useI18n();
+  const { t, tx } = useI18n();
   const pathname = usePathname();
   const router = useRouter();
   const hydrated = useSyncExternalStore(
@@ -1095,19 +1095,19 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     <MaterialIcon name="lock" className="text-[26px]" />
                   </div>
                   <h2 className="text-lg font-bold text-slate-900">
-                    {isRbacRestricted ? "Superadmin Access Required" : "Access Restricted"}
+                    {isRbacRestricted ? tx("Superadmin Access Required") : tx("Access Restricted")}
                   </h2>
                   <p className="mt-2 text-sm text-slate-600">
                     {isRbacRestricted
-                      ? "Access Control (RBAC) is restricted to superadmin accounts. Contact a superadmin if you need elevated permissions."
-                      : "Your role does not currently have permission to view this module. Contact a superadmin to update your access in Roles & Permissions."}
+                      ? tx("Access Control (RBAC) is restricted to superadmin accounts. Contact a superadmin if you need elevated permissions.")
+                      : tx("Your role does not currently have permission to view this module. Contact a superadmin to update your access in Roles & Permissions.")}
                   </p>
                   {pathname !== "/admin" && canReadModule(session.role, session.permissions, "dashboard") ? (
                     <Link
                       href="/admin"
                       className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"
                     >
-                      Return to Dashboard
+                      {tx("Return to Dashboard")}
                     </Link>
                   ) : null}
                 </div>
@@ -1120,7 +1120,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 -ml-2 text-sm font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
                   >
                     <MaterialIcon name="arrow_back" className="text-[18px]" />
-                    Back
+                    {tx("Back")}
                   </Link>
                 </div>
               ) : null}

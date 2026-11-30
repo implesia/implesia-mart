@@ -17,6 +17,7 @@ import {
   useFaqNav,
   useReturnFocus,
 } from "./faq-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -35,6 +36,7 @@ function draftFrom(listing: FaqListing): Draft {
 }
 
 export function FaqListingEditor() {
+  const { tx } = useI18n();
   const [listing, setListing] = useState<FaqListing | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -82,13 +84,13 @@ export function FaqListingEditor() {
       <div className="min-w-0 space-y-4">
         <FaqHeader
           sectionId="listing"
-          title="Results"
-          description="Question count and the empty search message."
+          title={tx("Results")}
+          description={tx("Question count and the empty search message.")}
           editLabel="Edit results"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the results…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the results…")}</p>
       </div>
     );
   }
@@ -100,20 +102,20 @@ export function FaqListingEditor() {
     <div className="min-w-0 space-y-4">
       <FaqHeader
         sectionId="listing"
-        title="Results"
-        description="Question count and the empty search message."
+        title={tx("Results")}
+        description={tx("Question count and the empty search message.")}
         editLabel="Edit results"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <FaqCard
         headingId="faq-listing-card"
-        title="Results"
+        title={tx("Results")}
         description={
           listing.isActive === false
             ? "The count line is hidden. Questions still show."
@@ -127,7 +129,7 @@ export function FaqListingEditor() {
         <div className="rounded-2xl bg-white p-4 ring-1 ring-neutral-200">
           <p className="text-sm text-neutral-500">0{listing.countSuffix || " —"}</p>
           <p className="mt-4 text-sm font-semibold text-neutral-950">
-            {listing.emptyTitle.trim() || "Empty title"}
+            {listing.emptyTitle.trim() || tx("Empty title")}
           </p>
           <p className="mt-1 text-sm text-neutral-600">{listing.emptyBody}</p>
         </div>
@@ -148,6 +150,7 @@ function ListingForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(listing);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -171,8 +174,8 @@ function ListingForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <FaqModal
         titleId="faq-listing-modal-title"
-        title="Edit results"
-        description="The count sits directly after the number. A leading space is kept."
+        title={tx("Edit results")}
+        description={tx("The count sits directly after the number. A leading space is kept.")}
         saving={saving}
         onClose={onClose}
         onSave={save}
@@ -183,20 +186,20 @@ function ListingForm({
         />
         <Labeled
           id={`${formId}-suffix`}
-          label="Count suffix"
+          label={tx("Count suffix")}
           value={draft.countSuffix}
           placeholder=" questions"
           onChange={(countSuffix) => setDraft({ ...draft, countSuffix })}
         />
         <Labeled
           id={`${formId}-empty-title`}
-          label="Empty title"
+          label={tx("Empty title")}
           value={draft.emptyTitle}
           onChange={(emptyTitle) => setDraft({ ...draft, emptyTitle })}
         />
         <Labeled
           id={`${formId}-empty-body`}
-          label="Empty message"
+          label={tx("Empty message")}
           value={draft.emptyBody}
           multiline
           onChange={(emptyBody) => setDraft({ ...draft, emptyBody })}

@@ -13,6 +13,7 @@ import {
   FieldError,
   FieldLabel,
 } from "./admin-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 type FieldErrors = {
   current?: string;
@@ -115,6 +116,7 @@ export function ChangePasswordDialog({
   onClose: () => void;
   onChanged: () => void;
 }) {
+  const { tx } = useI18n();
   const titleId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState("");
@@ -189,10 +191,10 @@ export function ChangePasswordDialog({
             </div>
             <div>
               <h2 id={titleId} className="text-base font-bold text-slate-900">
-                Change password
+                {tx("Change password")}
               </h2>
               <p className="mt-0.5 text-xs font-medium leading-relaxed text-slate-500">
-                After it saves, sign in again with the new password.
+                {tx("After it saves, sign in again with the new password.")}
               </p>
             </div>
           </div>
@@ -200,7 +202,7 @@ export function ChangePasswordDialog({
             type="button"
             onClick={onClose}
             disabled={pending}
-            aria-label="Close"
+            aria-label={tx("Close")}
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 disabled:opacity-50"
           >
             <MaterialIcon name="close" className="text-[18px]" />
@@ -221,8 +223,8 @@ export function ChangePasswordDialog({
           <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
             <PasswordField
               id="admin-current-password"
-              label="Current password"
-              placeholder="Enter your current password"
+              label={tx("Current password")}
+              placeholder={tx("Enter your current password")}
               autoComplete="current-password"
               value={current}
               error={errors.current}
@@ -238,8 +240,8 @@ export function ChangePasswordDialog({
             />
             <PasswordField
               id="admin-new-password"
-              label="New password"
-              placeholder="At least 12 characters"
+              label={tx("New password")}
+              placeholder={tx("At least 12 characters")}
               autoComplete="new-password"
               value={next}
               error={errors.next}
@@ -255,8 +257,8 @@ export function ChangePasswordDialog({
             />
             <PasswordField
               id="admin-confirm-password"
-              label="Confirm new password"
-              placeholder="Repeat the new password"
+              label={tx("Confirm new password")}
+              placeholder={tx("Repeat the new password")}
               autoComplete="new-password"
               value={confirm}
               error={errors.confirm}
@@ -278,7 +280,7 @@ export function ChangePasswordDialog({
                 disabled={pending}
                 className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50 disabled:opacity-50"
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="submit"
@@ -288,10 +290,10 @@ export function ChangePasswordDialog({
                 {pending ? (
                   <>
                     <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                    Updating…
+                    {tx("Updating…")}
                   </>
                 ) : (
-                  "Update password"
+                  tx("Update password")
                 )}
               </button>
             </div>

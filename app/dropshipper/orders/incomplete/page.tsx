@@ -14,6 +14,7 @@ import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
 import { useDropshipperPortal } from "../../_components/dropshipper-shell";
+import { useI18n } from "@/lib/i18n/provider";
 
 const TABS = [
   { value: "", label: "All" },
@@ -33,6 +34,7 @@ function whatsappHref(phone: string, name: string): string {
 }
 
 export default function DropshipperIncompleteOrdersPage() {
+  const { tx } = useI18n();
   const { subscription } = useDropshipperPortal();
   const allowed = subscription?.plan.allow_incomplete_recovery ?? false;
 
@@ -86,12 +88,10 @@ export default function DropshipperIncompleteOrdersPage() {
           <MaterialIcon name="shopping_cart_checkout" className="text-[26px]" />
         </div>
         <h1 className="text-lg font-extrabold text-slate-900">
-          Recover Abandoned Checkouts Automatically
+          {tx("Recover Abandoned Checkouts Automatically")}
         </h1>
         <p className="text-xs leading-relaxed text-slate-600">
-          Incomplete Checkout Recovery captures shopper phone numbers &amp; cart items when they
-          drop off mid-checkout on your storefront, so you can call or WhatsApp them and convert
-          lost ad traffic into confirmed orders.
+          {tx("Incomplete Checkout Recovery captures shopper phone numbers &amp; cart items when they drop off mid-checkout on your storefront, so you can call or WhatsApp them and convert lost ad traffic into confirmed orders.")}
         </p>
         <div className="pt-2">
           <Link
@@ -99,7 +99,7 @@ export default function DropshipperIncompleteOrdersPage() {
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b5e56] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#094c45]"
           >
             <MaterialIcon name="workspace_premium" className="text-[16px]" />
-            Upgrade to Growth Plan
+            {tx("Upgrade to Growth Plan")}
           </Link>
         </div>
       </div>
@@ -111,11 +111,10 @@ export default function DropshipperIncompleteOrdersPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            Incomplete Checkout Recovery
+            {tx("Incomplete Checkout Recovery")}
           </h1>
           <p className="text-xs text-slate-500">
-            Call or WhatsApp shoppers who entered their phone on your storefront checkout and
-            convert them in 1 click.
+            {tx("Call or WhatsApp shoppers who entered their phone on your storefront checkout and convert them in 1 click.")}
           </p>
         </div>
       </div>
@@ -139,7 +138,7 @@ export default function DropshipperIncompleteOrdersPage() {
                 : "bg-slate-100 text-slate-600 hover:bg-slate-200/70",
             )}
           >
-            {t.label}
+            {tx(t.label)}
           </button>
         ))}
       </div>
@@ -149,24 +148,24 @@ export default function DropshipperIncompleteOrdersPage() {
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold text-slate-500">
-                <th className="px-4 py-2.5">Captured</th>
-                <th className="px-4 py-2.5">Shopper</th>
-                <th className="px-4 py-2.5 text-right">Est. Cart Total</th>
-                <th className="px-4 py-2.5">Status</th>
-                <th className="px-4 py-2.5 text-right">Recovery Actions</th>
+                <th className="px-4 py-2.5">{tx("Captured")}</th>
+                <th className="px-4 py-2.5">{tx("Shopper")}</th>
+                <th className="px-4 py-2.5 text-right">{tx("Est. Cart Total")}</th>
+                <th className="px-4 py-2.5">{tx("Status")}</th>
+                <th className="px-4 py-2.5 text-right">{tx("Recovery Actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-10 text-center text-xs text-slate-400">
-                    Loading incomplete checkouts...
+                    {tx("Loading incomplete checkouts...")}
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-10 text-center text-xs text-slate-500">
-                    No incomplete checkouts in this tab.
+                    {tx("No incomplete checkouts in this tab.")}
                   </td>
                 </tr>
               ) : (
@@ -192,7 +191,7 @@ export default function DropshipperIncompleteOrdersPage() {
                       </td>
                       <td className="px-4 py-2.5">
                         <p className="text-xs font-semibold text-slate-900">
-                          {row.customer_name || "Unnamed Shopper"}
+                          {row.customer_name || tx("Unnamed Shopper")}
                         </p>
                         <p className="font-mono text-[11px] text-slate-600">{row.phone}</p>
                         {row.district || row.address ? (
@@ -227,7 +226,7 @@ export default function DropshipperIncompleteOrdersPage() {
                             }}
                             className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                           >
-                            Call
+                            {tx("Call")}
                           </a>
                           <a
                             href={whatsappHref(row.phone, row.customer_name)}
@@ -238,13 +237,13 @@ export default function DropshipperIncompleteOrdersPage() {
                             }}
                             className="rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-700 hover:bg-emerald-100"
                           >
-                            WhatsApp
+                            {tx("WhatsApp")}
                           </a>
                           <Link
                             href={`/dropshipper/orders/new?${convertParams.toString()}`}
                             className="rounded-lg bg-[#0b5e56] px-2.5 py-1 text-xs font-bold text-white hover:bg-[#094c45]"
                           >
-                            Convert to Order
+                            {tx("Convert to Order")}
                           </Link>
                           {row.status !== "dismissed" ? (
                             <button
@@ -253,7 +252,7 @@ export default function DropshipperIncompleteOrdersPage() {
                               onClick={() => void setStatus(row.id, "dismissed")}
                               className="rounded-lg border border-slate-200 px-2 py-1 text-xs font-semibold text-slate-500 hover:bg-slate-100"
                             >
-                              Dismiss
+                              {tx("Dismiss")}
                             </button>
                           ) : null}
                         </div>

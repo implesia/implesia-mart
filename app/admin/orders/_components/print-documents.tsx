@@ -1,3 +1,5 @@
+"use client";
+
 import { code128Svg } from "@/lib/admin/barcode";
 import {
   PAYMENT_METHOD_LABEL,
@@ -13,6 +15,7 @@ import {
 import { qrSvg } from "@/lib/admin/qr";
 import { mediaUrl } from "@/lib/mart-api/products";
 import { formatTaka } from "@/lib/mart-mock/store";
+import { useI18n } from "@/lib/i18n/provider";
 
 const LOGO = "/images/common/logo.png";
 
@@ -27,6 +30,7 @@ function OrderBrandHeader({
   order: PrintOrder;
   compact?: boolean;
 }) {
+  const { tx } = useI18n();
   if (!isWhiteLabelOrder(order)) {
     return (
       <BrandLogo
@@ -63,7 +67,7 @@ function OrderBrandHeader({
         </p>
         {shopPhone ? (
           <p className={compact ? "text-[10px] text-neutral-600" : "text-xs text-neutral-600"}>
-            Helpline: {shopPhone}
+            {tx("Helpline:")} {shopPhone}
           </p>
         ) : null}
       </div>
@@ -127,12 +131,13 @@ function BrandLogo({
   height: number;
   className: string;
 }) {
+  const { tx } = useI18n();
   return (
     // Same-origin raster, not next/image, so the PDF capture can read the pixels.
     // eslint-disable-next-line @next/next/no-img-element
     <img
       src={LOGO}
-      alt="Implesia Mart"
+      alt={tx("Implesia Mart")}
       width={width}
       height={height}
       className={className}
@@ -174,6 +179,7 @@ function Qr({ value, moduleSize }: { value: string; moduleSize: number }) {
 }
 
 function InvoiceSheet({ order }: { order: PrintOrder }) {
+  const { tx } = useI18n();
   const heading = invoiceHeading(order);
   const discount = order.manualDiscount + (order.couponDiscount ?? 0);
   const courier = [
@@ -185,18 +191,18 @@ function InvoiceSheet({ order }: { order: PrintOrder }) {
       <header className="flex items-start justify-between gap-4">
         <OrderBrandHeader order={order} />
         <p className="text-xs font-semibold tracking-wide text-neutral-500 uppercase">
-          Invoice
+          {tx("Invoice")}
         </p>
       </header>
       <div className="mt-3 grid gap-0.5">
         <p>
-          <span className="text-neutral-500">Invoice ID</span>
+          <span className="text-neutral-500">{tx("Invoice ID")}</span>
         </p>
         <p className="font-semibold">{heading.invoiceId || "—"}</p>
-        <p className="mt-1 text-neutral-500">Order no</p>
+        <p className="mt-1 text-neutral-500">{tx("Order no")}</p>
         <p className="font-semibold">{heading.orderNumber}</p>
       </div>
-      <p className="mt-2 text-neutral-700">Created: {heading.created}</p>
+      <p className="mt-2 text-neutral-700">{tx("Created:")} {heading.created}</p>
       {/* TODO: Add estimated delivery */}
       {/* {heading.estimatedDelivery ? (
         <p className="text-neutral-700">
@@ -212,12 +218,12 @@ function InvoiceSheet({ order }: { order: PrintOrder }) {
       <table className="mt-3 w-full text-left">
         <thead>
           <tr className="border-b border-neutral-300 text-[11px] text-neutral-500">
-            <th className="py-1 font-medium">Item</th>
+            <th className="py-1 font-medium">{tx("Item")}</th>
             <th className="py-1 font-medium">SKU</th>
-            <th className="py-1 font-medium">Product ID</th>
-            <th className="py-1 text-right font-medium">Qty</th>
-            <th className="py-1 text-right font-medium">Unit price</th>
-            <th className="py-1 text-right font-medium">Line total</th>
+            <th className="py-1 font-medium">{tx("Product ID")}</th>
+            <th className="py-1 text-right font-medium">{tx("Qty")}</th>
+            <th className="py-1 text-right font-medium">{tx("Unit price")}</th>
+            <th className="py-1 text-right font-medium">{tx("Line total")}</th>
           </tr>
         </thead>
         <tbody>
@@ -252,46 +258,46 @@ function InvoiceSheet({ order }: { order: PrintOrder }) {
         </tbody>
       </table>
       <dl className="mt-2 ml-auto w-full max-w-[220px] space-y-0.5">
-        <Row label="Subtotal" value={formatTaka(order.subtotal)} />
+        <Row label={tx("Subtotal")} value={formatTaka(order.subtotal)} />
         <Row
-          label="Discount"
+          label={tx("Discount")}
           value={discount > 0 ? `−${formatTaka(discount)}` : formatTaka(0)}
         />
-        <Row label="Delivery" value={formatTaka(order.shipping)} />
-        <Row label="Total" value={formatTaka(order.total)} strong />
+        <Row label={tx("Delivery")} value={formatTaka(order.shipping)} />
+        <Row label={tx("Total")} value={formatTaka(order.total)} strong />
         <div className="flex items-baseline justify-between gap-3 border-t border-neutral-300 pt-1">
-          <dt className="font-semibold">COD due</dt>
+          <dt className="font-semibold">{tx("COD due")}</dt>
           <dd className="text-base font-bold tabular-nums">
             {formatTaka(order.dueAmount)}
           </dd>
         </div>
       </dl>
       <p className="mt-2">
-        Payment:{" "}
+        {tx("Payment:")}{" "}
         {isPaymentMethod(order.paymentMethod)
-          ? PAYMENT_METHOD_LABEL[order.paymentMethod]
+          ? tx(PAYMENT_METHOD_LABEL[order.paymentMethod])
           : order.paymentMethod}
         {" · "}
         {isPaymentStatus(order.paymentStatus)
-          ? PAYMENT_STATUS_LABEL[order.paymentStatus]
+          ? tx(PAYMENT_STATUS_LABEL[order.paymentStatus])
           : order.paymentStatus}
       </p>
       {courier.length > 0 ? (
         <p className="mt-1">
           {order.courierName.trim() ? (
-            <span>Courier: {order.courierName.trim()}</span>
+            <span>{tx("Courier:")} {order.courierName.trim()}</span>
           ) : null}
           {order.courierName.trim() && order.trackingNumber.trim()
             ? " · "
             : null}
           {order.trackingNumber.trim() ? (
-            <span>Tracking ID: {order.trackingNumber.trim()}</span>
+            <span>{tx("Tracking ID:")} {order.trackingNumber.trim()}</span>
           ) : null}
         </p>
       ) : null}
       {order.notes.trim() ? (
         <p className="mt-1">
-          <span className="font-semibold">Note. </span>
+          <span className="font-semibold">{tx("Note.")} </span>
           {order.notes}
         </p>
       ) : null}
@@ -312,6 +318,7 @@ function InvoiceSheet({ order }: { order: PrintOrder }) {
 }
 
 function LabelSheet({ order }: { order: PrintOrder }) {
+  const { tx } = useI18n();
   const label = packetLabelModel(order);
   return (
     <article className="sheet-label mx-auto flex h-[6in] w-[4in] flex-col overflow-hidden bg-white p-3 text-[13px] leading-snug text-neutral-950 shadow-sm ring-1 ring-neutral-200 print:mx-0 print:shadow-none print:ring-0">
@@ -334,7 +341,7 @@ function LabelSheet({ order }: { order: PrintOrder }) {
         <p>{label.phone}</p>
         {label.address ? <p className="max-w-full">{label.address}</p> : null}
         <p className="mt-3">
-          COD amount{" "}
+          {tx("COD amount")}{" "}
           <span className="text-xl font-bold tabular-nums">
             {formatTaka(label.dueAmount)}
           </span>

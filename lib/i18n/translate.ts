@@ -1,5 +1,6 @@
-import { bn, en, type Messages } from "./messages";
 import type { Locale } from "./locale";
+import { bn, en, type Messages } from "./messages";
+import { phraseBn, phraseEn } from "./phrases";
 
 const dictionaries: Record<Locale, Messages> = { en, bn: bn satisfies Messages };
 
@@ -28,6 +29,17 @@ export function translate(locale: Locale, key: string): string {
     console.warn(`[i18n] missing ${locale} key "${key}", using English`);
   }
   return lookup(dictionaries.en, key) ?? key.split(".").at(-1) ?? key;
+}
+
+/** Translate a whole source sentence. English sources stay identical in English. */
+export function phrase(locale: Locale, src: string): string {
+  const table = locale === "bn" ? phraseBn : phraseEn;
+  const hit = table[src];
+  if (hit !== undefined) return hit;
+  if (locale !== "en" && process.env.NODE_ENV !== "production") {
+    console.warn(`[i18n] missing ${locale} phrase, using English`);
+  }
+  return phraseEn[src] ?? src;
 }
 
 export function errorText(locale: Locale, code: string | null | undefined, fallback?: string): string {

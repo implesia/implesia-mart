@@ -56,8 +56,10 @@ import {
 } from "@/lib/realtime/chat-sound";
 import { useRealtimeConnection, useRealtimeEvent } from "@/lib/realtime/use-realtime";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 function CustomerMessagesContent() {
+  const { tx } = useI18n();
   const searchParams = useSearchParams();
   const deepLinkId = extractConversationIdFromSearch(searchParams);
   const { customer, isAuthenticated } = useCustomerAuth();
@@ -464,7 +466,7 @@ function CustomerMessagesContent() {
       <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-neutral-200/90 bg-white p-4 shadow-2xs dark:border-white/10 dark:bg-[#131c1b]">
         <div>
           <h2 className="text-base font-bold text-neutral-950 dark:text-white">
-            Live Support Messages
+            {tx("Live Support Messages")}
           </h2>
           <p className="mt-0.5 flex items-center gap-1.5 text-xs text-neutral-500 dark:text-neutral-400">
             <span
@@ -478,8 +480,8 @@ function CustomerMessagesContent() {
               )}
             />
             {wsState === "connected"
-              ? "Live connection active · Messages update in real time"
-              : "Connected via sync · Our support team replies promptly"}
+              ? tx("Live connection active · Messages update in real time")
+              : tx("Connected via sync · Our support team replies promptly")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -498,7 +500,7 @@ function CustomerMessagesContent() {
               name={soundEnabled ? "volume_up" : "volume_off"}
               className="text-[16px]"
             />
-            <span>{soundEnabled ? "Sound On" : "Muted"}</span>
+            <span>{soundEnabled ? tx("Sound On") : tx("Muted")}</span>
           </button>
 
           {permission === "default" ? (
@@ -510,7 +512,7 @@ function CustomerMessagesContent() {
               className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition hover:bg-emerald-100 dark:border-emerald-800/60 dark:bg-emerald-950/50 dark:text-emerald-300"
             >
               <MaterialIcon name="notifications_active" className="text-[16px]" />
-              <span>Enable Browser Alerts</span>
+              <span>{tx("Enable Browser Alerts")}</span>
             </button>
           ) : null}
 
@@ -522,7 +524,7 @@ function CustomerMessagesContent() {
             className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white shadow-xs transition hover:bg-emerald-800"
           >
             <MaterialIcon name="add_comment" className="text-[17px]" />
-            <span>Start New Support Chat</span>
+            <span>{tx("Start New Support Chat")}</span>
           </button>
         </div>
       </div>
@@ -543,12 +545,12 @@ function CustomerMessagesContent() {
           )}
         >
           <div className="border-b border-neutral-100 px-4 py-3 text-xs font-bold uppercase tracking-wider text-neutral-400 dark:border-white/10">
-            Your Conversations ({conversations.length})
+            {tx("Your Conversations (")}{conversations.length})
           </div>
           <div className="flex-1 divide-y divide-neutral-100 overflow-y-auto dark:divide-white/5">
             {loadingList ? (
               <div className="p-6 text-center text-xs text-neutral-500">
-                Loading conversations...
+                {tx("Loading conversations...")}
               </div>
             ) : conversations.length === 0 ? (
               <div className="flex flex-col items-center justify-center p-8 text-center">
@@ -557,10 +559,10 @@ function CustomerMessagesContent() {
                   className="mb-2 text-[32px] text-neutral-300"
                 />
                 <p className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">
-                  No support chats yet
+                  {tx("No support chats yet")}
                 </p>
                 <p className="mt-1 text-xs text-neutral-500">
-                  Need help with an order, delivery, or sizing? Start a chat anytime.
+                  {tx("Need help with an order, delivery, or sizing? Start a chat anytime.")}
                 </p>
                 <button
                   type="button"
@@ -568,7 +570,7 @@ function CustomerMessagesContent() {
                   className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 py-2 text-xs font-bold text-white hover:bg-emerald-800"
                 >
                   <MaterialIcon name="chat" className="text-[15px]" />
-                  <span>Start Chat</span>
+                  <span>{tx("Start Chat")}</span>
                 </button>
               </div>
             ) : (
@@ -606,7 +608,7 @@ function CustomerMessagesContent() {
                             unread ? "font-extrabold" : "font-bold",
                           )}
                         >
-                          {conv.subject || "Support Conversation"}
+                          {conv.subject || tx("Support Conversation")}
                         </span>
                         <span className="shrink-0 text-[11px] text-neutral-400">
                           {formatChatTime(conv.lastMessageAt || conv.createdAt)}
@@ -620,7 +622,7 @@ function CustomerMessagesContent() {
                             : "text-neutral-500 dark:text-neutral-400",
                         )}
                       >
-                        {conv.lastMessagePreview || "No messages yet"}
+                        {conv.lastMessagePreview || tx("No messages yet")}
                       </p>
                       <div className="mt-1.5 flex items-center justify-between gap-2">
                         <span
@@ -656,10 +658,10 @@ function CustomerMessagesContent() {
             <div className="flex flex-1 flex-col items-center justify-center p-8 text-center text-neutral-500">
               <MaterialIcon name="support_agent" className="mb-2 text-[40px] text-emerald-600/50" />
               <p className="text-sm font-semibold text-neutral-800 dark:text-neutral-200">
-                Select a conversation or start a new chat
+                {tx("Select a conversation or start a new chat")}
               </p>
               <p className="mt-1 max-w-xs text-xs">
-                Messages appear in real time and you can attach photos directly.
+                {tx("Messages appear in real time and you can attach photos directly.")}
               </p>
             </div>
           ) : (
@@ -671,7 +673,7 @@ function CustomerMessagesContent() {
                     type="button"
                     onClick={() => setMobileShowThread(false)}
                     className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg border border-neutral-200 text-neutral-600 md:hidden dark:border-white/10 dark:text-neutral-300"
-                    aria-label="Back to conversations"
+                    aria-label={tx("Back to conversations")}
                   >
                     <MaterialIcon name="arrow_back" className="text-[18px]" />
                   </button>
@@ -684,17 +686,17 @@ function CustomerMessagesContent() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <h3 className="truncate text-sm font-bold text-neutral-950 dark:text-white">
-                        {activeConversation.subject || "Support Conversation"}
+                        {activeConversation.subject || tx("Support Conversation")}
                       </h3>
                       <ChatRoleBadge role="Staff" />
                     </div>
                     <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
                       {activeConversation.assignedStaff
                         ? `Handled by ${activeConversation.assignedStaff.fullName}`
-                        : "Implesia Mart Support Team"}
+                        : tx("Implesia Mart Support Team")}
                       {" · "}
                       <span className="font-medium text-emerald-600 dark:text-emerald-400">
-                        {wsState === "connected" ? "Active now" : "Online"}
+                        {wsState === "connected" ? tx("Active now") : tx("Online")}
                       </span>
                     </p>
                   </div>
@@ -719,18 +721,18 @@ function CustomerMessagesContent() {
                       onClick={() => void handleLoadOlder()}
                       className="rounded-full border border-neutral-200 bg-white px-3.5 py-1 text-xs font-semibold text-neutral-700 shadow-2xs transition hover:bg-neutral-50 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-neutral-200"
                     >
-                      {loadingOlder ? "Loading..." : "Load older messages"}
+                      {loadingOlder ? tx("Loading...") : tx("Load older messages")}
                     </button>
                   </div>
                 ) : null}
 
                 {loadingMessages ? (
                   <div className="flex flex-1 items-center justify-center text-xs text-neutral-500">
-                    Loading messages...
+                    {tx("Loading messages...")}
                   </div>
                 ) : groupedMessages.length === 0 ? (
                   <div className="flex flex-1 items-center justify-center text-xs text-neutral-500">
-                    Send your first message below to connect with support.
+                    {tx("Send your first message below to connect with support.")}
                   </div>
                 ) : (
                   groupedMessages.map((entry) => {
@@ -803,7 +805,7 @@ function CustomerMessagesContent() {
                                 {/* eslint-disable-next-line @next/next/no-img-element */}
                                 <img
                                   src={msg.attachmentUrl}
-                                  alt="Message attachment"
+                                  alt={tx("Message attachment")}
                                   className="max-h-56 w-auto rounded-xl object-cover"
                                 />
                               </button>
@@ -814,7 +816,7 @@ function CustomerMessagesContent() {
                           </div>
                           {isLastInGroup ? (
                             <span className="mt-1 px-1 text-[10px] text-neutral-400">
-                              {mine ? "You" : msg.senderName || "Support"} ·{" "}
+                              {mine ? tx("You") : msg.senderName || tx("Support")} ·{" "}
                               {formatChatTime(msg.createdAt)}
                             </span>
                           ) : null}
@@ -859,17 +861,17 @@ function CustomerMessagesContent() {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src={attachment.previewUrl}
-                    alt="Attachment preview"
+                    alt={tx("Attachment preview")}
                     className="size-12 rounded-lg object-cover ring-1 ring-neutral-200"
                   />
                   <span className="flex-1 text-xs font-medium text-neutral-600 dark:text-neutral-300">
-                    Image attached · Ready to send
+                    {tx("Image attached · Ready to send")}
                   </span>
                   <button
                     type="button"
                     onClick={() => setAttachment(null)}
                     className="rounded-lg p-1 text-neutral-400 hover:bg-neutral-200/60 hover:text-rose-600"
-                    aria-label="Remove attachment"
+                    aria-label={tx("Remove attachment")}
                   >
                     <MaterialIcon name="close" className="text-[18px]" />
                   </button>
@@ -889,8 +891,8 @@ function CustomerMessagesContent() {
                   type="button"
                   disabled={uploading}
                   onClick={() => fileInputRef.current?.click()}
-                  title="Upload image"
-                  aria-label="Upload image"
+                  title={tx("Upload image")}
+                  aria-label={tx("Upload image")}
                   className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl border border-neutral-200 text-neutral-600 transition hover:bg-neutral-50 disabled:opacity-40 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/5"
                 >
                   <MaterialIcon
@@ -907,7 +909,7 @@ function CustomerMessagesContent() {
                   }}
                   onKeyDown={handleKeyDown}
                   onPaste={(e) => void handlePaste(e)}
-                  placeholder="Type your message... (Enter to send, Ctrl+V to paste image)"
+                  placeholder={tx("Type your message... (Enter to send, Ctrl+V to paste image)")}
                   maxLength={2000}
                   className="max-h-32 min-h-10 flex-1 resize-none rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-white"
                 />
@@ -917,7 +919,7 @@ function CustomerMessagesContent() {
                   onClick={() => void handleSend()}
                   className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-xs font-bold text-white transition hover:bg-emerald-800 disabled:opacity-40"
                 >
-                  <span>{sending ? "Sending..." : "Send"}</span>
+                  <span>{sending ? tx("Sending...") : tx("Send")}</span>
                   <MaterialIcon name="send" className="text-[16px]" />
                 </button>
               </div>
@@ -932,7 +934,7 @@ function CustomerMessagesContent() {
         <div
           role="dialog"
           aria-modal="true"
-          aria-label="Start New Support Chat"
+          aria-label={tx("Start New Support Chat")}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
         >
           <form
@@ -941,12 +943,12 @@ function CustomerMessagesContent() {
           >
             <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-4 dark:border-white/10">
               <h3 className="text-base font-bold text-neutral-950 dark:text-white">
-                Start New Support Chat
+                {tx("Start New Support Chat")}
               </h3>
               <button
                 type="button"
                 onClick={() => setModalOpen(false)}
-                aria-label="Close modal"
+                aria-label={tx("Close modal")}
                 className="rounded-lg p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
               >
                 <MaterialIcon name="close" className="text-[20px]" />
@@ -955,7 +957,7 @@ function CustomerMessagesContent() {
             <div className="space-y-4 p-5">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-                  Topic / Subject
+                  {tx("Topic / Subject")}
                 </label>
                 <input
                   type="text"
@@ -963,24 +965,24 @@ function CustomerMessagesContent() {
                   maxLength={200}
                   value={newSubject}
                   onChange={(e) => setNewSubject(e.target.value)}
-                  placeholder="e.g., Delivery status, size question, exchange request"
+                  placeholder={tx("e.g., Delivery status, size question, exchange request")}
                   className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-sm focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-white"
                 />
               </div>
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-                  Related Order (Optional)
+                  {tx("Related Order (Optional)")}
                 </label>
                 <select
                   value={newOrderId}
                   onChange={(e) => setNewOrderId(e.target.value)}
                   className="w-full rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-sm focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-white"
                 >
-                  <option value="">General inquiry (no specific order)</option>
+                  <option value="">{tx("General inquiry (no specific order)")}</option>
                   {recentOrders.map((o) => (
                     <option key={o.id} value={o.id}>
-                      #{o.number} · {o.status} · ৳{o.total.toLocaleString("en-US")}
+                      #{o.number} · {o.status} {tx("· ৳")}{o.total.toLocaleString("en-US")}
                     </option>
                   ))}
                 </select>
@@ -988,14 +990,14 @@ function CustomerMessagesContent() {
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-neutral-700 dark:text-neutral-300">
-                  Message
+                  {tx("Message")}
                 </label>
                 <textarea
                   rows={3}
                   maxLength={2000}
                   value={newInitialMessage}
                   onChange={(e) => setNewInitialMessage(e.target.value)}
-                  placeholder="Describe how our support team can help you..."
+                  placeholder={tx("Describe how our support team can help you...")}
                   className="w-full resize-none rounded-xl border border-neutral-200 bg-neutral-50 px-3.5 py-2.5 text-sm focus:border-emerald-600 focus:bg-white focus:outline-none dark:border-white/10 dark:bg-white/5 dark:text-white"
                 />
               </div>
@@ -1006,14 +1008,14 @@ function CustomerMessagesContent() {
                 onClick={() => setModalOpen(false)}
                 className="rounded-xl border border-neutral-200 px-4 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 dark:border-white/10 dark:text-neutral-300"
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="submit"
                 disabled={creating || !newSubject.trim()}
                 className="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white transition hover:bg-emerald-800 disabled:opacity-40"
               >
-                {creating ? "Starting..." : "Start Chat"}
+                {creating ? tx("Starting...") : tx("Start Chat")}
               </button>
             </div>
           </form>
@@ -1024,11 +1026,12 @@ function CustomerMessagesContent() {
 }
 
 export default function CustomerMessagesPage() {
+  const { tx } = useI18n();
   return (
     <Suspense
       fallback={
         <div className="rounded-2xl border border-neutral-200/90 bg-white p-8 text-center text-xs text-neutral-500">
-          Loading messages...
+          {tx("Loading messages...")}
         </div>
       }
     >

@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 
 import { adminButtonClass } from "../../_components/admin-ui";
 import { CategoryQuickCreate } from "./category-quick-create";
+import { useI18n } from "@/lib/i18n/provider";
 
 const LEVEL_LABEL = ["Category", "Subcategory", "Sub-subcategory"];
 
@@ -36,6 +37,7 @@ export function CategoryCascade({
   onChange: (id: string, trail: string) => void;
   error?: string;
 }) {
+  const { tx } = useI18n();
   const baseId = useId();
   const [items, setItems] = useState<CategoryTile[] | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -94,7 +96,7 @@ export function CategoryCascade({
     return (
       <div className="space-y-3">
         <p className="text-sm text-neutral-600">
-          There are no categories yet. Create the first one here; the product will be placed in it.
+          {tx("There are no categories yet. Create the first one here; the product will be placed in it.")}
         </p>
         <CategoryQuickCreate items={items} selectedId="" onCreated={created} />
         {error ? (
@@ -129,7 +131,7 @@ export function CategoryCascade({
                 }}
                 className={cn(fieldClass, index === 0 && error && "border-red-400")}
               >
-                <option value="">{index === 0 ? "Choose a category" : "None (keep above)"}</option>
+                <option value="">{index === 0 ? tx("Choose a category") : tx("None (keep above)")}</option>
                 {level.options.map((option) => (
                   <option key={option.id} value={option.id}>
                     {option.label}
@@ -162,7 +164,7 @@ export function CategoryCascade({
           }}
           className={cn(adminButtonClass.quiet, "h-11 -ml-3")}
         >
-          + New category
+          {tx("+ New category")}
         </button>
       )}
       <p role="status" className="text-sm text-emerald-800 empty:hidden">

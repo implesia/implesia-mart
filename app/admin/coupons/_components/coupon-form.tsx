@@ -20,10 +20,12 @@ import { cn } from "@/lib/utils";
 
 import { adminButtonClass, adminFieldClass } from "../../_components/admin-ui";
 import { useInventoryWriter } from "../../inventory/_components/use-inventory-role";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Choice = { id: string; label: string };
 
 export function CouponForm({ couponId }: { couponId?: string }) {
+  const { tx } = useI18n();
   const router = useRouter();
   const formId = useId();
   const canWrite = useInventoryWriter();
@@ -134,7 +136,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
       {locked ? (
         <div className="flex items-center gap-3 rounded-xl border border-neutral-200 bg-neutral-100 px-4 py-3 text-sm text-neutral-700 dark:border-neutral-800 dark:bg-neutral-800/60 dark:text-neutral-300">
           <MaterialIcon name="lock" className="text-[18px] text-neutral-400" />
-          <span>You have view-only access. An editor role is required to make changes.</span>
+          <span>{tx("You have view-only access. An editor role is required to make changes.")}</span>
         </div>
       ) : null}
 
@@ -163,14 +165,14 @@ export function CouponForm({ couponId }: { couponId?: string }) {
                 {values.freeDelivery ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                     <MaterialIcon name="local_shipping" className="text-[12px]" />
-                    Free Delivery
+                    {tx("Free Delivery")}
                   </span>
                 ) : null}
               </div>
               <p className="mt-1 text-xs text-neutral-500 sm:text-sm">
                 {Number(values.minOrderAmount) > 0
                   ? `Min. order ৳${Number(values.minOrderAmount).toLocaleString("en-US")}`
-                  : "No minimum purchase required"}
+                  : tx("No minimum purchase required")}
                 {values.maxDiscount ? ` · Max discount cap ৳${values.maxDiscount}` : ""}
                 {values.firstOrderOnly ? " · 1st order only" : ""}
               </p>
@@ -187,7 +189,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
               )}
             >
               <span className={cn("size-2 rounded-full", values.isActive ? "bg-emerald-500" : "bg-neutral-400")} />
-              {values.isActive ? "Will be Active" : "Disabled (Inactive)"}
+              {values.isActive ? tx("Will be Active") : tx("Disabled (Inactive)")}
             </span>
           </div>
         </div>
@@ -199,7 +201,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
           <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <MaterialIcon name="pin" className="text-[16px]" />
           </span>
-          <h2 className="text-base font-bold text-neutral-900 dark:text-white">Coupon Code & Status</h2>
+          <h2 className="text-base font-bold text-neutral-900 dark:text-white">{tx("Coupon Code & Status")}</h2>
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
@@ -207,7 +209,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
           <div className="sm:col-span-2">
             <Field
               id={`${formId}-code`}
-              label="Coupon Code"
+              label={tx("Coupon Code")}
               help="Customers type this at checkout. 3–32 letters, numbers, hyphens, or underscores."
               error={errors.code}
             >
@@ -227,7 +229,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
                       adminFieldClass,
                       "pl-9 font-mono font-bold tracking-wider uppercase text-neutral-900 focus:border-primary focus:ring-primary/20 dark:text-white"
                     )}
-                    placeholder="e.g. FLASH20"
+                    placeholder={tx("e.g. FLASH20")}
                     autoComplete="off"
                   />
                 </div>
@@ -242,7 +244,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
                   )}
                 >
                   <MaterialIcon name="casino" className="text-[18px]" />
-                  <span>Generate Code</span>
+                  <span>{tx("Generate Code")}</span>
                 </button>
               </div>
             </Field>
@@ -254,7 +256,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
               checked={values.isActive}
               disabled={locked}
               onChange={(checked) => set("isActive", checked)}
-              label="Enable this coupon"
+              label={tx("Enable this coupon")}
               help="Turn off to temporarily stop customers from using this code without deleting it."
             />
           </div>
@@ -267,14 +269,14 @@ export function CouponForm({ couponId }: { couponId?: string }) {
           <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <MaterialIcon name="percent" className="text-[16px]" />
           </span>
-          <h2 className="text-base font-bold text-neutral-900 dark:text-white">Discount & Pricing Rules</h2>
+          <h2 className="text-base font-bold text-neutral-900 dark:text-white">{tx("Discount & Pricing Rules")}</h2>
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
           {/* Discount Type */}
           <Field
             id={`${formId}-type`}
-            label="Discount Type"
+            label={tx("Discount Type")}
             help="Percentage takes a relative cut; Fixed amount subtracts a flat Taka discount."
           >
             <select
@@ -284,8 +286,8 @@ export function CouponForm({ couponId }: { couponId?: string }) {
               onChange={(event) => set("discountType", event.target.value === "fixed" ? "fixed" : "percent")}
               className={cn(adminFieldClass, "cursor-pointer focus:border-primary")}
             >
-              <option value="percent">Percentage Discount (%)</option>
-              <option value="fixed">Fixed Amount Discount (৳)</option>
+              <option value="percent">{tx("Percentage Discount (%)")}</option>
+              <option value="fixed">{tx("Fixed Amount Discount (৳)")}</option>
             </select>
           </Field>
 
@@ -320,7 +322,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
           {values.discountType === "percent" ? (
             <Field
               id={`${formId}-cap`}
-              label="Maximum Discount Cap (৳)"
+              label={tx("Maximum Discount Cap (৳)")}
               help="The highest discount this coupon can provide. Leave empty for no ceiling."
               error={errors.maxDiscount}
             >
@@ -332,7 +334,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
                   disabled={locked}
                   onChange={(event) => set("maxDiscount", event.target.value)}
                   className={cn(adminFieldClass, "pr-8 focus:border-primary")}
-                  placeholder="No limit"
+                  placeholder={tx("No limit")}
                 />
                 <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-xs font-bold text-neutral-400">
                   ৳
@@ -344,7 +346,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
           {/* Minimum Order Amount */}
           <Field
             id={`${formId}-min`}
-            label="Minimum Purchase Requirement (৳)"
+            label={tx("Minimum Purchase Requirement (৳)")}
             help="Cart total must equal or exceed this amount before the coupon can be applied. 0 = no minimum."
             error={errors.minOrderAmount}
           >
@@ -372,7 +374,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
               checked={values.freeDelivery}
               disabled={locked}
               onChange={(checked) => set("freeDelivery", checked)}
-              label="Free Shipping / Delivery"
+              label={tx("Free Shipping / Delivery")}
               help="Sets delivery fee to ৳0 when this coupon is applied at checkout."
             />
           </div>
@@ -382,7 +384,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
               checked={values.firstOrderOnly}
               disabled={locked}
               onChange={(checked) => set("firstOrderOnly", checked)}
-              label="First-time customers only"
+              label={tx("First-time customers only")}
               help="Valid only for customer phone numbers with zero previous orders."
             />
           </div>
@@ -395,14 +397,14 @@ export function CouponForm({ couponId }: { couponId?: string }) {
           <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <MaterialIcon name="schedule" className="text-[16px]" />
           </span>
-          <h2 className="text-base font-bold text-neutral-900 dark:text-white">Schedule & Usage Quota</h2>
+          <h2 className="text-base font-bold text-neutral-900 dark:text-white">{tx("Schedule & Usage Quota")}</h2>
         </div>
 
         <div className="grid gap-5 sm:grid-cols-2">
           {/* Start Date */}
           <Field
             id={`${formId}-start`}
-            label="Start Date & Time (Dhaka Time)"
+            label={tx("Start Date & Time (Dhaka Time)")}
             help="When the code becomes redeemable. Leave empty to activate immediately."
             error={errors.startsAt}
           >
@@ -419,7 +421,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
           {/* End Date */}
           <Field
             id={`${formId}-end`}
-            label="Expiration Date & Time (Dhaka Time)"
+            label={tx("Expiration Date & Time (Dhaka Time)")}
             help="When the code expires. Leave blank for indefinite validity."
             error={errors.endsAt}
           >
@@ -436,7 +438,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
           {/* Total Usage Limit */}
           <Field
             id={`${formId}-total-limit`}
-            label="Total Usage Limit"
+            label={tx("Total Usage Limit")}
             help="Max number of times this code can be used across all shoppers. Leave empty for unlimited."
             error={errors.usageLimitTotal}
           >
@@ -447,14 +449,14 @@ export function CouponForm({ couponId }: { couponId?: string }) {
               disabled={locked}
               onChange={(event) => set("usageLimitTotal", event.target.value)}
               className={cn(adminFieldClass, "focus:border-primary")}
-              placeholder="e.g. 500 (Leave empty for unlimited)"
+              placeholder={tx("e.g. 500 (Leave empty for unlimited)")}
             />
           </Field>
 
           {/* Per Phone Usage Limit */}
           <Field
             id={`${formId}-phone-limit`}
-            label="Per-Customer Usage Limit"
+            label={tx("Per-Customer Usage Limit")}
             help="Max times a single customer phone number can redeem this voucher."
             error={errors.usageLimitPerPhone}
           >
@@ -465,7 +467,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
               disabled={locked}
               onChange={(event) => set("usageLimitPerPhone", event.target.value)}
               className={cn(adminFieldClass, "focus:border-primary")}
-              placeholder="e.g. 1 (Leave empty for unlimited)"
+              placeholder={tx("e.g. 1 (Leave empty for unlimited)")}
             />
           </Field>
         </div>
@@ -474,7 +476,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
       {/* SECTION 4: Product & Category Eligibility */}
       <section className="grid gap-5 md:grid-cols-2">
         <Picker
-          title="Product Eligibility"
+          title={tx("Product Eligibility")}
           help="Leave empty to apply to all products. Otherwise cart must contain at least one of these."
           icon="inventory_2"
           query={productQuery}
@@ -485,7 +487,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
           onToggle={(id) => toggle("productIds", id)}
         />
         <Picker
-          title="Category Eligibility"
+          title={tx("Category Eligibility")}
           help="Leave empty to allow all categories. Selecting a category includes its subcategories."
           icon="category"
           query={categoryQuery}
@@ -511,17 +513,17 @@ export function CouponForm({ couponId }: { couponId?: string }) {
           {saving ? (
             <span className="flex items-center gap-2">
               <span className="size-4 animate-spin rounded-full border-2 border-white border-t-transparent" />
-              <span>Saving…</span>
+              <span>{tx("Saving…")}</span>
             </span>
           ) : (
-            <span>{couponId ? "Save changes" : "Create coupon"}</span>
+            <span>{couponId ? tx("Save changes") : tx("Create coupon")}</span>
           )}
         </button>
         <Link
           href="/admin/coupons"
           className={cn(adminButtonClass.secondary, "cursor-pointer hover:bg-neutral-100")}
         >
-          Cancel & Back
+          {tx("Cancel & Back")}
         </Link>
       </div>
     </form>
@@ -614,6 +616,7 @@ function Picker({
   disabled: boolean;
   onToggle: (id: string) => void;
 }) {
+  const { tx } = useI18n();
   const needle = query.trim().toLowerCase();
   const shown = choices.filter((choice) => !needle || choice.label.toLowerCase().includes(needle)).slice(0, 40);
 
@@ -627,7 +630,7 @@ function Picker({
           <h3 className="text-sm font-bold text-neutral-900 dark:text-white">{title}</h3>
         </div>
         <span className="rounded-md bg-neutral-100 px-2 py-0.5 text-xs font-semibold text-neutral-600 dark:bg-neutral-800 dark:text-neutral-400">
-          {selected.length} selected
+          {selected.length} {tx("selected")}
         </span>
       </div>
 
@@ -648,7 +651,7 @@ function Picker({
 
       <ul className="mt-3 max-h-48 flex-1 space-y-1 overflow-y-auto divide-y divide-neutral-50 dark:divide-white/5 pr-1">
         {shown.length === 0 ? (
-          <li className="py-4 text-center text-xs text-neutral-400">No matching items.</li>
+          <li className="py-4 text-center text-xs text-neutral-400">{tx("No matching items.")}</li>
         ) : null}
         {shown.map((choice) => {
           const isSelected = selected.includes(choice.id);
@@ -678,9 +681,9 @@ function Picker({
 
       <div className="mt-3 pt-2 border-t border-neutral-100 text-[11px] text-neutral-400 dark:border-white/5">
         {selected.length > 0 ? (
-          <span className="text-primary font-medium">{selected.length} items specifically targeted</span>
+          <span className="text-primary font-medium">{selected.length} {tx("items specifically targeted")}</span>
         ) : (
-          <span>No restrictions — applies to every item</span>
+          <span>{tx("No restrictions — applies to every item")}</span>
         )}
       </div>
     </section>

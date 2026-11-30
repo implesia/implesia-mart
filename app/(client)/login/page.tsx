@@ -16,7 +16,7 @@ function LoginForm() {
   const nextUrl = searchParams.get("next") || "/dashboard";
 
   const { login, isAuthenticated, isLoading } = useCustomerAuth();
-  const { t, errorText } = useI18n();
+  const { t, errorText, tx } = useI18n();
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -103,7 +103,7 @@ function LoginForm() {
               type="text"
               value={identifier}
               onChange={(e) => setIdentifier(e.target.value)}
-              placeholder="01712345678 or name@example.com"
+              placeholder={tx("01712345678 or name@example.com")}
               required
               autoFocus
               autoComplete="username"
@@ -178,13 +178,14 @@ function LoginForm() {
 }
 
 export default function LoginPage() {
+  const { tx } = useI18n();
   return (
     <main className="flex min-h-[75vh] w-full items-center justify-center bg-[#f8f9fa] px-4 py-12 dark:bg-[#0e1514]">
       <Container className="flex justify-center">
         <Suspense
           fallback={
             <div className="w-full max-w-md rounded-2xl border border-neutral-200/90 bg-white p-8 text-center text-sm text-neutral-500 shadow-sm dark:border-white/10 dark:bg-[#141c1b]">
-              Loading...
+              {tx("Loading...")}
             </div>
           }
         >

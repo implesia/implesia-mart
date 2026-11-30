@@ -32,6 +32,7 @@ import { useAdminNotify, useConfirmDelete } from "../../_components/confirm-dele
 import { FormCloseGuard } from "../../_components/form-close-guard";
 import { HomeCmsHeader } from "./home-cms-header";
 import { SectionCopyForm } from "./section-copy-form";
+import { useI18n } from "@/lib/i18n/provider";
 
 const ICONS: { name: string; label: string }[] = [
   { name: "payments", label: "Payments" },
@@ -57,6 +58,7 @@ function iconChoices(current: string) {
 }
 
 export function HomeNewsletter() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -256,8 +258,8 @@ export function HomeNewsletter() {
   return (
     <div className="min-w-0 space-y-4">
       <HomeCmsHeader
-        title="Newsletter"
-        description="Manage the subscribe banner text and perks shown at the bottom of the home page."
+        title={tx("Newsletter")}
+        description={tx("Manage the subscribe banner text and perks shown at the bottom of the home page.")}
         sectionId="newsletter"
         extra={
           <button
@@ -266,7 +268,7 @@ export function HomeNewsletter() {
             className={adminButtonClass.primary}
           >
             <MaterialIcon name="add" className="text-[18px]" />
-            Add perk
+            {tx("Add perk")}
           </button>
         }
       />
@@ -279,9 +281,9 @@ export function HomeNewsletter() {
 
       {missing ? (
         <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 ring-1 ring-neutral-200/90">
-          This perk is no longer here.{" "}
+          {tx("This perk is no longer here.")}{" "}
           <button type="button" onClick={() => setEdit(null)} className="font-medium text-primary">
-            Close
+            {tx("Close")}
           </button>
         </p>
       ) : null}
@@ -301,7 +303,7 @@ export function HomeNewsletter() {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2">
                   <h2 id="newsletter-copy-heading" className="truncate text-base font-semibold text-neutral-950">
-                    {section.title || "Newsletter banner"}
+                    {section.title || tx("Newsletter banner")}
                   </h2>
                   {section.eyebrow ? (
                     <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium text-neutral-600">
@@ -325,7 +327,7 @@ export function HomeNewsletter() {
                 )}
               >
                 <MaterialIcon name="tune" className="text-[16px]" />
-                Banner copy
+                {tx("Banner copy")}
               </button>
             </div>
 
@@ -334,18 +336,18 @@ export function HomeNewsletter() {
               <div className="flex flex-col gap-3 rounded-xl bg-[#062f2c] px-4 py-4 text-white sm:flex-row sm:items-center sm:justify-between">
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold text-white">
-                    {section.title || "Newsletter title"}
+                    {section.title || tx("Newsletter title")}
                   </p>
                   <p className="mt-0.5 line-clamp-1 text-xs text-white/70">
-                    {section.subtitle || "Subtitle"}
+                    {section.subtitle || tx("Subtitle")}
                   </p>
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
                   <span className="hidden rounded-lg border border-white/15 bg-white/10 px-3 py-1.5 text-xs text-white/60 md:inline-block">
-                    {section.placeholder || "Email address"}
+                    {section.placeholder || tx("Email address")}
                   </span>
                   <span className="inline-flex items-center gap-1 rounded-lg bg-warm-gold px-3 py-1.5 text-xs font-semibold text-on-surface">
-                    {section.cta || "Subscribe"}
+                    {section.cta || tx("Subscribe")}
                     <MaterialIcon name="arrow_forward" className="text-[14px]" />
                   </span>
                 </div>
@@ -387,18 +389,18 @@ export function HomeNewsletter() {
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 px-4 py-3 sm:px-5">
               <div className="flex items-center gap-2">
                 <h2 id="newsletter-list-heading" className="text-sm font-semibold text-neutral-950">
-                  Perks
+                  {tx("Perks")}
                 </h2>
                 <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-primary">
-                  {perks.length === 1 ? "1 perk" : `${perks.length} perks`}
+                  {perks.length === 1 ? tx("1 perk") : `${perks.length} perks`}
                 </span>
                 {hiddenCount > 0 ? (
                   <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                    {hiddenCount} hidden
+                    {hiddenCount} {tx("hidden")}
                   </span>
                 ) : null}
               </div>
-              <p className="text-xs text-neutral-500">Shown beneath the subscribe form.</p>
+              <p className="text-xs text-neutral-500">{tx("Shown beneath the subscribe form.")}</p>
             </div>
 
             {perks.length === 0 ? (
@@ -406,9 +408,9 @@ export function HomeNewsletter() {
                 <span className="mx-auto grid size-10 place-items-center rounded-xl bg-neutral-100 text-neutral-400">
                   <MaterialIcon name="local_offer" className="text-[20px]" />
                 </span>
-                <p className="mt-2.5 text-sm font-semibold text-neutral-950">No perks yet</p>
+                <p className="mt-2.5 text-sm font-semibold text-neutral-950">{tx("No perks yet")}</p>
                 <p className="mx-auto mt-1 max-w-sm text-xs text-neutral-500">
-                  Add short highlights that appear under the newsletter form.
+                  {tx("Add short highlights that appear under the newsletter form.")}
                 </p>
                 <button
                   type="button"
@@ -416,7 +418,7 @@ export function HomeNewsletter() {
                   className={cn(adminButtonClass.primary, "mt-4 h-9 px-3.5 text-xs")}
                 >
                   <MaterialIcon name="add" className="text-[17px]" />
-                  Add perk
+                  {tx("Add perk")}
                 </button>
               </div>
             ) : (
@@ -477,11 +479,11 @@ export function HomeNewsletter() {
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center gap-2">
                               <span className="truncate text-sm font-medium text-neutral-950">
-                                {perk.label || "Untitled perk"}
+                                {perk.label || tx("Untitled perk")}
                               </span>
                               {!active ? (
                                 <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-500">
-                                  Hidden
+                                  {tx("Hidden")}
                                 </span>
                               ) : null}
                             </span>
@@ -521,13 +523,13 @@ export function HomeNewsletter() {
                             </span>
                           </button>
                           <IconButton
-                            label="Move up"
+                            label={tx("Move up")}
                             icon="arrow_upward"
                             disabled={index === 0}
                             onClick={() => move(perk.id, -1)}
                           />
                           <IconButton
-                            label="Move down"
+                            label={tx("Move down")}
                             icon="arrow_downward"
                             disabled={index === perks.length - 1}
                             onClick={() => move(perk.id, 1)}
@@ -538,7 +540,7 @@ export function HomeNewsletter() {
                             onClick={() => setEdit(perk.id)}
                           />
                           <IconButton
-                            label="Remove perk"
+                            label={tx("Remove perk")}
                             icon="delete"
                             danger
                             onClick={() => remove(perk.id)}
@@ -578,6 +580,7 @@ function PerkDrawer({
   onClose: () => void;
   onSave: (draft: Draft) => Promise<void>;
 }) {
+  const { tx } = useI18n();
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(draft);
   const [labelError, setLabelError] = useState("");
@@ -606,17 +609,17 @@ function PerkDrawer({
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-neutral-100 px-5 py-4">
           <div className="min-w-0">
             <h2 id="newsletter-drawer-title" className="text-base font-semibold text-neutral-950">
-              {creating ? "Add perk" : "Edit perk"}
+              {creating ? tx("Add perk") : tx("Edit perk")}
             </h2>
             <p className="mt-0.5 text-xs text-neutral-500">
-              {creating ? "Add a short reason to subscribe." : "Update this perk."}
+              {creating ? tx("Add a short reason to subscribe.") : tx("Update this perk.")}
             </p>
           </div>
           <button
             type="button"
             data-form-dismiss=""
-            aria-label="Close"
-            title="Close"
+            aria-label={tx("Close")}
+            title={tx("Close")}
             onClick={onClose}
             className="grid size-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
@@ -632,13 +635,13 @@ function PerkDrawer({
 
           <div>
             <FieldLabel htmlFor={labelId}>
-              Label <span className="text-red-700">*</span>
+              {tx("Label")} <span className="text-red-700">*</span>
             </FieldLabel>
             <input
               id={labelId}
               autoFocus
               value={draft.label}
-              placeholder="New arrivals and exclusive offers"
+              placeholder={tx("New arrivals and exclusive offers")}
               onChange={(event) => {
                 setDraft({ ...draft, label: event.target.value });
                 setLabelError("");
@@ -655,7 +658,7 @@ function PerkDrawer({
           </div>
 
           <div>
-            <FieldLabel>Icon</FieldLabel>
+            <FieldLabel>{tx("Icon")}</FieldLabel>
             <div className="flex flex-wrap gap-1.5">
               {iconChoices(draft.icon).map((icon) => (
                 <button
@@ -686,7 +689,7 @@ function PerkDrawer({
             onClick={onClose}
             className={adminButtonClass.secondary}
           >
-            Cancel
+            {tx("Cancel")}
           </button>
           <button
             type="button"
@@ -694,7 +697,7 @@ function PerkDrawer({
             disabled={saving}
             className={adminButtonClass.primary}
           >
-            {saving ? "Saving…" : creating ? "Save perk" : "Save changes"}
+            {saving ? tx("Saving…") : creating ? tx("Save perk") : tx("Save changes")}
           </button>
         </div>
       </AdminFormModal>

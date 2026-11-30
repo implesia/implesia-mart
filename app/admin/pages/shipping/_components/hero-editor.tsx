@@ -17,6 +17,7 @@ import {
   useReturnFocus,
   useShippingNav,
 } from "./shipping-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = { isActive: boolean; eyebrow: string; title: string; subtitle: string };
 
@@ -30,6 +31,7 @@ function draftFrom(hero: ShippingHero): Draft {
 }
 
 export function ShippingHeroEditor() {
+  const { tx } = useI18n();
   const [hero, setHero] = useState<ShippingHero | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -77,13 +79,13 @@ export function ShippingHeroEditor() {
       <div className="min-w-0 space-y-4">
         <ShippingHeader
           sectionId="hero"
-          title="Hero"
-          description="Opening copy."
+          title={tx("Hero")}
+          description={tx("Opening copy.")}
           editLabel="Edit hero"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the hero…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the hero…")}</p>
       </div>
     );
   }
@@ -94,20 +96,20 @@ export function ShippingHeroEditor() {
     <div className="min-w-0 space-y-4">
       <ShippingHeader
         sectionId="hero"
-        title="Hero"
-        description="Opening copy."
+        title={tx("Hero")}
+        description={tx("Opening copy.")}
         editLabel="Edit hero"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <ShippingPanel
         headingId="shipping-hero-card"
-        title="Hero"
+        title={tx("Hero")}
         description={
           hero.isActive === false ? "Hidden on the shipping page." : "Shown at the top of the shipping page."
         }
@@ -115,9 +117,9 @@ export function ShippingHeroEditor() {
       >
         {empty ? (
           <div className="rounded-2xl bg-white px-4 py-12 text-center ring-1 ring-neutral-200/90">
-            <p className="text-sm font-semibold text-neutral-950">No hero content yet</p>
+            <p className="text-sm font-semibold text-neutral-950">{tx("No hero content yet")}</p>
             <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">
-              Add the opening banner for the shipping page.
+              {tx("Add the opening banner for the shipping page.")}
             </p>
           </div>
         ) : (
@@ -128,11 +130,11 @@ export function ShippingHeroEditor() {
             />
             <div className="relative z-10">
               <p className="inline-flex items-center rounded-full bg-primary/15 px-3 py-1 text-xs font-medium tracking-wide text-[#7de0cf] uppercase ring-1 ring-primary/25">
-                {hero.eyebrow.trim() || "Eyebrow"}
+                {hero.eyebrow.trim() || tx("Eyebrow")}
               </p>
-              <p className="mt-2.5 text-xl font-semibold text-white">{hero.title.trim() || "Title"}</p>
+              <p className="mt-2.5 text-xl font-semibold text-white">{hero.title.trim() || tx("Title")}</p>
               <p className="mx-auto mt-2 max-w-lg text-sm text-white/75">
-                {hero.subtitle.trim() || "Subtitle"}
+                {hero.subtitle.trim() || tx("Subtitle")}
               </p>
             </div>
           </div>
@@ -152,6 +154,7 @@ function HeroForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(hero);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -179,8 +182,8 @@ function HeroForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <ShippingModal
         titleId="shipping-hero-modal"
-        title="Edit hero"
-        description="The banner at the top of the page."
+        title={tx("Edit hero")}
+        description={tx("The banner at the top of the page.")}
         saving={saving}
         onClose={onClose}
         onSave={save}
@@ -191,13 +194,13 @@ function HeroForm({
         />
         <Labeled
           id={`${formId}-eyebrow`}
-          label="Eyebrow"
+          label={tx("Eyebrow")}
           value={draft.eyebrow}
           onChange={(eyebrow) => setDraft({ ...draft, eyebrow })}
         />
         <Labeled
           id={`${formId}-title`}
-          label="Title"
+          label={tx("Title")}
           required
           value={draft.title}
           invalid={Boolean(error)}
@@ -208,7 +211,7 @@ function HeroForm({
         />
         <Labeled
           id={`${formId}-subtitle`}
-          label="Subtitle"
+          label={tx("Subtitle")}
           value={draft.subtitle}
           multiline
           onChange={(subtitle) => setDraft({ ...draft, subtitle })}

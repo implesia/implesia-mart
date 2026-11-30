@@ -18,6 +18,7 @@ import {
   useFaqNav,
   useReturnFocus,
 } from "./faq-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = { isActive: boolean; eyebrow: string; body: string };
 
@@ -30,6 +31,7 @@ function draftFrom(callout: FaqCallout): Draft {
 }
 
 export function FaqCalloutEditor() {
+  const { tx } = useI18n();
   const [callout, setCallout] = useState<FaqCallout | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -76,13 +78,13 @@ export function FaqCalloutEditor() {
       <div className="min-w-0 space-y-4">
         <FaqHeader
           sectionId="callout"
-          title="Callout"
-          description="Important note above the questions."
+          title={tx("Callout")}
+          description={tx("Important note above the questions.")}
           editLabel="Edit callout"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the callout…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the callout…")}</p>
       </div>
     );
   }
@@ -93,20 +95,20 @@ export function FaqCalloutEditor() {
     <div className="min-w-0 space-y-4">
       <FaqHeader
         sectionId="callout"
-        title="Callout"
-        description="Important note above the questions."
+        title={tx("Callout")}
+        description={tx("Important note above the questions.")}
         editLabel="Edit callout"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <FaqCard
         headingId="faq-callout-card"
-        title="Callout"
+        title={tx("Callout")}
         description={
           callout.isActive === false
             ? "Hidden on the FAQ page."
@@ -121,10 +123,10 @@ export function FaqCalloutEditor() {
           <MaterialIcon name="info" filled className="mt-0.5 text-[20px] text-primary" />
           <div>
             <p className="text-xs font-semibold text-primary">
-              {callout.eyebrow.trim() || "Eyebrow"}
+              {callout.eyebrow.trim() || tx("Eyebrow")}
             </p>
             <p className="mt-1 text-sm leading-relaxed text-neutral-600">
-              {callout.body.trim() || "Note"}
+              {callout.body.trim() || tx("Note")}
             </p>
           </div>
         </div>
@@ -145,6 +147,7 @@ function CalloutForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(callout);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -172,8 +175,8 @@ function CalloutForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <FaqModal
         titleId="faq-callout-modal-title"
-        title="Edit callout"
-        description="The note above the questions."
+        title={tx("Edit callout")}
+        description={tx("The note above the questions.")}
         saving={saving}
         onClose={onClose}
         onSave={save}
@@ -184,13 +187,13 @@ function CalloutForm({
         />
         <Labeled
           id={`${formId}-eyebrow`}
-          label="Eyebrow"
+          label={tx("Eyebrow")}
           value={draft.eyebrow}
           onChange={(eyebrow) => setDraft({ ...draft, eyebrow })}
         />
         <Labeled
           id={`${formId}-body`}
-          label="Note"
+          label={tx("Note")}
           required
           value={draft.body}
           multiline

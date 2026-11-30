@@ -31,6 +31,7 @@ import {
   SelectAllCheckbox,
   useTableSelection,
 } from "../_components/table-selection";
+import { useI18n } from "@/lib/i18n/provider";
 
 const STATUS_TONE: Record<InquiryStatus, string> = {
   new: "bg-amber-50 text-amber-700 ring-amber-200/60",
@@ -85,6 +86,7 @@ function StatusPill({ status }: { status: InquiryStatus }) {
 type Toast = { message: string; tone: "ok" | "error"; key: number };
 
 function InquiriesView() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const router = useRouter();
   const type = isType(params.get("type")) ? (params.get("type") as InquiryType) : null;
@@ -190,12 +192,12 @@ function InquiriesView() {
     /* Ekhane w-full max-w-none add kora hoyeche jate full width hoy */
     <div className="w-full max-w-none space-y-5 pb-10">
       <AdminPageHeader
-        title="Inquiries"
-        description="Messages and newsletter sign-ups from the storefront. Every field a visitor leaves is optional."
+        title={tx("Inquiries")}
+        description={tx("Messages and newsletter sign-ups from the storefront. Every field a visitor leaves is optional.")}
       />
 
       {/* Summary KPI Strip */}
-      <section aria-label="Inquiry summary" className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <section aria-label={tx("Inquiry summary")} className="grid grid-cols-2 gap-3 lg:grid-cols-4">
         {(
           [
             ["Total Inquiries", counts?.total, null, "inbox", "bg-slate-100 text-slate-600"],
@@ -275,22 +277,22 @@ function InquiriesView() {
         {/* Filter Bar */}
         <div className="flex flex-col gap-3 border-b border-slate-100 p-4 sm:p-5">
           <label className="relative block min-w-0">
-            <span className="sr-only">Search inquiries</span>
+            <span className="sr-only">{tx("Search inquiries")}</span>
             <MaterialIcon name="search" className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-[20px] text-slate-400" />
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search name, email, phone, subject or message..."
+              placeholder={tx("Search name, email, phone, subject or message...")}
               className="h-9 w-full rounded-lg border border-slate-200 bg-white pl-10 pr-3 text-sm outline-none transition focus:border-[#2bc0b5] focus:ring-2 focus:ring-[#2bc0b5]/20"
             />
           </label>
           <div className="grid grid-cols-2 gap-2 md:grid-cols-5">
-            <FilterSelect label="Source" value={type ?? ""} onChange={(v) => setParam("type", v || null)} options={[["", "All sources"], ...INQUIRY_TYPES.map((t) => [t, INQUIRY_TYPE_LABEL[t]] as const)]} />
-            <FilterSelect label="Status" value={status ?? ""} onChange={(v) => setParam("status", v || null)} options={[["", "Any status"], ...INQUIRY_STATUSES.map((s) => [s, INQUIRY_STATUS_LABEL[s]] as const)]} />
-            <FilterDate label="From" value={dateFrom} onChange={(v) => setParam("from", v || null)} />
-            <FilterDate label="To" value={dateTo} onChange={(v) => setParam("to", v || null)} />
-            <FilterSelect label="Sort" value={sort} onChange={(v) => setParam("sort", v === "newest" ? null : v)} options={[["newest", "Newest first"], ["oldest", "Oldest first"]]} />
+            <FilterSelect label={tx("Source")} value={type ?? ""} onChange={(v) => setParam("type", v || null)} options={[["", "All sources"], ...INQUIRY_TYPES.map((t) => [t, INQUIRY_TYPE_LABEL[t]] as const)]} />
+            <FilterSelect label={tx("Status")} value={status ?? ""} onChange={(v) => setParam("status", v || null)} options={[["", "Any status"], ...INQUIRY_STATUSES.map((s) => [s, INQUIRY_STATUS_LABEL[s]] as const)]} />
+            <FilterDate label={tx("From")} value={dateFrom} onChange={(v) => setParam("from", v || null)} />
+            <FilterDate label={tx("To")} value={dateTo} onChange={(v) => setParam("to", v || null)} />
+            <FilterSelect label={tx("Sort")} value={sort} onChange={(v) => setParam("sort", v === "newest" ? null : v)} options={[["newest", "Newest first"], ["oldest", "Oldest first"]]} />
           </div>
           {filtered ? (
             <button
@@ -301,7 +303,7 @@ function InquiriesView() {
               }}
               className="self-start text-xs font-semibold text-[#2bc0b5] hover:underline"
             >
-              Clear filters
+              {tx("Clear filters")}
             </button>
           ) : null}
         </div>
@@ -310,13 +312,13 @@ function InquiriesView() {
           <div role="alert" className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 text-sm text-rose-700">
             <span>{error}</span>
             <button type="button" onClick={() => setReload((v) => v + 1)} className="rounded-md border border-rose-200 px-3 py-1 text-xs font-semibold hover:bg-rose-50">
-              Try again
+              {tx("Try again")}
             </button>
           </div>
         ) : null}
         
         {loading && !directory && !error ? (
-          <div aria-busy="true" aria-label="Loading inquiries" className="space-y-2 p-4">
+          <div aria-busy="true" aria-label={tx("Loading inquiries")} className="space-y-2 p-4">
             {Array.from({ length: 5 }, (_, i) => (
               <div key={i} className="h-14 animate-pulse rounded-xl bg-slate-100" />
             ))}
@@ -359,7 +361,7 @@ function InquiriesView() {
             <BulkSelectionBar count={selection.selectedCount} onClear={selection.clear} />
             <div className="hidden overflow-x-auto lg:block">
               <table className="w-full min-w-[58rem] text-left text-sm">
-                <caption className="sr-only">Inquiries, {sort === "newest" ? "newest" : "oldest"} first</caption>
+                <caption className="sr-only">{tx("Inquiries,")} {sort === "newest" ? "newest" : "oldest"} {tx("first")}</caption>
                 <thead className="sticky top-0 z-10 border-b border-slate-200 bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500 backdrop-blur-sm">
                   <tr>
                     <th scope="col" className="w-10 px-3 py-2.5 text-center font-semibold">
@@ -367,17 +369,17 @@ function InquiriesView() {
                         checked={selection.allSelected}
                         indeterminate={selection.someSelected}
                         onChange={selection.toggleAll}
-                        label="Select all inquiries"
+                        label={tx("Select all inquiries")}
                       />
                     </th>
                     <th scope="col" className="w-11 px-2 py-2.5 text-center font-semibold">#</th>
-                    <th scope="col" className="px-4 py-2.5 font-semibold">Source</th>
-                    <th scope="col" className="px-4 py-2.5 font-semibold">Contact</th>
-                    <th scope="col" className="px-4 py-2.5 font-semibold">Message</th>
-                    <th scope="col" className="px-4 py-2.5 font-semibold">Status</th>
+                    <th scope="col" className="px-4 py-2.5 font-semibold">{tx("Source")}</th>
+                    <th scope="col" className="px-4 py-2.5 font-semibold">{tx("Contact")}</th>
+                    <th scope="col" className="px-4 py-2.5 font-semibold">{tx("Message")}</th>
+                    <th scope="col" className="px-4 py-2.5 font-semibold">{tx("Status")}</th>
                     <th scope="col" className="px-4 py-2.5 font-semibold">
                       <button type="button" onClick={() => setParam("sort", sort === "newest" ? "oldest" : null)} className="inline-flex items-center gap-1 font-semibold hover:text-slate-900" aria-label={`Date, sorted ${sort} first. Change sort`}>
-                        Date
+                        {tx("Date")}
                         <MaterialIcon name={sort === "newest" ? "arrow_downward" : "arrow_upward"} className="text-[14px]" />
                       </button>
                     </th>
@@ -411,7 +413,7 @@ function InquiriesView() {
                         <button type="button" onClick={() => setParam("open", item.id)} className="block max-w-full truncate text-left text-sm font-medium text-slate-900 hover:text-[#2bc0b5] focus-visible:outline-none">
                           {contactLine(item)}
                         </button>
-                        <span className="block truncate text-[11px] font-medium text-slate-500">{[item.email, item.phone].filter(Boolean).join(" · ") || "No contact details"}</span>
+                        <span className="block truncate text-[11px] font-medium text-slate-500">{[item.email, item.phone].filter(Boolean).join(" · ") || tx("No contact details")}</span>
                       </td>
                       <td className="max-w-md px-4 py-3">
                         <span className="line-clamp-2 text-xs font-medium text-slate-600">{preview(item)}</span>
@@ -430,13 +432,13 @@ function InquiriesView() {
 
         {/* Pagination */}
         {directory && directory.total > 0 ? (
-          <nav aria-label="Pagination" className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/50 px-4 py-3 text-xs font-medium text-slate-600">
+          <nav aria-label={tx("Pagination")} className="flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 bg-slate-50/50 px-4 py-3 text-xs font-medium text-slate-600">
             <span>
-              Showing <span className="font-bold text-slate-900">{(directory.page - 1) * directory.pageSize + 1}–{Math.min(directory.page * directory.pageSize, directory.total)}</span> of <span className="font-bold text-slate-900">{directory.total}</span> inquiries
+              {tx("Showing")} <span className="font-bold text-slate-900">{(directory.page - 1) * directory.pageSize + 1}–{Math.min(directory.page * directory.pageSize, directory.total)}</span> {tx("of")} <span className="font-bold text-slate-900">{directory.total}</span> {tx("inquiries")}
             </span>
             <span className="flex gap-2">
-              <button type="button" className="rounded-md border border-slate-200 bg-white px-3 py-1.5 shadow-sm transition hover:bg-slate-50 disabled:opacity-50" disabled={page <= 1} onClick={() => setParam("page", String(page - 1))}>Previous</button>
-              <button type="button" className="rounded-md border border-slate-200 bg-white px-3 py-1.5 shadow-sm transition hover:bg-slate-50 disabled:opacity-50" disabled={page >= directory.pages} onClick={() => setParam("page", String(page + 1))}>Next</button>
+              <button type="button" className="rounded-md border border-slate-200 bg-white px-3 py-1.5 shadow-sm transition hover:bg-slate-50 disabled:opacity-50" disabled={page <= 1} onClick={() => setParam("page", String(page - 1))}>{tx("Previous")}</button>
+              <button type="button" className="rounded-md border border-slate-200 bg-white px-3 py-1.5 shadow-sm transition hover:bg-slate-50 disabled:opacity-50" disabled={page >= directory.pages} onClick={() => setParam("page", String(page + 1))}>{tx("Next")}</button>
             </span>
           </nav>
         ) : null}
@@ -524,6 +526,7 @@ function InquiryDrawer({
   onDeleted: () => void;
   onError: (message: string) => void;
 }) {
+  const { tx } = useI18n();
   const [note, setNote] = useState(item?.adminNote ?? "");
   const [busy, setBusy] = useState<"status" | "note" | "delete" | null>(null);
   const confirmDelete = useConfirmDelete();
@@ -583,7 +586,7 @@ function InquiryDrawer({
             {INQUIRY_TYPE_LABEL[item.type]} · {formatWhen(item.createdAt)}
           </div>
           <SheetTitle className="mt-2 text-lg font-bold text-slate-900">{contactLine(item)}</SheetTitle>
-          <SheetDescription className="sr-only">Inquiry details, quick replies and status</SheetDescription>
+          <SheetDescription className="sr-only">{tx("Inquiry details, quick replies and status")}</SheetDescription>
           <div className="mt-2"><StatusPill status={item.status} /></div>
         </SheetHeader>
 
@@ -599,23 +602,23 @@ function InquiryDrawer({
             ).map(([label, value]) => (
               <div key={label} className="contents">
                 <dt className="font-medium text-slate-500">{label}</dt>
-                <dd className="break-words font-medium text-slate-900">{value || <span className="italic text-slate-400">Not given</span>}</dd>
+                <dd className="break-words font-medium text-slate-900">{value || <span className="italic text-slate-400">{tx("Not given")}</span>}</dd>
               </div>
             ))}
           </dl>
 
           {item.email || links ? (
-            <div className="flex flex-wrap gap-2" aria-label="Quick replies">
-              {item.email ? <QuickAction href={`mailto:${item.email}?subject=${subject}`} icon="mail" label="Email" /> : null}
-              {links ? <QuickAction href={links.tel} icon="call" label="Call" /> : null}
-              {links ? <QuickAction href={links.whatsapp} icon="chat" label="WhatsApp" external /> : null}
+            <div className="flex flex-wrap gap-2" aria-label={tx("Quick replies")}>
+              {item.email ? <QuickAction href={`mailto:${item.email}?subject=${subject}`} icon="mail" label={tx("Email")} /> : null}
+              {links ? <QuickAction href={links.tel} icon="call" label={tx("Call")} /> : null}
+              {links ? <QuickAction href={links.whatsapp} icon="chat" label={tx("WhatsApp")} external /> : null}
             </div>
           ) : null}
 
           <section aria-labelledby="inquiry-message-heading">
-            <h3 id="inquiry-message-heading" className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">Message</h3>
+            <h3 id="inquiry-message-heading" className="mb-2 text-[11px] font-semibold uppercase tracking-wide text-slate-500">{tx("Message")}</h3>
             <p className="rounded-xl border border-slate-100 bg-slate-50/50 p-4 text-sm leading-relaxed whitespace-pre-wrap break-words text-slate-800">
-              {item.message || (item.type === "newsletter" ? "Newsletter sign-up — no message." : "No message.")}
+              {item.message || (item.type === "newsletter" ? tx("Newsletter sign-up — no message.") : tx("No message."))}
             </p>
             {meta.length ? (
               <p className="mt-2 text-[11px] font-medium text-slate-400">
@@ -625,7 +628,7 @@ function InquiryDrawer({
           </section>
 
           <div>
-            <label htmlFor="inquiry-status" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Status</label>
+            <label htmlFor="inquiry-status" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">{tx("Status")}</label>
             <select
               id="inquiry-status"
               value={item.status}
@@ -643,14 +646,14 @@ function InquiryDrawer({
           </div>
 
           <div>
-            <label htmlFor="inquiry-note" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">Internal note</label>
+            <label htmlFor="inquiry-note" className="mb-1.5 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">{tx("Internal note")}</label>
             <textarea
               id="inquiry-note"
               rows={3}
               maxLength={2000}
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="Only admins see this."
+              placeholder={tx("Only admins see this.")}
               className="w-full rounded-lg border border-slate-200 p-3 text-sm leading-relaxed outline-none transition focus:border-[#2bc0b5] focus:ring-2 focus:ring-[#2bc0b5]/20"
             />
             <div className="mt-2 flex items-center justify-between gap-3">
@@ -661,7 +664,7 @@ function InquiryDrawer({
                 onClick={() => void save({ adminNote: note }, "note", "Note saved.")}
                 className="inline-flex h-8 items-center justify-center rounded-lg bg-[#2bc0b5] px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-[#24a39a] disabled:opacity-50"
               >
-                {busy === "note" ? "Saving…" : "Save note"}
+                {busy === "note" ? tx("Saving…") : tx("Save note")}
               </button>
             </div>
           </div>
@@ -669,7 +672,7 @@ function InquiryDrawer({
           <div className="border-t border-slate-100 pt-4">
             <button type="button" disabled={busy === "delete"} onClick={remove} className="inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 transition hover:bg-rose-50 disabled:opacity-50">
               <MaterialIcon name="delete" className="text-[16px]" />
-              Delete inquiry
+              {tx("Delete inquiry")}
             </button>
           </div>
         </div>
@@ -679,6 +682,7 @@ function InquiryDrawer({
 }
 
 function QuickAction({ href, icon, label, external = false }: { href: string; icon: string; label: string; external?: boolean }) {
+  const { tx } = useI18n();
   return (
     <a
       href={href}
@@ -687,7 +691,7 @@ function QuickAction({ href, icon, label, external = false }: { href: string; ic
     >
       <MaterialIcon name={icon} className="text-[16px] text-[#2bc0b5]" />
       {label}
-      {external ? <span className="sr-only"> (opens in a new tab)</span> : null}
+      {external ? <span className="sr-only"> {tx("(opens in a new tab)")}</span> : null}
     </a>
   );
 }

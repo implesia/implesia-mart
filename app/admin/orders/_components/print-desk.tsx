@@ -12,8 +12,10 @@ import { printPdfFilename } from "@/lib/admin/download-print-pdf";
 
 import { adminButtonClass } from "../../_components/admin-ui";
 import { PrintDocuments } from "./print-documents";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function PrintDesk() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const ids = (params.get("ids") ?? "").split(",").map((id) => id.trim()).filter(Boolean).slice(0, 100);
   const idKey = ids.join(",");
@@ -106,38 +108,38 @@ export function PrintDesk() {
     <div className="space-y-4 print:space-y-0">
       <div className="print-toolbar flex flex-col gap-3 rounded-2xl bg-white p-4 ring-1 ring-neutral-200/90 print:hidden sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl font-semibold">Print</h1>
+          <h1 className="text-xl font-semibold">{tx("Print")}</h1>
           <p className="mt-1 text-sm text-neutral-600">
-            Choose invoice, label, or both, then print or download. Download saves a PDF of the sheets on this page, without browser headers or footers.
+            {tx("Choose invoice, label, or both, then print or download. Download saves a PDF of the sheets on this page, without browser headers or footers.")}
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
           <select
-            aria-label="What to print or download"
+            aria-label={tx("What to print or download")}
             value={kind}
             onChange={(event) => changeKind(event.target.value)}
             className="h-10 rounded-full border border-neutral-200 bg-white px-3 text-sm"
           >
-            <option value="invoice">Invoice only</option>
-            <option value="label">Label only</option>
-            <option value="both">Invoice and label</option>
+            <option value="invoice">{tx("Invoice only")}</option>
+            <option value="label">{tx("Label only")}</option>
+            <option value="both">{tx("Invoice and label")}</option>
           </select>
           <button type="button" onClick={() => void printNow()} disabled={orders.length === 0} className={adminButtonClass.primary}>
-            Print
+            {tx("Print")}
           </button>
           <button type="button" onClick={() => void downloadNow()} disabled={downloading || orders.length === 0} className={adminButtonClass.secondary}>
-            {downloading ? "Downloading…" : "Download PDF"}
+            {downloading ? tx("Downloading…") : tx("Download PDF")}
           </button>
           <button type="button" onClick={() => void markPacked()} disabled={packing || orders.length === 0} className={adminButtonClass.secondary}>
-            {packing ? "Saving…" : "Mark packed"}
+            {packing ? tx("Saving…") : tx("Mark packed")}
           </button>
-          <Link href="/admin/orders/ready-to-pack" className={adminButtonClass.secondary}>Back</Link>
+          <Link href="/admin/orders/ready-to-pack" className={adminButtonClass.secondary}>{tx("Back")}</Link>
         </div>
       </div>
       {notice ? <p role="status" className="print:hidden text-sm text-emerald-800">{notice}</p> : null}
       {error ? <p role="alert" className="print:hidden text-sm text-red-600">{error}</p> : null}
-      {missing.length > 0 ? <p className="print:hidden text-sm text-amber-800">{missing.length} orders were not found.</p> : null}
-      {ids.length === 0 ? <p className="text-sm text-neutral-600">Select orders to print.</p> : null}
+      {missing.length > 0 ? <p className="print:hidden text-sm text-amber-800">{missing.length} {tx("orders were not found.")}</p> : null}
+      {ids.length === 0 ? <p className="text-sm text-neutral-600">{tx("Select orders to print.")}</p> : null}
       {orders.length > 0 ? <PrintDocuments orders={orders} kind={kind === "invoice" || kind === "label" ? kind : "both"} /> : null}
     </div>
   );

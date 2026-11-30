@@ -17,6 +17,7 @@ import { adminButtonClass, adminFieldClass, AdminLoading, FieldError, FieldLabel
 import { useAdminNotify } from "../../_components/confirm-delete";
 import { sameFormSnapshot } from "../../_components/form-close-guard";
 import { UnsavedChangesDialog } from "../../_components/unsaved-changes-dialog";
+import { useI18n } from "@/lib/i18n/provider";
 
 type TextKey = "brandName" | "trustLine" | "ariaLabel" | "previousLabel" | "nextLabel" | "slideLabel";
 type NumberKey = "autoplayDelayMs" | "transitionSpeedMs";
@@ -124,6 +125,7 @@ function BannerSettingsForm({
   saved: BannerSettingsInput;
   onSaved: (next: BannerSettingsInput) => void;
 }) {
+  const { tx } = useI18n();
   const [draft, setDraft] = useState(saved);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [a11yOpen, setA11yOpen] = useState(false);
@@ -234,10 +236,10 @@ function BannerSettingsForm({
       <div className="flex flex-col gap-3 border-b border-neutral-100 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
         <div className="min-w-0">
           <h2 id={`${baseId}-title`} className="text-sm font-semibold text-neutral-950">
-            Hero template
+            {tx("Hero template")}
           </h2>
           <p className="mt-0.5 text-xs text-neutral-500">
-            Click a layout to switch immediately. Slide text and images stay preserved.
+            {tx("Click a layout to switch immediately. Slide text and images stay preserved.")}
           </p>
         </div>
 
@@ -253,7 +255,7 @@ function BannerSettingsForm({
         >
           <span className="inline-flex items-center gap-1.5">
             <MaterialIcon name="tune" className="text-[16px]" />
-            Carousel settings
+            {tx("Carousel settings")}
           </span>
           <MaterialIcon
             name={settingsOpen ? "expand_less" : "expand_more"}
@@ -266,7 +268,7 @@ function BannerSettingsForm({
       <div className="px-4 py-3.5 sm:px-5">
         <div
           role="radiogroup"
-          aria-label="Hero banner template"
+          aria-label={tx("Hero banner template")}
           className="grid grid-cols-1 gap-2.5 md:grid-cols-2"
         >
           {HERO_BANNER_TEMPLATES.map((option) => {
@@ -293,14 +295,14 @@ function BannerSettingsForm({
                     <span className="text-sm font-semibold text-neutral-950">{option.name}</span>
                     {isLive ? (
                       <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200/80">
-                        Active
+                        {tx("Active")}
                       </span>
                     ) : null}
                   </div>
                   <p className="mt-0.5 text-xs leading-snug text-neutral-500">
                     {option.id === "image_only"
-                      ? "Pure image only, zero text · 1600×640 px"
-                      : "Text, price & button on left + product photo"}
+                      ? tx("Pure image only, zero text · 1600×640 px")
+                      : tx("Text, price & button on left + product photo")}
                   </p>
                 </div>
                 <span
@@ -342,7 +344,7 @@ function BannerSettingsForm({
               const error = touched ? errors[field.key] : undefined;
               return (
                 <div key={field.key}>
-                  <FieldLabel htmlFor={id}>{field.label}</FieldLabel>
+                  <FieldLabel htmlFor={id}>{tx(field.label)}</FieldLabel>
                   <input
                     id={id}
                     value={draft[field.key]}
@@ -364,7 +366,7 @@ function BannerSettingsForm({
               const error = touched ? errors[field.key] : undefined;
               return (
                 <div key={field.key}>
-                  <FieldLabel htmlFor={id}>{field.label}</FieldLabel>
+                  <FieldLabel htmlFor={id}>{tx(field.label)}</FieldLabel>
                   <input
                     id={id}
                     type="number"
@@ -396,7 +398,7 @@ function BannerSettingsForm({
                   onChange={(event) => set(field.key, event.target.checked)}
                   className="size-4 shrink-0 rounded accent-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
                 />
-                <span>{field.label}</span>
+                <span>{tx(field.label)}</span>
               </label>
             ))}
           </div>
@@ -413,7 +415,7 @@ function BannerSettingsForm({
                 name={a11yOpen || hasA11yError ? "expand_less" : "expand_more"}
                 className="text-[16px]"
               />
-              Accessibility labels (screen readers)
+              {tx("Accessibility labels (screen readers)")}
             </button>
             {a11yOpen || hasA11yError ? (
               <div className="mt-3 grid gap-3 sm:grid-cols-2">
@@ -422,7 +424,7 @@ function BannerSettingsForm({
                   const error = touched ? errors[field.key] : undefined;
                   return (
                     <div key={field.key}>
-                      <FieldLabel htmlFor={id}>{field.label}</FieldLabel>
+                      <FieldLabel htmlFor={id}>{tx(field.label)}</FieldLabel>
                       <input
                         id={id}
                         value={draft[field.key]}
@@ -445,7 +447,7 @@ function BannerSettingsForm({
               disabled={!dirty || saving || invalid}
               className={cn(adminButtonClass.primary, "h-9 w-full justify-center px-4 text-xs sm:w-auto")}
             >
-              {saving ? "Saving…" : "Save settings"}
+              {saving ? tx("Saving…") : tx("Save settings")}
             </button>
             {dirty && !saving ? (
               <button
@@ -456,11 +458,11 @@ function BannerSettingsForm({
                 }}
                 className={cn(adminButtonClass.secondary, "h-9 w-full justify-center px-3 text-xs sm:w-auto")}
               >
-                Discard
+                {tx("Discard")}
               </button>
             ) : null}
             {dirty && !saving ? (
-              <span className="text-center text-xs text-neutral-500 sm:text-left">Unsaved changes</span>
+              <span className="text-center text-xs text-neutral-500 sm:text-left">{tx("Unsaved changes")}</span>
             ) : null}
           </div>
         </form>

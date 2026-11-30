@@ -19,6 +19,7 @@ import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
 import { useDropshipperPortal } from "../_components/dropshipper-shell";
+import { useI18n } from "@/lib/i18n/provider";
 
 type UnifiedRow = {
   id: string;
@@ -34,6 +35,7 @@ type UnifiedRow = {
 };
 
 export default function DropshipperProductsPage() {
+  const { tx } = useI18n();
   const { storeSlug, subscription } = useDropshipperPortal();
   const [storeProducts, setStoreProducts] = useState<DropshipperStoreProduct[]>([]);
   const [externalProducts, setExternalProducts] = useState<ExternalProduct[]>([]);
@@ -136,10 +138,9 @@ export default function DropshipperProductsPage() {
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">My Store Products</h1>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">{tx("My Store Products")}</h1>
           <p className="text-xs text-slate-500">
-            Manage imported Implesia wholesale items and your own external products in one unified
-            table.
+            {tx("Manage imported Implesia wholesale items and your own external products in one unified table.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -148,14 +149,14 @@ export default function DropshipperProductsPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <MaterialIcon name="inventory_2" className="text-[16px]" />
-            Import from Implesia
+            {tx("Import from Implesia")}
           </Link>
           <Link
             href="/dropshipper/products/new"
             className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b5e56] px-4 py-2 text-xs font-bold text-white hover:bg-[#094c45]"
           >
             <MaterialIcon name="add_box" className="text-[16px]" />
-            Add External Product
+            {tx("Add External Product")}
             {maxExt !== null ? ` (${usedExt}/${maxExt})` : ""}
           </Link>
         </div>
@@ -196,7 +197,7 @@ export default function DropshipperProductsPage() {
           type="search"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          placeholder="Search product title or slug..."
+          placeholder={tx("Search product title or slug...")}
           className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-[#0b5e56] focus:outline-none sm:w-64"
         />
       </div>
@@ -209,38 +210,38 @@ export default function DropshipperProductsPage() {
               <tr className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold text-slate-500">
                 <th className="w-10 px-3 py-2.5">#</th>
                 <th className="w-8 px-2 py-2.5">
-                  <span className="sr-only">Select</span>
+                  <span className="sr-only">{tx("Select")}</span>
                 </th>
-                <th className="px-3 py-2.5">Product</th>
-                <th className="px-3 py-2.5">Source</th>
-                <th className="px-3 py-2.5 text-right">Selling Price</th>
-                <th className="px-3 py-2.5 text-right">Stock</th>
-                <th className="px-4 py-2.5 text-right">Actions</th>
+                <th className="px-3 py-2.5">{tx("Product")}</th>
+                <th className="px-3 py-2.5">{tx("Source")}</th>
+                <th className="px-3 py-2.5 text-right">{tx("Selling Price")}</th>
+                <th className="px-3 py-2.5 text-right">{tx("Stock")}</th>
+                <th className="px-4 py-2.5 text-right">{tx("Actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-10 text-center text-xs text-slate-400">
-                    Loading store products...
+                    {tx("Loading store products...")}
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-10 text-center text-xs text-slate-500">
-                    No products in your store yet. Import from{" "}
+                    {tx("No products in your store yet. Import from")}{" "}
                     <Link
                       href="/dropshipper/catalog"
                       className="font-semibold text-[#0b5e56] underline"
                     >
-                      Implesia Catalog
+                      {tx("Implesia Catalog")}
                     </Link>{" "}
-                    or{" "}
+                    {tx("or")}{" "}
                     <Link
                       href="/dropshipper/products/new"
                       className="font-semibold text-[#0b5e56] underline"
                     >
-                      add an external product
+                      {tx("add an external product")}
                     </Link>
                     .
                   </td>
@@ -292,7 +293,7 @@ export default function DropshipperProductsPage() {
                             : "bg-[#d6f7f5] text-[#0b5e56]",
                         )}
                       >
-                        {row.source === "external" ? "External" : "Implesia"}
+                        {row.source === "external" ? tx("External") : tx("Implesia")}
                       </span>
                     </td>
                     <td className="px-3 py-2.5 text-right">
@@ -301,12 +302,12 @@ export default function DropshipperProductsPage() {
                       </p>
                       {row.costOrWholesale !== null ? (
                         <p className="text-[10px] text-slate-400">
-                          Cost: {formatTaka(row.costOrWholesale)}
+                          {tx("Cost:")} {formatTaka(row.costOrWholesale)}
                         </p>
                       ) : null}
                     </td>
                     <td className="px-3 py-2.5 text-right text-xs font-semibold tabular-nums text-slate-700">
-                      {row.stock === null ? "In Stock" : row.stock}
+                      {row.stock === null ? tx("In Stock") : row.stock}
                     </td>
                     <td className="px-4 py-2.5 text-right">
                       <div className="flex flex-wrap justify-end gap-1.5">
@@ -319,14 +320,14 @@ export default function DropshipperProductsPage() {
                             name={copiedId === row.id ? "check" : "link"}
                             className="text-[13px]"
                           />
-                          {copiedId === row.id ? "Copied!" : "Copy Funnel Link"}
+                          {copiedId === row.id ? tx("Copied!") : tx("Copy Funnel Link")}
                         </button>
                         {row.source === "external" ? (
                           <Link
                             href={`/dropshipper/products/new?edit=${encodeURIComponent(row.id)}`}
                             className="rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                           >
-                            Edit
+                            {tx("Edit")}
                           </Link>
                         ) : null}
                         <button
@@ -335,7 +336,7 @@ export default function DropshipperProductsPage() {
                           onClick={() => void handleRemove(row)}
                           className="rounded-lg border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100 disabled:opacity-40"
                         >
-                          Remove
+                          {tx("Remove")}
                         </button>
                       </div>
                     </td>

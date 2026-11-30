@@ -20,6 +20,7 @@ import {
 } from "@/lib/mart-api/admin-dropshipping";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 const FEATURE_FLAGS: Array<{
   key: keyof Pick<
@@ -42,6 +43,7 @@ const FEATURE_FLAGS: Array<{
 ];
 
 export default function AdminDropshippingPlansPage() {
+  const { tx } = useI18n();
   const { canRead, canWrite } = useAdminPermissions("dropshipping");
   const [tab, setTab] = useState<"plans" | "payments">("plans");
   const [plans, setPlans] = useState<AdminDropshipperPlan[]>([]);
@@ -157,7 +159,7 @@ export default function AdminDropshippingPlansPage() {
   if (!canRead) {
     return (
       <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-600">
-        You do not have permission to manage Dropshipping Plans.
+        {tx("You do not have permission to manage Dropshipping Plans.")}
       </div>
     );
   }
@@ -165,8 +167,8 @@ export default function AdminDropshippingPlansPage() {
   return (
     <div className="space-y-4">
       <AdminPageHeader
-        title="Plans & Subscriptions"
-        description="Edit Starter, Growth, and Business pricing & quotas live, and verify manual bKash / Bangla QR upgrade payments."
+        title={tx("Plans & Subscriptions")}
+        description={tx("Edit Starter, Growth, and Business pricing & quotas live, and verify manual bKash / Bangla QR upgrade payments.")}
       />
 
       {toast ? (
@@ -190,7 +192,7 @@ export default function AdminDropshippingPlansPage() {
             tab === "plans" ? "bg-neutral-900 text-white" : "text-neutral-600 hover:text-neutral-900",
           )}
         >
-          Plans Editor ({plans.length})
+          {tx("Plans Editor (")}{plans.length})
         </button>
         <button
           type="button"
@@ -202,13 +204,13 @@ export default function AdminDropshippingPlansPage() {
               : "text-neutral-600 hover:text-neutral-900",
           )}
         >
-          Manual Plan Payments Queue ({payments.length})
+          {tx("Manual Plan Payments Queue (")}{payments.length})
         </button>
       </div>
 
       {loading ? (
         <div className="rounded-xl border border-neutral-200 bg-white p-10 text-center text-sm text-neutral-500">
-          Loading...
+          {tx("Loading...")}
         </div>
       ) : tab === "plans" ? (
         <div className="grid gap-5 lg:grid-cols-3">
@@ -231,14 +233,14 @@ export default function AdminDropshippingPlansPage() {
                     checked={plan.is_active}
                     onChange={(e) => updatePlanLocal(plan.id, { is_active: e.target.checked })}
                   />
-                  Active
+                  {tx("Active")}
                 </label>
               </div>
 
               <div className="grid grid-cols-2 gap-3 text-xs">
                 <div>
                   <label className="mb-1 block font-semibold text-neutral-700">
-                    Monthly Price (৳)
+                    {tx("Monthly Price (৳)")}
                   </label>
                   <input
                     type="number"
@@ -253,7 +255,7 @@ export default function AdminDropshippingPlansPage() {
                 </div>
                 <div>
                   <label className="mb-1 block font-semibold text-neutral-700">
-                    Yearly Price (৳)
+                    {tx("Yearly Price (৳)")}
                   </label>
                   <input
                     type="number"
@@ -268,13 +270,13 @@ export default function AdminDropshippingPlansPage() {
                 </div>
                 <div>
                   <label className="mb-1 block font-semibold text-neutral-700">
-                    Max External Products
+                    {tx("Max External Products")}
                   </label>
                   <input
                     type="number"
                     min={0}
                     disabled={!canWrite}
-                    placeholder="Unlimited"
+                    placeholder={tx("Unlimited")}
                     value={plan.max_external_products ?? ""}
                     onChange={(e) =>
                       updatePlanLocal(plan.id, {
@@ -287,13 +289,13 @@ export default function AdminDropshippingPlansPage() {
                 </div>
                 <div>
                   <label className="mb-1 block font-semibold text-neutral-700">
-                    Max Offline Orders/Mo
+                    {tx("Max Offline Orders/Mo")}
                   </label>
                   <input
                     type="number"
                     min={0}
                     disabled={!canWrite}
-                    placeholder="Unlimited"
+                    placeholder={tx("Unlimited")}
                     value={plan.max_monthly_offline_orders ?? ""}
                     onChange={(e) =>
                       updatePlanLocal(plan.id, {
@@ -308,14 +310,14 @@ export default function AdminDropshippingPlansPage() {
 
               <div className="space-y-2 border-t border-neutral-100 pt-3">
                 <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-                  Feature Gates
+                  {tx("Feature Gates")}
                 </p>
                 {FEATURE_FLAGS.map((f) => (
                   <label
                     key={f.key}
                     className="flex items-center justify-between text-xs font-medium text-neutral-700"
                   >
-                    <span>{f.label}</span>
+                    <span>{tx(f.label)}</span>
                     <input
                       type="checkbox"
                       disabled={!canWrite}
@@ -334,7 +336,7 @@ export default function AdminDropshippingPlansPage() {
                   onClick={() => void handleSavePlan(plan)}
                   className={cn(adminButtonClass.primary, "mt-auto w-full")}
                 >
-                  {savingPlanId === plan.id ? "Saving..." : `Save ${plan.name} Plan`}
+                  {savingPlanId === plan.id ? tx("Saving...") : `Save ${plan.name} Plan`}
                 </button>
               ) : null}
             </section>
@@ -365,19 +367,19 @@ export default function AdminDropshippingPlansPage() {
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-neutral-200 bg-neutral-50/80 text-xs font-semibold text-neutral-600">
-                    <th className="px-4 py-2.5">Submitted</th>
-                    <th className="px-4 py-2.5">Plan &amp; Cycle</th>
-                    <th className="px-4 py-2.5">Payment Method / TrxID</th>
-                    <th className="px-4 py-2.5 text-right">Amount</th>
-                    <th className="px-4 py-2.5">Status</th>
-                    <th className="px-4 py-2.5 text-right">Actions</th>
+                    <th className="px-4 py-2.5">{tx("Submitted")}</th>
+                    <th className="px-4 py-2.5">{tx("Plan &amp; Cycle")}</th>
+                    <th className="px-4 py-2.5">{tx("Payment Method / TrxID")}</th>
+                    <th className="px-4 py-2.5 text-right">{tx("Amount")}</th>
+                    <th className="px-4 py-2.5">{tx("Status")}</th>
+                    <th className="px-4 py-2.5 text-right">{tx("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
                   {payments.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="px-4 py-10 text-center text-xs text-neutral-500">
-                        No manual plan payment requests found.
+                        {tx("No manual plan payment requests found.")}
                       </td>
                     </tr>
                   ) : (
@@ -393,7 +395,7 @@ export default function AdminDropshippingPlansPage() {
                         <td className="px-4 py-2.5 font-mono text-xs text-neutral-700">
                           <p className="font-bold uppercase">{p.payment_method}</p>
                           <p>
-                            {p.sender_number} · TrxID: {p.transaction_id}
+                            {p.sender_number} {tx("· TrxID:")} {p.transaction_id}
                           </p>
                         </td>
                         <td className="px-4 py-2.5 text-right text-xs font-bold tabular-nums text-neutral-900">
@@ -422,7 +424,7 @@ export default function AdminDropshippingPlansPage() {
                                 onClick={() => void handleApprovePayment(p)}
                                 className={adminButtonClass.primary}
                               >
-                                Approve
+                                {tx("Approve")}
                               </button>
                               <button
                                 type="button"
@@ -430,7 +432,7 @@ export default function AdminDropshippingPlansPage() {
                                 onClick={() => setRejectModal({ payment: p, reason: "" })}
                                 className="inline-flex h-9 items-center justify-center rounded-lg bg-rose-600 px-3 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
                               >
-                                Reject
+                                {tx("Reject")}
                               </button>
                             </div>
                           ) : (
@@ -454,9 +456,9 @@ export default function AdminDropshippingPlansPage() {
             onSubmit={handleRejectSubmit}
             className="w-full max-w-md space-y-4 rounded-xl bg-white p-5 shadow-xl"
           >
-            <h3 className="text-base font-bold text-neutral-900">Reject Plan Payment</h3>
+            <h3 className="text-base font-bold text-neutral-900">{tx("Reject Plan Payment")}</h3>
             <p className="text-xs text-neutral-600">
-              TrxID: <strong className="font-mono">{rejectModal.payment.transaction_id}</strong>
+              {tx("TrxID:")} <strong className="font-mono">{rejectModal.payment.transaction_id}</strong>
             </p>
             <textarea
               rows={3}
@@ -465,7 +467,7 @@ export default function AdminDropshippingPlansPage() {
               value={rejectModal.reason}
               onChange={(e) => setRejectModal({ ...rejectModal, reason: e.target.value })}
               className={adminFieldClass}
-              placeholder="Explain why the TrxID could not be verified..."
+              placeholder={tx("Explain why the TrxID could not be verified...")}
             />
             <div className="flex justify-end gap-2">
               <button
@@ -473,14 +475,14 @@ export default function AdminDropshippingPlansPage() {
                 onClick={() => setRejectModal(null)}
                 className={adminButtonClass.secondary}
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="submit"
                 disabled={busyPaymentId !== null}
                 className="inline-flex h-9 items-center rounded-lg bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-700"
               >
-                Confirm Reject
+                {tx("Confirm Reject")}
               </button>
             </div>
           </form>

@@ -45,6 +45,7 @@ import {
   STOCK_STATUS_TONE,
 } from "../_components/admin-ui";
 import { useAdminNotify, useConfirmDelete } from "../_components/confirm-delete";
+import { useI18n } from "@/lib/i18n/provider";
 
 const PAGE_SIZE = 10;
 const STOCK_FILTERS: StockStatus[] = ["available", "sold-out", "coming-soon"];
@@ -80,6 +81,7 @@ function isVisibility(value: string | null): value is Visibility {
 }
 
 function ProductsView() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const router = useRouter();
   const category = isCategory(params.get("category"))
@@ -301,7 +303,7 @@ function ProductsView() {
       description: (
         <>
           <span className="font-semibold text-neutral-800">“{product.title}”</span>{" "}
-          will be removed from the catalog and the store. This cannot be undone.
+          {tx("will be removed from the catalog and the store. This cannot be undone.")}
         </>
       ),
       successMessage: "Product deleted",
@@ -488,51 +490,51 @@ function ProductsView() {
   return (
     <div className="min-w-0 space-y-5">
       <AdminPageHeader
-        title="Products"
-        description="Manage your catalog, inventory, pricing, and product availability."
+        title={tx("Products")}
+        description={tx("Manage your catalog, inventory, pricing, and product availability.")}
         action={
           <Link href="/admin/products/new" className={adminButtonClass.primary}>
             <MaterialIcon name="add" className="text-[18px]" />
-            Add product
+            {tx("Add product")}
           </Link>
         }
       />
 
       <section
-        aria-label="Catalog summary"
+        aria-label={tx("Catalog summary")}
         className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4"
       >
         <Metric
           href={hrefWith({ status: null, visibility: null })}
-          label="Products"
+          label={tx("Products")}
           value={String(metrics.total)}
-          hint="In the current category"
+          hint={tx("In the current category")}
           icon="inventory_2"
           active={!status && !visibility}
         />
         <Metric
           href={hrefWith({ visibility: "live", status: null })}
-          label="Published"
+          label={tx("Published")}
           value={String(metrics.live)}
-          hint="Live on the store"
+          hint={tx("Live on the store")}
           icon="check_circle"
           tone="emerald"
           active={visibility === "live"}
         />
         <Metric
           href={hrefWith({ visibility: "hidden", status: null })}
-          label="Drafts"
+          label={tx("Drafts")}
           value={String(metrics.hidden)}
-          hint="Admin only, not on the store"
+          hint={tx("Admin only, not on the store")}
           icon="edit_note"
           tone="amber"
           active={visibility === "hidden"}
         />
         <Metric
           href={hrefWith({ status: "sold-out", visibility: null })}
-          label="Sold out"
+          label={tx("Sold out")}
           value={String(metrics.soldOut)}
-          hint="Unavailable to buy"
+          hint={tx("Unavailable to buy")}
           icon="block"
           tone="rose"
           active={status === "sold-out"}
@@ -552,14 +554,14 @@ function ProductsView() {
         <input
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search by name, category, or product ID…"
-          aria-label="Search products"
+          placeholder={tx("Search by name, category, or product ID…")}
+          aria-label={tx("Search products")}
           className="h-10 w-full rounded-xl border border-neutral-200 bg-white pr-10 pl-10 text-sm text-neutral-950 shadow-sm outline-none transition-all placeholder:text-neutral-400 hover:border-neutral-300 focus:border-primary focus:ring-2 focus:ring-primary/25"
         />
         {query ? (
           <button
             type="button"
-            aria-label="Clear search"
+            aria-label={tx("Clear search")}
             onClick={() => setQuery("")}
             className="absolute top-1/2 right-2 grid size-7 -translate-y-1/2 place-items-center rounded-full text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
@@ -582,7 +584,7 @@ function ProductsView() {
           )}
         >
           <MaterialIcon name="scale" className="text-[17px]" />
-          Missing Weight
+          {tx("Missing Weight")}
         </button>
 
         <button
@@ -597,16 +599,16 @@ function ProductsView() {
           )}
         >
           <MaterialIcon name="tune" className="text-[18px]" />
-          Filters
+          {tx("Filters")}
           {supplierId || minPrice || maxPrice || visibility || status ? (
             <span className="ml-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-semibold text-white tabular-nums">
-              On
+              {tx("On")}
             </span>
           ) : null}
         </button>
 
         <label className="relative min-w-44">
-          <span className="sr-only">Sort products</span>
+          <span className="sr-only">{tx("Sort products")}</span>
           <select
             value={sort}
             onChange={(event) =>
@@ -619,7 +621,7 @@ function ProductsView() {
           >
             {SORTS.map((option) => (
               <option key={option.id} value={option.id}>
-                {option.label}
+                {tx(option.label)}
               </option>
             ))}
           </select>
@@ -639,7 +641,7 @@ function ProductsView() {
             )}
           >
             <MaterialIcon name="restart_alt" className="text-[16px]" />
-            Clear
+            {tx("Clear")}
           </button>
         ) : null}
       </div>
@@ -649,7 +651,7 @@ function ProductsView() {
     {filtersOpen ? (
       <div className="grid gap-3 rounded-xl border border-neutral-100 bg-neutral-50/60 p-3 sm:grid-cols-2 xl:grid-cols-5">
         <FilterSelect
-          label="Supplier"
+          label={tx("Supplier")}
           value={supplierId ?? ""}
           onChange={(value) => setParam("supplier_id", value || null)}
           options={[
@@ -658,7 +660,7 @@ function ProductsView() {
           ]}
         />
         <FilterSelect
-          label="Stock"
+          label={tx("Stock")}
           value={status ?? ""}
           onChange={(value) =>
             setParam("status", isStock(value) ? value : null)
@@ -667,12 +669,12 @@ function ProductsView() {
             { id: "", label: "All stock" },
             ...STOCK_FILTERS.map((id) => ({
               id,
-              label: ADMIN_STOCK_STATUS_LABEL[id],
+              label: tx(ADMIN_STOCK_STATUS_LABEL[id]),
             })),
           ]}
         />
         <FilterSelect
-          label="Status"
+          label={tx("Status")}
           value={visibility ?? ""}
           onChange={(value) =>
             setParam("visibility", isVisibility(value) ? value : null)
@@ -684,12 +686,12 @@ function ProductsView() {
           ]}
         />
         <FilterAmount
-          label="Min price"
+          label={tx("Min price")}
           value={minPrice}
           onChange={(value) => setParam("min", value || null)}
         />
         <FilterAmount
-          label="Max price"
+          label={tx("Max price")}
           value={maxPrice}
           onChange={(value) => setParam("max", value || null)}
         />
@@ -717,12 +719,12 @@ function ProductsView() {
   {/* ─── Category tabs ──────────────────────────────────────── */}
   <div
     role="tablist"
-    aria-label="Categories"
+    aria-label={tx("Categories")}
     className="flex gap-1 overflow-x-auto border-b border-neutral-100 px-2 scrollbar-thin"
   >
     <FilterTab
       href={hrefWith({ category: null })}
-      label="All"
+      label={tx("All")}
       count={categoryCounts.all}
       active={category == null}
     />
@@ -740,7 +742,7 @@ function ProductsView() {
   {/* ─── Subcategory chips ──────────────────────────────────── */}
   {subChips.length > 0 ? (
     <ul
-      aria-label="Subcategories"
+      aria-label={tx("Subcategories")}
       className="flex gap-1.5 overflow-x-auto border-b border-neutral-100 bg-neutral-50/50 px-3 py-2 scrollbar-thin"
     >
       {subChips.map((chip) => {
@@ -779,7 +781,7 @@ function ProductsView() {
   {selectedIds.length > 0 ? (
     <div
       role="region"
-      aria-label="Selected products"
+      aria-label={tx("Selected products")}
       className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 border-b border-primary/20 bg-primary/[0.06] px-4 py-2.5 shadow-sm backdrop-blur sm:px-5"
     >
       <p
@@ -791,7 +793,7 @@ function ProductsView() {
           <MaterialIcon name="check" className="text-[14px]" />
         </span>
         <span className="tabular-nums">{selectedIds.length}</span>
-        <span className="text-neutral-600">selected</span>
+        <span className="text-neutral-600">{tx("selected")}</span>
       </p>
       <span className="flex items-center gap-2">
         <button
@@ -800,7 +802,7 @@ function ProductsView() {
           disabled={bulkBusy}
           className={adminButtonClass.quiet}
         >
-          Clear
+          {tx("Clear")}
         </button>
         <button
           type="button"
@@ -812,7 +814,7 @@ function ProductsView() {
           )}
         >
           <MaterialIcon name="delete" className="text-[18px]" />
-          {bulkBusy ? "Deleting…" : "Delete selected"}
+          {bulkBusy ? tx("Deleting…") : tx("Delete selected")}
         </button>
       </span>
     </div>
@@ -842,9 +844,8 @@ function ProductsView() {
         className="shrink-0 text-[18px] text-emerald-700"
       />
       <p className="min-w-0 flex-1">
-        Duplicated{" "}
-        <span className="font-semibold">“{duplicatedCopy.sourceTitle}”</span> as
-        draft{" "}
+        {tx("Duplicated")}{" "}
+        <span className="font-semibold">“{duplicatedCopy.sourceTitle}”</span> {tx("as draft")}{" "}
         <span className="font-semibold">“{duplicatedCopy.title}”</span>.
       </p>
       <Link
@@ -852,11 +853,11 @@ function ProductsView() {
         className="inline-flex h-8 shrink-0 items-center gap-1 rounded-full bg-emerald-700 px-3 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
       >
         <MaterialIcon name="edit" className="text-[15px]" />
-        Edit duplicate
+        {tx("Edit duplicate")}
       </Link>
       <button
         type="button"
-        aria-label="Dismiss duplicate notice"
+        aria-label={tx("Dismiss duplicate notice")}
         onClick={() => setDuplicatedCopy(null)}
         className="inline-grid size-7 shrink-0 place-items-center rounded-full text-emerald-700 hover:bg-emerald-100"
       >
@@ -894,7 +895,7 @@ function ProductsView() {
               className={adminButtonClass.primary}
             >
               <MaterialIcon name="add" className="text-[18px]" />
-              Add product
+              {tx("Add product")}
             </Link>
           ) : (
             <button
@@ -903,7 +904,7 @@ function ProductsView() {
               className={adminButtonClass.secondary}
             >
               <MaterialIcon name="restart_alt" className="text-[16px]" />
-              Clear filters
+              {tx("Clear filters")}
             </button>
           )}
         </div>
@@ -918,7 +919,7 @@ function ProductsView() {
           disabled={selectDisabled || rowIds.length === 0}
           onChange={(on) => setPageSelected(rowIds, on)}
         />
-        Select all on this page
+        {tx("Select all on this page")}
         <span className="ml-auto rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] tabular-nums text-neutral-600">
           {rowIds.length}
         </span>
@@ -949,7 +950,7 @@ function ProductsView() {
       {/* Desktop table */}
       <div className="hidden overflow-x-auto overscroll-x-contain lg:block">
         <table className="w-full border-separate border-spacing-0 text-left text-sm lg:table-fixed">
-          <caption className="sr-only">Products</caption>
+          <caption className="sr-only">{tx("Products")}</caption>
           <thead className="text-xs text-neutral-500">
             <tr>
               <th className="w-11 border-b-2 border-neutral-200 bg-neutral-50/80 py-3 pr-1 pl-3 font-medium xl:sticky xl:left-0 xl:z-20 xl:w-11 xl:pl-4 xl:backdrop-blur">
@@ -963,25 +964,25 @@ function ProductsView() {
                 #
               </th>
               <th className="border-b-2 border-neutral-200 bg-neutral-50/80 px-3 py-3 font-medium xl:sticky xl:left-23 xl:z-20 xl:min-w-64 xl:border-r xl:px-4 xl:backdrop-blur">
-                Product
+                {tx("Product")}
               </th>
               <th className="w-[7.25rem] border-b-2 border-neutral-200 bg-neutral-50/80 px-3 py-3 font-medium xl:px-4">
-                Category
+                {tx("Category")}
               </th>
               <th className="w-36 border-b-2 border-neutral-200 bg-neutral-50/80 px-2 py-3 text-right font-medium xl:px-4">
-                Price &amp; Margin
+                {tx("Price &amp; Margin")}
               </th>
               <th className="w-[6.5rem] border-b-2 border-neutral-200 bg-neutral-50/80 px-3 py-3 font-medium xl:px-4">
-                Quantity
+                {tx("Quantity")}
               </th>
               <th className="min-w-[10.5rem] border-b-2 border-neutral-200 bg-neutral-50/80 px-3 py-3 font-medium lg:min-w-0 lg:w-[9.5rem] xl:px-4">
-                Stock
+                {tx("Stock")}
               </th>
               <th className="w-24 border-b-2 border-neutral-200 bg-neutral-50/80 px-3 py-3 text-center font-medium xl:px-4">
-                Published
+                {tx("Published")}
               </th>
               <th className="w-36 border-b-2 border-neutral-200 bg-neutral-50/95 px-3 py-3 text-right font-medium xl:sticky xl:right-0 xl:z-20 xl:border-l xl:border-neutral-200 xl:backdrop-blur">
-                Actions
+                {tx("Actions")}
               </th>
             </tr>
           </thead>
@@ -1142,6 +1143,7 @@ function ActiveFilters({
   missingWeight: boolean;
   onClear: (key: string, value: string | null) => void;
 }) {
+  const { tx } = useI18n();
   type FilterChip = {
     key: string;
     label: string;
@@ -1173,7 +1175,7 @@ function ActiveFilters({
       status
         ? {
             key: "status",
-            label: ADMIN_STOCK_STATUS_LABEL[status],
+            label: tx(ADMIN_STOCK_STATUS_LABEL[status]),
             caption: "Stock",
             icon: "inventory_2",
             tone: "emerald" as const,
@@ -1251,7 +1253,7 @@ function ActiveFilters({
   return (
     <div
       className="flex flex-wrap items-center gap-2"
-      aria-label="Active filters"
+      aria-label={tx("Active filters")}
     >
       <ul className="flex flex-wrap items-center gap-1.5">
         {chips.map((chip) => {
@@ -1292,7 +1294,7 @@ function ActiveFilters({
                   <MaterialIcon name="close" className="text-[13px]" />
                 </span>
                 <span className="sr-only">
-                  Remove {chip.caption} filter: {chip.label}
+                  {tx("Remove")} {chip.caption} {tx("filter:")} {chip.label}
                 </span>
               </button>
             </li>
@@ -1308,7 +1310,7 @@ function ActiveFilters({
           className="ml-1 inline-flex h-8 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-neutral-500 transition-colors hover:bg-neutral-100 hover:text-neutral-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
           <MaterialIcon name="restart_alt" className="text-[14px]" />
-          Clear all
+          {tx("Clear all")}
         </button>
       ) : null}
     </div>
@@ -1438,6 +1440,7 @@ function ProductRow({
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
+  const { tx } = useI18n();
   const router = useRouter();
   const viewHref = `/admin/products/${product.id}/view`;
   const editHref = `/admin/products/${product.id}`;
@@ -1501,7 +1504,7 @@ function ProductRow({
               ) : null}
               {product.featured ? (
                 <span className="shrink-0 rounded-full bg-amber-50 px-1.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700">
-                  Featured
+                  {tx("Featured")}
                 </span>
               ) : null}
               {product.weightGrams != null ? (
@@ -1510,7 +1513,7 @@ function ProductRow({
                 </span>
               ) : (
                 <span className="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-200/70">
-                  Weight Missing
+                  {tx("Weight Missing")}
                 </span>
               )}
             </span>
@@ -1581,6 +1584,7 @@ function ProductCard({
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
+  const { tx } = useI18n();
   const viewHref = `/admin/products/${product.id}/view`;
   const editHref = `/admin/products/${product.id}`;
   return (
@@ -1614,7 +1618,7 @@ function ProductCard({
                 </span>
               ) : (
                 <span className="shrink-0 rounded-full bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-200/70">
-                  Weight Missing
+                  {tx("Weight Missing")}
                 </span>
               )}
             </span>
@@ -1669,6 +1673,7 @@ function SelectAllBox({
   disabled: boolean;
   onChange: (selected: boolean) => void;
 }) {
+  const { tx } = useI18n();
   const ref = useRef<HTMLInputElement>(null);
   useEffect(() => {
     if (ref.current) ref.current.indeterminate = state === "some";
@@ -1677,7 +1682,7 @@ function SelectAllBox({
     <input
       ref={ref}
       type="checkbox"
-      aria-label="Select all products on this page"
+      aria-label={tx("Select all products on this page")}
       checked={state === "all"}
       disabled={disabled}
       onChange={() => onChange(state !== "all")}
@@ -1725,11 +1730,12 @@ function ProductRowActions({
   onDuplicate: () => void;
   onDelete: () => void;
 }) {
+  const { tx } = useI18n();
   return (
     <span className="inline-flex items-center justify-end gap-0.5">
       <Link
         href={viewHref}
-        title="View details"
+        title={tx("View details")}
         aria-label={`View ${product.title}`}
         onClick={(event) => event.stopPropagation()}
         className="inline-grid size-8 place-items-center rounded-lg text-neutral-500 transition-colors hover:bg-primary/10 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
@@ -1738,7 +1744,7 @@ function ProductRowActions({
       </Link>
       <Link
         href={editHref}
-        title="Edit product"
+        title={tx("Edit product")}
         aria-label={`Edit ${product.title}`}
         onClick={(event) => event.stopPropagation()}
         className="inline-grid size-8 place-items-center rounded-lg text-neutral-500 transition-colors hover:bg-indigo-50 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-300"
@@ -1748,7 +1754,7 @@ function ProductRowActions({
       <button
         type="button"
         aria-label={`Duplicate ${product.title}`}
-        title="Duplicate product"
+        title={tx("Duplicate product")}
         disabled={pending}
         onClick={(event) => {
           event.preventDefault();
@@ -1762,7 +1768,7 @@ function ProductRowActions({
       <button
         type="button"
         aria-label={`Delete ${product.title}`}
-        title="Delete product"
+        title={tx("Delete product")}
         disabled={pending}
         onClick={(event) => {
           event.preventDefault();
@@ -1778,6 +1784,7 @@ function ProductRowActions({
 }
 
 function QuantityCell({ product }: { product: AdminProduct }) {
+  const { tx } = useI18n();
   if (product.quantity == null) {
     return (
       <span className="block text-right">
@@ -1787,8 +1794,8 @@ function QuantityCell({ product }: { product: AdminProduct }) {
         >
           —
         </span>
-        <span className="sr-only">No tracked quantity. </span>
-        <span className="block text-xs text-neutral-400">Made to order</span>
+        <span className="sr-only">{tx("No tracked quantity.")} </span>
+        <span className="block text-xs text-neutral-400">{tx("Made to order")}</span>
       </span>
     );
   }
@@ -1804,7 +1811,7 @@ function QuantityCell({ product }: { product: AdminProduct }) {
         {product.quantity}
       </span>
       <span className="block text-xs text-neutral-500">
-        {ADMIN_STOCK_STATUS_LABEL[product.status]}
+        {tx(ADMIN_STOCK_STATUS_LABEL[product.status])}
       </span>
     </span>
   );
@@ -1819,6 +1826,7 @@ function StockSelect({
   pending: boolean;
   onChange: (status: StockStatus) => void;
 }) {
+  const { tx } = useI18n();
   const dotTone = {
     available: "bg-emerald-500",
     "sold-out": "bg-rose-500",
@@ -1850,7 +1858,7 @@ function StockSelect({
       >
         {STOCK_FILTERS.map((status) => (
           <option key={status} value={status}>
-            {ADMIN_STOCK_STATUS_LABEL[status]}
+            {tx(ADMIN_STOCK_STATUS_LABEL[status])}
           </option>
         ))}
       </select>
@@ -1930,6 +1938,7 @@ function ProductThumb({ product }: { product: AdminProduct }) {
 }
 
 function PriceStack({ product }: { product: AdminProduct }) {
+  const { tx } = useI18n();
   const compare =
     product.compareAtPrice != null && product.compareAtPrice > product.price
       ? product.compareAtPrice
@@ -1950,11 +1959,11 @@ function PriceStack({ product }: { product: AdminProduct }) {
       </span>
       {cost != null ? (
         <span className="mt-0.5 block text-[11px] tabular-nums text-neutral-500">
-          Cost {formatMarginTaka(cost)}
+          {tx("Cost")} {formatMarginTaka(cost)}
         </span>
       ) : (
         <span className="mt-0.5 block text-[10px] font-medium text-amber-600">
-          No cost set
+          {tx("No cost set")}
         </span>
       )}
       {margin ? (
@@ -1988,6 +1997,7 @@ function ProductsPager({
   total: number;
   onPage: (page: number) => void;
 }) {
+  const { tx } = useI18n();
   if (total <= PAGE_SIZE) return null;
   const start = page * PAGE_SIZE + 1;
   const end = Math.min(total, (page + 1) * PAGE_SIZE);
@@ -2007,12 +2017,12 @@ function ProductsPager({
   return (
     <div className="flex flex-col items-center justify-between gap-3 border-t border-neutral-100 px-4 py-3 sm:flex-row">
       <p className="text-xs tabular-nums text-neutral-500">
-        Showing <span className="font-medium text-neutral-700">{start}–{end}</span> of{" "}
+        {tx("Showing")} <span className="font-medium text-neutral-700">{start}–{end}</span> {tx("of")}{" "}
         <span className="font-medium text-neutral-700">{total}</span>
       </p>
       <div className="flex items-center gap-1">
         <PagerButton
-          label="Previous page"
+          label={tx("Previous page")}
           disabled={page === 0}
           onClick={() => onPage(page - 1)}
           icon="chevron_left"
@@ -2048,7 +2058,7 @@ function ProductsPager({
           );
         })}
         <PagerButton
-          label="Next page"
+          label={tx("Next page")}
           disabled={page >= pageCount - 1}
           onClick={() => onPage(page + 1)}
           icon="chevron_right"
@@ -2083,8 +2093,9 @@ function PagerButton({
 }
 
 function ProductsSkeleton() {
+  const { tx } = useI18n();
   return (
-    <div className="space-y-5" aria-busy="true" aria-label="Loading products">
+    <div className="space-y-5" aria-busy="true" aria-label={tx("Loading products")}>
       <div className="flex items-center justify-between gap-4">
         <div className="space-y-2">
           <div className="h-7 w-40 animate-pulse rounded-lg bg-neutral-200/70" />

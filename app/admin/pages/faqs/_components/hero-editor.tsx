@@ -22,6 +22,7 @@ import {
   useReturnFocus,
   VisibilitySwitch,
 } from "./faq-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -50,6 +51,7 @@ function draftFrom(hero: FaqHero): Draft {
 }
 
 export function FaqHeroEditor() {
+  const { tx } = useI18n();
   const [hero, setHero] = useState<FaqHero | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -106,13 +108,13 @@ export function FaqHeroEditor() {
       <div className="min-w-0 space-y-4">
         <FaqHeader
           sectionId="hero"
-          title="Hero"
-          description="Opening copy, search, and quick searches."
+          title={tx("Hero")}
+          description={tx("Opening copy, search, and quick searches.")}
           editLabel="Edit hero"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the hero…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the hero…")}</p>
       </div>
     );
   }
@@ -123,20 +125,20 @@ export function FaqHeroEditor() {
     <div className="min-w-0 space-y-4">
       <FaqHeader
         sectionId="hero"
-        title="Hero"
-        description="Opening copy, search, and quick searches."
+        title={tx("Hero")}
+        description={tx("Opening copy, search, and quick searches.")}
         editLabel="Edit hero"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <FaqCard
         headingId="faq-hero-card"
-        title="Hero"
+        title={tx("Hero")}
         description={
           hero.isActive === false
             ? "Hidden on the FAQ page, including search."
@@ -154,14 +156,14 @@ export function FaqHeroEditor() {
           />
           <div className="relative z-10">
             <p className="inline-flex items-center rounded-full bg-primary/15 px-3 py-1 text-xs font-medium tracking-wide text-[#7de0cf] uppercase ring-1 ring-primary/25">
-              {hero.eyebrow.trim() || "Eyebrow"}
+              {hero.eyebrow.trim() || tx("Eyebrow")}
             </p>
-            <p className="mt-2.5 text-xl font-semibold text-white">{hero.title.trim() || "Title"}</p>
+            <p className="mt-2.5 text-xl font-semibold text-white">{hero.title.trim() || tx("Title")}</p>
             <p className="mx-auto mt-2 max-w-lg text-sm leading-relaxed text-white/75">
-              {hero.subtitle.trim() || "Subtitle"}
+              {hero.subtitle.trim() || tx("Subtitle")}
             </p>
             <p className="mx-auto mt-4 max-w-md rounded-full bg-white px-4 py-2.5 text-left text-sm text-neutral-500 shadow-sm">
-              {hero.placeholder.trim() || "Search"}
+              {hero.placeholder.trim() || tx("Search")}
             </p>
             <div className="mt-4 flex flex-wrap justify-center gap-2">
               {hero.trending.map((item) => (
@@ -172,7 +174,7 @@ export function FaqHeroEditor() {
                     item.isActive === false && "opacity-40",
                   )}
                 >
-                  {item.label || "Search"}
+                  {item.label || tx("Search")}
                   {item.isActive === false ? " · Hidden" : ""}
                 </span>
               ))}
@@ -194,6 +196,7 @@ function HeroForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(hero);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -229,8 +232,8 @@ function HeroForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <FaqModal
         titleId="faq-hero-modal-title"
-        title="Edit hero"
-        description="The banner, search box, and quick searches."
+        title={tx("Edit hero")}
+        description={tx("The banner, search box, and quick searches.")}
         saving={saving}
         onClose={onClose}
         onSave={save}
@@ -240,17 +243,17 @@ function HeroForm({
           onChange={(isActive) => setDraft({ ...draft, isActive })}
         />
         <p className="text-sm text-neutral-500">
-          Turning this off hides the banner and the search box.
+          {tx("Turning this off hides the banner and the search box.")}
         </p>
         <Labeled
           id={`${formId}-eyebrow`}
-          label="Eyebrow"
+          label={tx("Eyebrow")}
           value={draft.eyebrow}
           onChange={(eyebrow) => setDraft({ ...draft, eyebrow })}
         />
         <Labeled
           id={`${formId}-title`}
-          label="Title"
+          label={tx("Title")}
           required
           value={draft.title}
           invalid={error === "Title is required."}
@@ -261,7 +264,7 @@ function HeroForm({
         />
         <Labeled
           id={`${formId}-subtitle`}
-          label="Subtitle"
+          label={tx("Subtitle")}
           value={draft.subtitle}
           multiline
           onChange={(subtitle) => setDraft({ ...draft, subtitle })}
@@ -269,34 +272,34 @@ function HeroForm({
         <div className="grid gap-3 sm:grid-cols-2">
           <Labeled
             id={`${formId}-placeholder`}
-            label="Search placeholder"
+            label={tx("Search placeholder")}
             value={draft.placeholder}
             onChange={(placeholder) => setDraft({ ...draft, placeholder })}
           />
           <Labeled
             id={`${formId}-trending-label`}
-            label="Quick search label"
+            label={tx("Quick search label")}
             value={draft.trendingLabel}
             onChange={(trendingLabel) => setDraft({ ...draft, trendingLabel })}
           />
           <Labeled
             id={`${formId}-search-label`}
-            label="Search field label"
+            label={tx("Search field label")}
             value={draft.searchLabel}
             onChange={(searchLabel) => setDraft({ ...draft, searchLabel })}
           />
           <Labeled
             id={`${formId}-clear-label`}
-            label="Clear search label"
+            label={tx("Clear search label")}
             value={draft.clearLabel}
             onChange={(clearLabel) => setDraft({ ...draft, clearLabel })}
           />
         </div>
         <section className="space-y-3 border-t border-neutral-100 pt-5">
-          <h3 className="text-sm font-semibold text-neutral-950">Quick searches</h3>
+          <h3 className="text-sm font-semibold text-neutral-950">{tx("Quick searches")}</h3>
           {draft.trending.length === 0 ? (
             <p className="rounded-2xl bg-admin-canvas px-4 py-8 text-center text-sm text-neutral-500">
-              No quick searches yet.
+              {tx("No quick searches yet.")}
             </p>
           ) : (
             <ul className="space-y-3">
@@ -321,7 +324,7 @@ function HeroForm({
                   />
                   <Labeled
                     id={`${formId}-${item.id}`}
-                    label="Word"
+                    label={tx("Word")}
                     required
                     value={item.label}
                     invalid={Boolean(error && !item.label.trim())}
@@ -374,7 +377,7 @@ function HeroForm({
             className={adminButtonClass.secondary}
           >
             <MaterialIcon name="add" className="text-[18px]" />
-            Add quick search
+            {tx("Add quick search")}
           </button>
         </section>
         <FormError message={error} />

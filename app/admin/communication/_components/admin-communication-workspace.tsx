@@ -39,6 +39,7 @@ import { cn } from "@/lib/utils";
 import { ContextPane } from "./context-pane";
 import { ConversationListPane } from "./conversation-list-pane";
 import { MessageThreadPane } from "./message-thread-pane";
+import { useI18n } from "@/lib/i18n/provider";
 
 const CHANNEL_HEADER: Record<ChannelGroup, { title: string; subtitle: string }> = {
   all: {
@@ -60,6 +61,7 @@ const CHANNEL_HEADER: Record<ChannelGroup, { title: string; subtitle: string }> 
 };
 
 function WorkspaceContent({ initialChannelGroup }: { initialChannelGroup?: ChannelGroup }) {
+  const { tx } = useI18n();
   const lockedChannel =
     initialChannelGroup && initialChannelGroup !== "all" ? initialChannelGroup : undefined;
   const searchParams = useSearchParams();
@@ -370,12 +372,11 @@ function WorkspaceContent({ initialChannelGroup }: { initialChannelGroup?: Chann
     return (
       <div className="space-y-4">
         <AdminPageHeader
-          title="Communication Management"
-          description="Live customer, seller, and dropshipper messaging inbox."
+          title={tx("Communication Management")}
+          description={tx("Live customer, seller, and dropshipper messaging inbox.")}
         />
         <AdminNotice tone="warning">
-          You do not have permission to access Communication Management. Ask a Superadmin
-          to grant access under Roles &amp; Permissions.
+          {tx("You do not have permission to access Communication Management. Ask a Superadmin to grant access under Roles &amp; Permissions.")}
         </AdminNotice>
       </div>
     );
@@ -559,7 +560,7 @@ function WorkspaceContent({ initialChannelGroup }: { initialChannelGroup?: Chann
                 wsState === "connected" ? "bg-emerald-500" : "bg-amber-400",
               )}
             />
-            {wsState === "connected" ? "Live" : "Sync"}
+            {wsState === "connected" ? tx("Live") : tx("Sync")}
           </span>
         </div>
       </div>
@@ -652,11 +653,12 @@ export function AdminCommunicationWorkspace({
 }: {
   initialChannelGroup?: ChannelGroup;
 }) {
+  const { tx } = useI18n();
   return (
     <Suspense
       fallback={
         <div className="flex h-[calc(100vh-5.5rem)] items-center justify-center rounded-2xl border border-slate-200 bg-white text-xs text-slate-500">
-          Loading communication workspace...
+          {tx("Loading communication workspace...")}
         </div>
       }
     >

@@ -33,6 +33,7 @@ import {
   useShippingNav,
   VisibilitySwitch,
 } from "./shipping-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -59,6 +60,7 @@ function draftFrom(block: ShippingReturns): Draft {
 }
 
 export function ShippingReturnsEditor() {
+  const { tx } = useI18n();
   const [returns, setReturns] = useState<ShippingReturns | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -122,13 +124,13 @@ export function ShippingReturnsEditor() {
       <div className="min-w-0 space-y-4">
         <ShippingHeader
           sectionId="returns"
-          title="Returns"
-          description="3-day return rules and exceptions."
+          title={tx("Returns")}
+          description={tx("3-day return rules and exceptions.")}
           editLabel="Edit returns"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the returns section…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the returns section…")}</p>
       </div>
     );
   }
@@ -144,20 +146,20 @@ export function ShippingReturnsEditor() {
     <div className="min-w-0 space-y-4">
       <ShippingHeader
         sectionId="returns"
-        title="Returns"
-        description="3-day return rules and exceptions."
+        title={tx("Returns")}
+        description={tx("3-day return rules and exceptions.")}
         editLabel="Edit returns"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <ShippingPanel
         headingId="shipping-returns-card"
-        title="Returns"
+        title={tx("Returns")}
         description={
           returns.isActive === false
             ? "Hidden on the shipping page."
@@ -167,15 +169,15 @@ export function ShippingReturnsEditor() {
       >
         {empty ? (
           <div className="rounded-2xl bg-white px-4 py-12 text-center ring-1 ring-neutral-200/90">
-            <p className="text-sm font-semibold text-neutral-950">No returns copy yet</p>
+            <p className="text-sm font-semibold text-neutral-950">{tx("No returns copy yet")}</p>
             <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">
-              Add eligibility, rules, and notes.
+              {tx("Add eligibility, rules, and notes.")}
             </p>
           </div>
         ) : (
           <>
             <p className="text-sm font-semibold text-neutral-950">
-              {returns.heading.trim() || "Heading"}
+              {returns.heading.trim() || tx("Heading")}
             </p>
             <ul className="mt-3 space-y-2">
               {returns.rules.map((rule) => (
@@ -186,7 +188,7 @@ export function ShippingReturnsEditor() {
                     rule.isActive === false && "opacity-50",
                   )}
                 >
-                  {rule.text || "Rule"}
+                  {rule.text || tx("Rule")}
                   {rule.isActive === false ? " · Hidden" : ""}
                 </li>
               ))}
@@ -210,6 +212,7 @@ function ReturnsForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(block);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -242,38 +245,38 @@ function ReturnsForm({
 
   return (
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
-      <ShippingModal titleId="shipping-returns-modal" title="Edit returns" description="Eligibility, rules, and special notes." size="lg" saving={saving} onClose={onClose} onSave={save}>
+      <ShippingModal titleId="shipping-returns-modal" title={tx("Edit returns")} description={tx("Eligibility, rules, and special notes.")} size="lg" saving={saving} onClose={onClose} onSave={save}>
         <ActiveStatusField checked={draft.isActive} onChange={(isActive) => setDraft({ ...draft, isActive })} />
-        <Labeled id={`${formId}-nav`} label="Sidebar label" value={draft.navLabel} onChange={(navLabel) => setDraft({ ...draft, navLabel })} />
+        <Labeled id={`${formId}-nav`} label={tx("Sidebar label")} value={draft.navLabel} onChange={(navLabel) => setDraft({ ...draft, navLabel })} />
         <ShippingIconPicker value={draft.icon} onChange={(icon) => setDraft({ ...draft, icon })} />
-        <Labeled id={`${formId}-heading`} label="Heading" required value={draft.heading} invalid={Boolean(error) && !draft.heading.trim()} onChange={(heading) => { setDraft({ ...draft, heading }); setError(""); }} />
-        <Labeled id={`${formId}-eligibility`} label="Eligibility title" value={draft.eligibilityTitle} onChange={(eligibilityTitle) => setDraft({ ...draft, eligibilityTitle })} />
-        <Labeled id={`${formId}-eligibility-body`} label="Eligibility body" value={draft.eligibilityBody} multiline onChange={(eligibilityBody) => setDraft({ ...draft, eligibilityBody })} />
+        <Labeled id={`${formId}-heading`} label={tx("Heading")} required value={draft.heading} invalid={Boolean(error) && !draft.heading.trim()} onChange={(heading) => { setDraft({ ...draft, heading }); setError(""); }} />
+        <Labeled id={`${formId}-eligibility`} label={tx("Eligibility title")} value={draft.eligibilityTitle} onChange={(eligibilityTitle) => setDraft({ ...draft, eligibilityTitle })} />
+        <Labeled id={`${formId}-eligibility-body`} label={tx("Eligibility body")} value={draft.eligibilityBody} multiline onChange={(eligibilityBody) => setDraft({ ...draft, eligibilityBody })} />
         <section className="space-y-3 border-t border-neutral-100 pt-5">
-          <h3 className="text-sm font-semibold text-neutral-950">Rules</h3>
+          <h3 className="text-sm font-semibold text-neutral-950">{tx("Rules")}</h3>
           {draft.rules.map((rule, index) => (
             <div key={rule.id} className="rounded-2xl bg-admin-canvas p-3">
               <ItemToolbar index={index} total={draft.rules.length} noun="Rule" onMove={(direction) => setDraft((current) => ({ ...current, rules: moveList(current.rules, index, direction) }))} onRemove={() => setDraft((current) => ({ ...current, rules: current.rules.filter((row) => row.id !== rule.id) }))} />
-              <Labeled id={`${formId}-rule-${rule.id}`} label="Rule" required value={rule.text} multiline onChange={(text) => { setDraft((current) => ({ ...current, rules: current.rules.map((row) => row.id === rule.id ? { ...row, text } : row) })); setError(""); }} />
+              <Labeled id={`${formId}-rule-${rule.id}`} label={tx("Rule")} required value={rule.text} multiline onChange={(text) => { setDraft((current) => ({ ...current, rules: current.rules.map((row) => row.id === rule.id ? { ...row, text } : row) })); setError(""); }} />
               <VisibilitySwitch checked={rule.isActive !== false} label={rule.isActive !== false ? `Hide rule ${index + 1}` : `Show rule ${index + 1}`} onChange={(isActive) => setDraft((current) => ({ ...current, rules: current.rules.map((row) => row.id === rule.id ? { ...row, isActive } : row) }))} />
             </div>
           ))}
-          <AddButton label="Add rule" onClick={() => setDraft((current) => ({ ...current, rules: [...current.rules, blankRule()] }))} />
+          <AddButton label={tx("Add rule")} onClick={() => setDraft((current) => ({ ...current, rules: [...current.rules, blankRule()] }))} />
         </section>
         <section className="space-y-3 border-t border-neutral-100 pt-5">
-          <h3 className="text-sm font-semibold text-neutral-950">Special notes</h3>
+          <h3 className="text-sm font-semibold text-neutral-950">{tx("Special notes")}</h3>
           {draft.special.map((note, index) => (
             <div key={note.id} className="rounded-2xl bg-admin-canvas p-3">
               <ItemToolbar index={index} total={draft.special.length} noun="Note" onMove={(direction) => setDraft((current) => ({ ...current, special: moveList(current.special, index, direction) }))} onRemove={() => setDraft((current) => ({ ...current, special: current.special.filter((row) => row.id !== note.id) }))} />
               <div className="space-y-3">
                 <ShippingIconPicker value={note.icon} onChange={(icon) => setDraft((current) => ({ ...current, special: current.special.map((row) => row.id === note.id ? { ...row, icon } : row) }))} />
-                <Labeled id={`${formId}-special-title-${note.id}`} label="Title" required value={note.title} onChange={(title) => { setDraft((current) => ({ ...current, special: current.special.map((row) => row.id === note.id ? { ...row, title } : row) })); setError(""); }} />
-                <Labeled id={`${formId}-special-body-${note.id}`} label="Body" value={note.body} multiline onChange={(body) => setDraft((current) => ({ ...current, special: current.special.map((row) => row.id === note.id ? { ...row, body } : row) }))} />
+                <Labeled id={`${formId}-special-title-${note.id}`} label={tx("Title")} required value={note.title} onChange={(title) => { setDraft((current) => ({ ...current, special: current.special.map((row) => row.id === note.id ? { ...row, title } : row) })); setError(""); }} />
+                <Labeled id={`${formId}-special-body-${note.id}`} label={tx("Body")} value={note.body} multiline onChange={(body) => setDraft((current) => ({ ...current, special: current.special.map((row) => row.id === note.id ? { ...row, body } : row) }))} />
               </div>
               <VisibilitySwitch checked={note.isActive !== false} label={note.isActive !== false ? `Hide note ${index + 1}` : `Show note ${index + 1}`} onChange={(isActive) => setDraft((current) => ({ ...current, special: current.special.map((row) => row.id === note.id ? { ...row, isActive } : row) }))} />
             </div>
           ))}
-          <AddButton label="Add note" onClick={() => setDraft((current) => ({ ...current, special: [...current.special, blankNote()] }))} />
+          <AddButton label={tx("Add note")} onClick={() => setDraft((current) => ({ ...current, special: [...current.special, blankNote()] }))} />
         </section>
         <FormError message={error} />
       </ShippingModal>

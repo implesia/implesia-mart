@@ -9,6 +9,7 @@ import {
   SelectAllCheckbox,
   useTableSelection,
 } from "@/app/admin/_components/table-selection";
+import { useI18n } from "@/lib/i18n/provider";
 import { cn } from "@/lib/utils";
 
 export type ReportColumn<T> = {
@@ -40,6 +41,7 @@ export function ReportTable<T>({
   page?: number;
   pageSize?: number;
 }) {
+  const { tx } = useI18n();
   const rowIds = useMemo(() => rows.map((row) => rowKey(row)), [rows, rowKey]);
   const selection = useTableSelection(rowIds);
 
@@ -48,7 +50,7 @@ export function ReportTable<T>({
       <BulkSelectionBar count={selection.selectedCount} onClear={selection.clear} />
       <div className="overflow-x-auto">
         <table className="w-full min-w-[44rem] text-left text-sm">
-          <caption className="sr-only">{caption}</caption>
+          <caption className="sr-only">{tx(caption)}</caption>
 
           {/* Table Header */}
           <thead className="border-b border-slate-200 bg-slate-50/80 text-[11px] uppercase tracking-wider text-slate-500">
@@ -83,7 +85,7 @@ export function ReportTable<T>({
                         active ? "text-slate-900" : "text-slate-500",
                       )}
                     >
-                      {column.label}
+                      {tx(column.label)}
                       <span
                         aria-hidden
                         className={cn(

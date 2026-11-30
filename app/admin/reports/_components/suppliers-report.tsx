@@ -26,8 +26,10 @@ import {
   ReportShell,
 } from "./report-shell";
 import { ReportTable, sortRows, type ReportColumn } from "./report-table";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function SuppliersReportView() {
+  const { tx } = useI18n();
   const query = useReportQuery();
   const [reload, setReload] = useState(0);
   const [search, setSearch] = useState("");
@@ -103,7 +105,7 @@ export function SuppliersReportView() {
         render: (row) => (
           <span>
             {formatReportCount(row.purchaseCount)}{" "}
-            <span className="text-xs text-slate-400">({row.totalPurchasedUnits}u)</span>
+            <span className="text-xs text-slate-400">({row.totalPurchasedUnits}{tx("u)")}</span>
           </span>
         ),
       },
@@ -176,12 +178,12 @@ export function SuppliersReportView() {
             <span className="font-semibold text-slate-900">
               {formatReportMoney(row.currentStockValue)}
             </span>{" "}
-            <span className="text-xs text-slate-400">({row.currentStockUnits}u)</span>
+            <span className="text-xs text-slate-400">({row.currentStockUnits}{tx("u)")}</span>
           </span>
         ),
       },
     ],
-    [],
+    [tx],
   );
 
   const sorted = useMemo(
@@ -199,8 +201,8 @@ export function SuppliersReportView() {
 
   return (
     <ReportShell
-      title="Supplier Performance Report"
-      subtitle="Evaluate supplier procurement spend, linked product sales, COGS, net profit, margins, and remaining stock capital."
+      title={tx("Supplier Performance Report")}
+      subtitle={tx("Evaluate supplier procurement spend, linked product sales, COGS, net profit, margins, and remaining stock capital.")}
       query={query}
       exportKind="suppliers"
       exportLabel="Export Suppliers Excel"
@@ -213,34 +215,34 @@ export function SuppliersReportView() {
       ) : !report ? (
         <ReportEmptyState
           icon="handshake"
-          title="No supplier data available"
-          description="Link products to suppliers or record purchases to track supplier profitability."
+          title={tx("No supplier data available")}
+          description={tx("Link products to suppliers or record purchases to track supplier profitability.")}
         />
       ) : (
         <div className="space-y-5">
           {/* Top Supplier KPI Strip */}
           <section className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <ReportKpiCard
-              label="Total Purchase Spend"
+              label={tx("Total Purchase Spend")}
               value={formatReportMoney(report.totalPurchaseSpend)}
               icon="local_mall"
               hint={`${formatReportCount(report.items.length)} suppliers in report`}
             />
             <ReportKpiCard
-              label="Supplier Sales Revenue"
+              label={tx("Supplier Sales Revenue")}
               value={formatReportMoney(report.totalSalesRevenue)}
               icon="payments"
               tone="accent"
-              hint="Realized sales on supplier-linked products"
+              hint={tx("Realized sales on supplier-linked products")}
             />
             <ReportKpiCard
-              label="Total COGS"
+              label={tx("Total COGS")}
               value={formatReportMoney(report.totalCogs)}
               icon="inventory"
-              hint="Known-cost goods sold"
+              hint={tx("Known-cost goods sold")}
             />
             <ReportKpiCard
-              label="Supplier Net Profit"
+              label={tx("Supplier Net Profit")}
               value={formatReportMoney(report.totalNetProfit)}
               icon="trending_up"
               tone={
@@ -250,13 +252,13 @@ export function SuppliersReportView() {
                     ? "negative"
                     : "positive"
               }
-              hint="Net profit across supplier-linked items"
+              hint={tx("Net profit across supplier-linked items")}
             />
           </section>
 
           <ReportSectionCard
-            title="Supplier Breakdown"
-            subtitle="Click any column header to sort by spend, revenue, profit, margin, or stock value."
+            title={tx("Supplier Breakdown")}
+            subtitle={tx("Click any column header to sort by spend, revenue, profit, margin, or stock value.")}
             padded={false}
             action={
               <label className="relative print:hidden">
@@ -268,8 +270,8 @@ export function SuppliersReportView() {
                   type="search"
                   value={search}
                   onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Search supplier name…"
-                  aria-label="Search suppliers"
+                  placeholder={tx("Search supplier name…")}
+                  aria-label={tx("Search suppliers")}
                   className="h-8 w-52 rounded-lg border border-slate-200 bg-white pr-2.5 pl-8 text-xs outline-none focus:border-[#2bc0b5] focus:ring-2 focus:ring-[#2bc0b5]/25"
                 />
               </label>
@@ -278,8 +280,8 @@ export function SuppliersReportView() {
             {sorted.length === 0 ? (
               <ReportEmptyState
                 icon="handshake"
-                title="No suppliers matched"
-                description="Add suppliers under Inventory → Suppliers and assign them to products or purchases."
+                title={tx("No suppliers matched")}
+                description={tx("Add suppliers under Inventory → Suppliers and assign them to products or purchases.")}
               />
             ) : (
               <>
@@ -295,7 +297,7 @@ export function SuppliersReportView() {
                             {row.supplierName}
                           </Link>
                           <p className="text-xs text-slate-500">
-                            {row.linkedProductsCount} products · {row.purchaseCount} purchases
+                            {row.linkedProductsCount} {tx("products ·")} {row.purchaseCount} {tx("purchases")}
                           </p>
                         </div>
                         <ProfitPill
@@ -306,19 +308,19 @@ export function SuppliersReportView() {
                       </div>
                       <div className="grid grid-cols-3 gap-2 rounded-xl bg-slate-50 p-2.5 text-xs tabular-nums">
                         <div>
-                          <span className="block text-[10px] uppercase text-slate-400">Spend</span>
+                          <span className="block text-[10px] uppercase text-slate-400">{tx("Spend")}</span>
                           <span className="font-semibold text-slate-900">
                             {formatReportMoney(row.totalPurchaseSpend)}
                           </span>
                         </div>
                         <div>
-                          <span className="block text-[10px] uppercase text-slate-400">Revenue</span>
+                          <span className="block text-[10px] uppercase text-slate-400">{tx("Revenue")}</span>
                           <span className="font-semibold text-slate-950">
                             {formatReportMoney(row.salesRevenue)}
                           </span>
                         </div>
                         <div>
-                          <span className="block text-[10px] uppercase text-slate-400">Stock Val</span>
+                          <span className="block text-[10px] uppercase text-slate-400">{tx("Stock Val")}</span>
                           <span className="font-semibold text-slate-700">
                             {formatReportMoney(row.currentStockValue)}
                           </span>
@@ -330,7 +332,7 @@ export function SuppliersReportView() {
 
                 <div className="hidden lg:block">
                   <ReportTable
-                    caption="Supplier performance report"
+                    caption={tx("Supplier performance report")}
                     rows={sorted}
                     columns={columns}
                     sort={sortCol}

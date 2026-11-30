@@ -35,6 +35,7 @@ import {
   SustainHeader,
   useSustainNav,
 } from "./sustain-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type QualityDraft = {
   title: string;
@@ -65,6 +66,7 @@ function uniqueId(id: string) {
 }
 
 export function SustainabilityQualityEditor() {
+  const { tx } = useI18n();
   const [quality, setQuality] = useState<SustainabilityQuality | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -152,11 +154,11 @@ export function SustainabilityQualityEditor() {
       <div className="min-w-0 space-y-4">
         <SustainHeader
           sectionId="quality"
-          title="Quality"
-          description="Check process and badges."
+          title={tx("Quality")}
+          description={tx("Check process and badges.")}
         />
         <p className="text-sm text-neutral-600">
-          {loadError || "Loading the quality section…"}
+          {loadError || tx("Loading the quality section…")}
         </p>
       </div>
     );
@@ -166,8 +168,8 @@ export function SustainabilityQualityEditor() {
     <div className="min-w-0 space-y-4">
       <SustainHeader
         sectionId="quality"
-        title="Quality"
-        description="Check process and badges."
+        title={tx("Quality")}
+        description={tx("Check process and badges.")}
         extra={
           <button
             ref={focusEdit}
@@ -176,14 +178,14 @@ export function SustainabilityQualityEditor() {
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="edit" className="text-[18px]" />
-            Edit quality
+            {tx("Edit quality")}
           </button>
         }
       />
 
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
 
@@ -196,20 +198,19 @@ export function SustainabilityQualityEditor() {
             id="sustain-quality-card-heading"
             className="text-sm font-semibold text-neutral-950"
           >
-            Quality
+            {tx("Quality")}
           </h2>
           <p className="mt-1 text-sm text-neutral-500">
-            Shown on the sustainability page. The photo is on the left. Steps
-            and badges are on the right.
+            {tx("Shown on the sustainability page. The photo is on the left. Steps and badges are on the right.")}
           </p>
         </div>
         {empty ? (
           <div className="px-4 py-12 text-center">
             <p className="text-sm font-semibold text-neutral-950">
-              No quality content yet
+              {tx("No quality content yet")}
             </p>
             <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">
-              Add the heading, photo, check steps, and badges.
+              {tx("Add the heading, photo, check steps, and badges.")}
             </p>
           </div>
         ) : (
@@ -231,6 +232,7 @@ export function SustainabilityQualityEditor() {
 }
 
 function QualityPreview({ quality }: { quality: SustainabilityQuality }) {
+  const { tx } = useI18n();
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
       <div className="relative aspect-4/3 w-full max-w-[14rem] shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-neutral-200 sm:aspect-4/5 sm:w-28">
@@ -244,19 +246,19 @@ function QualityPreview({ quality }: { quality: SustainabilityQuality }) {
           />
         ) : (
           <span className="grid size-full place-items-center px-2 text-center text-xs text-neutral-500">
-            No photo
+            {tx("No photo")}
           </span>
         )}
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-xl font-semibold text-neutral-950">
-          {quality.title.trim() || "Title"}
+          {quality.title.trim() || tx("Title")}
         </p>
         <p className="mt-3 text-sm leading-relaxed text-neutral-600">
-          {quality.body.trim() || "Body"}
+          {quality.body.trim() || tx("Body")}
         </p>
         {quality.steps.length === 0 ? (
-          <p className="mt-5 text-sm text-neutral-500">No steps yet</p>
+          <p className="mt-5 text-sm text-neutral-500">{tx("No steps yet")}</p>
         ) : (
           <ol className="mt-5 space-y-3">
             {quality.steps.map((step, index) => {
@@ -276,10 +278,10 @@ function QualityPreview({ quality }: { quality: SustainabilityQuality }) {
                     {hidden ? "–" : number}
                   </span>
                   <span className="pt-0.5 text-sm text-neutral-700">
-                    {step.text || "Empty step"}
+                    {step.text || tx("Empty step")}
                     {hidden ? (
                       <span className="ml-2 rounded-full bg-neutral-950/80 px-2 py-0.5 text-[11px] font-semibold text-white">
-                        Hidden
+                        {tx("Hidden")}
                       </span>
                     ) : null}
                   </span>
@@ -289,7 +291,7 @@ function QualityPreview({ quality }: { quality: SustainabilityQuality }) {
           </ol>
         )}
         {quality.badges.length === 0 ? (
-          <p className="mt-5 text-sm text-neutral-500">No badges yet</p>
+          <p className="mt-5 text-sm text-neutral-500">{tx("No badges yet")}</p>
         ) : (
           <div className="mt-5 flex flex-wrap gap-2">
             {quality.badges.map((badge) => {
@@ -306,7 +308,7 @@ function QualityPreview({ quality }: { quality: SustainabilityQuality }) {
                     name={badge.icon || "notes"}
                     className="text-[16px] text-primary"
                   />
-                  {badge.label || "Empty badge"}
+                  {badge.label || tx("Empty badge")}
                   {hidden ? " · Hidden" : ""}
                 </span>
               );
@@ -327,6 +329,7 @@ function QualityFormModal({
   onClose: () => void;
   onSave: (draft: QualityDraft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(quality);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -413,17 +416,17 @@ function QualityFormModal({
               id="sustain-quality-drawer-title"
               className="text-lg font-semibold text-neutral-950"
             >
-              Edit quality
+              {tx("Edit quality")}
             </h2>
             <p className="mt-1 text-sm text-neutral-500">
-              Update the heading, photo, steps, and badges for this section.
+              {tx("Update the heading, photo, steps, and badges for this section.")}
             </p>
           </div>
           <button
             type="button"
             data-form-dismiss=""
-            aria-label="Close"
-            title="Close"
+            aria-label={tx("Close")}
+            title={tx("Close")}
             onClick={onClose}
             className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
@@ -436,21 +439,21 @@ function QualityFormModal({
               id={`${formId}-content`}
               className="text-sm font-semibold text-neutral-950"
             >
-              Content
+              {tx("Content")}
             </h3>
             <p className="mt-1 text-sm text-neutral-500">
-              The words beside the photo.
+              {tx("The words beside the photo.")}
             </p>
             <div className="mt-3 grid gap-3">
               <div>
                 <FieldLabel htmlFor={`${formId}-title`}>
-                  Title <span className="text-red-700">*</span>
+                  {tx("Title")} <span className="text-red-700">*</span>
                 </FieldLabel>
                 <input
                   id={`${formId}-title`}
                   autoFocus
                   value={draft.title}
-                  placeholder="The main line of this section"
+                  placeholder={tx("The main line of this section")}
                   aria-invalid={titleError ? true : undefined}
                   aria-describedby={
                     titleError ? `${formId}-title-error` : undefined
@@ -471,12 +474,12 @@ function QualityFormModal({
                 ) : null}
               </div>
               <div>
-                <FieldLabel htmlFor={`${formId}-body`}>Body</FieldLabel>
+                <FieldLabel htmlFor={`${formId}-body`}>{tx("Body")}</FieldLabel>
                 <textarea
                   id={`${formId}-body`}
                   value={draft.body}
                   rows={4}
-                  placeholder="The paragraph under the title"
+                  placeholder={tx("The paragraph under the title")}
                   onChange={(event) =>
                     setDraft({ ...draft, body: event.target.value })
                   }
@@ -494,11 +497,10 @@ function QualityFormModal({
               id={`${formId}-photo`}
               className="text-sm font-semibold text-neutral-950"
             >
-              Photo
+              {tx("Photo")}
             </h3>
             <p className="mt-1 text-sm text-neutral-500">
-              Optional. Shown on the left of the section; without a photo the
-              section uses a text-only layout.
+              {tx("Optional. Shown on the left of the section; without a photo the section uses a text-only layout.")}
             </p>
             <div className="mt-3">
               <SingleImageField
@@ -535,11 +537,10 @@ function QualityFormModal({
                   id={`${formId}-steps`}
                   className="text-sm font-semibold text-neutral-950"
                 >
-                  Steps
+                  {tx("Steps")}
                 </h3>
                 <p className="mt-1 text-sm text-neutral-500">
-                  Numbered checks under the paragraph. Hidden steps stay here
-                  but do not appear on the website.
+                  {tx("Numbered checks under the paragraph. Hidden steps stay here but do not appear on the website.")}
                 </p>
               </div>
               <button
@@ -558,7 +559,7 @@ function QualityFormModal({
                 className={adminButtonClass.secondary}
               >
                 <MaterialIcon name="add" className="text-[18px]" />
-                Add step
+                {tx("Add step")}
               </button>
             </div>
             {stepError ? (
@@ -567,14 +568,14 @@ function QualityFormModal({
               </div>
             ) : null}
             {draft.steps.length === 0 ? (
-              <p className="mt-3 text-sm text-neutral-500">No steps yet.</p>
+              <p className="mt-3 text-sm text-neutral-500">{tx("No steps yet.")}</p>
             ) : (
               <ol className="mt-3 space-y-3">
                 {draft.steps.map((step, index) => (
                   <li key={step.id} className="rounded-2xl bg-admin-canvas p-3">
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <p className="text-sm font-medium text-neutral-950">
-                        Step {index + 1}
+                        {tx("Step")} {index + 1}
                       </p>
                       <div className="flex items-center">
                         <IconButton
@@ -607,12 +608,12 @@ function QualityFormModal({
                     </div>
                     <label className="block">
                       <span className="mb-1.5 block text-sm font-medium text-neutral-700">
-                        Step <span className="text-red-700">*</span>
+                        {tx("Step")} <span className="text-red-700">*</span>
                       </span>
                       <textarea
                         value={step.text}
                         rows={2}
-                        placeholder="What happens at this step"
+                        placeholder={tx("What happens at this step")}
                         aria-label={`Step ${index + 1}`}
                         onChange={(event) => {
                           const text = event.target.value;
@@ -660,11 +661,10 @@ function QualityFormModal({
                   id={`${formId}-badges`}
                   className="text-sm font-semibold text-neutral-950"
                 >
-                  Badges
+                  {tx("Badges")}
                 </h3>
                 <p className="mt-1 text-sm text-neutral-500">
-                  Short labels under the steps. Hidden badges stay here but do
-                  not appear on the website.
+                  {tx("Short labels under the steps. Hidden badges stay here but do not appear on the website.")}
                 </p>
               </div>
               <button
@@ -688,7 +688,7 @@ function QualityFormModal({
                 className={adminButtonClass.secondary}
               >
                 <MaterialIcon name="add" className="text-[18px]" />
-                Add badge
+                {tx("Add badge")}
               </button>
             </div>
             {badgeError ? (
@@ -697,7 +697,7 @@ function QualityFormModal({
               </div>
             ) : null}
             {draft.badges.length === 0 ? (
-              <p className="mt-3 text-sm text-neutral-500">No badges yet.</p>
+              <p className="mt-3 text-sm text-neutral-500">{tx("No badges yet.")}</p>
             ) : (
               <ul className="mt-3 space-y-3">
                 {draft.badges.map((badge, index) => (
@@ -707,7 +707,7 @@ function QualityFormModal({
                   >
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <p className="text-sm font-medium text-neutral-950">
-                        Badge {index + 1}
+                        {tx("Badge")} {index + 1}
                       </p>
                       <div className="flex items-center">
                         <IconButton
@@ -751,11 +751,11 @@ function QualityFormModal({
                     />
                     <label className="mt-3 block">
                       <span className="mb-1.5 block text-sm font-medium text-neutral-700">
-                        Label <span className="text-red-700">*</span>
+                        {tx("Label")} <span className="text-red-700">*</span>
                       </span>
                       <input
                         value={badge.label}
-                        placeholder="Checked before delivery"
+                        placeholder={tx("Checked before delivery")}
                         aria-label={`Label for badge ${index + 1}`}
                         onChange={(event) => {
                           const label = event.target.value;
@@ -799,7 +799,7 @@ function QualityFormModal({
             onClick={onClose}
             className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
           >
-            Cancel
+            {tx("Cancel")}
           </button>
           <button
             type="button"
@@ -807,7 +807,7 @@ function QualityFormModal({
             disabled={saving || uploading > 0}
             className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
           >
-            {saving ? "Saving…" : uploading > 0 ? "Uploading…" : "Save changes"}
+            {saving ? tx("Saving…") : uploading > 0 ? tx("Uploading…") : tx("Save changes")}
           </button>
         </div>
       </AdminFormModal>
@@ -826,10 +826,11 @@ function VisibilitySwitch({
   hideLabel: string;
   onChange: (active: boolean) => void;
 }) {
+  const { tx } = useI18n();
   return (
     <div className="mt-3 flex items-center justify-between gap-3">
       <span className="text-sm text-neutral-600">
-        {checked ? "Visible on the website" : "Hidden from the website"}
+        {checked ? tx("Visible on the website") : tx("Hidden from the website")}
       </span>
       <button
         type="button"

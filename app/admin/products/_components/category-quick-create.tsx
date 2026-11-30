@@ -12,6 +12,7 @@ import { MartApiError } from "@/lib/mart-api/products";
 import { cn } from "@/lib/utils";
 
 import { adminButtonClass } from "../../_components/admin-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 const NAME_MAX = 120;
 
@@ -36,6 +37,7 @@ export function CategoryQuickCreate({
   /** Omitted when there is nothing else to do (no categories yet). */
   onCancel?: () => void;
 }) {
+  const { tx } = useI18n();
   const baseId = useId();
   const choices = useMemo(() => parentChoices(items), [items]);
   const [name, setName] = useState("");
@@ -75,7 +77,7 @@ export function CategoryQuickCreate({
   return (
     <div
       role="group"
-      aria-label="New category"
+      aria-label={tx("New category")}
       className="grid gap-3 border-l-2 border-neutral-200 pl-3 sm:grid-cols-2"
       onKeyDown={(event) => {
         if (event.key === "Enter" && event.target instanceof HTMLInputElement) {
@@ -86,13 +88,13 @@ export function CategoryQuickCreate({
     >
       <div>
         <label htmlFor={nameId} className="mb-1.5 block text-xs font-medium text-neutral-600">
-          New category name <span className="text-red-700">*</span>
+          {tx("New category name")} <span className="text-red-700">*</span>
         </label>
         <input
           id={nameId}
           value={name}
           maxLength={NAME_MAX}
-          placeholder="Trending gadgets"
+          placeholder={tx("Trending gadgets")}
           disabled={saving}
           onChange={(event) => {
             setName(event.target.value);
@@ -108,7 +110,7 @@ export function CategoryQuickCreate({
           htmlFor={`${baseId}-parent`}
           className="mb-1.5 block text-xs font-medium text-neutral-600"
         >
-          Parent category
+          {tx("Parent category")}
         </label>
         <select
           id={`${baseId}-parent`}
@@ -117,7 +119,7 @@ export function CategoryQuickCreate({
           onChange={(event) => setParentId(event.target.value)}
           className={fieldClass}
         >
-          <option value="">None (top level)</option>
+          <option value="">{tx("None (top level)")}</option>
           {choices.map((choice) => (
             <option key={choice.id} value={choice.id} disabled={choice.disabled}>
               {`${"\u00a0\u00a0".repeat(choice.depth)}${choice.depth > 0 ? "└ " : ""}${choice.label}${choice.hidden ? " (hidden)" : ""}`}
@@ -138,7 +140,7 @@ export function CategoryQuickCreate({
           aria-busy={saving || undefined}
           className={cn(adminButtonClass.primary, "h-11 px-5")}
         >
-          {saving ? "Creating…" : "Create and select"}
+          {saving ? tx("Creating…") : tx("Create and select")}
         </button>
         {onCancel ? (
           <button
@@ -147,7 +149,7 @@ export function CategoryQuickCreate({
             disabled={saving}
             className={cn(adminButtonClass.secondary, "h-11 px-5")}
           >
-            Cancel
+            {tx("Cancel")}
           </button>
         ) : null}
       </div>

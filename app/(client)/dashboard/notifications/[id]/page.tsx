@@ -17,6 +17,7 @@ import {
 } from "../../../_components/common/customer-notification-bell";
 import { MaterialIcon } from "../../../_components/common/material-icon";
 import { DashboardCard } from "../../_components/dashboard-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 function formatExactDateTime(iso: string): string {
   try {
@@ -41,6 +42,7 @@ function categoryLabel(type: string): string {
 }
 
 export default function CustomerNotificationDetailPage() {
+  const { tx } = useI18n();
   const params = useParams<{ id: string }>();
   const notificationId = params?.id ?? "";
 
@@ -120,7 +122,7 @@ export default function CustomerNotificationDetailPage() {
           className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3.5 py-2 text-xs font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 hover:text-neutral-950 dark:border-white/10 dark:bg-[#131c1b] dark:text-neutral-200 dark:hover:bg-white/10"
         >
           <MaterialIcon name="arrow_back" className="text-[16px]" />
-          <span>Back to Notifications</span>
+          <span>{tx("Back to Notifications")}</span>
         </Link>
 
         {detail ? (
@@ -141,10 +143,10 @@ export default function CustomerNotificationDetailPage() {
             />
             <span>
               {toggling
-                ? "Updating..."
+                ? tx("Updating...")
                 : detail.isRead
-                  ? "Mark as Unread"
-                  : "Mark as Read"}
+                  ? tx("Mark as Unread")
+                  : tx("Mark as Read")}
             </span>
           </button>
         ) : null}
@@ -153,7 +155,7 @@ export default function CustomerNotificationDetailPage() {
       {loading ? (
         <DashboardCard className="py-14 text-center text-xs text-neutral-500">
           <div className="mx-auto size-8 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
-          <p className="mt-3">Loading notification details...</p>
+          <p className="mt-3">{tx("Loading notification details...")}</p>
         </DashboardCard>
       ) : error && !detail ? (
         <DashboardCard className="py-12 text-center">
@@ -161,7 +163,7 @@ export default function CustomerNotificationDetailPage() {
             <MaterialIcon name="notifications_off" className="text-[26px]" />
           </span>
           <h2 className="mt-3 text-base font-bold text-neutral-900 dark:text-white">
-            Notification Unavailable
+            {tx("Notification Unavailable")}
           </h2>
           <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
             {error}
@@ -170,7 +172,7 @@ export default function CustomerNotificationDetailPage() {
             href="/dashboard/notifications"
             className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-800"
           >
-            Return to Notifications
+            {tx("Return to Notifications")}
           </Link>
         </DashboardCard>
       ) : detail ? (
@@ -209,7 +211,7 @@ export default function CustomerNotificationDetailPage() {
                     detail.isRead ? "bg-slate-400" : "bg-white dark:bg-neutral-950",
                   )}
                 />
-                {detail.isRead ? "Read" : "Unread"}
+                {detail.isRead ? tx("Read") : tx("Unread")}
               </span>
 
               <span className="ml-auto text-xs text-neutral-500 dark:text-neutral-400">
@@ -237,11 +239,11 @@ export default function CustomerNotificationDetailPage() {
                   </span>
                   <div>
                     <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-                      Linked Order
+                      {tx("Linked Order")}
                     </p>
                     <div className="mt-0.5 flex flex-wrap items-center gap-2">
                       <p className="font-mono text-base font-bold text-neutral-950 dark:text-white">
-                        {detail.orderNumber ? `#${detail.orderNumber}` : "Order Details"}
+                        {detail.orderNumber ? `#${detail.orderNumber}` : tx("Order Details")}
                       </p>
                       {detail.orderStatus ? (
                         <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold capitalize text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300">
@@ -268,7 +270,7 @@ export default function CustomerNotificationDetailPage() {
                       className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-emerald-700 px-4 text-xs font-bold text-white transition-colors hover:bg-emerald-800"
                     >
                       <MaterialIcon name="local_shipping" className="text-[16px]" />
-                      <span>Track Order</span>
+                      <span>{tx("Track Order")}</span>
                     </Link>
                   ) : null}
                   <Link
@@ -276,7 +278,7 @@ export default function CustomerNotificationDetailPage() {
                     className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-4 text-xs font-semibold text-neutral-800 transition-colors hover:bg-neutral-50 dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10"
                   >
                     <MaterialIcon name="shopping_bag" className="text-[16px]" />
-                    <span>View Order</span>
+                    <span>{tx("View Order")}</span>
                   </Link>
                 </div>
               </div>

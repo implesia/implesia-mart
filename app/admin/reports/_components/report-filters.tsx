@@ -28,6 +28,7 @@ import {
   type ReportFilterChoices,
 } from "@/lib/mart-api/reports";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 export const PRESET_LABELS: Record<ReportPreset, string> = {
   today: "Today",
@@ -308,6 +309,7 @@ export function ReportFilterBar({
   showGrain?: boolean;
   note?: string;
 }) {
+  const { tx } = useI18n();
   const [choices, setChoices] = useState<ReportFilterChoices>(
     () => cachedChoices ?? { products: [], categories: [], suppliers: [] },
   );
@@ -356,12 +358,12 @@ export function ReportFilterBar({
 
   return (
     <section
-      aria-label="Report filters"
+      aria-label={tx("Report filters")}
       className="space-y-3 rounded-2xl border border-slate-200/90 bg-white p-3.5 shadow-sm sm:p-4 print:hidden"
     >
       {/* Row 1: Date Presets & Custom Range */}
       <div className="flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Date range presets">
+        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label={tx("Date range presets")}>
           {REPORT_PRESETS.map((id) => {
             const active = !customOpen && !query.isCustom && query.preset === id;
             return (
@@ -391,7 +393,7 @@ export function ReportFilterBar({
             )}
           >
             <MaterialIcon name="date_range" className="text-[15px]" />
-            Custom Range
+            {tx("Custom Range")}
           </button>
         </div>
 
@@ -410,7 +412,7 @@ export function ReportFilterBar({
               className={cn(adminButtonClass.quiet, "h-8 px-2.5 text-xs text-slate-500 hover:text-slate-900")}
             >
               <MaterialIcon name="restart_alt" className="text-[15px]" />
-              Reset
+              {tx("Reset")}
             </button>
           ) : null}
         </div>
@@ -421,7 +423,7 @@ export function ReportFilterBar({
         <div className="flex flex-wrap items-end gap-3 rounded-xl border border-slate-200/80 bg-slate-50/70 p-3">
           <label className="block">
             <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              From (Dhaka)
+              {tx("From (Dhaka)")}
             </span>
             <input
               type="date"
@@ -434,7 +436,7 @@ export function ReportFilterBar({
           </label>
           <label className="block">
             <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              To (Dhaka)
+              {tx("To (Dhaka)")}
             </span>
             <input
               type="date"
@@ -445,7 +447,7 @@ export function ReportFilterBar({
               className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-900 outline-none focus:border-[#2bc0b5] focus:ring-2 focus:ring-[#2bc0b5]/25"
             />
           </label>
-          <p className="text-[11px] text-slate-500">Inclusive dates · up to 366 days</p>
+          <p className="text-[11px] text-slate-500">{tx("Inclusive dates · up to 366 days")}</p>
         </div>
       ) : null}
 
@@ -455,10 +457,10 @@ export function ReportFilterBar({
           {showOrigin ? (
             <label className="block">
               <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                Channel / Origin
+                {tx("Channel / Origin")}
               </span>
               <select
-                aria-label="Channel or Origin"
+                aria-label={tx("Channel or Origin")}
                 value={query.origin ?? ""}
                 onChange={(event) =>
                   query.update({
@@ -468,9 +470,9 @@ export function ReportFilterBar({
                 }
                 className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-900 outline-none transition hover:border-slate-300 focus:border-[#2bc0b5] focus:ring-2 focus:ring-[#2bc0b5]/25"
               >
-                <option value="">All channels</option>
-                <option value="online">Online (Website)</option>
-                <option value="offline">Offline (Counter / Phone)</option>
+                <option value="">{tx("All channels")}</option>
+                <option value="online">{tx("Online (Website)")}</option>
+                <option value="offline">{tx("Offline (Counter / Phone)")}</option>
               </select>
             </label>
           ) : null}
@@ -478,17 +480,17 @@ export function ReportFilterBar({
           {showSupplier ? (
             <label className="block">
               <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                Supplier
+                {tx("Supplier")}
               </span>
               <select
-                aria-label="Supplier"
+                aria-label={tx("Supplier")}
                 value={query.supplierId ?? ""}
                 onChange={(event) =>
                   query.update({ supplier_id: event.target.value || null })
                 }
                 className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-900 outline-none transition hover:border-slate-300 focus:border-[#2bc0b5] focus:ring-2 focus:ring-[#2bc0b5]/25"
               >
-                <option value="">All suppliers</option>
+                <option value="">{tx("All suppliers")}</option>
                 {choices.suppliers.map((supplier) => (
                   <option key={supplier.id} value={supplier.id}>
                     {supplier.name}
@@ -501,17 +503,17 @@ export function ReportFilterBar({
           {showCategory ? (
             <label className="block">
               <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                Category
+                {tx("Category")}
               </span>
               <select
-                aria-label="Category"
+                aria-label={tx("Category")}
                 value={query.categoryId ?? ""}
                 onChange={(event) =>
                   query.update({ category_id: event.target.value || null })
                 }
                 className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-900 outline-none transition hover:border-slate-300 focus:border-[#2bc0b5] focus:ring-2 focus:ring-[#2bc0b5]/25"
               >
-                <option value="">All categories</option>
+                <option value="">{tx("All categories")}</option>
                 {choices.categories.map((category) => (
                   <option key={category.id} value={category.id}>
                     {category.label}
@@ -532,17 +534,17 @@ export function ReportFilterBar({
           {showGrain ? (
             <label className="block">
               <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                Chart Grain
+                {tx("Chart Grain")}
               </span>
               <select
-                aria-label="Chart grain"
+                aria-label={tx("Chart grain")}
                 value={query.grain ?? ""}
                 onChange={(event) =>
                   query.update({ grain: event.target.value || null })
                 }
                 className="h-9 w-full rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-900 outline-none transition hover:border-slate-300 focus:border-[#2bc0b5] focus:ring-2 focus:ring-[#2bc0b5]/25"
               >
-                <option value="">Auto grain</option>
+                <option value="">{tx("Auto grain")}</option>
                 {REPORT_GRAINS.map((g) => (
                   <option key={g} value={g}>
                     {GRAIN_LABELS[g]}
@@ -573,6 +575,7 @@ function ProductFilterDropdown({
   value: string | null;
   onChange: (next: string | null) => void;
 }) {
+  const { tx } = useI18n();
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
@@ -598,7 +601,7 @@ function ProductFilterDropdown({
   return (
     <div ref={containerRef} className="relative">
       <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-        Product
+        {tx("Product")}
       </span>
       <button
         type="button"
@@ -608,14 +611,14 @@ function ProductFilterDropdown({
         className="flex h-9 w-full items-center justify-between gap-2 rounded-lg border border-slate-200 bg-white px-2.5 text-left text-xs font-medium text-slate-900 outline-none transition hover:border-slate-300 focus:border-[#2bc0b5] focus:ring-2 focus:ring-[#2bc0b5]/25"
       >
         <span className="truncate">
-          {selected ? selected.title : value ? "Selected product" : "All products"}
+          {selected ? selected.title : value ? tx("Selected product") : tx("All products")}
         </span>
         <span className="flex shrink-0 items-center gap-0.5 text-slate-400">
           {value ? (
             <span
               role="button"
               tabIndex={-1}
-              aria-label="Clear product filter"
+              aria-label={tx("Clear product filter")}
               onClick={(event) => {
                 event.stopPropagation();
                 onChange(null);
@@ -636,7 +639,7 @@ function ProductFilterDropdown({
               type="search"
               value={search}
               onChange={(event) => setSearch(event.target.value)}
-              placeholder="Search products…"
+              placeholder={tx("Search products…")}
               autoFocus
               className="h-8 w-full rounded-lg border border-slate-200 px-2.5 text-xs outline-none focus:border-[#2bc0b5]"
             />
@@ -654,7 +657,7 @@ function ProductFilterDropdown({
                   !value && "bg-teal-50/70 font-semibold text-[#0b3d39]",
                 )}
               >
-                All products
+                {tx("All products")}
               </button>
             </li>
             {filtered.map((product) => (
@@ -676,7 +679,7 @@ function ProductFilterDropdown({
               </li>
             ))}
             {filtered.length === 0 ? (
-              <li className="px-3 py-3 text-center text-slate-400">No matching products</li>
+              <li className="px-3 py-3 text-center text-slate-400">{tx("No matching products")}</li>
             ) : null}
           </ul>
         </div>

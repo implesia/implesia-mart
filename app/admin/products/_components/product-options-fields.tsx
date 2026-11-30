@@ -11,6 +11,7 @@ import type {
 import { cn } from "@/lib/utils";
 
 import { adminFieldClass, FieldLabel } from "../../_components/admin-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 const SIZE_PRESETS = ["XS", "S", "M", "L", "XL", "XXL", "ফ্রি"] as const;
 
@@ -29,6 +30,7 @@ export function ProductOptionsFields({
   content: ProductStorefrontContent;
   onChange: (content: ProductStorefrontContent) => void;
 }) {
+  const { tx } = useI18n();
   function update(options: ProductOptionGroup[]) {
     onChange({ ...content, options });
   }
@@ -53,17 +55,17 @@ export function ProductOptionsFields({
       <div className="flex flex-wrap items-center gap-1.5">
         <AddButton
           icon="palette"
-          label="Add color"
+          label={tx("Add color")}
           onClick={() => update([...content.options, group("color", "কালার")])}
         />
         <AddButton
           icon="straighten"
-          label="Add size"
+          label={tx("Add size")}
           onClick={() => update([...content.options, group("size", "সাইজ")])}
         />
         <AddButton
           icon="add"
-          label="Add option"
+          label={tx("Add option")}
           onClick={() => update([...content.options, group("text", "")])}
         />
       </div>
@@ -75,8 +77,7 @@ export function ProductOptionsFields({
             className="mt-0.5 shrink-0 text-[16px] text-neutral-400"
           />
           <p>
-            No choices yet. Add color, size, or another option when the
-            customer should pick one.
+            {tx("No choices yet. Add color, size, or another option when the customer should pick one.")}
           </p>
         </div>
       ) : null}
@@ -107,6 +108,7 @@ function OptionCard({
   onRemove: () => void;
   onAddValue: (option: ProductOptionGroup, label: string, swatch?: string) => void;
 }) {
+  const { tx } = useI18n();
   return (
     <div className="rounded-xl border border-neutral-200/80 bg-white p-3 shadow-sm transition-shadow hover:shadow-md">
       {/* Header: name input + remove */}
@@ -114,10 +116,10 @@ function OptionCard({
         <div className="min-w-0 flex-1">
           <FieldLabel htmlFor={`${option.id}-name`}>
             {option.kind === "color"
-              ? "Color name"
+              ? tx("Color name")
               : option.kind === "size"
-                ? "Size name"
-                : "Option name"}
+                ? tx("Size name")
+                : tx("Option name")}
           </FieldLabel>
           <input
             id={`${option.id}-name`}
@@ -137,7 +139,7 @@ function OptionCard({
           type="button"
           onClick={onRemove}
           className="mt-[26px] grid size-8 shrink-0 place-items-center rounded-lg text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300"
-          aria-label="Remove option"
+          aria-label={tx("Remove option")}
         >
           <MaterialIcon name="delete" className="text-[18px]" />
         </button>
@@ -178,7 +180,7 @@ function OptionCard({
       ) : (
         <p className="mt-2.5 flex items-center gap-1.5 text-xs text-neutral-500">
           <MaterialIcon name="info" className="text-[14px] text-neutral-400" />
-          Add at least one value, or this group is not saved.
+          {tx("Add at least one value, or this group is not saved.")}
         </p>
       )}
 
@@ -194,6 +196,7 @@ function ValueAdder({
   option: ProductOptionGroup;
   onAdd: (option: ProductOptionGroup, label: string, swatch?: string) => void;
 }) {
+  const { tx } = useI18n();
   const [label, setLabel] = useState("");
   const [swatch, setSwatch] = useState("#111827");
 
@@ -225,7 +228,7 @@ function ValueAdder({
               type="color"
               value={swatch}
               onChange={(event) => setSwatch(event.target.value)}
-              aria-label="Swatch"
+              aria-label={tx("Swatch")}
               className="peer h-8 w-10 cursor-pointer rounded-md border-0 bg-transparent p-0"
             />
             <span
@@ -266,7 +269,7 @@ function ValueAdder({
           )}
         >
           <MaterialIcon name="add" className="text-[15px]" />
-          Add
+          {tx("Add")}
         </button>
       </div>
 
@@ -274,7 +277,7 @@ function ValueAdder({
       {isSize ? (
         <div className="flex flex-wrap items-center gap-1">
           <span className="mr-0.5 text-[10px] font-semibold uppercase tracking-wider text-neutral-400">
-            Quick add
+            {tx("Quick add")}
           </span>
           {SIZE_PRESETS.map((size) => (
             <button

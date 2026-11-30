@@ -12,7 +12,7 @@ export default async function AdminCmsPageHub({
   if (!page || !PAGE_CMS.some((item) => item.id === slug)) {
     return (
       <CmsNotFound
-        title="This page is not in the CMS"
+        title={"This page is not in the CMS"}
         href="/admin"
         back="Back to overview"
       />

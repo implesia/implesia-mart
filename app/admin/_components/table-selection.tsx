@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 /**
  * Reusable row-selection hook for standardized admin tables.
@@ -150,6 +151,7 @@ export function BulkSelectionBar({
   children?: ReactNode;
   className?: string;
 }) {
+  const { tx } = useI18n();
   if (count <= 0) return null;
   return (
     <div
@@ -165,14 +167,14 @@ export function BulkSelectionBar({
           {count}
         </span>
         <span className="font-semibold">
-          {count === 1 ? "1 item selected" : `${count} items selected`}
+          {count === 1 ? tx("1 item selected") : `${count} items selected`}
         </span>
         <button
           type="button"
           onClick={onClear}
           className="font-semibold text-indigo-700 underline-offset-2 hover:underline"
         >
-          Clear
+          {tx("Clear")}
         </button>
       </div>
       {children ? <div className="flex flex-wrap items-center gap-2">{children}</div> : null}

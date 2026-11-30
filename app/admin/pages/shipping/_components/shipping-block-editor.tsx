@@ -31,6 +31,7 @@ import {
   useShippingNav,
   VisibilitySwitch,
 } from "./shipping-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -59,6 +60,7 @@ function draftFrom(block: ShippingBlock): Draft {
 }
 
 export function ShippingBlockEditor() {
+  const { tx } = useI18n();
   const [shipping, setShipping] = useState<ShippingBlock | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -130,13 +132,13 @@ export function ShippingBlockEditor() {
       <div className="min-w-0 space-y-4">
         <ShippingHeader
           sectionId="shipping"
-          title="Shipping"
-          description="Coverage, timelines, and notes."
+          title={tx("Shipping")}
+          description={tx("Coverage, timelines, and notes.")}
           editLabel="Edit shipping"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the shipping section…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the shipping section…")}</p>
       </div>
     );
   }
@@ -152,20 +154,20 @@ export function ShippingBlockEditor() {
     <div className="min-w-0 space-y-4">
       <ShippingHeader
         sectionId="shipping"
-        title="Shipping"
-        description="Coverage, timelines, and notes."
+        title={tx("Shipping")}
+        description={tx("Coverage, timelines, and notes.")}
         editLabel="Edit shipping"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <ShippingPanel
         headingId="shipping-block-card"
-        title="Shipping"
+        title={tx("Shipping")}
         description={
           shipping.isActive === false
             ? "Hidden on the shipping page."
@@ -175,15 +177,15 @@ export function ShippingBlockEditor() {
       >
         {empty ? (
           <div className="rounded-2xl bg-white px-4 py-12 text-center ring-1 ring-neutral-200/90">
-            <p className="text-sm font-semibold text-neutral-950">No shipping copy yet</p>
+            <p className="text-sm font-semibold text-neutral-950">{tx("No shipping copy yet")}</p>
             <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">
-              Add coverage, delivery times, and notes.
+              {tx("Add coverage, delivery times, and notes.")}
             </p>
           </div>
         ) : (
           <>
             <p className="text-sm font-semibold text-neutral-950">
-              {shipping.heading.trim() || "Heading"}
+              {shipping.heading.trim() || tx("Heading")}
             </p>
             <p className="mt-1 text-sm text-neutral-600">{shipping.intro}</p>
             <ul className="mt-3 space-y-2">
@@ -195,7 +197,7 @@ export function ShippingBlockEditor() {
                     card.isActive === false && "opacity-50",
                   )}
                 >
-                  {card.title || "Card"}
+                  {card.title || tx("Card")}
                   {card.variant === "primary" ? " · Highlighted" : ""}
                   {card.isActive === false ? " · Hidden" : ""}
                 </li>
@@ -218,6 +220,7 @@ function BlockForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(block);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -251,72 +254,72 @@ function BlockForm({
 
   return (
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
-      <ShippingModal titleId="shipping-block-modal" title="Edit shipping" description="Coverage, delivery times, and notes." size="lg" saving={saving} onClose={onClose} onSave={save}>
+      <ShippingModal titleId="shipping-block-modal" title={tx("Edit shipping")} description={tx("Coverage, delivery times, and notes.")} size="lg" saving={saving} onClose={onClose} onSave={save}>
         <ActiveStatusField checked={draft.isActive} onChange={(isActive) => setDraft({ ...draft, isActive })} />
-        <Labeled id={`${formId}-nav`} label="Sidebar label" value={draft.navLabel} onChange={(navLabel) => setDraft({ ...draft, navLabel })} />
+        <Labeled id={`${formId}-nav`} label={tx("Sidebar label")} value={draft.navLabel} onChange={(navLabel) => setDraft({ ...draft, navLabel })} />
         <ShippingIconPicker value={draft.icon} onChange={(icon) => setDraft({ ...draft, icon })} />
-        <Labeled id={`${formId}-heading`} label="Heading" required value={draft.heading} invalid={Boolean(error) && !draft.heading.trim()} onChange={(heading) => { setDraft({ ...draft, heading }); setError(""); }} />
-        <Labeled id={`${formId}-intro`} label="Intro" value={draft.intro} multiline onChange={(intro) => setDraft({ ...draft, intro })} />
+        <Labeled id={`${formId}-heading`} label={tx("Heading")} required value={draft.heading} invalid={Boolean(error) && !draft.heading.trim()} onChange={(heading) => { setDraft({ ...draft, heading }); setError(""); }} />
+        <Labeled id={`${formId}-intro`} label={tx("Intro")} value={draft.intro} multiline onChange={(intro) => setDraft({ ...draft, intro })} />
 
         <section className="space-y-3 border-t border-neutral-100 pt-5">
-          <h3 className="text-sm font-semibold text-neutral-950">Cards</h3>
+          <h3 className="text-sm font-semibold text-neutral-950">{tx("Cards")}</h3>
           {draft.cards.map((card, index) => (
             <div key={card.id} className="rounded-2xl bg-admin-canvas p-3">
               <ItemToolbar index={index} total={draft.cards.length} noun="Card" onMove={(direction) => setDraft((current) => ({ ...current, cards: moveList(current.cards, index, direction) }))} onRemove={() => setDraft((current) => ({ ...current, cards: current.cards.filter((row) => row.id !== card.id) }))} />
               <div className="space-y-3">
                 <ShippingIconPicker value={card.icon} onChange={(icon) => setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, icon } : row) }))} />
-                <Labeled id={`${formId}-eyebrow-${card.id}`} label="Eyebrow" value={card.eyebrow} onChange={(eyebrow) => setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, eyebrow } : row) }))} />
-                <Labeled id={`${formId}-title-${card.id}`} label="Title" required value={card.title} onChange={(title) => { setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, title } : row) })); setError(""); }} />
-                <Labeled id={`${formId}-body-${card.id}`} label="Body" value={card.body} multiline onChange={(body) => setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, body } : row) }))} />
+                <Labeled id={`${formId}-eyebrow-${card.id}`} label={tx("Eyebrow")} value={card.eyebrow} onChange={(eyebrow) => setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, eyebrow } : row) }))} />
+                <Labeled id={`${formId}-title-${card.id}`} label={tx("Title")} required value={card.title} onChange={(title) => { setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, title } : row) })); setError(""); }} />
+                <Labeled id={`${formId}-body-${card.id}`} label={tx("Body")} value={card.body} multiline onChange={(body) => setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, body } : row) }))} />
                 <div>
-                  <FieldLabel htmlFor={`${formId}-variant-${card.id}`}>Style</FieldLabel>
+                  <FieldLabel htmlFor={`${formId}-variant-${card.id}`}>{tx("Style")}</FieldLabel>
                   <select
                     id={`${formId}-variant-${card.id}`}
                     value={card.variant}
                     onChange={(event) => setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, variant: event.target.value === "primary" ? "primary" : "default" } : row) }))}
                     className="h-11 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm"
                   >
-                    <option value="default">Plain</option>
-                    <option value="primary">Highlighted</option>
+                    <option value="default">{tx("Plain")}</option>
+                    <option value="primary">{tx("Highlighted")}</option>
                   </select>
                 </div>
               </div>
               <VisibilitySwitch checked={card.isActive !== false} label={card.isActive !== false ? `Hide card ${index + 1}` : `Show card ${index + 1}`} onChange={(isActive) => setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, isActive } : row) }))} />
             </div>
           ))}
-          <AddButton label="Add card" onClick={() => setDraft((current) => ({ ...current, cards: [...current.cards, blankShippingCard()] }))} />
+          <AddButton label={tx("Add card")} onClick={() => setDraft((current) => ({ ...current, cards: [...current.cards, blankShippingCard()] }))} />
         </section>
 
         <section className="space-y-3 border-t border-neutral-100 pt-5">
-          <h3 className="text-sm font-semibold text-neutral-950">Delivery times</h3>
-          <Labeled id={`${formId}-times`} label="Times heading" value={draft.timelinesTitle} onChange={(timelinesTitle) => setDraft({ ...draft, timelinesTitle })} />
+          <h3 className="text-sm font-semibold text-neutral-950">{tx("Delivery times")}</h3>
+          <Labeled id={`${formId}-times`} label={tx("Times heading")} value={draft.timelinesTitle} onChange={(timelinesTitle) => setDraft({ ...draft, timelinesTitle })} />
           {draft.timelines.map((item, index) => (
             <div key={item.id} className="rounded-2xl bg-admin-canvas p-3">
               <ItemToolbar index={index} total={draft.timelines.length} noun="Time" onMove={(direction) => setDraft((current) => ({ ...current, timelines: moveList(current.timelines, index, direction) }))} onRemove={() => setDraft((current) => ({ ...current, timelines: current.timelines.filter((row) => row.id !== item.id) }))} />
               <div className="grid gap-3 sm:grid-cols-2">
-                <Labeled id={`${formId}-label-${item.id}`} label="Label" required value={item.label} onChange={(label) => { setDraft((current) => ({ ...current, timelines: current.timelines.map((row) => row.id === item.id ? { ...row, label } : row) })); setError(""); }} />
-                <Labeled id={`${formId}-value-${item.id}`} label="Value" required value={item.value} onChange={(value) => { setDraft((current) => ({ ...current, timelines: current.timelines.map((row) => row.id === item.id ? { ...row, value } : row) })); setError(""); }} />
+                <Labeled id={`${formId}-label-${item.id}`} label={tx("Label")} required value={item.label} onChange={(label) => { setDraft((current) => ({ ...current, timelines: current.timelines.map((row) => row.id === item.id ? { ...row, label } : row) })); setError(""); }} />
+                <Labeled id={`${formId}-value-${item.id}`} label={tx("Value")} required value={item.value} onChange={(value) => { setDraft((current) => ({ ...current, timelines: current.timelines.map((row) => row.id === item.id ? { ...row, value } : row) })); setError(""); }} />
               </div>
               <VisibilitySwitch checked={item.isActive !== false} label={item.isActive !== false ? `Hide time ${index + 1}` : `Show time ${index + 1}`} onChange={(isActive) => setDraft((current) => ({ ...current, timelines: current.timelines.map((row) => row.id === item.id ? { ...row, isActive } : row) }))} />
             </div>
           ))}
-          <AddButton label="Add time" onClick={() => setDraft((current) => ({ ...current, timelines: [...current.timelines, blankTimeline()] }))} />
+          <AddButton label={tx("Add time")} onClick={() => setDraft((current) => ({ ...current, timelines: [...current.timelines, blankTimeline()] }))} />
         </section>
 
         <section className="space-y-3 border-t border-neutral-100 pt-5">
-          <h3 className="text-sm font-semibold text-neutral-950">Notes</h3>
+          <h3 className="text-sm font-semibold text-neutral-950">{tx("Notes")}</h3>
           {draft.notes.map((note, index) => (
             <div key={note.id} className="rounded-2xl bg-admin-canvas p-3">
               <ItemToolbar index={index} total={draft.notes.length} noun="Note" onMove={(direction) => setDraft((current) => ({ ...current, notes: moveList(current.notes, index, direction) }))} onRemove={() => setDraft((current) => ({ ...current, notes: current.notes.filter((row) => row.id !== note.id) }))} />
               <div className="space-y-3">
                 <ShippingIconPicker value={note.icon} onChange={(icon) => setDraft((current) => ({ ...current, notes: current.notes.map((row) => row.id === note.id ? { ...row, icon } : row) }))} />
-                <Labeled id={`${formId}-note-title-${note.id}`} label="Title" required value={note.title} onChange={(title) => { setDraft((current) => ({ ...current, notes: current.notes.map((row) => row.id === note.id ? { ...row, title } : row) })); setError(""); }} />
-                <Labeled id={`${formId}-note-body-${note.id}`} label="Body" value={note.body} multiline onChange={(body) => setDraft((current) => ({ ...current, notes: current.notes.map((row) => row.id === note.id ? { ...row, body } : row) }))} />
+                <Labeled id={`${formId}-note-title-${note.id}`} label={tx("Title")} required value={note.title} onChange={(title) => { setDraft((current) => ({ ...current, notes: current.notes.map((row) => row.id === note.id ? { ...row, title } : row) })); setError(""); }} />
+                <Labeled id={`${formId}-note-body-${note.id}`} label={tx("Body")} value={note.body} multiline onChange={(body) => setDraft((current) => ({ ...current, notes: current.notes.map((row) => row.id === note.id ? { ...row, body } : row) }))} />
               </div>
               <VisibilitySwitch checked={note.isActive !== false} label={note.isActive !== false ? `Hide note ${index + 1}` : `Show note ${index + 1}`} onChange={(isActive) => setDraft((current) => ({ ...current, notes: current.notes.map((row) => row.id === note.id ? { ...row, isActive } : row) }))} />
             </div>
           ))}
-          <AddButton label="Add note" onClick={() => setDraft((current) => ({ ...current, notes: [...current.notes, blankNote()] }))} />
+          <AddButton label={tx("Add note")} onClick={() => setDraft((current) => ({ ...current, notes: [...current.notes, blankNote()] }))} />
         </section>
         <FormError message={error} />
       </ShippingModal>

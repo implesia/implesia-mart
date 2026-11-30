@@ -20,8 +20,10 @@ import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
 import { useDropshipperPortal } from "../_components/dropshipper-shell";
+import { useI18n } from "@/lib/i18n/provider";
 
 export default function DropshipperWalletPage() {
+  const { tx } = useI18n();
   const { profile } = useDropshipperPortal();
   const [tab, setTab] = useState<"ledger" | "payouts" | "topups">("ledger");
   const [refreshTick, setRefreshTick] = useState(0);
@@ -123,10 +125,9 @@ export default function DropshipperWalletPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">Wallet &amp; Payouts</h1>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">{tx("Wallet &amp; Payouts")}</h1>
           <p className="text-xs text-slate-500">
-            Double-entry profit ledger, T+{wallet?.payoutUnlockDays ?? 3} auto-unlock, withdrawals,
-            and RTO top-ups.
+            {tx("Double-entry profit ledger, T+")}{wallet?.payoutUnlockDays ?? 3} {tx("auto-unlock, withdrawals, and RTO top-ups.")}
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -136,7 +137,7 @@ export default function DropshipperWalletPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <MaterialIcon name="add_card" className="text-[16px]" />
-            Top-Up Wallet
+            {tx("Top-Up Wallet")}
           </button>
           <button
             type="button"
@@ -144,7 +145,7 @@ export default function DropshipperWalletPage() {
             className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700"
           >
             <MaterialIcon name="payments" className="text-[16px]" />
-            Request Withdrawal
+            {tx("Request Withdrawal")}
           </button>
         </div>
       </div>
@@ -163,7 +164,7 @@ export default function DropshipperWalletPage() {
       {/* Balance KPI Strip */}
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <p className="text-xs font-medium text-slate-500">Available Balance</p>
+          <p className="text-xs font-medium text-slate-500">{tx("Available Balance")}</p>
           <p
             className={cn(
               "mt-1 text-2xl font-bold tabular-nums",
@@ -175,20 +176,20 @@ export default function DropshipperWalletPage() {
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
           <p className="text-xs font-medium text-slate-500">
-            Pending Profit (T+{wallet?.payoutUnlockDays ?? 3})
+            {tx("Pending Profit (T+")}{wallet?.payoutUnlockDays ?? 3})
           </p>
           <p className="mt-1 text-2xl font-bold text-amber-700 tabular-nums">
             {loading ? "—" : formatTaka(wallet?.pendingBalance ?? 0)}
           </p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <p className="text-xs font-medium text-slate-500">Processing Payout</p>
+          <p className="text-xs font-medium text-slate-500">{tx("Processing Payout")}</p>
           <p className="mt-1 text-2xl font-bold text-indigo-700 tabular-nums">
             {loading ? "—" : formatTaka(wallet?.lockedWithdrawalBalance ?? 0)}
           </p>
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-          <p className="text-xs font-medium text-slate-500">Total Withdrawn</p>
+          <p className="text-xs font-medium text-slate-500">{tx("Total Withdrawn")}</p>
           <p className="mt-1 text-2xl font-bold text-slate-900 tabular-nums">
             {loading ? "—" : formatTaka(wallet?.totalWithdrawn ?? 0)}
           </p>
@@ -199,9 +200,9 @@ export default function DropshipperWalletPage() {
       <div className="flex gap-1.5 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-xs">
         {(
           [
-            { id: "ledger", label: `Wallet Ledger (${txs.length})` },
-            { id: "payouts", label: `Payout History (${payouts.length})` },
-            { id: "topups", label: `Top-Up History (${topups.length})` },
+            { id: "ledger", label: "Wallet Ledger", count: txs.length },
+            { id: "payouts", label: "Payout History", count: payouts.length },
+            { id: "topups", label: "Top-Up History", count: topups.length },
           ] as const
         ).map((t) => (
           <button
@@ -213,7 +214,7 @@ export default function DropshipperWalletPage() {
               tab === t.id ? "bg-slate-900 text-white" : "text-slate-600 hover:bg-slate-100",
             )}
           >
-            {t.label}
+            {tx(t.label)} ({t.count})
           </button>
         ))}
       </div>
@@ -225,18 +226,18 @@ export default function DropshipperWalletPage() {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/80 font-semibold text-slate-500">
-                  <th className="px-4 py-2.5">Date</th>
-                  <th className="px-4 py-2.5">Entry Type</th>
-                  <th className="px-4 py-2.5">Bucket</th>
-                  <th className="px-4 py-2.5">Note</th>
-                  <th className="px-4 py-2.5 text-right">Amount</th>
+                  <th className="px-4 py-2.5">{tx("Date")}</th>
+                  <th className="px-4 py-2.5">{tx("Entry Type")}</th>
+                  <th className="px-4 py-2.5">{tx("Bucket")}</th>
+                  <th className="px-4 py-2.5">{tx("Note")}</th>
+                  <th className="px-4 py-2.5 text-right">{tx("Amount")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {txs.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
-                      No wallet transactions yet.
+                      {tx("No wallet transactions yet.")}
                     </td>
                   </tr>
                 ) : (
@@ -268,17 +269,17 @@ export default function DropshipperWalletPage() {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/80 font-semibold text-slate-500">
-                  <th className="px-4 py-2.5">Requested</th>
-                  <th className="px-4 py-2.5">Method &amp; Account</th>
-                  <th className="px-4 py-2.5 text-right">Amount</th>
-                  <th className="px-4 py-2.5">Status / TrxID</th>
+                  <th className="px-4 py-2.5">{tx("Requested")}</th>
+                  <th className="px-4 py-2.5">{tx("Method &amp; Account")}</th>
+                  <th className="px-4 py-2.5 text-right">{tx("Amount")}</th>
+                  <th className="px-4 py-2.5">{tx("Status / TrxID")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {payouts.length === 0 ? (
                   <tr>
                     <td colSpan={4} className="px-4 py-8 text-center text-slate-400">
-                      No payout requests yet.
+                      {tx("No payout requests yet.")}
                     </td>
                   </tr>
                 ) : (
@@ -302,7 +303,7 @@ export default function DropshipperWalletPage() {
                         </span>
                         {p.transactionId ? (
                           <span className="ml-2 font-mono text-emerald-700">
-                            Trx: {p.transactionId}
+                            {tx("Trx:")} {p.transactionId}
                           </span>
                         ) : null}
                       </td>
@@ -315,18 +316,18 @@ export default function DropshipperWalletPage() {
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/80 font-semibold text-slate-500">
-                  <th className="px-4 py-2.5">Submitted</th>
-                  <th className="px-4 py-2.5">Method &amp; Sender</th>
-                  <th className="px-4 py-2.5">TrxID</th>
-                  <th className="px-4 py-2.5 text-right">Amount</th>
-                  <th className="px-4 py-2.5">Status</th>
+                  <th className="px-4 py-2.5">{tx("Submitted")}</th>
+                  <th className="px-4 py-2.5">{tx("Method &amp; Sender")}</th>
+                  <th className="px-4 py-2.5">{tx("TrxID")}</th>
+                  <th className="px-4 py-2.5 text-right">{tx("Amount")}</th>
+                  <th className="px-4 py-2.5">{tx("Status")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {topups.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
-                      No top-up requests yet.
+                      {tx("No top-up requests yet.")}
                     </td>
                   </tr>
                 ) : (
@@ -370,24 +371,24 @@ export default function DropshipperWalletPage() {
             className="w-full max-w-md space-y-4 rounded-2xl bg-white p-5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-base font-bold text-slate-900">Request Withdrawal</h3>
+            <h3 className="text-base font-bold text-slate-900">{tx("Request Withdrawal")}</h3>
             <div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-700 space-y-1">
               <p>
-                Available:{" "}
+                {tx("Available:")}{" "}
                 <span className="font-bold text-emerald-700">
                   {formatTaka(wallet?.availableBalance ?? 0)}
                 </span>{" "}
-                (Min: {formatTaka(wallet?.minWithdrawalAmount ?? 500)})
+                {tx("(Min:")} {formatTaka(wallet?.minWithdrawalAmount ?? 500)})
               </p>
               <p>
-                Verified Account:{" "}
+                {tx("Verified Account:")}{" "}
                 <span className="font-bold uppercase">{profile.payoutMethod}</span> ·{" "}
                 <span className="font-mono font-bold">{profile.payoutAccountNumber}</span>
               </p>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Withdrawal Amount (BDT) *
+                {tx("Withdrawal Amount (BDT) *")}
               </label>
               <input
                 type="number"
@@ -397,7 +398,7 @@ export default function DropshipperWalletPage() {
                 value={withdrawAmount}
                 onChange={(e) => setWithdrawAmount(e.target.value)}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
-                placeholder="Enter amount"
+                placeholder={tx("Enter amount")}
               />
             </div>
             <div className="flex justify-end gap-2">
@@ -406,14 +407,14 @@ export default function DropshipperWalletPage() {
                 onClick={() => setWithdrawOpen(false)}
                 className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700"
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="submit"
                 disabled={busy}
                 className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
               >
-                {busy ? "Submitting..." : "Submit Withdrawal"}
+                {busy ? tx("Submitting...") : tx("Submit Withdrawal")}
               </button>
             </div>
           </form>
@@ -431,16 +432,14 @@ export default function DropshipperWalletPage() {
             className="w-full max-w-md space-y-4 rounded-2xl bg-white p-5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
-            <h3 className="text-base font-bold text-slate-900">Top-Up Wallet Balance</h3>
+            <h3 className="text-base font-bold text-slate-900">{tx("Top-Up Wallet Balance")}</h3>
             <p className="rounded-xl border border-indigo-100 bg-indigo-50/70 p-3 text-xs text-indigo-900">
-              Send money via bKash / Nagad / Bangla QR to Implesia Mart&apos;s official merchant
-              account, then submit the TrxID below. Once verified, your available balance will
-              update immediately.
+              {tx("Send money via bKash / Nagad / Bangla QR to Implesia Mart&apos;s official merchant account, then submit the TrxID below. Once verified, your available balance will update immediately.")}
             </p>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Amount (BDT) *
+                  {tx("Amount (BDT) *")}
                 </label>
                 <input
                   type="number"
@@ -449,28 +448,28 @@ export default function DropshipperWalletPage() {
                   value={topupAmount}
                   onChange={(e) => setTopupAmount(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-                  placeholder="e.g. 500"
+                  placeholder={tx("e.g. 500")}
                 />
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Payment Method *
+                  {tx("Payment Method *")}
                 </label>
                 <select
                   value={topupMethod}
                   onChange={(e) => setTopupMethod(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
                 >
-                  <option value="bkash">bKash</option>
-                  <option value="nagad">Nagad</option>
-                  <option value="bangla_qr">Bangla QR</option>
-                  <option value="bank">Bank Transfer</option>
+                  <option value="bkash">{tx("bKash")}</option>
+                  <option value="nagad">{tx("Nagad")}</option>
+                  <option value="bangla_qr">{tx("Bangla QR")}</option>
+                  <option value="bank">{tx("Bank Transfer")}</option>
                 </select>
               </div>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Sender Number *
+                {tx("Sender Number *")}
               </label>
               <input
                 type="tel"
@@ -484,7 +483,7 @@ export default function DropshipperWalletPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Transaction ID (TrxID) *
+                {tx("Transaction ID (TrxID) *")}
               </label>
               <input
                 type="text"
@@ -493,7 +492,7 @@ export default function DropshipperWalletPage() {
                 value={topupTrxId}
                 onChange={(e) => setTopupTrxId(e.target.value)}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm font-mono"
-                placeholder="e.g. BKH782910"
+                placeholder={tx("e.g. BKH782910")}
               />
             </div>
             <div className="flex justify-end gap-2">
@@ -502,14 +501,14 @@ export default function DropshipperWalletPage() {
                 onClick={() => setTopupOpen(false)}
                 className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700"
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="submit"
                 disabled={busy}
                 className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
               >
-                {busy ? "Submitting..." : "Submit Top-Up"}
+                {busy ? tx("Submitting...") : tx("Submit Top-Up")}
               </button>
             </div>
           </form>

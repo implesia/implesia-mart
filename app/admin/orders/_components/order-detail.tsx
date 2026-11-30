@@ -43,6 +43,7 @@ import { CallStatusBadge, DuplicateWarning, HistoryBadge, OriginBadge, PaymentSt
 import { CustomerRiskBadge } from "./customer-risk-badge";
 import { ProductPicker } from "./product-picker";
 import { SteadfastOrderCard } from "./steadfast-order-card";
+import { useI18n } from "@/lib/i18n/provider";
 
 const FLOW: OrderStatus[] = ["new", "confirmed", "packed", "shipped", "delivered"];
 
@@ -79,6 +80,7 @@ function linesFrom(order: MartOrder): DraftLine[] {
 const labelClass = "block text-[11px] font-semibold uppercase tracking-wide text-slate-500";
 
 export function OrderDetail({ orderId }: { orderId: string }) {
+  const { tx } = useI18n();
   const router = useRouter();
   const canDelete = useIsSuperadmin();
   const [order, setOrder] = useState<MartOrder | null>(null);
@@ -136,10 +138,10 @@ export function OrderDetail({ orderId }: { orderId: string }) {
   if (!order) {
     return (
       <section className="flex flex-col items-center justify-center rounded-xl border border-slate-200 bg-white px-5 py-20 text-center shadow-sm">
-        <h1 className="text-lg font-semibold text-slate-900">{missing ? "Order not found" : "Could not load the order"}</h1>
+        <h1 className="text-lg font-semibold text-slate-900">{missing ? tx("Order not found") : tx("Could not load the order")}</h1>
         <p className="mt-1 text-sm text-slate-500">{error ?? "This order is not in the list."}</p>
         <Link href="/admin/orders/list" className="mt-5 inline-flex items-center gap-1.5 rounded-lg bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-800">
-          Back to orders
+          {tx("Back to orders")}
         </Link>
       </section>
     );
@@ -150,11 +152,11 @@ export function OrderDetail({ orderId }: { orderId: string }) {
   const placed = formatDhakaDateTime(order.orderedAt ?? order.createdAt);
 
   async function changeStatus(status: OrderStatus) {
-    if ((status === "cancelled" || status === "returned") && !window.confirm(`Mark ${order!.number} as ${ADMIN_ORDER_STATUS_LABEL[status]}? Stock goes back. This is not a delete.`)) return;
+    if ((status === "cancelled" || status === "returned") && !window.confirm(`Mark ${order!.number} as ${tx(ADMIN_ORDER_STATUS_LABEL[status])}? Stock goes back. This is not a delete.`)) return;
     try {
       const saved = await patchDeskOrder(order!.id, { status });
       setOrder(saved);
-      setNotice(`Status set to ${ADMIN_ORDER_STATUS_LABEL[status]}.`);
+      setNotice(`Status set to ${tx(ADMIN_ORDER_STATUS_LABEL[status])}.`);
       setError(null);
     } catch (reason) {
       setError(reason instanceof MartApiError ? reason.message : "Could not update this order.");
@@ -269,7 +271,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] sm:p-5">
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Order</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{tx("Order")}</p>
             <div className="mt-1 flex flex-wrap items-center gap-2">
               <h1 className="text-2xl font-semibold tracking-tight text-slate-900">{order.number}</h1>
               <OrderStatusBadge status={order.status} />
@@ -277,27 +279,27 @@ export function OrderDetail({ orderId }: { orderId: string }) {
               {order.dropshipperId ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200">
                   <MaterialIcon name="storefront" className="text-[14px] text-indigo-600" />
-                  Dropship · {order.whiteLabelShopName || "Partner"}
+                  {tx("Dropship ·")} {order.whiteLabelShopName || tx("Partner")}
                 </span>
               ) : null}
               {order.totalWeightGrams != null && order.totalWeightGrams > 0 ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-semibold tabular-nums text-slate-700 ring-1 ring-inset ring-slate-200/80">
                   <MaterialIcon name="scale" className="text-[14px] text-slate-500" />
-                  Parcel Weight: {formatWeight(order.totalWeightGrams)}
+                  {tx("Parcel Weight:")} {formatWeight(order.totalWeightGrams)}
                 </span>
               ) : null}
             </div>
             <p className="mt-1 text-sm font-medium text-slate-500">{placed}</p>
-            {order.printedAt ? <p className="mt-1 text-[11px] font-medium text-slate-400">Printed {formatDhakaDateTime(order.printedAt)}</p> : null}
+            {order.printedAt ? <p className="mt-1 text-[11px] font-medium text-slate-400">{tx("Printed")} {formatDhakaDateTime(order.printedAt)}</p> : null}
           </div>
           <div className="flex flex-wrap gap-2">
             {next.map((status) => (
               <button key={status} type="button" onClick={() => void changeStatus(status)} className={cn("h-9 rounded-lg px-4 text-sm font-semibold transition", status === "cancelled" || status === "returned" ? "border border-slate-200 bg-white text-slate-700 hover:bg-slate-50" : "bg-slate-900 text-white hover:bg-slate-800")}>
-                {status === "confirmed" ? "Confirm" : status === "packed" ? "Mark packed" : status === "shipped" ? "Mark shipped" : status === "delivered" ? "Mark delivered" : ADMIN_ORDER_STATUS_LABEL[status]}
+                {status === "confirmed" ? tx("Confirm") : status === "packed" ? tx("Mark packed") : status === "shipped" ? tx("Mark shipped") : status === "delivered" ? tx("Mark delivered") : tx(ADMIN_ORDER_STATUS_LABEL[status])}
               </button>
             ))}
             <Link href={`/admin/orders/print?ids=${order.id}&kind=both`} className="inline-flex h-9 items-center justify-center rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
-              Print
+              {tx("Print")}
             </Link>
             {canDelete ? (
               <button
@@ -312,7 +314,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
                 className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50/70 px-3.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-100"
               >
                 <MaterialIcon name="delete_outline" className="text-[17px]" />
-                Delete
+                {tx("Delete")}
               </button>
             ) : null}
           </div>
@@ -328,16 +330,16 @@ export function OrderDetail({ orderId }: { orderId: string }) {
           {/* Items Section */}
           <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] sm:p-5">
             <div className="flex items-start justify-between gap-3 border-b border-slate-100 pb-3">
-              <h2 className="text-sm font-semibold text-slate-900">Items</h2>
+              <h2 className="text-sm font-semibold text-slate-900">{tx("Items")}</h2>
               {order.couponCode ? (
-                <p className="text-[11px] font-medium text-slate-500">Coupon {order.couponCode}{order.couponDiscount != null ? ` · −${formatTaka(order.couponDiscount)}` : ""}</p>
+                <p className="text-[11px] font-medium text-slate-500">{tx("Coupon")} {order.couponCode}{order.couponDiscount != null ? ` · −${formatTaka(order.couponDiscount)}` : ""}</p>
               ) : null}
             </div>
             
             {editable ? (
               <div className="mt-3">
                 <ProductPicker
-                  label="Add a product"
+                  label={tx("Add a product")}
                   onPick={(choice) => {
                     setDrafts((current) => [
                       ...current,
@@ -358,7 +360,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
                 />
               </div>
             ) : (
-              <p className="mt-2 text-[11px] font-medium text-slate-500">Items can be edited only while the order is new.</p>
+              <p className="mt-2 text-[11px] font-medium text-slate-500">{tx("Items can be edited only while the order is new.")}</p>
             )}
             
             <ul className="mt-3 divide-y divide-slate-100">
@@ -380,7 +382,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
                       <div className="mt-2 flex flex-wrap items-center gap-2">
                         <input aria-label={`Quantity for ${line.title}`} value={line.quantity} onChange={(event) => setDrafts((current) => current.map((item) => item.key === line.key ? { ...item, quantity: event.target.value } : item))} className={cn(adminFieldClass, "h-8 w-16 text-center text-xs")} />
                         <input aria-label={`Price for ${line.title}`} value={line.unitPrice} onChange={(event) => setDrafts((current) => current.map((item) => item.key === line.key ? { ...item, unitPrice: event.target.value, priceEdited: true } : item))} className={cn(adminFieldClass, "h-8 w-24 text-right text-xs")} />
-                        <button type="button" className="text-[11px] font-semibold text-rose-600 transition hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50" onClick={() => setDrafts((current) => current.filter((item) => item.key !== line.key))}>Remove</button>
+                        <button type="button" className="text-[11px] font-semibold text-rose-600 transition hover:text-rose-700 px-2 py-1 rounded hover:bg-rose-50" onClick={() => setDrafts((current) => current.filter((item) => item.key !== line.key))}>{tx("Remove")}</button>
                       </div>
                     ) : (
                       <p className="mt-1 text-sm font-medium text-slate-700 tabular-nums">{line.quantity} × {formatTaka(Number(line.unitPrice))}</p>
@@ -393,30 +395,30 @@ export function OrderDetail({ orderId }: { orderId: string }) {
             {editable ? (
               <div className="mt-3 grid gap-3 border-t border-slate-100 pt-3 sm:grid-cols-2">
                 <label className={labelClass}>
-                  Discount
+                  {tx("Discount")}
                   <input value={discount} onChange={(event) => setDiscount(event.target.value)} className={cn(adminFieldClass, "mt-1.5 h-9 text-sm")} />
                 </label>
                 <label className={labelClass}>
-                  Delivery charge
+                  {tx("Delivery charge")}
                   <input value={delivery} onChange={(event) => setDelivery(event.target.value)} className={cn(adminFieldClass, "mt-1.5 h-9 text-sm")} />
                 </label>
                 <button type="button" disabled={savingItems} onClick={() => void saveItems()} className="mt-1 h-9 rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-800 disabled:opacity-50 sm:col-span-2">
-                  {savingItems ? "Saving…" : "Save items"}
+                  {savingItems ? tx("Saving…") : tx("Save items")}
                 </button>
-                <p className="text-[11px] font-medium text-slate-500 sm:col-span-2">Saving sends the lines to the server. Totals and stock come back from that response.</p>
+                <p className="text-[11px] font-medium text-slate-500 sm:col-span-2">{tx("Saving sends the lines to the server. Totals and stock come back from that response.")}</p>
               </div>
             ) : null}
           </section>
 
           {/* Activity Section */}
           <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] sm:p-5">
-            <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">Activity</h2>
-            {order.activity.length === 0 ? <p className="mt-3 text-sm italic text-slate-500">No activity yet.</p> : (
+            <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">{tx("Activity")}</h2>
+            {order.activity.length === 0 ? <p className="mt-3 text-sm italic text-slate-500">{tx("No activity yet.")}</p> : (
               <ol className="mt-3 space-y-3">
                 {order.activity.map((entry) => (
                   <li key={entry.id} className="flex flex-col gap-0.5">
                     <p className="text-sm font-medium text-slate-900">{entry.summary}</p>
-                    <p className="text-[11px] font-medium text-slate-500">{entry.actorName || "Staff"} · {formatDhakaDateTime(entry.createdAt)}</p>
+                    <p className="text-[11px] font-medium text-slate-500">{entry.actorName || tx("Staff")} · {formatDhakaDateTime(entry.createdAt)}</p>
                   </li>
                 ))}
               </ol>
@@ -429,7 +431,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
           
           {/* Customer Section */}
           <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] sm:p-5">
-            <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">Customer</h2>
+            <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">{tx("Customer")}</h2>
             <div className="mt-3">
               <p className="font-medium text-slate-900">{order.customerName}</p>
               <p className="text-sm font-medium text-slate-600">{order.phone}</p>
@@ -442,77 +444,77 @@ export function OrderDetail({ orderId }: { orderId: string }) {
             </div>
             
             <label className={cn(labelClass, "mt-4")} htmlFor="call-status">
-              Call status
+              {tx("Call status")}
               <select id="call-status" value={order.callStatus} onChange={(event) => void saveCall(event.target.value as CallStatus)} className={cn(adminFieldClass, "mt-1.5 h-9 text-sm font-medium")}>
                 {CALL_STATUSES.map((status) => (
-                  <option key={status} value={status}>{CALL_STATUS_LABEL[status]}</option>
+                  <option key={status} value={status}>{tx(CALL_STATUS_LABEL[status])}</option>
                 ))}
               </select>
             </label>
             
             <a href={whatsappHref(order.phone)} className="mt-3 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-600 transition hover:text-emerald-700">
-              <MaterialIcon name="chat" className="text-[16px]" /> Contact on WhatsApp
+              <MaterialIcon name="chat" className="text-[16px]" /> {tx("Contact on WhatsApp")}
             </a>
             
-            <h3 className="mt-5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 border-t border-slate-100 pt-3">Shipping Address</h3>
+            <h3 className="mt-5 text-[11px] font-semibold uppercase tracking-wide text-slate-500 border-t border-slate-100 pt-3">{tx("Shipping Address")}</h3>
             <p className="mt-1.5 text-sm font-medium leading-relaxed text-slate-700">{order.address}</p>
             <p className="text-xs font-medium text-slate-500">{order.area}, {order.district}</p>
           </section>
 
           {/* Payment Section */}
           <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] sm:p-5">
-            <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">Payment Summary</h2>
+            <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">{tx("Payment Summary")}</h2>
             <dl className="mt-3 space-y-2.5 text-sm">
               <div className="flex items-center justify-between">
-                <dt className="font-medium text-slate-500">Method</dt>
-                <dd className="font-medium text-slate-900">{isPaymentMethod(order.paymentMethod) ? PAYMENT_METHOD_LABEL[order.paymentMethod] : order.paymentMethod}</dd>
+                <dt className="font-medium text-slate-500">{tx("Method")}</dt>
+                <dd className="font-medium text-slate-900">{isPaymentMethod(order.paymentMethod) ? tx(PAYMENT_METHOD_LABEL[order.paymentMethod]) : order.paymentMethod}</dd>
               </div>
               <div className="flex items-center justify-between">
-                <dt className="font-medium text-slate-500">Status</dt>
+                <dt className="font-medium text-slate-500">{tx("Status")}</dt>
                 <dd><PaymentStatusBadge status={order.paymentStatus} /></dd>
               </div>
-              <Info label="Subtotal" value={formatTaka(order.subtotal)} />
-              {order.couponDiscount ? <Info label="Coupon" value={`−${formatTaka(order.couponDiscount)}`} /> : null}
-              <Info label="Discount" value={formatTaka(order.manualDiscount)} />
+              <Info label={tx("Subtotal")} value={formatTaka(order.subtotal)} />
+              {order.couponDiscount ? <Info label={tx("Coupon")} value={`−${formatTaka(order.couponDiscount)}`} /> : null}
+              <Info label={tx("Discount")} value={formatTaka(order.manualDiscount)} />
               {order.totalWeightGrams != null && order.totalWeightGrams > 0 ? (
-                <Info label="Parcel Weight" value={formatWeight(order.totalWeightGrams)} />
+                <Info label={tx("Parcel Weight")} value={formatWeight(order.totalWeightGrams)} />
               ) : null}
-              <Info label="Delivery" value={formatTaka(order.shipping)} />
-              <Info label="Total" value={formatTaka(order.total)} />
-              <Info label="Paid" value={formatTaka(order.paidAmount)} />
+              <Info label={tx("Delivery")} value={formatTaka(order.shipping)} />
+              <Info label={tx("Total")} value={formatTaka(order.total)} />
+              <Info label={tx("Paid")} value={formatTaka(order.paidAmount)} />
               
               <div className="flex items-center justify-between border-t border-slate-200 pt-3 mt-1">
-                <dt className="font-semibold text-slate-900">Due</dt>
+                <dt className="font-semibold text-slate-900">{tx("Due")}</dt>
                 <dd className="text-base font-semibold tabular-nums text-slate-900">{formatTaka(order.dueAmount)}</dd>
               </div>
               {order.dropshipperId ? (
                 <div className="mt-2 space-y-1.5 rounded-lg border border-indigo-200/80 bg-indigo-50/50 p-2.5 text-xs">
                   <p className="font-semibold text-indigo-900">
-                    Dropship Breakdown ({order.whiteLabelShopName || "Partner"})
+                    {tx("Dropship Breakdown (")}{order.whiteLabelShopName || tx("Partner")})
                   </p>
                   <div className="flex justify-between text-indigo-800">
-                    <span>Wholesale Total</span>
+                    <span>{tx("Wholesale Total")}</span>
                     <span className="font-semibold tabular-nums">
                       {formatTaka(order.dropshipWholesaleTotal ?? 0)}
                     </span>
                   </div>
                   {(order.dropshipPlatformFee ?? 0) > 0 ? (
                     <div className="flex justify-between text-indigo-800">
-                      <span>Platform &amp; Packaging Fee</span>
+                      <span>{tx("Platform &amp; Packaging Fee")}</span>
                       <span className="font-semibold tabular-nums">
                         {formatTaka(order.dropshipPlatformFee ?? 0)}
                       </span>
                     </div>
                   ) : null}
                   <div className="flex justify-between border-t border-indigo-200/70 pt-1 font-semibold text-emerald-700">
-                    <span>Dropshipper Profit</span>
+                    <span>{tx("Dropshipper Profit")}</span>
                     <span className="tabular-nums">
                       {formatTaka(order.dropshipProfitAmount ?? 0)}
                     </span>
                   </div>
                 </div>
               ) : null}
-              {order.paymentReference ? <Info label="Reference" value={order.paymentReference} /> : null}
+              {order.paymentReference ? <Info label={tx("Reference")} value={order.paymentReference} /> : null}
             </dl>
 
             {/* Collect Payment / Update Paid Amount */}
@@ -528,22 +530,22 @@ export function OrderDetail({ orderId }: { orderId: string }) {
                     className="inline-flex h-9 w-full items-center justify-center gap-1.5 rounded-lg bg-[#0b3d39] px-3.5 text-xs font-semibold text-white shadow-xs transition hover:bg-[#09322f]"
                   >
                     <MaterialIcon name="payments" className="text-[16px]" />
-                    Collect Payment / Update Paid Amount
+                    {tx("Collect Payment / Update Paid Amount")}
                   </button>
                 ) : (
                   <div className="space-y-2.5 rounded-xl border border-teal-200/80 bg-teal-50/40 p-3">
                     <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold text-[#0b3d39]">Record Payment</span>
+                      <span className="text-xs font-bold text-[#0b3d39]">{tx("Record Payment")}</span>
                       <button
                         type="button"
                         onClick={() => setCollectOpen(false)}
                         className="text-xs font-medium text-slate-500 hover:text-slate-900"
                       >
-                        Cancel
+                        {tx("Cancel")}
                       </button>
                     </div>
                     <label className="block text-[11px] font-semibold uppercase text-slate-600">
-                      Amount Received (Max {formatTaka(order.dueAmount)})
+                      {tx("Amount Received (Max")} {formatTaka(order.dueAmount)})
                       <input
                         type="number"
                         min={1}
@@ -554,7 +556,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
                       />
                     </label>
                     <label className="block text-[11px] font-semibold uppercase text-slate-600">
-                      Method
+                      {tx("Method")}
                       <select
                         value={collectMethod}
                         onChange={(event) =>
@@ -564,26 +566,26 @@ export function OrderDetail({ orderId }: { orderId: string }) {
                       >
                         {OFFLINE_PAYMENT_METHODS.filter((m) => m !== "due").map((m) => (
                           <option key={m} value={m}>
-                            {PAYMENT_METHOD_LABEL[m]}
+                            {tx(PAYMENT_METHOD_LABEL[m])}
                           </option>
                         ))}
                       </select>
                     </label>
                     <label className="block text-[11px] font-semibold uppercase text-slate-600">
-                      Reference (Optional)
+                      {tx("Reference (Optional)")}
                       <input
                         value={collectRef}
                         onChange={(event) => setCollectRef(event.target.value)}
-                        placeholder="TrxID or receipt #"
+                        placeholder={tx("TrxID or receipt #")}
                         className={cn(adminFieldClass, "mt-1 h-8 text-xs")}
                       />
                     </label>
                     <label className="block text-[11px] font-semibold uppercase text-slate-600">
-                      Note (Optional)
+                      {tx("Note (Optional)")}
                       <input
                         value={collectNote}
                         onChange={(event) => setCollectNote(event.target.value)}
-                        placeholder="e.g. Received via bKash"
+                        placeholder={tx("e.g. Received via bKash")}
                         className={cn(adminFieldClass, "mt-1 h-8 text-xs")}
                       />
                     </label>
@@ -593,7 +595,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
                       onClick={() => void collectPayment()}
                       className="h-8 w-full rounded-lg bg-[#0b3d39] px-3 text-xs font-semibold text-white transition hover:bg-[#09322f] disabled:opacity-50"
                     >
-                      {collecting ? "Recording…" : "Confirm Payment"}
+                      {collecting ? tx("Recording…") : tx("Confirm Payment")}
                     </button>
                   </div>
                 )}
@@ -625,10 +627,10 @@ export function OrderDetail({ orderId }: { orderId: string }) {
 
           {/* Courier Section */}
           <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] sm:p-5">
-            <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">Courier</h2>
+            <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">{tx("Courier")}</h2>
             <div className="mt-3 space-y-3">
               <label className={labelClass} htmlFor="courier-name">
-                Courier
+                {tx("Courier")}
                 <select
                   id="courier-name"
                   value={customCourier ? "__other__" : courier}
@@ -643,30 +645,30 @@ export function OrderDetail({ orderId }: { orderId: string }) {
                   }}
                   className={cn(adminFieldClass, "mt-1.5 h-9 text-sm")}
                 >
-                  <option value="">Select a courier</option>
+                  <option value="">{tx("Select a courier")}</option>
                   {COURIERS.map((name) => <option key={name} value={name}>{name}</option>)}
-                  <option value="__other__">Other</option>
+                  <option value="__other__">{tx("Other")}</option>
                 </select>
               </label>
               {customCourier ? (
-                <input aria-label="Courier name" value={courier} onChange={(event) => setCourier(event.target.value)} placeholder="Enter custom courier name" className={cn(adminFieldClass, "h-9 text-sm")} />
+                <input aria-label={tx("Courier name")} value={courier} onChange={(event) => setCourier(event.target.value)} placeholder={tx("Enter custom courier name")} className={cn(adminFieldClass, "h-9 text-sm")} />
               ) : null}
               <label className={labelClass} htmlFor="tracking-number">
-                Tracking / consignment ID
-                <input id="tracking-number" value={tracking} onChange={(event) => setTracking(event.target.value)} placeholder="e.g. 123456789" className={cn(adminFieldClass, "mt-1.5 h-9 text-sm")} />
+                {tx("Tracking / consignment ID")}
+                <input id="tracking-number" value={tracking} onChange={(event) => setTracking(event.target.value)} placeholder={tx("e.g. 123456789")} className={cn(adminFieldClass, "mt-1.5 h-9 text-sm")} />
               </label>
               <button type="button" onClick={() => void saveShipment()} className="mt-1 h-9 w-full rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
-                Save Courier
+                {tx("Save Courier")}
               </button>
             </div>
           </section>
 
           {/* Notes Section */}
           <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] sm:p-5">
-            <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">Notes</h2>
-            <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} placeholder="Add a note about this order..." className={cn(adminFieldClass, "mt-3 h-auto py-2 text-sm leading-relaxed")} />
+            <h2 className="text-sm font-semibold text-slate-900 border-b border-slate-100 pb-3">{tx("Notes")}</h2>
+            <textarea value={notes} onChange={(event) => setNotes(event.target.value)} rows={3} placeholder={tx("Add a note about this order...")} className={cn(adminFieldClass, "mt-3 h-auto py-2 text-sm leading-relaxed")} />
             <button type="button" onClick={() => void saveNotes()} className="mt-3 h-9 w-full rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
-              Save Note
+              {tx("Save Note")}
             </button>
           </section>
         </div>
@@ -682,17 +684,18 @@ export function OrderDetail({ orderId }: { orderId: string }) {
 }
 
 function Timeline({ order }: { order: MartOrder }) {
+  const { tx } = useI18n();
   const closed = order.status === "cancelled" || order.status === "returned";
   const steps = closed
     ? [
         { id: "placed", label: "Order placed", detail: formatDhakaDateTime(order.orderedAt ?? order.createdAt), state: "done" as const },
-        { id: order.status, label: ADMIN_ORDER_STATUS_LABEL[order.status], detail: order.status === "returned" ? formatDhakaDateTime(order.returnedAt) : "Stock was put back.", state: "current" as const },
+        { id: order.status, label: tx(ADMIN_ORDER_STATUS_LABEL[order.status]), detail: order.status === "returned" ? formatDhakaDateTime(order.returnedAt) : tx("Stock was put back."), state: "current" as const },
       ]
     : FLOW.map((step, index) => {
         const current = FLOW.indexOf(order.status);
         const state = index < current ? "done" as const : index === current ? "current" as const : "upcoming" as const;
         const detail = step === "delivered" ? formatDhakaDateTime(order.deliveredAt) : step === "new" ? formatDhakaDateTime(order.orderedAt ?? order.createdAt) : "";
-        return { id: step, label: step === "new" ? "Order placed" : ADMIN_ORDER_STATUS_LABEL[step], detail, state };
+        return { id: step, label: step === "new" ? tx("Order placed") : tx(ADMIN_ORDER_STATUS_LABEL[step]), detail, state };
       });
   return (
     <ol className="mt-5">

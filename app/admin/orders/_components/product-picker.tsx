@@ -7,6 +7,7 @@ import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import { searchProductsForOrder, type OrderProductChoice } from "@/lib/mart-api/orders-desk";
 import { MartApiError } from "@/lib/mart-api/products";
 import { formatTaka } from "@/lib/mart-mock/store";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function ProductPicker({
   onPick,
@@ -15,6 +16,7 @@ export function ProductPicker({
   onPick: (choice: OrderProductChoice) => void;
   label?: string;
 }) {
+  const { tx } = useI18n();
   const [query, setQuery] = useState("");
   const [result, setResult] = useState<{ term: string; items: OrderProductChoice[]; error: string | null }>({
     term: "",
@@ -63,12 +65,12 @@ export function ProductPicker({
           id="order-product-search"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search by name"
+          placeholder={tx("Search by name")}
           className="h-11 w-full rounded-xl border border-neutral-200 bg-[#f5f6f8] pr-3 pl-10 text-sm outline-none focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary/30"
         />
       </div>
       {error ? <p className="mt-2 text-sm text-red-600">{error}</p> : null}
-      {loading ? <p className="mt-2 text-sm text-neutral-500">Searching…</p> : null}
+      {loading ? <p className="mt-2 text-sm text-neutral-500">{tx("Searching…")}</p> : null}
       {items.length > 0 ? (
         <ul className="mt-2 max-h-64 overflow-auto rounded-2xl bg-white ring-1 ring-neutral-200">
           {items.map((item) => {

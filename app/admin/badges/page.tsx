@@ -38,6 +38,7 @@ import {
   useTableSelection,
 } from "../_components/table-selection";
 import { useIsSuperadmin } from "../_components/use-superadmin";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Editor = { id: string | null; name: string; tone: BadgeTone; isActive: boolean };
 
@@ -48,6 +49,7 @@ function message(reason: unknown, fallback: string) {
 }
 
 export default function AdminBadgesPage() {
+  const { tx } = useI18n();
   const canDelete = useIsSuperadmin();
   const [badges, setBadges] = useState<AdminBadge[] | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<ImpactDeleteTarget | null>(null);
@@ -156,8 +158,8 @@ export default function AdminBadgesPage() {
   return (
     <div className="w-full space-y-4 pb-10">
       <AdminPageHeader
-        title="Badges"
-        description="Create the badges you can attach to products, such as “Eid Special” or “Gift Pick”. Switch a badge off to hide it from the storefront everywhere without changing any product."
+        title={tx("Badges")}
+        description={tx("Create the badges you can attach to products, such as “Eid Special” or “Gift Pick”. Switch a badge off to hide it from the storefront everywhere without changing any product.")}
       />
 
       {notice ? (
@@ -171,7 +173,7 @@ export default function AdminBadgesPage() {
         {/* Left Side: List */}
         <section className="order-2 flex flex-col overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-neutral-200/90 lg:order-1">
           <div className="flex items-center justify-between gap-3 border-b border-neutral-100 bg-neutral-50/50 px-4 py-3 sm:px-5">
-            <h2 className="text-sm font-semibold text-neutral-950">All badges</h2>
+            <h2 className="text-sm font-semibold text-neutral-950">{tx("All badges")}</h2>
             {badges ? (
               <span className="inline-flex items-center rounded-full bg-neutral-200/70 px-2 py-0.5 text-[11px] font-semibold text-neutral-700 tabular-nums">
                 {badges.length} {badges.length === 1 ? "badge" : "badges"}
@@ -184,7 +186,7 @@ export default function AdminBadgesPage() {
               <MaterialIcon name="error" className="mb-2 text-[32px] text-red-400" />
               <p className="text-sm font-medium text-red-700">{loadError}</p>
               <button type="button" onClick={() => void load()} className={cn(adminButtonClass.secondary, "mt-3")}>
-                Try again
+                {tx("Try again")}
               </button>
             </div>
           ) : badges === null ? (
@@ -196,8 +198,8 @@ export default function AdminBadgesPage() {
               <div className="mb-3 grid size-10 place-items-center rounded-full bg-neutral-100">
                 <MaterialIcon name="sell" className="text-[20px] text-neutral-400" />
               </div>
-              <h3 className="text-sm font-semibold text-neutral-900">No badges yet</h3>
-              <p className="mt-1 text-xs text-neutral-500">Use the form to create your first badge.</p>
+              <h3 className="text-sm font-semibold text-neutral-900">{tx("No badges yet")}</h3>
+              <p className="mt-1 text-xs text-neutral-500">{tx("Use the form to create your first badge.")}</p>
             </div>
           ) : (
             <>
@@ -207,12 +209,12 @@ export default function AdminBadgesPage() {
                     checked={selection.allSelected}
                     indeterminate={selection.someSelected}
                     onChange={selection.toggleAll}
-                    label="Select all badges"
+                    label={tx("Select all badges")}
                   />
                   <span className="w-6 text-center">#</span>
-                  <span>Badge</span>
+                  <span>{tx("Badge")}</span>
                 </div>
-                <span>Actions</span>
+                <span>{tx("Actions")}</span>
               </div>
               <BulkSelectionBar count={selection.selectedCount} onClear={selection.clear} />
               <ul className="divide-y divide-neutral-100">
@@ -248,12 +250,12 @@ export default function AdminBadgesPage() {
                       {badge.isSystem ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-600">
                           <MaterialIcon name="lock" className="text-[12px]" />
-                          Built-in
+                          {tx("Built-in")}
                         </span>
                       ) : null}
                       <span className="text-[11px] font-medium text-neutral-400">
                         {badge.productCount === 0
-                          ? "Not on any product"
+                          ? tx("Not on any product")
                           : `On ${badge.productCount} ${badge.productCount === 1 ? "product" : "products"}`}
                       </span>
                     </div>
@@ -266,7 +268,7 @@ export default function AdminBadgesPage() {
                         className={cn(adminButtonClass.secondary, "h-7 px-2 text-xs")}
                       >
                         <MaterialIcon name="edit" className="text-[14px]" />
-                        Edit
+                        {tx("Edit")}
                       </button>
                       
                       <button
@@ -307,7 +309,7 @@ export default function AdminBadgesPage() {
                           onClick={() => remove(badge)}
                           disabled={busyId === badge.id}
                           aria-label={`Delete or merge ${badge.name}`}
-                          title="Delete or merge badge (Admin only)"
+                          title={tx("Delete or merge badge (Admin only)")}
                           className="inline-flex size-7 items-center justify-center rounded-full text-neutral-400 transition-colors hover:bg-red-50 hover:text-red-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-300 disabled:text-neutral-300"
                         >
                           <MaterialIcon name="delete" className="text-[14px]" />
@@ -337,23 +339,23 @@ export default function AdminBadgesPage() {
           <div className="mb-4 flex items-center justify-between gap-2 border-b border-neutral-100 pb-3">
             <h2 className="flex items-center gap-1.5 text-sm font-semibold text-neutral-950">
               <MaterialIcon name={editing ? "edit_square" : "add_box"} className="text-[18px] text-primary" />
-              {editing ? "Edit badge" : "New badge"}
+              {editing ? tx("Edit badge") : tx("New badge")}
             </h2>
             {editing ? (
               <button type="button" onClick={reset} className={cn(adminButtonClass.quiet, "h-7 text-xs")}>
-                Cancel
+                {tx("Cancel")}
               </button>
             ) : null}
           </div>
 
           <div className="space-y-4">
             <div>
-              <FieldLabel htmlFor="badge-name">Badge name</FieldLabel>
+              <FieldLabel htmlFor="badge-name">{tx("Badge name")}</FieldLabel>
               <input
                 id="badge-name"
                 value={editor.name}
                 maxLength={BADGE_NAME_MAX + 8}
-                placeholder="Eid Special"
+                placeholder={tx("Eid Special")}
                 aria-invalid={touched && Boolean(nameError)}
                 aria-describedby="badge-name-help"
                 onChange={(event) => {
@@ -367,13 +369,13 @@ export default function AdminBadgesPage() {
                 <FieldError message={nameError} />
               ) : (
                 <p id="badge-name-help" className="mt-1 text-[11px] text-neutral-500">
-                  Up to {BADGE_NAME_MAX} characters. Shoppers see this on product cards.
+                  {tx("Up to")} {BADGE_NAME_MAX} {tx("characters. Shoppers see this on product cards.")}
                 </p>
               )}
             </div>
 
             <fieldset>
-              <legend className="mb-1.5 block text-xs font-medium text-neutral-700">Style</legend>
+              <legend className="mb-1.5 block text-xs font-medium text-neutral-700">{tx("Style")}</legend>
               <div className="grid grid-cols-2 gap-1.5 sm:grid-cols-3 lg:grid-cols-2">
                 {BADGE_TONES.map((tone) => {
                   const isActive = editor.tone === tone;
@@ -407,7 +409,7 @@ export default function AdminBadgesPage() {
             </fieldset>
 
             <div>
-              <p className="mb-1.5 text-xs font-medium text-neutral-700">Preview</p>
+              <p className="mb-1.5 text-xs font-medium text-neutral-700">{tx("Preview")}</p>
               <div className="flex min-h-[3.5rem] w-full items-center justify-center rounded-lg border border-dashed border-neutral-200 bg-neutral-50 p-2.5">
                 <span
                   className={cn(
@@ -416,7 +418,7 @@ export default function AdminBadgesPage() {
                     !editor.isActive && "opacity-50 grayscale-[50%]"
                   )}
                 >
-                  {editor.name.trim() || "Badge name"}
+                  {editor.name.trim() || tx("Badge name")}
                 </span>
               </div>
             </div>
@@ -424,10 +426,10 @@ export default function AdminBadgesPage() {
             <label className="flex items-center justify-between gap-3 rounded-lg border border-neutral-200/90 bg-white px-3 py-2.5 shadow-sm transition-colors hover:bg-neutral-50/50 cursor-pointer">
               <span className="min-w-0">
                 <span className="block text-xs font-semibold text-neutral-900">
-                  {editor.isActive ? "Active" : "Hidden"}
+                  {editor.isActive ? tx("Active") : tx("Hidden")}
                 </span>
                 <span className="mt-0.5 block text-[11px] text-neutral-500">
-                  {editor.isActive ? "Shown everywhere" : "Hidden everywhere"}
+                  {editor.isActive ? tx("Shown everywhere") : tx("Hidden everywhere")}
                 </span>
               </span>
               <div className="relative inline-flex cursor-pointer items-center">
@@ -457,12 +459,12 @@ export default function AdminBadgesPage() {
             {saving ? (
               <span className="flex items-center gap-2">
                 <span className="size-3.5 animate-spin rounded-full border-2 border-white/30 border-t-white" />
-                Saving…
+                {tx("Saving…")}
               </span>
             ) : editing ? (
-              "Save changes"
+              tx("Save changes")
             ) : (
-              "Create badge"
+              tx("Create badge")
             )}
           </button>
         </form>

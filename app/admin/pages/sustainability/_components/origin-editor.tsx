@@ -27,6 +27,7 @@ import {
   SustainHeader,
   useSustainNav,
 } from "./sustain-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type OriginDraft = {
   eyebrow: string;
@@ -48,6 +49,7 @@ function draftFrom(origin: SustainabilityOrigin): OriginDraft {
 }
 
 export function SustainabilityOriginEditor() {
+  const { tx } = useI18n();
   const [origin, setOrigin] = useState<SustainabilityOrigin | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -121,11 +123,11 @@ export function SustainabilityOriginEditor() {
       <div className="min-w-0 space-y-4">
         <SustainHeader
           sectionId="origin"
-          title="Point of view"
-          description="Why quality is a responsibility."
+          title={tx("Point of view")}
+          description={tx("Why quality is a responsibility.")}
         />
         <p className="text-sm text-neutral-600">
-          {loadError || "Loading the point of view…"}
+          {loadError || tx("Loading the point of view…")}
         </p>
       </div>
     );
@@ -135,8 +137,8 @@ export function SustainabilityOriginEditor() {
     <div className="min-w-0 space-y-4">
       <SustainHeader
         sectionId="origin"
-        title="Point of view"
-        description="Why quality is a responsibility."
+        title={tx("Point of view")}
+        description={tx("Why quality is a responsibility.")}
         extra={
           <button
             ref={focusEdit}
@@ -145,14 +147,14 @@ export function SustainabilityOriginEditor() {
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="edit" className="text-[18px]" />
-            Edit point of view
+            {tx("Edit point of view")}
           </button>
         }
       />
 
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
 
@@ -165,20 +167,19 @@ export function SustainabilityOriginEditor() {
             id="sustain-origin-card-heading"
             className="text-sm font-semibold text-neutral-950"
           >
-            Point of view
+            {tx("Point of view")}
           </h2>
           <p className="mt-1 text-sm text-neutral-500">
-            Shown on the sustainability page. Words on the left, an optional
-            photo on the right.
+            {tx("Shown on the sustainability page. Words on the left, an optional photo on the right.")}
           </p>
         </div>
         {empty ? (
           <div className="px-4 py-12 text-center">
             <p className="text-sm font-semibold text-neutral-950">
-              No point of view yet
+              {tx("No point of view yet")}
             </p>
             <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">
-              Add the heading, the quote, and the optional photo beside them.
+              {tx("Add the heading, the quote, and the optional photo beside them.")}
             </p>
           </div>
         ) : (
@@ -200,17 +201,18 @@ export function SustainabilityOriginEditor() {
 }
 
 function OriginPreview({ origin }: { origin: SustainabilityOrigin }) {
+  const { tx } = useI18n();
   return (
     <div className="grid items-start gap-6 rounded-2xl bg-admin-canvas lg:grid-cols-2">
       <div>
         <p className="text-xs font-medium tracking-wide text-primary uppercase">
-          {origin.eyebrow.trim() || "Eyebrow"}
+          {origin.eyebrow.trim() || tx("Eyebrow")}
         </p>
         <p className="mt-2 text-xl font-semibold text-neutral-950">
-          {origin.title.trim() || "Title"}
+          {origin.title.trim() || tx("Title")}
         </p>
         <p className="mt-3 text-sm leading-relaxed text-neutral-600">
-          {origin.body.trim() || "Body"}
+          {origin.body.trim() || tx("Body")}
         </p>
         {origin.quote.trim() ? (
           <p className="mt-4 rounded-2xl bg-white px-4 py-3 text-sm text-neutral-700 italic ring-1 ring-neutral-200">
@@ -230,7 +232,7 @@ function OriginPreview({ origin }: { origin: SustainabilityOrigin }) {
         </div>
       ) : (
         <p className="grid min-h-40 place-items-center rounded-2xl bg-white text-sm text-neutral-500 ring-1 ring-neutral-200">
-          No photo — text-only layout
+          {tx("No photo — text-only layout")}
         </p>
       )}
     </div>
@@ -246,6 +248,7 @@ function OriginFormModal({
   onClose: () => void;
   onSave: (draft: OriginDraft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(origin);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -288,17 +291,17 @@ function OriginFormModal({
               id="sustain-origin-drawer-title"
               className="text-lg font-semibold text-neutral-950"
             >
-              Edit point of view
+              {tx("Edit point of view")}
             </h2>
             <p className="mt-1 text-sm text-neutral-500">
-              Update the heading, quote, and photo for this section.
+              {tx("Update the heading, quote, and photo for this section.")}
             </p>
           </div>
           <button
             type="button"
             data-form-dismiss=""
-            aria-label="Close"
-            title="Close"
+            aria-label={tx("Close")}
+            title={tx("Close")}
             onClick={onClose}
             className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
@@ -311,19 +314,19 @@ function OriginFormModal({
               id={`${formId}-content`}
               className="text-sm font-semibold text-neutral-950"
             >
-              Content
+              {tx("Content")}
             </h3>
             <p className="mt-1 text-sm text-neutral-500">
-              The words on the left of this section.
+              {tx("The words on the left of this section.")}
             </p>
             <div className="mt-3 grid gap-3">
               <div>
-                <FieldLabel htmlFor={`${formId}-eyebrow`}>Eyebrow</FieldLabel>
+                <FieldLabel htmlFor={`${formId}-eyebrow`}>{tx("Eyebrow")}</FieldLabel>
                 <input
                   id={`${formId}-eyebrow`}
                   autoFocus
                   value={draft.eyebrow}
-                  placeholder="Short line above the title"
+                  placeholder={tx("Short line above the title")}
                   onChange={(event) =>
                     setDraft({ ...draft, eyebrow: event.target.value })
                   }
@@ -332,12 +335,12 @@ function OriginFormModal({
               </div>
               <div>
                 <FieldLabel htmlFor={`${formId}-title`}>
-                  Title <span className="text-red-700">*</span>
+                  {tx("Title")} <span className="text-red-700">*</span>
                 </FieldLabel>
                 <input
                   id={`${formId}-title`}
                   value={draft.title}
-                  placeholder="The main line of this section"
+                  placeholder={tx("The main line of this section")}
                   aria-invalid={titleError ? true : undefined}
                   aria-describedby={
                     titleError ? `${formId}-title-error` : undefined
@@ -358,12 +361,12 @@ function OriginFormModal({
                 ) : null}
               </div>
               <div>
-                <FieldLabel htmlFor={`${formId}-body`}>Body</FieldLabel>
+                <FieldLabel htmlFor={`${formId}-body`}>{tx("Body")}</FieldLabel>
                 <textarea
                   id={`${formId}-body`}
                   value={draft.body}
                   rows={5}
-                  placeholder="The paragraph under the title"
+                  placeholder={tx("The paragraph under the title")}
                   onChange={(event) =>
                     setDraft({ ...draft, body: event.target.value })
                   }
@@ -371,12 +374,12 @@ function OriginFormModal({
                 />
               </div>
               <div>
-                <FieldLabel htmlFor={`${formId}-quote`}>Quote</FieldLabel>
+                <FieldLabel htmlFor={`${formId}-quote`}>{tx("Quote")}</FieldLabel>
                 <textarea
                   id={`${formId}-quote`}
                   value={draft.quote}
                   rows={3}
-                  placeholder="The line in the white box"
+                  placeholder={tx("The line in the white box")}
                   onChange={(event) =>
                     setDraft({ ...draft, quote: event.target.value })
                   }
@@ -394,11 +397,10 @@ function OriginFormModal({
               id={`${formId}-photos`}
               className="text-sm font-semibold text-neutral-950"
             >
-              Photo
+              {tx("Photo")}
             </h3>
             <p className="mt-1 text-sm text-neutral-500">
-              Optional. One photo beside the text; without it the section uses a
-              text-only layout.
+              {tx("Optional. One photo beside the text; without it the section uses a text-only layout.")}
             </p>
             <div className="mt-3 max-w-md">
               <SingleImageField
@@ -432,7 +434,7 @@ function OriginFormModal({
             onClick={onClose}
             className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
           >
-            Cancel
+            {tx("Cancel")}
           </button>
           <button
             type="button"
@@ -440,7 +442,7 @@ function OriginFormModal({
             disabled={saving || uploading > 0}
             className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
           >
-            {saving ? "Saving…" : uploading > 0 ? "Uploading…" : "Save changes"}
+            {saving ? tx("Saving…") : uploading > 0 ? tx("Uploading…") : tx("Save changes")}
           </button>
         </div>
       </AdminFormModal>

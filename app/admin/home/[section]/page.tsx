@@ -21,7 +21,7 @@ export default async function AdminHomeSectionPage({
   if (!section) {
     return (
       <CmsNotFound
-        title="This home section does not exist"
+        title={"This home section does not exist"}
         href="/admin/home"
         back="Back to Home sections"
       />

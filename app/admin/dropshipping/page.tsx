@@ -15,8 +15,10 @@ import {
 } from "@/lib/mart-api/admin-dropshipping";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 export default function AdminDropshippingOverviewPage() {
+  const { tx } = useI18n();
   const { canRead } = useAdminPermissions("dropshipping");
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -71,7 +73,7 @@ export default function AdminDropshippingOverviewPage() {
   if (!canRead) {
     return (
       <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-600">
-        You do not have permission to view Dropshipping &amp; Partners.
+        {tx("You do not have permission to view Dropshipping &amp; Partners.")}
       </div>
     );
   }
@@ -131,8 +133,8 @@ export default function AdminDropshippingOverviewPage() {
   return (
     <div className="space-y-5">
       <AdminPageHeader
-        title="Dropshipping Hub"
-        description="Monitor partner onboarding, white-label orders, wallet liabilities, payouts, and RTO health."
+        title={tx("Dropshipping Hub")}
+        description={tx("Monitor partner onboarding, white-label orders, wallet liabilities, payouts, and RTO health.")}
         action={
           <div className="flex flex-wrap items-center gap-2">
             {overview ? (
@@ -150,7 +152,7 @@ export default function AdminDropshippingOverviewPage() {
                     overview.enabled ? "bg-emerald-500" : "bg-rose-500",
                   )}
                 />
-                {overview.enabled ? "Program Active" : "Program Paused"}
+                {overview.enabled ? tx("Program Active") : tx("Program Paused")}
               </span>
             ) : null}
             <Link
@@ -158,7 +160,7 @@ export default function AdminDropshippingOverviewPage() {
               className={adminButtonClass.secondary}
             >
               <MaterialIcon name="tune" className="text-[16px]" />
-              Settings
+              {tx("Settings")}
             </Link>
           </div>
         }
@@ -179,7 +181,7 @@ export default function AdminDropshippingOverviewPage() {
             className="group flex flex-col justify-between rounded-xl border border-neutral-200/90 bg-white p-4 shadow-xs transition hover:border-indigo-300 hover:shadow-sm"
           >
             <div className="flex items-start justify-between gap-2">
-              <p className="text-xs font-medium text-neutral-500">{kpi.label}</p>
+              <p className="text-xs font-medium text-neutral-500">{tx(kpi.label)}</p>
               <span
                 className={cn(
                   "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border",
@@ -205,10 +207,10 @@ export default function AdminDropshippingOverviewPage() {
           <div className="flex items-center justify-between gap-2">
             <div>
               <h2 className="text-sm font-semibold text-neutral-900">
-                Partner Wallet Liabilities
+                {tx("Partner Wallet Liabilities")}
               </h2>
               <p className="text-xs text-neutral-500">
-                Real-time double-entry ledger balances across all dropshippers
+                {tx("Real-time double-entry ledger balances across all dropshippers")}
               </p>
             </div>
             <MaterialIcon
@@ -219,7 +221,7 @@ export default function AdminDropshippingOverviewPage() {
           <div className="mt-4 grid grid-cols-3 gap-3">
             <div className="rounded-lg border border-neutral-100 bg-neutral-50/80 p-3">
               <p className="text-[11px] font-medium text-neutral-500">
-                Pending (T+3 Lock)
+                {tx("Pending (T+3 Lock)")}
               </p>
               <p className="mt-1 text-lg font-bold text-amber-700 tabular-nums">
                 {overview ? formatTaka(overview.totalPendingBalance) : "—"}
@@ -227,7 +229,7 @@ export default function AdminDropshippingOverviewPage() {
             </div>
             <div className="rounded-lg border border-neutral-100 bg-neutral-50/80 p-3">
               <p className="text-[11px] font-medium text-neutral-500">
-                Available Balance
+                {tx("Available Balance")}
               </p>
               <p className="mt-1 text-lg font-bold text-emerald-700 tabular-nums">
                 {overview ? formatTaka(overview.totalAvailableBalance) : "—"}
@@ -235,7 +237,7 @@ export default function AdminDropshippingOverviewPage() {
             </div>
             <div className="rounded-lg border border-neutral-100 bg-neutral-50/80 p-3">
               <p className="text-[11px] font-medium text-neutral-500">
-                Locked Withdrawals
+                {tx("Locked Withdrawals")}
               </p>
               <p className="mt-1 text-lg font-bold text-indigo-700 tabular-nums">
                 {overview ? formatTaka(overview.totalLockedBalance) : "—"}
@@ -245,9 +247,9 @@ export default function AdminDropshippingOverviewPage() {
         </section>
 
         <section className="rounded-xl border border-neutral-200/90 bg-white p-5 shadow-xs">
-          <h2 className="text-sm font-semibold text-neutral-900">Quick Action Queues</h2>
+          <h2 className="text-sm font-semibold text-neutral-900">{tx("Quick Action Queues")}</h2>
           <p className="text-xs text-neutral-500">
-            Jump directly to pending approvals and financial verifications
+            {tx("Jump directly to pending approvals and financial verifications")}
           </p>
           <div className="mt-3 divide-y divide-neutral-100">
             <Link
@@ -256,7 +258,7 @@ export default function AdminDropshippingOverviewPage() {
             >
               <span className="flex items-center gap-2 font-medium text-neutral-800">
                 <MaterialIcon name="verified_user" className="text-[18px] text-amber-600" />
-                Review Pending KYC Applications
+                {tx("Review Pending KYC Applications")}
               </span>
               <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 tabular-nums">
                 {overview?.pendingCount ?? 0}
@@ -268,7 +270,7 @@ export default function AdminDropshippingOverviewPage() {
             >
               <span className="flex items-center gap-2 font-medium text-neutral-800">
                 <MaterialIcon name="payments" className="text-[18px] text-indigo-600" />
-                Process Pending Payout Requests
+                {tx("Process Pending Payout Requests")}
               </span>
               <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-800 tabular-nums">
                 {pendingPayoutsCount}
@@ -283,7 +285,7 @@ export default function AdminDropshippingOverviewPage() {
                   name="account_balance_wallet"
                   className="text-[18px] text-emerald-600"
                 />
-                Verify Wallet Top-Up Requests
+                {tx("Verify Wallet Top-Up Requests")}
               </span>
               <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 tabular-nums">
                 {pendingTopupsCount}

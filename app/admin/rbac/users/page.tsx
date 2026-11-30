@@ -36,6 +36,7 @@ import {
 } from "@/lib/mart-api/users";
 import { readSession } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 const PAGE_SIZE = 20;
 
@@ -80,6 +81,7 @@ function subscribeSession(onStoreChange: () => void) {
 }
 
 export default function RbacUsersPage() {
+  const { tx } = useI18n();
   const notify = useAdminNotify();
   const currentEmail = useSyncExternalStore(
     subscribeSession,
@@ -313,8 +315,8 @@ export default function RbacUsersPage() {
   return (
     <div className="min-w-0 space-y-4 sm:space-y-5">
       <AdminPageHeader
-        title="User Accounts"
-        description="Manage staff roles, custom RBAC permissions, customer accounts, and active access across Implesia Mart."
+        title={tx("User Accounts")}
+        description={tx("Manage staff roles, custom RBAC permissions, customer accounts, and active access across Implesia Mart.")}
         action={
           <div className="flex w-full flex-col gap-2 sm:w-auto sm:flex-row sm:items-center">
             <Link
@@ -322,7 +324,7 @@ export default function RbacUsersPage() {
               className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
             >
               <MaterialIcon name="shield_person" className="text-[18px]" />
-              Manage Roles
+              {tx("Manage Roles")}
             </Link>
             <button
               type="button"
@@ -334,7 +336,7 @@ export default function RbacUsersPage() {
               className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
             >
               <MaterialIcon name="person_add" className="text-[18px]" />
-              Create Staff User
+              {tx("Create Staff User")}
             </button>
           </div>
         }
@@ -407,7 +409,7 @@ export default function RbacUsersPage() {
             )}
           >
             <div className="min-w-0">
-              <p className="truncate text-xs font-medium text-neutral-500">{kpi.label}</p>
+              <p className="truncate text-xs font-medium text-neutral-500">{tx(kpi.label)}</p>
               <p className="mt-1 text-xl font-bold tabular-nums text-neutral-950 sm:text-2xl">
                 {kpi.value}
               </p>
@@ -450,14 +452,14 @@ export default function RbacUsersPage() {
                     : "text-neutral-600 hover:text-neutral-950",
                 )}
               >
-                {tab.label}
+                {tx(tab.label)}
               </button>
             ))}
           </div>
 
           <div className="grid grid-cols-2 gap-2 sm:flex sm:items-center">
             <select
-              aria-label="Filter by specific role"
+              aria-label={tx("Filter by specific role")}
               value={roleFilter}
               onChange={(e) => {
                 setRoleFilter(e.target.value);
@@ -465,8 +467,8 @@ export default function RbacUsersPage() {
               }}
               className="h-9 min-w-0 rounded-xl border border-neutral-200 bg-white px-2.5 text-xs font-medium text-neutral-700 focus:border-primary focus:outline-none"
             >
-              <option value="all">Role: All</option>
-              <option value="staff">All Staff Roles</option>
+              <option value="all">{tx("Role: All")}</option>
+              <option value="staff">{tx("All Staff Roles")}</option>
               {roleOptions.map((opt) => (
                 <option key={opt.value} value={opt.value}>
                   {opt.label}
@@ -476,7 +478,7 @@ export default function RbacUsersPage() {
             </select>
 
             <select
-              aria-label="Filter by status"
+              aria-label={tx("Filter by status")}
               value={statusFilter}
               onChange={(e) => {
                 setStatusFilter(e.target.value as "all" | "active" | "inactive");
@@ -484,9 +486,9 @@ export default function RbacUsersPage() {
               }}
               className="h-9 min-w-0 rounded-xl border border-neutral-200 bg-white px-2.5 text-xs font-medium text-neutral-700 focus:border-primary focus:outline-none"
             >
-              <option value="all">Status: All</option>
-              <option value="active">Active Only</option>
-              <option value="inactive">Inactive Only</option>
+              <option value="all">{tx("Status: All")}</option>
+              <option value="active">{tx("Active Only")}</option>
+              <option value="inactive">{tx("Inactive Only")}</option>
             </select>
           </div>
         </div>
@@ -501,13 +503,13 @@ export default function RbacUsersPage() {
               type="text"
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
-              placeholder="Search name, email, or phone..."
+              placeholder={tx("Search name, email, or phone...")}
               className="h-9 w-full rounded-xl border border-neutral-200 bg-white pr-8 pl-9 text-sm text-neutral-900 placeholder:text-neutral-400 focus:border-primary focus:outline-none"
             />
             {searchInput ? (
               <button
                 type="button"
-                aria-label="Clear search"
+                aria-label={tx("Clear search")}
                 onClick={() => {
                   setSearchInput("");
                   if (appliedSearch) {
@@ -522,7 +524,7 @@ export default function RbacUsersPage() {
             ) : null}
           </div>
           <button type="submit" className={cn(adminButtonClass.secondary, "h-9 px-3.5 text-xs")}>
-            Search
+            {tx("Search")}
           </button>
           {hasFilters ? (
             <button
@@ -531,7 +533,7 @@ export default function RbacUsersPage() {
               className="inline-flex h-9 items-center gap-1 rounded-full px-2.5 text-xs font-medium text-neutral-600 hover:bg-neutral-100 hover:text-neutral-900"
             >
               <MaterialIcon name="restart_alt" className="text-[16px]" />
-              Reset
+              {tx("Reset")}
             </button>
           ) : null}
         </form>
@@ -548,7 +550,7 @@ export default function RbacUsersPage() {
         ) : users.length === 0 ? (
           <div className="p-8">
             <AdminEmpty
-              title="No users found"
+              title={tx("No users found")}
               detail="Try adjusting your role filter or search query."
             />
           </div>
@@ -588,7 +590,7 @@ export default function RbacUsersPage() {
                             <span className="truncate">{user.fullName}</span>
                             {isSelf ? (
                               <span className="shrink-0 rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-primary">
-                                You
+                                {tx("You")}
                               </span>
                             ) : null}
                           </p>
@@ -605,7 +607,7 @@ export default function RbacUsersPage() {
                     <div className="grid grid-cols-2 gap-2">
                       <div>
                         <p className="mb-1 text-[10px] font-semibold tracking-wider text-neutral-400 uppercase">
-                          Role
+                          {tx("Role")}
                         </p>
                         <select
                           aria-label={`Role for ${user.fullName}`}
@@ -636,7 +638,7 @@ export default function RbacUsersPage() {
 
                       <div>
                         <p className="mb-1 text-[10px] font-semibold tracking-wider text-neutral-400 uppercase">
-                          Status
+                          {tx("Status")}
                         </p>
                         <button
                           type="button"
@@ -655,20 +657,20 @@ export default function RbacUsersPage() {
                               user.isActive ? "bg-emerald-500" : "bg-rose-500",
                             )}
                           />
-                          {user.isActive ? "Active" : "Inactive"}
+                          {user.isActive ? tx("Active") : tx("Inactive")}
                         </button>
                       </div>
                     </div>
 
                     <div className="grid grid-cols-2 gap-2 rounded-xl bg-neutral-50/80 px-3 py-2 text-[11px] text-neutral-500">
                       <div className="min-w-0">
-                        <span className="block text-[10px] font-medium text-neutral-400">Last login</span>
+                        <span className="block text-[10px] font-medium text-neutral-400">{tx("Last login")}</span>
                         <span className="truncate font-medium text-neutral-700 tabular-nums">
-                          {user.lastLoginAt ? formatDhakaDateTime(user.lastLoginAt) : "Never"}
+                          {user.lastLoginAt ? formatDhakaDateTime(user.lastLoginAt) : tx("Never")}
                         </span>
                       </div>
                       <div className="min-w-0">
-                        <span className="block text-[10px] font-medium text-neutral-400">Created</span>
+                        <span className="block text-[10px] font-medium text-neutral-400">{tx("Created")}</span>
                         <span className="truncate font-medium text-neutral-700 tabular-nums">
                           {formatDhakaDateTime(user.createdAt)}
                         </span>
@@ -689,15 +691,15 @@ export default function RbacUsersPage() {
                         checked={selection.allSelected}
                         indeterminate={selection.someSelected}
                         onChange={selection.toggleAll}
-                        label="Select all users"
+                        label={tx("Select all users")}
                       />
                     </th>
                     <th className="w-11 px-2 py-3 text-center">#</th>
-                    <th className="px-4 py-3">User</th>
-                    <th className="px-4 py-3">Role</th>
-                    <th className="px-4 py-3">Status</th>
-                    <th className="px-4 py-3">Last Login</th>
-                    <th className="px-4 py-3">Created</th>
+                    <th className="px-4 py-3">{tx("User")}</th>
+                    <th className="px-4 py-3">{tx("Role")}</th>
+                    <th className="px-4 py-3">{tx("Status")}</th>
+                    <th className="px-4 py-3">{tx("Last Login")}</th>
+                    <th className="px-4 py-3">{tx("Created")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
@@ -733,7 +735,7 @@ export default function RbacUsersPage() {
                                 <span>{user.fullName}</span>
                                 {isSelf ? (
                                   <span className="rounded-full bg-primary/10 px-1.5 py-0.5 text-[10px] font-bold uppercase text-primary">
-                                    You
+                                    {tx("You")}
                                   </span>
                                 ) : null}
                               </p>
@@ -789,13 +791,13 @@ export default function RbacUsersPage() {
                                 user.isActive ? "bg-emerald-500" : "bg-rose-500",
                               )}
                             />
-                            {user.isActive ? "Active" : "Inactive"}
+                            {user.isActive ? tx("Active") : tx("Inactive")}
                           </button>
                         </td>
                         <td className="px-4 py-3 text-xs text-neutral-600 tabular-nums">
                           {user.lastLoginAt
                             ? formatDhakaDateTime(user.lastLoginAt)
-                            : "Never"}
+                            : tx("Never")}
                         </td>
                         <td className="px-4 py-3 text-xs text-neutral-500 tabular-nums">
                           {formatDhakaDateTime(user.createdAt)}
@@ -825,7 +827,7 @@ export default function RbacUsersPage() {
         <InventoryDialog
           titleId="rbac-role-confirm-title"
           onClose={() => setRoleConfirm(null)}
-          title="Confirm Role Change"
+          title={tx("Confirm Role Change")}
           description={`Update access level for ${roleConfirm.user.fullName}.`}
         >
           <div className="space-y-4">
@@ -852,8 +854,7 @@ export default function RbacUsersPage() {
             <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
               <MaterialIcon name="security" className="mt-0.5 shrink-0 text-[16px] text-amber-700" />
               <span>
-                If this change lowers the user&apos;s access level, all of their active
-                sessions will be immediately revoked and they will need to sign in again.
+                {tx("If this change lowers the user&apos;s access level, all of their active sessions will be immediately revoked and they will need to sign in again.")}
               </span>
             </div>
 
@@ -863,7 +864,7 @@ export default function RbacUsersPage() {
                 onClick={() => setRoleConfirm(null)}
                 className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="button"
@@ -872,8 +873,8 @@ export default function RbacUsersPage() {
                 className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               >
                 {busyUserId === roleConfirm.user.id
-                  ? "Updating..."
-                  : "Confirm Change"}
+                  ? tx("Updating...")
+                  : tx("Confirm Change")}
               </button>
             </div>
           </div>
@@ -885,15 +886,15 @@ export default function RbacUsersPage() {
         <InventoryDialog
           titleId="rbac-create-staff-title"
           onClose={() => setCreateOpen(false)}
-          title="Create Staff User"
-          description="Provision a new staff account using any system or custom admin role."
+          title={tx("Create Staff User")}
+          description={tx("Provision a new staff account using any system or custom admin role.")}
         >
           <form onSubmit={(e) => void handleCreateStaff(e)} className="space-y-4">
             {createError ? <AdminNotice tone="warning">{createError}</AdminNotice> : null}
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-neutral-700">
-                Full Name
+                {tx("Full Name")}
               </label>
               <input
                 type="text"
@@ -902,14 +903,14 @@ export default function RbacUsersPage() {
                 onChange={(e) =>
                   setCreateDraft((d) => ({ ...d, fullName: e.target.value }))
                 }
-                placeholder="e.g. Rahim Uddin"
+                placeholder={tx("e.g. Rahim Uddin")}
                 className={adminFieldClass}
               />
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-semibold text-neutral-700">
-                Email Address
+                {tx("Email Address")}
               </label>
               <input
                 type="email"
@@ -918,7 +919,7 @@ export default function RbacUsersPage() {
                 onChange={(e) =>
                   setCreateDraft((d) => ({ ...d, email: e.target.value }))
                 }
-                placeholder="staff@implesia.com"
+                placeholder={tx("staff@implesia.com")}
                 className={adminFieldClass}
               />
             </div>
@@ -926,7 +927,7 @@ export default function RbacUsersPage() {
             <div>
               <div className="mb-1 flex items-center justify-between gap-2">
                 <label className="block text-xs font-semibold text-neutral-700">
-                  Temporary Password
+                  {tx("Temporary Password")}
                 </label>
                 <span
                   className={cn(
@@ -934,7 +935,7 @@ export default function RbacUsersPage() {
                     createDraft.password.length >= 12 ? "text-emerald-700" : "text-neutral-400",
                   )}
                 >
-                  {createDraft.password.length} / 12 min
+                  {createDraft.password.length} {tx("/ 12 min")}
                 </span>
               </div>
               <div className="relative">
@@ -946,7 +947,7 @@ export default function RbacUsersPage() {
                   onChange={(e) =>
                     setCreateDraft((d) => ({ ...d, password: e.target.value }))
                   }
-                  placeholder="Enter a strong passphrase (12+ chars)"
+                  placeholder={tx("Enter a strong passphrase (12+ chars)")}
                   className={cn(adminFieldClass, "pr-10")}
                 />
                 <button
@@ -966,7 +967,7 @@ export default function RbacUsersPage() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-neutral-700">
-                  Staff Role
+                  {tx("Staff Role")}
                 </label>
                 <select
                   value={createDraft.role}
@@ -997,7 +998,7 @@ export default function RbacUsersPage() {
                     }
                     className="size-4 accent-primary"
                   />
-                  Account active immediately
+                  {tx("Account active immediately")}
                 </label>
               </div>
             </div>
@@ -1008,14 +1009,14 @@ export default function RbacUsersPage() {
                 onClick={() => setCreateOpen(false)}
                 className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="submit"
                 disabled={creating}
                 className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               >
-                {creating ? "Creating..." : "Create User"}
+                {creating ? tx("Creating...") : tx("Create User")}
               </button>
             </div>
           </form>

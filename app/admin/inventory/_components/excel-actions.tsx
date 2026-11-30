@@ -17,6 +17,7 @@ import { cn } from "@/lib/utils";
 import { adminButtonClass, adminFieldClass } from "../../_components/admin-ui";
 import { useAdminNotify } from "../../_components/confirm-delete";
 import { InventoryDialog } from "./inventory-dialog";
+import { useI18n } from "@/lib/i18n/provider";
 
 const KIND_LABEL: Record<ImportKind, string> = {
   purchases: "Purchases",
@@ -34,6 +35,7 @@ export function ExportExcelButton({
   filename: string;
   label?: string;
 }) {
+  const { tx } = useI18n();
   const [busy, setBusy] = useState(false);
   const notify = useAdminNotify();
 
@@ -54,7 +56,7 @@ export function ExportExcelButton({
   return (
     <button type="button" className={adminButtonClass.secondary} onClick={() => void run()} disabled={busy}>
       <MaterialIcon name="download" className="text-[18px]" />
-      {busy ? "Exporting…" : label}
+      {busy ? tx("Exporting…") : label}
     </button>
   );
 }
@@ -69,12 +71,13 @@ export function ImportExcelButton({
   canConfirm: boolean;
   onImported?: () => void;
 }) {
+  const { tx } = useI18n();
   const [open, setOpen] = useState(false);
   return (
     <>
       <button type="button" className={adminButtonClass.secondary} onClick={() => setOpen(true)}>
         <MaterialIcon name="upload" className="text-[18px]" />
-        Import Excel
+        {tx("Import Excel")}
       </button>
       {open ? (
         <ImportExcelDialog
@@ -102,6 +105,7 @@ function ImportExcelDialog({
   onClose: () => void;
   onImported: () => void;
 }) {
+  const { tx } = useI18n();
   const titleId = useId();
   const inputId = useId();
   const notify = useAdminNotify();
@@ -171,16 +175,16 @@ function ImportExcelDialog({
 
   return (
     <InventoryDialog
-      title="Import Excel"
+      title={tx("Import Excel")}
       titleId={titleId}
-      description="Download the template, fill it in, then check the preview before anything is saved."
+      description={tx("Download the template, fill it in, then check the preview before anything is saved.")}
       onClose={onClose}
       wide
     >
       <div className="space-y-4">
         {kinds.length > 1 ? (
           <label className="block">
-            <span className="mb-1.5 block text-sm font-medium text-neutral-700">What are you importing?</span>
+            <span className="mb-1.5 block text-sm font-medium text-neutral-700">{tx("What are you importing?")}</span>
             <select
               value={kind}
               onChange={(event) => {
@@ -201,18 +205,18 @@ function ImportExcelDialog({
           </label>
         ) : (
           <p className="text-sm text-neutral-700">
-            Template: <span className="font-medium">{KIND_LABEL[kind]}</span>
+            {tx("Template:")} <span className="font-medium">{KIND_LABEL[kind]}</span>
           </p>
         )}
 
         <div className="flex flex-wrap gap-2">
           <button type="button" className={adminButtonClass.secondary} onClick={() => void downloadTemplate()}>
             <MaterialIcon name="download" className="text-[18px]" />
-            Download template
+            {tx("Download template")}
           </button>
           <label className={cn(adminButtonClass.primary, "cursor-pointer")}>
             <MaterialIcon name="upload_file" className="text-[18px]" />
-            Choose file
+            {tx("Choose file")}
             <input
               id={inputId}
               type="file"
@@ -229,7 +233,7 @@ function ImportExcelDialog({
 
         {phase === "loading" ? (
           <p role="status" aria-live="polite" className="text-sm text-neutral-600">
-            Checking the file…
+            {tx("Checking the file…")}
           </p>
         ) : null}
         {error ? (
@@ -247,16 +251,16 @@ function ImportExcelDialog({
         {preview ? (
           <div className="space-y-3">
             <p className="text-sm text-neutral-700" role="status">
-              {preview.validCount} valid, {preview.invalidCount} need a fix. Only valid rows are saved.
+              {preview.validCount} {tx("valid,")} {preview.invalidCount} {tx("need a fix. Only valid rows are saved.")}
             </p>
             <div className="overflow-x-auto rounded-xl ring-1 ring-neutral-200">
               <table className="w-full min-w-[36rem] text-left text-sm">
-                <caption className="sr-only">Import preview</caption>
+                <caption className="sr-only">{tx("Import preview")}</caption>
                 <thead className="bg-neutral-50 text-xs font-semibold tracking-wide text-neutral-500 uppercase">
                   <tr>
-                    <th className="px-3 py-2">Row</th>
-                    <th className="px-3 py-2">Result</th>
-                    <th className="px-3 py-2">Details</th>
+                    <th className="px-3 py-2">{tx("Row")}</th>
+                    <th className="px-3 py-2">{tx("Result")}</th>
+                    <th className="px-3 py-2">{tx("Details")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -269,7 +273,7 @@ function ImportExcelDialog({
                       )}
                     >
                       <td className="px-3 py-2 tabular-nums">{row.row}</td>
-                      <td className="px-3 py-2 font-medium">{row.valid ? "Valid" : "Invalid"}</td>
+                      <td className="px-3 py-2 font-medium">{row.valid ? tx("Valid") : tx("Invalid")}</td>
                       <td className="px-3 py-2">{row.valid ? row.summary || row.action : row.errors.join(" ")}</td>
                     </tr>
                   ))}
@@ -278,7 +282,7 @@ function ImportExcelDialog({
             </div>
             <div className="flex flex-wrap justify-end gap-2">
               <button type="button" className={adminButtonClass.secondary} onClick={onClose}>
-                Cancel
+                {tx("Cancel")}
               </button>
               {canConfirm ? (
                 <button
@@ -287,10 +291,10 @@ function ImportExcelDialog({
                   disabled={phase === "loading" || preview.validCount === 0}
                   onClick={() => void confirm(Boolean(duplicate) || preview.duplicate)}
                 >
-                  {phase === "loading" ? "Saving…" : duplicate || preview.duplicate ? "Import again" : "Confirm"}
+                  {phase === "loading" ? tx("Saving…") : duplicate || preview.duplicate ? tx("Import again") : tx("Confirm")}
                 </button>
               ) : (
-                <p className="text-sm text-neutral-600">Your role can preview this file. Saving it needs an editor.</p>
+                <p className="text-sm text-neutral-600">{tx("Your role can preview this file. Saving it needs an editor.")}</p>
               )}
             </div>
           </div>

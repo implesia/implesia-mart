@@ -18,6 +18,7 @@ import {
 } from "@/lib/mart-api/admin-reviews";
 import { MartApiError } from "@/lib/mart-api/products";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 const REVIEW_TABS = [
   { href: "/admin/reviews", label: "Overview", icon: "monitoring" },
@@ -26,10 +27,11 @@ const REVIEW_TABS = [
 ] as const;
 
 export function ReviewSubNav() {
+  const { tx } = useI18n();
   const pathname = usePathname();
   return (
     <nav
-      aria-label="Review sections"
+      aria-label={tx("Review sections")}
       className="flex flex-wrap gap-1.5 rounded-xl border border-slate-200 bg-white p-1.5 shadow-2xs"
     >
       {REVIEW_TABS.map((tab) => {
@@ -49,7 +51,7 @@ export function ReviewSubNav() {
             )}
           >
             <MaterialIcon name={tab.icon} className="text-[16px]" />
-            {tab.label}
+            {tx(tab.label)}
           </Link>
         );
       })}
@@ -114,6 +116,7 @@ export function ReviewEditModal({
   onClose: () => void;
   onSaved: (updated: AdminReview) => void;
 }) {
+  const { tx } = useI18n();
   const [rating, setRating] = useState(review.rating);
   const [headline, setHeadline] = useState(review.headline);
   const [comment, setComment] = useState(review.comment);
@@ -146,7 +149,7 @@ export function ReviewEditModal({
     <InventoryDialog
       titleId="admin-edit-review-title"
       onClose={onClose}
-      title="Edit Customer Review"
+      title={tx("Edit Customer Review")}
       description={`${review.product.name} · by ${review.customer.fullName}`}
     >
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-4">
@@ -154,7 +157,7 @@ export function ReviewEditModal({
 
         <div>
           <label className="mb-1.5 block text-xs font-semibold text-slate-700">
-            Rating (1–5 stars)
+            {tx("Rating (1–5 stars)")}
           </label>
           <div className="flex items-center gap-1.5">
             {[1, 2, 3, 4, 5].map((star) => (
@@ -181,28 +184,28 @@ export function ReviewEditModal({
 
         <div>
           <label className="mb-1 block text-xs font-semibold text-slate-700">
-            Headline
+            {tx("Headline")}
           </label>
           <input
             type="text"
             maxLength={160}
             value={headline}
             onChange={(e) => setHeadline(e.target.value)}
-            placeholder="Review headline"
+            placeholder={tx("Review headline")}
             className={adminFieldClass}
           />
         </div>
 
         <div>
           <label className="mb-1 block text-xs font-semibold text-slate-700">
-            Review Comment
+            {tx("Review Comment")}
           </label>
           <textarea
             rows={4}
             maxLength={2000}
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="Customer review content"
+            placeholder={tx("Customer review content")}
             className={`${adminFieldClass} h-auto py-2.5`}
           />
         </div>
@@ -214,7 +217,7 @@ export function ReviewEditModal({
             onChange={(e) => setIsPublished(e.target.checked)}
             className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
           />
-          <span>Published on storefront</span>
+          <span>{tx("Published on storefront")}</span>
         </label>
 
         <div className="flex justify-end gap-2 pt-1">
@@ -223,14 +226,14 @@ export function ReviewEditModal({
             onClick={onClose}
             className={adminButtonClass.secondary}
           >
-            Cancel
+            {tx("Cancel")}
           </button>
           <button
             type="submit"
             disabled={saving}
             className={adminButtonClass.primary}
           >
-            {saving ? "Saving…" : "Save Review"}
+            {saving ? tx("Saving…") : tx("Save Review")}
           </button>
         </div>
       </form>
@@ -247,6 +250,7 @@ export function ReviewDeleteModal({
   onClose: () => void;
   onDeleted: (reviewId: string) => void;
 }) {
+  const { tx } = useI18n();
   const [deleting, setDeleting] = useState(false);
   const [error, setError] = useState("");
 
@@ -269,8 +273,8 @@ export function ReviewDeleteModal({
     <InventoryDialog
       titleId="admin-delete-review-title"
       onClose={onClose}
-      title="Delete Review"
-      description="This permanently removes the review from the storefront and records an audit event."
+      title={tx("Delete Review")}
+      description={tx("This permanently removes the review from the storefront and records an audit event.")}
     >
       <div className="space-y-4">
         {error ? <AdminNotice tone="warning">{error}</AdminNotice> : null}
@@ -294,7 +298,7 @@ export function ReviewDeleteModal({
             onClick={onClose}
             className={adminButtonClass.secondary}
           >
-            Cancel
+            {tx("Cancel")}
           </button>
           <button
             type="button"
@@ -302,7 +306,7 @@ export function ReviewDeleteModal({
             onClick={() => void confirmDelete()}
             className="inline-flex h-9 items-center justify-center rounded-lg bg-rose-600 px-4 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-50"
           >
-            {deleting ? "Deleting…" : "Delete Permanently"}
+            {deleting ? tx("Deleting…") : tx("Delete Permanently")}
           </button>
         </div>
       </div>

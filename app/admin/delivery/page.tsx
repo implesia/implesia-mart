@@ -14,6 +14,7 @@ import { MartApiError } from "@/lib/mart-api/products";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 import { estimateZoneFeeForWeight, formatWeight } from "@/lib/weight";
+import { useI18n } from "@/lib/i18n/provider";
 
 type DeliveryDraft = {
   key: string;
@@ -35,6 +36,7 @@ type DeliveryDraft = {
 };
 
 export default function AdminDeliveryPage() {
+  const { tx } = useI18n();
   const [stored, setStored] = useState<DeliveryRates | null>(null);
   const [draft, setDraft] = useState<DeliveryDraft | null>(null);
   const [newPlace, setNewPlace] = useState("");
@@ -326,10 +328,10 @@ export default function AdminDeliveryPage() {
         <div className="sticky top-0 z-10 flex flex-col gap-3 border-b border-neutral-100 bg-white/90 px-4 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-neutral-950">
-              Delivery zones &amp; weight pricing
+              {tx("Delivery zones &amp; weight pricing")}
             </h2>
             <p className="mt-0.5 text-[13px] text-neutral-500">
-              Base rates cover up to the included base weight. Extra weight slabs apply automatically at checkout.
+              {tx("Base rates cover up to the included base weight. Extra weight slabs apply automatically at checkout.")}
             </p>
           </div>
           <div className="flex shrink-0 items-center gap-4">
@@ -351,7 +353,7 @@ export default function AdminDeliveryPage() {
                   : "bg-neutral-950 text-white hover:bg-neutral-800 active:scale-95",
               )}
             >
-              {saving ? "Saving..." : "Save changes"}
+              {saving ? tx("Saving...") : tx("Save changes")}
             </button>
           </div>
         </div>
@@ -362,7 +364,7 @@ export default function AdminDeliveryPage() {
             <ZoneCard
               id="inside-dhaka"
               icon="location_city"
-              title="Inside Dhaka"
+              title={tx("Inside Dhaka")}
               detail="Dhaka city. Dhanmondi, Uttara, Mirpur, Gulshan, and the rest of the city centre."
               value={inside}
               stored={stored?.insideDhaka ?? null}
@@ -375,7 +377,7 @@ export default function AdminDeliveryPage() {
             <ZoneCard
               id="dhaka-suburban"
               icon="maps_home_work"
-              title="Dhaka Suburban"
+              title={tx("Dhaka Suburban")}
               detail={
                 suburbanPlaces.length > 0
                   ? `Covers: ${suburbanPlaces.join(", ")}.`
@@ -392,7 +394,7 @@ export default function AdminDeliveryPage() {
             <ZoneCard
               id="outside-dhaka"
               icon="public"
-              title="Outside Dhaka"
+              title={tx("Outside Dhaka")}
               detail="Every other district. A blank district counts as outside."
               value={outside}
               stored={stored?.outsideDhaka ?? null}
@@ -407,7 +409,7 @@ export default function AdminDeliveryPage() {
           {openCount === 0 ? (
             <div className="mt-4 flex items-center gap-2 rounded-lg bg-amber-50 px-3.5 py-2.5 text-sm font-medium text-amber-900 ring-1 ring-amber-200/60">
               <MaterialIcon name="warning" className="text-[18px] text-amber-600" />
-              All three zones are off. Customers cannot place a delivery order until you turn one on.
+              {tx("All three zones are off. Customers cannot place a delivery order until you turn one on.")}
             </div>
           ) : null}
 
@@ -421,14 +423,14 @@ export default function AdminDeliveryPage() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-semibold text-neutral-950">
-                      Dhaka Suburban Districts &amp; Places
+                      {tx("Dhaka Suburban Districts &amp; Places")}
                     </h3>
                     <span className="rounded-full bg-neutral-200/70 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-neutral-700">
                       {suburbanPlaces.length} {suburbanPlaces.length === 1 ? "place" : "places"}
                     </span>
                   </div>
                   <p className="mt-0.5 text-xs text-neutral-500">
-                    Any district or Dhaka area listed here automatically uses the Dhaka Suburban rate (Bangla spellings match automatically).
+                    {tx("Any district or Dhaka area listed here automatically uses the Dhaka Suburban rate (Bangla spellings match automatically).")}
                   </p>
                 </div>
               </div>
@@ -439,7 +441,7 @@ export default function AdminDeliveryPage() {
                 className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-neutral-200 bg-white px-3 text-xs font-semibold text-neutral-700 transition hover:bg-neutral-50 disabled:opacity-50"
               >
                 <MaterialIcon name="restart_alt" className="text-[16px]" />
-                Reset to Steadfast Defaults (5)
+                {tx("Reset to Steadfast Defaults (5)")}
               </button>
             </div>
 
@@ -456,8 +458,8 @@ export default function AdminDeliveryPage() {
                     addSuburbanPlaces(newPlace);
                   }
                 }}
-                placeholder="Add district or area (e.g. Munshiganj, Tongi, Dhamrai)..."
-                aria-label="Add Dhaka Suburban district or place"
+                placeholder={tx("Add district or area (e.g. Munshiganj, Tongi, Dhamrai)...")}
+                aria-label={tx("Add Dhaka Suburban district or place")}
                 className="h-10 min-w-0 flex-1 rounded-xl border border-neutral-200 bg-white px-3.5 text-sm text-neutral-950 shadow-xs outline-none transition placeholder:text-neutral-400 focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10 disabled:opacity-50"
               />
               <datalist id="suburban-place-suggestions">
@@ -472,12 +474,12 @@ export default function AdminDeliveryPage() {
                 className="inline-flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl bg-neutral-950 px-4 text-sm font-semibold text-white transition hover:bg-neutral-800 disabled:bg-neutral-200 disabled:text-neutral-400"
               >
                 <MaterialIcon name="add" className="text-[18px]" />
-                Add Place
+                {tx("Add Place")}
               </button>
             </div>
 
             {suburbanPlaces.length > 0 ? (
-              <ul className="mt-3.5 flex flex-wrap gap-2" aria-label="Configured Dhaka Suburban places">
+              <ul className="mt-3.5 flex flex-wrap gap-2" aria-label={tx("Configured Dhaka Suburban places")}>
                 {suburbanPlaces.map((place) => (
                   <li
                     key={place}
@@ -498,7 +500,7 @@ export default function AdminDeliveryPage() {
               </ul>
             ) : (
               <p className="mt-3 text-xs text-amber-700">
-                No places configured — only customers who manually select Dhaka Suburban will use this rate.
+                {tx("No places configured — only customers who manually select Dhaka Suburban will use this rate.")}
               </p>
             )}
           </section>
@@ -512,18 +514,18 @@ export default function AdminDeliveryPage() {
                 </div>
                 <div>
                   <h3 className="text-sm font-semibold text-neutral-950">
-                    Weight-Based Delivery Pricing
+                    {tx("Weight-Based Delivery Pricing")}
                   </h3>
                   <p className="mt-0.5 text-xs text-neutral-500">
-                    Standard Bangladesh courier slab (Steadfast / Pathao / RedX): base fee up to{" "}
-                    {formatWeight(baseWeightValue ?? 1000)}, then extra charge per started{" "}
+                    {tx("Standard Bangladesh courier slab (Steadfast / Pathao / RedX): base fee up to")}{" "}
+                    {formatWeight(baseWeightValue ?? 1000)}{tx(", then extra charge per started")}{" "}
                     {formatWeight(stepWeightValue ?? 1000)}.
                   </p>
                 </div>
               </div>
               <label className="inline-flex shrink-0 cursor-pointer items-center gap-2.5 select-none">
                 <span className="text-xs font-semibold text-neutral-700">
-                  Enable Weight-Based Extra Charge
+                  {tx("Enable Weight-Based Extra Charge")}
                 </span>
                 <button
                   type="button"
@@ -551,7 +553,7 @@ export default function AdminDeliveryPage() {
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
                 <SmallNumField
                   id="base-weight"
-                  label="Base Weight Included"
+                  label={tx("Base Weight Included")}
                   suffix="g"
                   hint={baseWeightValue ? `= ${formatWeight(baseWeightValue)}` : "Min 1g"}
                   value={baseWeight}
@@ -561,7 +563,7 @@ export default function AdminDeliveryPage() {
                 />
                 <SmallNumField
                   id="step-weight"
-                  label="Extra Weight Step"
+                  label={tx("Extra Weight Step")}
                   suffix="g"
                   hint={stepWeightValue ? `Per started ${formatWeight(stepWeightValue)}` : "Min 1g"}
                   value={stepWeight}
@@ -571,9 +573,9 @@ export default function AdminDeliveryPage() {
                 />
                 <SmallNumField
                   id="extra-inside"
-                  label="Extra Fee · Inside Dhaka"
+                  label={tx("Extra Fee · Inside Dhaka")}
                   prefix="৳"
-                  hint="Per extra step"
+                  hint={tx("Per extra step")}
                   value={extraInside}
                   invalid={extraInsideValue == null}
                   disabled={stored == null || saving || !weightEnabled}
@@ -581,9 +583,9 @@ export default function AdminDeliveryPage() {
                 />
                 <SmallNumField
                   id="extra-suburban"
-                  label="Extra Fee · Suburban"
+                  label={tx("Extra Fee · Suburban")}
                   prefix="৳"
-                  hint="Per extra step"
+                  hint={tx("Per extra step")}
                   value={extraSuburban}
                   invalid={extraSuburbanValue == null}
                   disabled={stored == null || saving || !weightEnabled}
@@ -591,9 +593,9 @@ export default function AdminDeliveryPage() {
                 />
                 <SmallNumField
                   id="extra-outside"
-                  label="Extra Fee · Outside"
+                  label={tx("Extra Fee · Outside")}
                   prefix="৳"
-                  hint="Per extra step"
+                  hint={tx("Per extra step")}
                   value={extraOutside}
                   invalid={extraOutsideValue == null}
                   disabled={stored == null || saving || !weightEnabled}
@@ -605,9 +607,9 @@ export default function AdminDeliveryPage() {
               <div className="grid gap-3 border-t border-neutral-200/70 pt-4 sm:grid-cols-2">
                 <SmallNumField
                   id="packaging-weight"
-                  label="Packaging / Box Tare Weight"
+                  label={tx("Packaging / Box Tare Weight")}
                   suffix="g"
-                  hint="Added once per order for box/bubble wrap (0 = none)"
+                  hint={tx("Added once per order for box/bubble wrap (0 = none)")}
                   value={packagingWeight}
                   invalid={packagingValue == null}
                   disabled={stored == null || saving || !weightEnabled}
@@ -615,9 +617,9 @@ export default function AdminDeliveryPage() {
                 />
                 <SmallNumField
                   id="default-product-weight"
-                  label="Default Fallback Product Weight"
+                  label={tx("Default Fallback Product Weight")}
                   suffix="g"
-                  hint="Used for legacy products that don't have a weight saved yet"
+                  hint={tx("Used for legacy products that don't have a weight saved yet")}
                   value={defaultWeight}
                   invalid={defaultWeightValue == null}
                   disabled={stored == null || saving || !weightEnabled}
@@ -632,17 +634,17 @@ export default function AdminDeliveryPage() {
                     <MaterialIcon name="calculate" className="text-[18px] text-indigo-600" />
                     <div>
                       <p className="text-xs font-semibold text-neutral-900">
-                        Live Weight Calculator Preview
+                        {tx("Live Weight Calculator Preview")}
                       </p>
                       <p className="text-[11px] text-neutral-500">
-                        Test any parcel weight before saving
+                        {tx("Test any parcel weight before saving")}
                         {packagingValue ? ` (includes +${formatWeight(packagingValue)} packaging)` : ""}
                       </p>
                     </div>
                   </div>
                   <div className="flex items-center gap-2">
                     <label htmlFor="weight-test-kg" className="text-xs font-medium text-neutral-600">
-                      Test parcel:
+                      {tx("Test parcel:")}
                     </label>
                     <div className="relative w-28">
                       <input
@@ -675,12 +677,12 @@ export default function AdminDeliveryPage() {
                       <div className="flex items-center justify-between">
                         <span className="text-xs font-medium text-neutral-600">{label}</span>
                         <span className="text-sm font-bold tabular-nums text-neutral-950">
-                          {on ? formatTaka(data.totalFee) : "Off"}
+                          {on ? formatTaka(data.totalFee) : tx("Off")}
                         </span>
                       </div>
                       <p className="mt-0.5 text-[11px] text-neutral-500">
                         {!on
-                          ? "Zone disabled"
+                          ? tx("Zone disabled")
                           : data.extraFee > 0
                             ? `Base ${formatTaka(data.baseFee)} + ${data.extraSteps}× extra (${formatTaka(data.extraFee)})`
                             : `Base rate (${formatWeight(data.effectiveGrams)})`}
@@ -697,25 +699,25 @@ export default function AdminDeliveryPage() {
         <div className="flex flex-col gap-2 border-t border-neutral-200/80 bg-neutral-950 px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p className="flex items-center gap-1.5 text-xs font-semibold tracking-wider text-neutral-400 uppercase">
             <MaterialIcon name="visibility" className="text-[16px]" />
-            Base rates (up to {formatWeight(baseWeightValue ?? 1000)})
+            {tx("Base rates (up to")} {formatWeight(baseWeightValue ?? 1000)})
           </p>
           <div className="flex flex-wrap items-center gap-2 text-sm font-medium text-white">
             <span className="flex items-center gap-1.5 rounded-md bg-white/10 px-2 py-1">
-              City{" "}
+              {tx("City")}{" "}
               <span className={insideOn && insideValue != null ? "text-white" : "text-neutral-500"}>
                 {zoneOffer(insideOn, insideValue)}
               </span>
             </span>
             <span className="text-neutral-600">·</span>
             <span className="flex items-center gap-1.5 rounded-md bg-white/10 px-2 py-1">
-              Suburban{" "}
+              {tx("Suburban")}{" "}
               <span className={suburbanOn && suburbanValue != null ? "text-white" : "text-neutral-500"}>
                 {zoneOffer(suburbanOn, suburbanValue)}
               </span>
             </span>
             <span className="text-neutral-600">·</span>
             <span className="flex items-center gap-1.5 rounded-md bg-white/10 px-2 py-1">
-              Outside{" "}
+              {tx("Outside")}{" "}
               <span className={outsideOn && outsideValue != null ? "text-white" : "text-neutral-500"}>
                 {zoneOffer(outsideOn, outsideValue)}
               </span>
@@ -748,6 +750,7 @@ function SmallNumField({
   disabled: boolean;
   onChange: (value: string) => void;
 }) {
+  const { tx } = useI18n();
   return (
     <div>
       <label htmlFor={id} className="block text-xs font-semibold text-neutral-700">
@@ -783,7 +786,7 @@ function SmallNumField({
         ) : null}
       </div>
       <p className={cn("mt-1 text-[11px]", invalid ? "text-red-600" : "text-neutral-500")}>
-        {invalid ? "Enter a valid whole number" : hint}
+        {invalid ? tx("Enter a valid whole number") : hint}
       </p>
     </div>
   );
@@ -814,6 +817,7 @@ function ZoneCard({
   onChange: (value: string) => void;
   onToggle: () => void;
 }) {
+  const { tx } = useI18n();
   const changed = stored != null && value !== String(stored);
 
   return (
@@ -886,15 +890,15 @@ function ZoneCard({
         <div className="mt-1.5 flex h-4 items-center">
           {invalid ? (
             <span className="text-[11px] font-medium text-red-600">
-              Use 0 or a larger whole number, up to 1,000,000.
+              {tx("Use 0 or a larger whole number, up to 1,000,000.")}
             </span>
           ) : !on ? (
             <span className="text-[11px] text-neutral-500">
-              Off. Customers cannot choose this zone.
+              {tx("Off. Customers cannot choose this zone.")}
             </span>
           ) : changed && stored != null ? (
             <span className="text-[11px] font-medium text-amber-600">
-              Previously {formatTaka(stored)}
+              {tx("Previously")} {formatTaka(stored)}
             </span>
           ) : null}
         </div>

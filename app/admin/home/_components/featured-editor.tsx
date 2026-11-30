@@ -27,6 +27,7 @@ import { useAdminNotify, useConfirmDelete } from "../../_components/confirm-dele
 import { FormCloseGuard } from "../../_components/form-close-guard";
 import { HomeCmsHeader } from "./home-cms-header";
 import { SectionCopyForm } from "./section-copy-form";
+import { useI18n } from "@/lib/i18n/provider";
 
 type PickerDraft = {
   single: string | null;
@@ -36,6 +37,7 @@ type PickerDraft = {
 const EMPTY_DRAFT: PickerDraft = { single: null, multi: [] };
 
 export function FeaturedProducts() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -295,8 +297,8 @@ export function FeaturedProducts() {
   return (
     <div className="min-w-0 space-y-4">
       <HomeCmsHeader
-        title="Featured products"
-        description="Manage which products appear in the featured section on the home page and their display order."
+        title={tx("Featured products")}
+        description={tx("Manage which products appear in the featured section on the home page and their display order.")}
         sectionId="featured"
         extra={
           <button
@@ -307,7 +309,7 @@ export function FeaturedProducts() {
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="add" className="text-[18px]" />
-            Add products
+            {tx("Add products")}
           </button>
         }
       />
@@ -320,9 +322,9 @@ export function FeaturedProducts() {
 
       {missing ? (
         <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 ring-1 ring-neutral-200/90">
-          This product is no longer in the featured list.{" "}
+          {tx("This product is no longer in the featured list.")}{" "}
           <button type="button" onClick={() => setEdit(null)} className="font-medium text-primary">
-            Close
+            {tx("Close")}
           </button>
         </p>
       ) : null}
@@ -336,19 +338,19 @@ export function FeaturedProducts() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 id="featured-list-heading" className="truncate text-base font-semibold text-neutral-950">
-                {section.heading || "Featured products"}
+                {section.heading || tx("Featured products")}
               </h2>
               <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-primary">
-                {items.length === 1 ? "1 product" : `${items.length} products`}
+                {items.length === 1 ? tx("1 product") : `${items.length} products`}
               </span>
               {hiddenCount > 0 ? (
                 <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                  {hiddenCount} hidden
+                  {hiddenCount} {tx("hidden")}
                 </span>
               ) : null}
             </div>
             <p className="mt-0.5 truncate text-xs text-neutral-500">
-              {section.viewAllLabel || "View all"}:{" "}
+              {section.viewAllLabel || tx("View all")}:{" "}
               <span className="font-mono text-neutral-600">{section.viewAllHref || "/products"}</span>
             </p>
           </div>
@@ -365,7 +367,7 @@ export function FeaturedProducts() {
           >
             <span className="inline-flex items-center gap-1.5">
               <MaterialIcon name="tune" className="text-[16px]" />
-              Heading &amp; link
+              {tx("Heading &amp; link")}
             </span>
             <MaterialIcon
               name={settingsOpen ? "expand_less" : "expand_more"}
@@ -406,14 +408,14 @@ export function FeaturedProducts() {
                 <input
                   value={filterQuery}
                   onChange={(event) => setFilterQuery(event.target.value)}
-                  placeholder="Filter featured products…"
-                  aria-label="Filter featured products"
+                  placeholder={tx("Filter featured products…")}
+                  aria-label={tx("Filter featured products")}
                   className="h-8 w-full rounded-lg border border-neutral-200 bg-white pr-7 pl-8 text-xs text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
                 />
                 {filterQuery ? (
                   <button
                     type="button"
-                    aria-label="Clear filter"
+                    aria-label={tx("Clear filter")}
                     onClick={() => setFilterQuery("")}
                     className="absolute top-1/2 right-1.5 grid size-5 -translate-y-1/2 place-items-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
                   >
@@ -423,24 +425,24 @@ export function FeaturedProducts() {
               </label>
             ) : (
               <p className="text-xs text-neutral-500">
-                Drag rows or use arrows to change the display order on the home page.
+                {tx("Drag rows or use arrows to change the display order on the home page.")}
               </p>
             )}
 
             <div className="ml-auto flex items-center gap-2">
               {!canReorder ? (
-                <span className="text-[11px] text-neutral-500">Clear filter to reorder</span>
+                <span className="text-[11px] text-neutral-500">{tx("Clear filter to reorder")}</span>
               ) : null}
               <div
                 className="inline-flex rounded-lg bg-neutral-200/70 p-0.5"
                 role="group"
-                aria-label="Layout view"
+                aria-label={tx("Layout view")}
               >
                 <button
                   type="button"
                   aria-pressed={viewMode === "list"}
                   onClick={() => setViewMode("list")}
-                  title="Compact list view"
+                  title={tx("Compact list view")}
                   className={cn(
                     "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors",
                     viewMode === "list"
@@ -449,13 +451,13 @@ export function FeaturedProducts() {
                   )}
                 >
                   <MaterialIcon name="view_list" className="text-[16px]" />
-                  <span className="hidden sm:inline">List</span>
+                  <span className="hidden sm:inline">{tx("List")}</span>
                 </button>
                 <button
                   type="button"
                   aria-pressed={viewMode === "grid"}
                   onClick={() => setViewMode("grid")}
-                  title="Compact grid view"
+                  title={tx("Compact grid view")}
                   className={cn(
                     "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors",
                     viewMode === "grid"
@@ -464,7 +466,7 @@ export function FeaturedProducts() {
                   )}
                 >
                   <MaterialIcon name="grid_view" className="text-[16px]" />
-                  <span className="hidden sm:inline">Grid</span>
+                  <span className="hidden sm:inline">{tx("Grid")}</span>
                 </button>
               </div>
             </div>
@@ -477,9 +479,9 @@ export function FeaturedProducts() {
             <span className="mx-auto grid size-10 place-items-center rounded-xl bg-neutral-100 text-neutral-400">
               <MaterialIcon name="star" className="text-[20px]" />
             </span>
-            <p className="mt-2.5 text-sm font-semibold text-neutral-950">No featured products yet</p>
+            <p className="mt-2.5 text-sm font-semibold text-neutral-950">{tx("No featured products yet")}</p>
             <p className="mx-auto mt-1 max-w-sm text-xs text-neutral-500">
-              Add catalog products to highlight them in the featured section on the home page.
+              {tx("Add catalog products to highlight them in the featured section on the home page.")}
             </p>
             <button
               type="button"
@@ -488,20 +490,20 @@ export function FeaturedProducts() {
               className={cn(adminButtonClass.primary, "mt-4 h-9 px-3.5 text-xs")}
             >
               <MaterialIcon name="add" className="text-[17px]" />
-              Add products
+              {tx("Add products")}
             </button>
           </div>
         ) : visibleItems.length === 0 ? (
           <div className="px-4 py-10 text-center">
             <p className="text-xs font-medium text-neutral-600">
-              No featured products match “{filterQuery}”.
+              {tx("No featured products match “")}{filterQuery}”.
             </p>
             <button
               type="button"
               onClick={() => setFilterQuery("")}
               className={cn(adminButtonClass.secondary, "mt-3 h-8 px-3 text-xs")}
             >
-              Clear filter
+              {tx("Clear filter")}
             </button>
           </div>
         ) : viewMode === "grid" ? (
@@ -534,13 +536,13 @@ export function FeaturedProducts() {
                   <CompactThumb product={product} size="md" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-neutral-950">
-                      {product?.title || "Product unavailable"}
+                      {product?.title || tx("Product unavailable")}
                     </p>
                     <div className="mt-0.5 flex items-center gap-1.5 text-xs text-neutral-500">
                       {product ? <span className="tabular-nums">{formatTaka(product.price)}</span> : null}
                       {product && !product.published ? (
                         <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-medium text-amber-800">
-                          Hidden
+                          {tx("Hidden")}
                         </span>
                       ) : null}
                     </div>
@@ -549,13 +551,13 @@ export function FeaturedProducts() {
                 <div className="flex items-center justify-between gap-1 border-t border-neutral-100 pt-1.5">
                   <div className="flex items-center gap-0.5">
                     <IconButton
-                      label="Move up"
+                      label={tx("Move up")}
                       icon="arrow_upward"
                       disabled={!canReorder || index === 0}
                       onClick={() => void move(item.id, -1)}
                     />
                     <IconButton
-                      label="Move down"
+                      label={tx("Move down")}
                       icon="arrow_downward"
                       disabled={!canReorder || index === items.length - 1}
                       onClick={() => void move(item.id, 1)}
@@ -563,12 +565,12 @@ export function FeaturedProducts() {
                   </div>
                   <div className="flex items-center gap-0.5">
                     <IconButton
-                      label="Change product"
+                      label={tx("Change product")}
                       icon="swap_horiz"
                       onClick={() => setEdit(item.id)}
                     />
                     <IconButton
-                      label="Remove product"
+                      label={tx("Remove product")}
                       icon="delete"
                       danger
                       onClick={() => remove(item.id)}
@@ -636,16 +638,16 @@ export function FeaturedProducts() {
                       <span className="min-w-0 flex-1">
                         <span className="flex items-center gap-1.5">
                           <span className="truncate text-sm font-medium text-neutral-950">
-                            {product?.title || "Product unavailable"}
+                            {product?.title || tx("Product unavailable")}
                           </span>
                           {product && !product.published ? (
                             <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                              Hidden
+                              {tx("Hidden")}
                             </span>
                           ) : null}
                         </span>
                         <span className="mt-0.5 block truncate text-xs tabular-nums text-neutral-500">
-                          {product ? formatTaka(product.price) : "Not in the catalog"}
+                          {product ? formatTaka(product.price) : tx("Not in the catalog")}
                         </span>
                       </span>
                     </button>
@@ -654,13 +656,13 @@ export function FeaturedProducts() {
                   <div className="flex shrink-0 items-center justify-between gap-1 border-t border-neutral-100/80 pt-1.5 pl-8 sm:justify-end sm:gap-0.5 sm:border-t-0 sm:pt-0 sm:pl-0">
                     <div className="flex items-center gap-0.5">
                       <IconButton
-                        label="Move up"
+                        label={tx("Move up")}
                         icon="arrow_upward"
                         disabled={!canReorder || index === 0}
                         onClick={() => void move(item.id, -1)}
                       />
                       <IconButton
-                        label="Move down"
+                        label={tx("Move down")}
                         icon="arrow_downward"
                         disabled={!canReorder || index === items.length - 1}
                         onClick={() => void move(item.id, 1)}
@@ -670,15 +672,15 @@ export function FeaturedProducts() {
                       <button
                         type="button"
                         onClick={() => setEdit(item.id)}
-                        aria-label="Change product"
-                        title="Change product"
+                        aria-label={tx("Change product")}
+                        title={tx("Change product")}
                         className="inline-flex h-8 items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2 text-xs font-medium text-neutral-700 transition-colors hover:bg-neutral-100 hover:text-neutral-950 sm:size-8 sm:justify-center sm:border-0 sm:bg-transparent sm:px-0 sm:text-neutral-500"
                       >
                         <MaterialIcon name="swap_horiz" className="text-[17px]" />
-                        <span className="sm:hidden">Swap</span>
+                        <span className="sm:hidden">{tx("Swap")}</span>
                       </button>
                       <IconButton
-                        label="Remove product"
+                        label={tx("Remove product")}
                         icon="delete"
                         danger
                         onClick={() => remove(item.id)}
@@ -698,19 +700,19 @@ export function FeaturedProducts() {
             <div className="flex shrink-0 items-start justify-between gap-3 border-b border-neutral-100 px-5 py-4">
               <div className="min-w-0">
                 <h2 id="featured-drawer-title" className="text-base font-semibold text-neutral-950">
-                  {creating ? "Add featured products" : "Change featured product"}
+                  {creating ? tx("Add featured products") : tx("Change featured product")}
                 </h2>
                 <p className="mt-0.5 text-xs text-neutral-500">
                   {creating
-                    ? "Search and select one or more products to feature on the home page."
-                    : "Choose a replacement product for this slot."}
+                    ? tx("Search and select one or more products to feature on the home page.")
+                    : tx("Choose a replacement product for this slot.")}
                 </p>
               </div>
               <button
                 type="button"
                 data-form-dismiss=""
-                aria-label="Close"
-                title="Close"
+                aria-label={tx("Close")}
+                title={tx("Close")}
                 onClick={() => setEdit(null)}
                 className="grid size-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
@@ -761,6 +763,7 @@ function FeaturedProductPicker({
   onSave: () => void;
   onClose: () => void;
 }) {
+  const { tx } = useI18n();
   const searchId = useId();
   const [query, setQuery] = useState("");
   const creating = selected === "new";
@@ -797,7 +800,7 @@ function FeaturedProductPicker({
         <div className="flex items-center gap-3 rounded-xl bg-neutral-50 p-2.5 ring-1 ring-neutral-200/80">
           <CompactThumb product={currentSingle} size="md" />
           <div className="min-w-0">
-            <p className="text-[11px] font-medium text-neutral-500">Selected product</p>
+            <p className="text-[11px] font-medium text-neutral-500">{tx("Selected product")}</p>
             <p className="truncate text-sm font-semibold text-neutral-950">{currentSingle.title}</p>
             <p className="text-xs tabular-nums text-neutral-500">
               {formatTaka(currentSingle.price)}
@@ -818,7 +821,7 @@ function FeaturedProductPicker({
           autoFocus
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="Search catalog products…"
+          placeholder={tx("Search catalog products…")}
           className="h-10 w-full rounded-xl border border-neutral-200 bg-white pr-3 pl-9 text-sm text-neutral-950 outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20"
         />
       </div>
@@ -828,7 +831,7 @@ function FeaturedProductPicker({
           <span>
             {draft.multi.length > 0 ? (
               <strong className="font-semibold text-neutral-900">
-                {draft.multi.length} selected
+                {draft.multi.length} {tx("selected")}
               </strong>
             ) : (
               `${filteredOptions.length} available to add`
@@ -841,7 +844,7 @@ function FeaturedProductPicker({
                 onClick={selectAllVisible}
                 className="font-medium text-primary hover:underline"
               >
-                Select all ({filteredOptions.length})
+                {tx("Select all (")}{filteredOptions.length})
               </button>
             ) : null}
             {draft.multi.length > 0 ? (
@@ -850,7 +853,7 @@ function FeaturedProductPicker({
                 onClick={() => onDraft({ single: null, multi: [] })}
                 className="font-medium text-neutral-500 hover:text-neutral-900"
               >
-                Clear
+                {tx("Clear")}
               </button>
             ) : null}
           </div>
@@ -862,7 +865,7 @@ function FeaturedProductPicker({
           <p className="px-4 py-8 text-center text-xs text-neutral-500">
             {needle
               ? `No products match “${query}”.`
-              : "Every catalog product is already featured."}
+              : tx("Every catalog product is already featured.")}
           </p>
         ) : (
           filteredOptions.map((item) => {
@@ -921,7 +924,7 @@ function FeaturedProductPicker({
           onClick={onClose}
           className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
         >
-          Cancel
+          {tx("Cancel")}
         </button>
         <button
           type="button"
@@ -930,12 +933,12 @@ function FeaturedProductPicker({
           className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
         >
           {saving
-            ? "Saving…"
+            ? tx("Saving…")
             : creating
               ? draft.multi.length > 1
                 ? `Add ${draft.multi.length} products`
-                : "Add product"
-              : "Save changes"}
+                : tx("Add product")
+              : tx("Save changes")}
         </button>
       </div>
     </div>

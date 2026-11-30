@@ -24,8 +24,10 @@ import {
 } from "@/lib/mart-api/admin-dropshipping";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 export default function AdminPartner360InspectorPage() {
+  const { tx } = useI18n();
   const params = useParams<{ id: string }>();
   const partnerId = params?.id ?? "";
   const { canRead, canWrite, isSuperadmin } = useAdminPermissions("dropshipping");
@@ -108,7 +110,7 @@ export default function AdminPartner360InspectorPage() {
   if (!canRead) {
     return (
       <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-600">
-        You do not have permission to inspect Dropshipping Partners.
+        {tx("You do not have permission to inspect Dropshipping Partners.")}
       </div>
     );
   }
@@ -116,7 +118,7 @@ export default function AdminPartner360InspectorPage() {
   if (loading || !partner || !overview) {
     return (
       <div className="rounded-xl border border-neutral-200 bg-white p-10 text-center text-sm text-neutral-500">
-        {error || "Loading 360° Partner Overview..."}
+        {error || tx("Loading 360° Partner Overview...")}
       </div>
     );
   }
@@ -132,7 +134,7 @@ export default function AdminPartner360InspectorPage() {
             className="inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 hover:underline"
           >
             <MaterialIcon name="arrow_back" className="text-[14px]" />
-            Back to Partners &amp; KYC
+            {tx("Back to Partners &amp; KYC")}
           </Link>
           <AdminPageHeader
             title={`${partner.shopName} — 360° Inspector`}
@@ -151,7 +153,7 @@ export default function AdminPartner360InspectorPage() {
             className={adminButtonClass.secondary}
           >
             <MaterialIcon name="open_in_new" className="text-[15px]" />
-            {overview.store_published ? "Live Storefront" : "Storefront (Draft)"}
+            {overview.store_published ? tx("Live Storefront") : tx("Storefront (Draft)")}
           </Link>
           {canWrite && partner.status === "pending" ? (
             <button
@@ -165,7 +167,7 @@ export default function AdminPartner360InspectorPage() {
               }
               className={adminButtonClass.primary}
             >
-              Approve
+              {tx("Approve")}
             </button>
           ) : null}
           {canWrite && partner.status === "approved" ? (
@@ -180,7 +182,7 @@ export default function AdminPartner360InspectorPage() {
               }
               className="inline-flex h-9 items-center justify-center rounded-lg bg-rose-600 px-3.5 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
             >
-              Suspend
+              {tx("Suspend")}
             </button>
           ) : null}
           {canWrite && (partner.status === "suspended" || partner.status === "rejected") ? (
@@ -195,7 +197,7 @@ export default function AdminPartner360InspectorPage() {
               }
               className={adminButtonClass.primary}
             >
-              Reactivate
+              {tx("Reactivate")}
             </button>
           ) : null}
           {isSuperadmin ? (
@@ -204,7 +206,7 @@ export default function AdminPartner360InspectorPage() {
               onClick={() => setAdjustOpen(true)}
               className={adminButtonClass.secondary}
             >
-              Adjust Wallet
+              {tx("Adjust Wallet")}
             </button>
           ) : null}
         </div>
@@ -225,18 +227,18 @@ export default function AdminPartner360InspectorPage() {
       <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs">
           <p className="text-xs font-medium text-neutral-500">
-            Wholesale Revenue for Implesia
+            {tx("Wholesale Revenue for Implesia")}
           </p>
           <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-indigo-700">
             {formatTaka(overview.wholesale_revenue_generated_bdt)}
           </p>
           <p className="mt-0.5 text-[11px] text-neutral-500">
-            Partner Profit: {formatTaka(overview.partner_profit_total_bdt)}
+            {tx("Partner Profit:")} {formatTaka(overview.partner_profit_total_bdt)}
           </p>
         </div>
 
         <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs">
-          <p className="text-xs font-medium text-neutral-500">Orders (Implesia vs External)</p>
+          <p className="text-xs font-medium text-neutral-500">{tx("Orders (Implesia vs External)")}</p>
           <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-neutral-900">
             {overview.implesia_orders_count}
             <span className="ml-1.5 text-sm font-semibold text-neutral-500">
@@ -244,26 +246,26 @@ export default function AdminPartner360InspectorPage() {
             </span>
           </p>
           <p className="mt-0.5 text-[11px] text-neutral-500">
-            Auto-Forward: {overview.auto_forward_orders ? "Enabled" : "Manual Confirm"}
+            {tx("Auto-Forward:")} {overview.auto_forward_orders ? tx("Enabled") : tx("Manual Confirm")}
           </p>
         </div>
 
         <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs">
-          <p className="text-xs font-medium text-neutral-500">Delivery &amp; RTO Health</p>
+          <p className="text-xs font-medium text-neutral-500">{tx("Delivery &amp; RTO Health")}</p>
           <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-neutral-900">
             {overview.delivered_count}
             <span className="ml-1.5 text-sm font-semibold text-rose-600">
-              · {overview.rto_rate_percent.toFixed(1)}% RTO
+              · {overview.rto_rate_percent.toFixed(1)}{tx("% RTO")}
             </span>
           </p>
           <p className="mt-0.5 text-[11px] text-neutral-500">
-            {overview.returned_count} returned parcel(s) · Tier:{" "}
+            {overview.returned_count} {tx("returned parcel(s) · Tier:")}{" "}
             <span className="font-bold uppercase">{overview.tier}</span>
           </p>
         </div>
 
         <div className="rounded-xl border border-neutral-200 bg-white p-4 shadow-xs">
-          <p className="text-xs font-medium text-neutral-500">Wallet Summary</p>
+          <p className="text-xs font-medium text-neutral-500">{tx("Wallet Summary")}</p>
           <p
             className={cn(
               "mt-1.5 text-2xl font-extrabold tabular-nums",
@@ -273,7 +275,7 @@ export default function AdminPartner360InspectorPage() {
             {formatTaka(overview.available_balance)}
           </p>
           <p className="mt-0.5 text-[11px] text-neutral-500">
-            Pend: {formatTaka(overview.pending_balance)} · Withdrawn:{" "}
+            {tx("Pend:")} {formatTaka(overview.pending_balance)} {tx("· Withdrawn:")}{" "}
             {formatTaka(overview.total_withdrawn)}
           </p>
         </div>
@@ -283,22 +285,22 @@ export default function AdminPartner360InspectorPage() {
       <div className="grid gap-5 lg:grid-cols-2">
         <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs">
           <div className="border-b border-neutral-100 px-5 py-3.5">
-            <h2 className="text-sm font-bold text-neutral-900">Top Selling Products</h2>
+            <h2 className="text-sm font-bold text-neutral-900">{tx("Top Selling Products")}</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-left text-xs">
               <thead>
                 <tr className="border-b border-neutral-100 bg-neutral-50/80 text-neutral-500">
-                  <th className="px-4 py-2">Product</th>
-                  <th className="px-4 py-2 text-right">Qty</th>
-                  <th className="px-4 py-2 text-right">Revenue</th>
+                  <th className="px-4 py-2">{tx("Product")}</th>
+                  <th className="px-4 py-2 text-right">{tx("Qty")}</th>
+                  <th className="px-4 py-2 text-right">{tx("Revenue")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100">
                 {overview.top_products.length === 0 ? (
                   <tr>
                     <td colSpan={3} className="px-4 py-8 text-center text-neutral-500">
-                      No delivered product sales recorded yet.
+                      {tx("No delivered product sales recorded yet.")}
                     </td>
                   </tr>
                 ) : (
@@ -320,30 +322,30 @@ export default function AdminPartner360InspectorPage() {
         </section>
 
         <section className="space-y-4 rounded-xl border border-neutral-200 bg-white p-5 shadow-xs text-xs">
-          <h2 className="text-sm font-bold text-neutral-900">Profile, Payout &amp; KYC</h2>
+          <h2 className="text-sm font-bold text-neutral-900">{tx("Profile, Payout &amp; KYC")}</h2>
           <div className="grid grid-cols-2 gap-2.5">
             <div>
-              <span className="text-neutral-500">Status:</span>{" "}
+              <span className="text-neutral-500">{tx("Status:")}</span>{" "}
               <span className="font-bold uppercase text-neutral-900">{partner.status}</span>
             </div>
             <div>
-              <span className="text-neutral-500">Tier:</span>{" "}
+              <span className="text-neutral-500">{tx("Tier:")}</span>{" "}
               <span className="font-bold uppercase text-indigo-700">{partner.tier}</span>
             </div>
             <div>
-              <span className="text-neutral-500">Payout Method:</span>{" "}
+              <span className="text-neutral-500">{tx("Payout Method:")}</span>{" "}
               <span className="font-bold uppercase text-neutral-900">{partner.payoutMethod}</span>
             </div>
             <div>
-              <span className="text-neutral-500">Account No:</span>{" "}
+              <span className="text-neutral-500">{tx("Account No:")}</span>{" "}
               <span className="font-mono font-semibold text-neutral-900">
                 {partner.payoutAccountNumber}
               </span>
             </div>
             <div className="col-span-2">
-              <span className="text-neutral-500">NID Number:</span>{" "}
+              <span className="text-neutral-500">{tx("NID Number:")}</span>{" "}
               <span className="font-mono font-semibold text-neutral-900">
-                {partner.nidNumber || "Not provided"}
+                {partner.nidNumber || tx("Not provided")}
               </span>
             </div>
           </div>
@@ -354,13 +356,13 @@ export default function AdminPartner360InspectorPage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={partner.nidFrontUrl}
-                  alt="NID Front"
+                  alt={tx("NID Front")}
                   className="h-28 w-full rounded-lg border border-neutral-200 object-cover"
                 />
               </a>
             ) : (
               <div className="flex h-28 items-center justify-center rounded-lg border border-dashed border-neutral-200 text-neutral-400">
-                No NID Front
+                {tx("No NID Front")}
               </div>
             )}
             {partner.nidBackUrl ? (
@@ -368,13 +370,13 @@ export default function AdminPartner360InspectorPage() {
                 {/* eslint-disable-next-line @next/next/no-img-element */}
                 <img
                   src={partner.nidBackUrl}
-                  alt="NID Back"
+                  alt={tx("NID Back")}
                   className="h-28 w-full rounded-lg border border-neutral-200 object-cover"
                 />
               </a>
             ) : (
               <div className="flex h-28 items-center justify-center rounded-lg border border-dashed border-neutral-200 text-neutral-400">
-                No NID Back
+                {tx("No NID Back")}
               </div>
             )}
           </div>
@@ -388,10 +390,10 @@ export default function AdminPartner360InspectorPage() {
             onSubmit={handleWalletAdjust}
             className="w-full max-w-md space-y-4 rounded-xl bg-white p-5 shadow-xl"
           >
-            <h3 className="text-base font-bold text-neutral-900">Adjust Partner Wallet</h3>
+            <h3 className="text-base font-bold text-neutral-900">{tx("Adjust Partner Wallet")}</h3>
             <div>
               <label className="mb-1 block text-xs font-medium text-neutral-700">
-                Amount in BDT (positive to credit, negative to debit) *
+                {tx("Amount in BDT (positive to credit, negative to debit) *")}
               </label>
               <input
                 type="number"
@@ -399,12 +401,12 @@ export default function AdminPartner360InspectorPage() {
                 value={adjustAmount}
                 onChange={(e) => setAdjustAmount(e.target.value)}
                 className={adminFieldClass}
-                placeholder="e.g. 500 or -200"
+                placeholder={tx("e.g. 500 or -200")}
               />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-neutral-700">
-                Audit Reason *
+                {tx("Audit Reason *")}
               </label>
               <input
                 type="text"
@@ -413,7 +415,7 @@ export default function AdminPartner360InspectorPage() {
                 value={adjustReason}
                 onChange={(e) => setAdjustReason(e.target.value)}
                 className={adminFieldClass}
-                placeholder="Reason for wallet adjustment"
+                placeholder={tx("Reason for wallet adjustment")}
               />
             </div>
             <div className="flex justify-end gap-2">
@@ -422,10 +424,10 @@ export default function AdminPartner360InspectorPage() {
                 onClick={() => setAdjustOpen(false)}
                 className={adminButtonClass.secondary}
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button type="submit" disabled={busy} className={adminButtonClass.primary}>
-                {busy ? "Applying..." : "Apply"}
+                {busy ? tx("Applying...") : tx("Apply")}
               </button>
             </div>
           </form>

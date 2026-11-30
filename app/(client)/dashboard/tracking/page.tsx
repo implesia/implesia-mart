@@ -20,6 +20,7 @@ import {
   DashboardOrderStatusBadge,
   formatBanglaDate,
 } from "../_components/dashboard-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 const ACTIVE_STATUSES = new Set(["new", "confirmed", "packed", "shipped"]);
 
@@ -34,6 +35,7 @@ const STEP_ICONS: Record<string, string> = {
 };
 
 function TrackingContent() {
+  const { tx } = useI18n();
   const searchParams = useSearchParams();
   const queryOrder = searchParams.get("order")?.trim() ?? "";
 
@@ -138,10 +140,10 @@ function TrackingContent() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-lg font-bold tracking-tight text-neutral-950 sm:text-xl dark:text-white">
-              অর্ডার ট্র্যাকিং
+              {tx("অর্ডার ট্র্যাকিং")}
             </h2>
             <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-              যেকোনো অর্ডারের বর্তমান অবস্থান, ধাপভিত্তিক সময় ও কুরিয়ার তথ্য দেখুন
+              {tx("যেকোনো অর্ডারের বর্তমান অবস্থান, ধাপভিত্তিক সময় ও কুরিয়ার তথ্য দেখুন")}
             </p>
           </div>
 
@@ -158,7 +160,7 @@ function TrackingContent() {
                 type="text"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
-                placeholder="অর্ডার নং (যেমন: IM-...)"
+                placeholder={tx("অর্ডার নং (যেমন: IM-...)")}
                 className="h-9 w-full rounded-xl border border-neutral-200 bg-neutral-50/70 pr-3 pl-9 font-mono text-xs text-neutral-900 outline-none transition placeholder:font-sans placeholder:text-neutral-400 focus:border-emerald-500 focus:bg-white dark:border-white/10 dark:bg-white/5 dark:text-white dark:focus:bg-[#131c1b]"
               />
             </div>
@@ -167,7 +169,7 @@ function TrackingContent() {
               className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-emerald-700 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
             >
               <MaterialIcon name="my_location" className="text-[16px]" />
-              <span>খুঁজুন</span>
+              <span>{tx("খুঁজুন")}</span>
             </button>
           </form>
         </div>
@@ -176,7 +178,7 @@ function TrackingContent() {
         {orders.length > 0 ? (
           <div className="mt-4 border-t border-neutral-100 pt-3.5 dark:border-white/10">
             <p className="mb-2 text-[11px] font-semibold text-neutral-500 dark:text-neutral-400">
-              আপনার সাম্প্রতিক অর্ডারসমূহ থেকে নির্বাচন করুন:
+              {tx("আপনার সাম্প্রতিক অর্ডারসমূহ থেকে নির্বাচন করুন:")}
             </p>
             <div className="no-scrollbar flex items-center gap-2 overflow-x-auto pb-1">
               {orders.slice(0, 12).map((order) => {
@@ -212,7 +214,7 @@ function TrackingContent() {
       {ordersLoading && !selectedOrderNumber ? (
         <DashboardCard className="py-12 text-center text-xs text-neutral-500">
           <div className="mx-auto size-8 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
-          <p className="mt-3">অর্ডার তথ্য লোড হচ্ছে...</p>
+          <p className="mt-3">{tx("অর্ডার তথ্য লোড হচ্ছে...")}</p>
         </DashboardCard>
       ) : !selectedOrderNumber ? (
         <DashboardCard className="py-12 text-center">
@@ -220,32 +222,32 @@ function TrackingContent() {
             <MaterialIcon name="local_shipping" className="text-[28px]" />
           </span>
           <h3 className="mt-3 text-sm font-bold text-neutral-900 dark:text-white">
-            ট্র্যাক করার মতো কোনো অর্ডার নেই
+            {tx("ট্র্যাক করার মতো কোনো অর্ডার নেই")}
           </h3>
           <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-            আপনি নতুন অর্ডার করলে এখানে তার প্রতিটি ধাপ লাইভ দেখতে পারবেন।
+            {tx("আপনি নতুন অর্ডার করলে এখানে তার প্রতিটি ধাপ লাইভ দেখতে পারবেন।")}
           </p>
           <Link
             href="/products"
             className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
           >
             <MaterialIcon name="storefront" className="text-[16px]" />
-            <span>শপিং শুরু করুন</span>
+            <span>{tx("শপিং শুরু করুন")}</span>
           </Link>
         </DashboardCard>
       ) : trackingLoading ? (
         <DashboardCard className="py-12 text-center text-xs text-neutral-500">
           <div className="mx-auto size-8 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
-          <p className="mt-3">#{selectedOrderNumber} এর ট্র্যাকিং তথ্য লোড হচ্ছে...</p>
+          <p className="mt-3">#{selectedOrderNumber} {tx("এর ট্র্যাকিং তথ্য লোড হচ্ছে...")}</p>
         </DashboardCard>
       ) : trackingError || !tracking ? (
         <DashboardCard className="py-10 text-center">
           <MaterialIcon name="error_outline" className="text-[32px] text-rose-500" />
           <p className="mt-2 text-sm font-bold text-neutral-900 dark:text-white">
-            {trackingError || "ট্র্যাকিং তথ্য পাওয়া যায়নি"}
+            {trackingError || tx("ট্র্যাকিং তথ্য পাওয়া যায়নি")}
           </p>
           <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-            অর্ডার নম্বরটি সঠিকভাবে যাচাই করে আবার চেষ্টা করুন।
+            {tx("অর্ডার নম্বরটি সঠিকভাবে যাচাই করে আবার চেষ্টা করুন।")}
           </p>
         </DashboardCard>
       ) : (
@@ -275,7 +277,7 @@ function TrackingContent() {
                 className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3 py-1.5 text-xs font-semibold text-neutral-800 transition-colors hover:bg-neutral-50 dark:border-white/10 dark:bg-white/5 dark:text-neutral-200 dark:hover:bg-white/10"
               >
                 <MaterialIcon name="receipt_long" className="text-[16px] text-neutral-500" />
-                <span>রসিদ দেখুন</span>
+                <span>{tx("রসিদ দেখুন")}</span>
               </Link>
             </div>
 
@@ -284,9 +286,9 @@ function TrackingContent() {
               <div className="mt-4 flex items-start gap-3 rounded-xl border border-rose-200 bg-rose-50/80 p-3.5 text-xs text-rose-900 dark:border-rose-900/50 dark:bg-rose-950/35 dark:text-rose-200">
                 <MaterialIcon name="cancel" className="mt-0.5 text-[20px] text-rose-600 dark:text-rose-400" />
                 <div>
-                  <p className="font-bold">অর্ডারটি বাতিল করা হয়েছে</p>
+                  <p className="font-bold">{tx("অর্ডারটি বাতিল করা হয়েছে")}</p>
                   <p className="mt-0.5 text-[11px] opacity-90">
-                    কোনো জিজ্ঞাসা থাকলে অর্ডার নম্বরসহ আমাদের কাস্টমার সাপোর্টে যোগাযোগ করুন।
+                    {tx("কোনো জিজ্ঞাসা থাকলে অর্ডার নম্বরসহ আমাদের কাস্টমার সাপোর্টে যোগাযোগ করুন।")}
                   </p>
                 </div>
               </div>
@@ -294,9 +296,9 @@ function TrackingContent() {
               <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-200 bg-amber-50/80 p-3.5 text-xs text-amber-900 dark:border-amber-900/50 dark:bg-amber-950/35 dark:text-amber-200">
                 <MaterialIcon name="assignment_return" className="mt-0.5 text-[20px] text-amber-600 dark:text-amber-400" />
                 <div>
-                  <p className="font-bold">অর্ডারটি রিটার্ন হিসেবে প্রসেস হয়েছে</p>
+                  <p className="font-bold">{tx("অর্ডারটি রিটার্ন হিসেবে প্রসেস হয়েছে")}</p>
                   <p className="mt-0.5 text-[11px] opacity-90">
-                    নিচে অর্ডারটির সম্পন্ন হওয়া সকল ধাপ ও রিটার্নের সময় দেখতে পাচ্ছেন।
+                    {tx("নিচে অর্ডারটির সম্পন্ন হওয়া সকল ধাপ ও রিটার্নের সময় দেখতে পাচ্ছেন।")}
                   </p>
                 </div>
               </div>
@@ -347,8 +349,8 @@ function TrackingContent() {
                           {step.timestamp
                             ? formatBanglaDate(step.timestamp)
                             : step.completed
-                              ? "সম্পন্ন"
-                              : "অপেক্ষমাণ"}
+                              ? tx("সম্পন্ন")
+                              : tx("অপেক্ষমাণ")}
                         </p>
                       </div>
                     );
@@ -419,8 +421,8 @@ function TrackingContent() {
                           {step.timestamp
                             ? formatBanglaDate(step.timestamp, true)
                             : step.completed
-                              ? "সম্পন্ন"
-                              : "অপেক্ষমাণ"}
+                              ? tx("সম্পন্ন")
+                              : tx("অপেক্ষমাণ")}
                         </span>
                       </div>
                       <p className="mt-0.5 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
@@ -442,12 +444,12 @@ function TrackingContent() {
                       className="text-[18px] text-[#0b5e56] dark:text-[#3dd4c8]"
                     />
                     <h4 className="text-xs font-bold text-neutral-950 dark:text-white">
-                      Courier Transit Timeline
+                      {tx("Courier Transit Timeline")}
                     </h4>
                   </div>
                   <span className="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-500/25 dark:bg-emerald-950/50 dark:text-emerald-300">
                     <span className="size-1.5 animate-pulse rounded-full bg-emerald-500" />
-                    <span>Live courier updates active</span>
+                    <span>{tx("Live courier updates active")}</span>
                   </span>
                 </div>
 
@@ -496,10 +498,10 @@ function TrackingContent() {
                 </span>
                 <div>
                   <h3 className="text-sm font-bold text-neutral-950 dark:text-white">
-                    কুরিয়ার ও পার্সেল তথ্য
+                    {tx("কুরিয়ার ও পার্সেল তথ্য")}
                   </h3>
                   <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                    ডেলিভারি পার্টনার এবং কনসাইনমেন্ট আইডি
+                    {tx("ডেলিভারি পার্টনার এবং কনসাইনমেন্ট আইডি")}
                   </p>
                 </div>
               </div>
@@ -507,16 +509,16 @@ function TrackingContent() {
               <div className="mt-4 space-y-3 text-xs">
                 <div className="rounded-xl border border-neutral-100 bg-neutral-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                    কুরিয়ার সার্ভিস
+                    {tx("কুরিয়ার সার্ভিস")}
                   </p>
                   <p className="mt-1 text-sm font-bold text-neutral-950 dark:text-white">
-                    {tracking.courierName || "এখনও নির্ধারিত হয়নি"}
+                    {tracking.courierName || tx("এখনও নির্ধারিত হয়নি")}
                   </p>
                 </div>
 
                 <div className="rounded-xl border border-neutral-100 bg-neutral-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400">
-                    ট্র্যাকিং নম্বর
+                    {tx("ট্র্যাকিং নম্বর")}
                   </p>
                   {tracking.trackingNumber ? (
                     <div className="mt-1.5 flex items-center justify-between gap-2">
@@ -537,12 +539,12 @@ function TrackingContent() {
                             copied && "text-emerald-600",
                           )}
                         />
-                        <span>{copied ? "কপি হয়েছে" : "কপি"}</span>
+                        <span>{copied ? tx("কপি হয়েছে") : tx("কপি")}</span>
                       </button>
                     </div>
                   ) : (
                     <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                      পার্সেল কুরিয়ারে হস্তান্তর হলে ট্র্যাকিং কোড যুক্ত হবে।
+                      {tx("পার্সেল কুরিয়ারে হস্তান্তর হলে ট্র্যাকিং কোড যুক্ত হবে।")}
                     </p>
                   )}
                 </div>
@@ -554,7 +556,7 @@ function TrackingContent() {
                     rel="noopener noreferrer"
                     className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2.5 text-xs font-bold text-white transition-colors hover:bg-emerald-800"
                   >
-                    <span>কুরিয়ার ওয়েবসাইটে ট্র্যাক করুন</span>
+                    <span>{tx("কুরিয়ার ওয়েবসাইটে ট্র্যাক করুন")}</span>
                     <MaterialIcon name="open_in_new" className="text-[15px]" />
                   </a>
                 ) : null}
@@ -564,7 +566,7 @@ function TrackingContent() {
               <div className="mt-5 border-t border-neutral-100 pt-4 dark:border-white/10">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-xs font-bold text-neutral-900 dark:text-white">
-                    Live Courier Status
+                    {tx("Live Courier Status")}
                   </p>
                   <span
                     className={cn(
@@ -584,8 +586,8 @@ function TrackingContent() {
                     />
                     <span>
                       {sanitizedLiveEvents.length > 0
-                        ? "Live courier updates active"
-                        : "Awaiting courier scan"}
+                        ? tx("Live courier updates active")
+                        : tx("Awaiting courier scan")}
                     </span>
                   </span>
                 </div>
@@ -614,10 +616,10 @@ function TrackingContent() {
                       className="text-[24px] text-[#0b5e56] dark:text-[#3dd4c8]"
                     />
                     <p className="mt-1.5 text-xs font-bold text-neutral-800 dark:text-neutral-200">
-                      Awaiting courier pickup scan
+                      {tx("Awaiting courier pickup scan")}
                     </p>
                     <p className="mt-1 text-[11px] leading-relaxed text-neutral-500 dark:text-neutral-400">
-                      Real-time Steadfast hub updates will appear here automatically once your parcel is handed over to the courier.
+                      {tx("Real-time Steadfast hub updates will appear here automatically once your parcel is handed over to the courier.")}
                     </p>
                   </div>
                 )}
@@ -631,11 +633,12 @@ function TrackingContent() {
 }
 
 export default function DashboardTrackingPage() {
+  const { tx } = useI18n();
   return (
     <Suspense
       fallback={
         <DashboardCard className="py-12 text-center text-xs text-neutral-500">
-          ট্র্যাকিং লোড হচ্ছে...
+          {tx("ট্র্যাকিং লোড হচ্ছে...")}
         </DashboardCard>
       }
     >

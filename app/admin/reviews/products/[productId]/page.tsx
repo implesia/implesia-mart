@@ -38,10 +38,12 @@ import {
   ReviewSubNav,
   StarRating,
 } from "../../_components/review-moderation";
+import { useI18n } from "@/lib/i18n/provider";
 
 const PAGE_SIZE = 20;
 
 export default function AdminProductReviewsDetailPage() {
+  const { tx } = useI18n();
   const params = useParams<{ productId: string }>();
   const productId = params?.productId ?? "";
   const canWrite = useInventoryWriter();
@@ -139,10 +141,10 @@ export default function AdminProductReviewsDetailPage() {
     <div className="min-w-0 space-y-4">
       <AdminPageHeader
         title={productMeta ? `Reviews · ${productMeta.name}` : "Product Reviews"}
-        description="Inspect and moderate every customer review submitted for this product."
+        description={tx("Inspect and moderate every customer review submitted for this product.")}
         action={
           <Link href="/admin/reviews/products" className={adminButtonClass.secondary}>
-            ← Back to Products
+            {tx("← Back to Products")}
           </Link>
         }
       />
@@ -164,7 +166,7 @@ export default function AdminProductReviewsDetailPage() {
           <div className="flex flex-wrap items-center gap-4 text-xs">
             <div>
               <span className="block text-[10px] font-bold uppercase text-slate-400">
-                Matching Reviews
+                {tx("Matching Reviews")}
               </span>
               <span className="text-base font-bold tabular-nums text-slate-900">
                 {total}
@@ -172,7 +174,7 @@ export default function AdminProductReviewsDetailPage() {
             </div>
             <div>
               <span className="block text-[10px] font-bold uppercase text-slate-400">
-                Page Average
+                {tx("Page Average")}
               </span>
               <div className="flex items-center gap-1.5">
                 <StarRating rating={pageStats.avg} />
@@ -183,14 +185,14 @@ export default function AdminProductReviewsDetailPage() {
             </div>
             <div>
               <span className="block text-[10px] font-bold uppercase text-slate-400">
-                Live / Hidden
+                {tx("Live / Hidden")}
               </span>
               <span className="font-semibold text-emerald-700">
-                {pageStats.published} live
+                {pageStats.published} {tx("live")}
               </span>
               <span className="mx-1 text-slate-300">/</span>
               <span className="font-semibold text-slate-600">
-                {pageStats.hidden} hidden
+                {pageStats.hidden} {tx("hidden")}
               </span>
             </div>
           </div>
@@ -200,7 +202,7 @@ export default function AdminProductReviewsDetailPage() {
       {/* Filter Bar */}
       <div className="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 bg-white p-3.5 shadow-2xs">
         <select
-          aria-label="Filter by rating"
+          aria-label={tx("Filter by rating")}
           value={ratingFilter}
           onChange={(e) => {
             setRatingFilter(e.target.value);
@@ -208,16 +210,16 @@ export default function AdminProductReviewsDetailPage() {
           }}
           className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
         >
-          <option value="all">All Ratings</option>
-          <option value="5">5 Stars</option>
-          <option value="4">4 Stars</option>
-          <option value="3">3 Stars</option>
-          <option value="2">2 Stars</option>
-          <option value="1">1 Star</option>
+          <option value="all">{tx("All Ratings")}</option>
+          <option value="5">{tx("5 Stars")}</option>
+          <option value="4">{tx("4 Stars")}</option>
+          <option value="3">{tx("3 Stars")}</option>
+          <option value="2">{tx("2 Stars")}</option>
+          <option value="1">{tx("1 Star")}</option>
         </select>
 
         <select
-          aria-label="Filter by visibility"
+          aria-label={tx("Filter by visibility")}
           value={visibilityFilter}
           onChange={(e) => {
             setVisibilityFilter(e.target.value as "all" | "published" | "hidden");
@@ -225,9 +227,9 @@ export default function AdminProductReviewsDetailPage() {
           }}
           className="h-9 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-medium text-slate-700 focus:border-indigo-500 focus:outline-none"
         >
-          <option value="all">All Visibility</option>
-          <option value="published">Published Only</option>
-          <option value="hidden">Hidden Only</option>
+          <option value="all">{tx("All Visibility")}</option>
+          <option value="published">{tx("Published Only")}</option>
+          <option value="hidden">{tx("Hidden Only")}</option>
         </select>
       </div>
 
@@ -243,7 +245,7 @@ export default function AdminProductReviewsDetailPage() {
         ) : rows.length === 0 ? (
           <div className="p-8">
             <AdminEmpty
-              title="No reviews for this product"
+              title={tx("No reviews for this product")}
               detail="Try clearing your filters or check back after customers submit reviews."
             />
           </div>
@@ -257,16 +259,16 @@ export default function AdminProductReviewsDetailPage() {
                       checked={selection.allSelected}
                       indeterminate={selection.someSelected}
                       onChange={selection.toggleAll}
-                      label="Select all product reviews"
+                      label={tx("Select all product reviews")}
                     />
                   </th>
                   <th className="w-11 px-2 py-3 text-center">#</th>
-                  <th className="px-4 py-3">Customer</th>
-                  <th className="px-4 py-3">Rating</th>
-                  <th className="px-4 py-3">Review</th>
-                  <th className="px-4 py-3">Status</th>
-                  <th className="px-4 py-3">Date</th>
-                  {canWrite ? <th className="px-4 py-3 text-right">Actions</th> : null}
+                  <th className="px-4 py-3">{tx("Customer")}</th>
+                  <th className="px-4 py-3">{tx("Rating")}</th>
+                  <th className="px-4 py-3">{tx("Review")}</th>
+                  <th className="px-4 py-3">{tx("Status")}</th>
+                  <th className="px-4 py-3">{tx("Date")}</th>
+                  {canWrite ? <th className="px-4 py-3 text-right">{tx("Actions")}</th> : null}
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -323,7 +325,7 @@ export default function AdminProductReviewsDetailPage() {
                             rev.isPublished ? "bg-emerald-500" : "bg-slate-400",
                           )}
                         />
-                        {rev.isPublished ? "Published" : "Hidden"}
+                        {rev.isPublished ? tx("Published") : tx("Hidden")}
                       </button>
                     </td>
                     <td className="px-4 py-3 whitespace-nowrap text-xs tabular-nums text-slate-500">
@@ -338,12 +340,12 @@ export default function AdminProductReviewsDetailPage() {
                             className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
                           >
                             <MaterialIcon name="edit" className="text-[15px]" />
-                            Edit
+                            {tx("Edit")}
                           </button>
                           <button
                             type="button"
                             onClick={() => setDeleting(rev)}
-                            aria-label="Delete review"
+                            aria-label={tx("Delete review")}
                             className="inline-flex h-8 items-center rounded-lg border border-rose-200 bg-rose-50 px-2 text-xs font-medium text-rose-700 hover:bg-rose-100"
                           >
                             <MaterialIcon name="delete" className="text-[15px]" />

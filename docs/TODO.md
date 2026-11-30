@@ -24,7 +24,7 @@ Open items found in the code and in recent work. Remove an item when it is done.
 
 ## Done (not live) — bilingual UI
 
-- Shells, nav, and auth pages (customer login/register, admin login) use `lib/i18n` dictionaries. Language switch and saved preference are wired. Page copy inside admin editors and dashboard interiors is still the existing source text; add those strings only through the dictionaries (`docs/HANDOFF.md`).
+- Shells, nav, auth pages, admin editors, the admin dashboard, the customer dashboard, and the dropshipper portal (including apply) read `lib/i18n`. Page sentences live in `lib/i18n/phrases.ts`. Text a person typed into the CMS, and names that come from the API, stay as stored.
 
 ## Open / Pending Next Steps
 

@@ -28,6 +28,7 @@ import {
   useReturnFocus,
   VisibilitySwitch,
 } from "./faq-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -55,6 +56,7 @@ function draftFrom(categories: FaqCategories): Draft {
 }
 
 export function FaqCategoriesEditor() {
+  const { tx } = useI18n();
   const [categories, setCategories] = useState<FaqCategories | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -110,13 +112,13 @@ export function FaqCategoriesEditor() {
       <div className="min-w-0 space-y-4">
         <FaqHeader
           sectionId="categories"
-          title="Categories"
-          description="Sidebar topic groups."
+          title={tx("Categories")}
+          description={tx("Sidebar topic groups.")}
           editLabel="Edit categories"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the categories…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the categories…")}</p>
       </div>
     );
   }
@@ -132,20 +134,20 @@ export function FaqCategoriesEditor() {
     <div className="min-w-0 space-y-4">
       <FaqHeader
         sectionId="categories"
-        title="Categories"
-        description="Sidebar topic groups."
+        title={tx("Categories")}
+        description={tx("Sidebar topic groups.")}
         editLabel="Edit categories"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <FaqCard
         headingId="faq-categories-card"
-        title="Categories"
+        title={tx("Categories")}
         description={
           categories.isActive === false
             ? "The sidebar is hidden. Questions still show."
@@ -158,13 +160,13 @@ export function FaqCategoriesEditor() {
       >
         <div className="rounded-2xl bg-white p-3 ring-1 ring-neutral-200">
           <p className="px-2 text-sm font-semibold text-neutral-950">
-            {categories.title.trim() || "Categories"}
+            {categories.title.trim() || tx("Categories")}
           </p>
           <p className="px-2 text-xs text-neutral-500">{categories.subtitle}</p>
           <ul className="mt-2 space-y-1">
             <li className="flex items-center gap-2 rounded-xl px-2 py-2 text-sm font-medium text-neutral-950">
               <MaterialIcon name={categories.allIcon || "grid_view"} className="text-[18px]" />
-              {categories.allLabel.trim() || "All"}
+              {categories.allLabel.trim() || tx("All")}
             </li>
             {categories.items.map((item) => (
               <li
@@ -175,7 +177,7 @@ export function FaqCategoriesEditor() {
                 )}
               >
                 <MaterialIcon name={item.icon || "help"} className="text-[18px]" />
-                {item.label || "Category"}
+                {item.label || tx("Category")}
                 {item.isActive === false ? " · Hidden" : ""}
               </li>
             ))}
@@ -202,6 +204,7 @@ function CategoriesForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(categories);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -233,8 +236,8 @@ function CategoriesForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <FaqModal
         titleId="faq-categories-modal-title"
-        title="Edit categories"
-        description="Topics in the sidebar. Removing a topic does not delete its questions."
+        title={tx("Edit categories")}
+        description={tx("Topics in the sidebar. Removing a topic does not delete its questions.")}
         size="lg"
         saving={saving}
         onClose={onClose}
@@ -247,25 +250,25 @@ function CategoriesForm({
         <div className="grid gap-3 sm:grid-cols-2">
           <Labeled
             id={`${formId}-title`}
-            label="Sidebar title"
+            label={tx("Sidebar title")}
             value={draft.title}
             onChange={(title) => setDraft({ ...draft, title })}
           />
           <Labeled
             id={`${formId}-subtitle`}
-            label="Sidebar subtitle"
+            label={tx("Sidebar subtitle")}
             value={draft.subtitle}
             onChange={(subtitle) => setDraft({ ...draft, subtitle })}
           />
           <Labeled
             id={`${formId}-all`}
-            label="All questions label"
+            label={tx("All questions label")}
             value={draft.allLabel}
             onChange={(allLabel) => setDraft({ ...draft, allLabel })}
           />
           <Labeled
             id={`${formId}-nav`}
-            label="Sidebar label"
+            label={tx("Sidebar label")}
             value={draft.navLabel}
             onChange={(navLabel) => setDraft({ ...draft, navLabel })}
           />
@@ -276,7 +279,7 @@ function CategoriesForm({
         />
         {draft.items.length === 0 ? (
           <p className="rounded-2xl bg-admin-canvas px-4 py-8 text-center text-sm text-neutral-500">
-            No categories yet.
+            {tx("No categories yet.")}
           </p>
         ) : (
           <ul className="space-y-3">
@@ -301,7 +304,7 @@ function CategoriesForm({
                 />
                 <Labeled
                   id={`${formId}-${item.id}`}
-                  label="Name"
+                  label={tx("Name")}
                   required
                   value={item.label}
                   invalid={Boolean(error && !item.label.trim())}
@@ -368,7 +371,7 @@ function CategoriesForm({
           className={adminButtonClass.secondary}
         >
           <MaterialIcon name="add" className="text-[18px]" />
-          Add category
+          {tx("Add category")}
         </button>
       </FaqModal>
     </FormCloseGuard>

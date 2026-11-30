@@ -37,8 +37,10 @@ import {
   ReviewSubNav,
   StarRating,
 } from "./_components/review-moderation";
+import { useI18n } from "@/lib/i18n/provider";
 
 export default function AdminReviewsOverviewPage() {
+  const { tx } = useI18n();
   const canWrite = useInventoryWriter();
   const notify = useAdminNotify();
 
@@ -114,15 +116,15 @@ export default function AdminReviewsOverviewPage() {
   return (
     <div className="min-w-0 space-y-4">
       <AdminPageHeader
-        title="Review Management"
-        description="Monitor customer ratings, moderate product reviews, and keep storefront feedback trustworthy."
+        title={tx("Review Management")}
+        description={tx("Monitor customer ratings, moderate product reviews, and keep storefront feedback trustworthy.")}
         action={
           <div className="flex flex-wrap gap-2">
             <Link href="/admin/reviews/products" className={adminButtonClass.secondary}>
-              By Product
+              {tx("By Product")}
             </Link>
             <Link href="/admin/reviews/list" className={adminButtonClass.primary}>
-              All Reviews
+              {tx("All Reviews")}
             </Link>
           </div>
         }
@@ -207,10 +209,10 @@ export default function AdminReviewsOverviewPage() {
             <div className="mb-3.5 flex items-center justify-between">
               <div>
                 <h2 className="text-sm font-bold text-slate-900">
-                  Rating Distribution (1–5 Stars)
+                  {tx("Rating Distribution (1–5 Stars)")}
                 </h2>
                 <p className="text-xs text-slate-500">
-                  Share of customer ratings across all submitted reviews.
+                  {tx("Share of customer ratings across all submitted reviews.")}
                 </p>
               </div>
               <StarRating rating={overview.averageRating} size="md" />
@@ -254,16 +256,16 @@ export default function AdminReviewsOverviewPage() {
           <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-2xs">
             <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-4 py-3">
               <div>
-                <h2 className="text-sm font-bold text-slate-900">Recent Reviews</h2>
+                <h2 className="text-sm font-bold text-slate-900">{tx("Recent Reviews")}</h2>
                 <p className="text-xs text-slate-500">
-                  Latest 10 customer reviews with quick moderation controls.
+                  {tx("Latest 10 customer reviews with quick moderation controls.")}
                 </p>
               </div>
               <Link
                 href="/admin/reviews/list"
                 className="text-xs font-semibold text-indigo-600 hover:text-indigo-800 hover:underline"
               >
-                View all →
+                {tx("View all →")}
               </Link>
             </div>
 
@@ -272,7 +274,7 @@ export default function AdminReviewsOverviewPage() {
             {overview.recentReviews.length === 0 ? (
               <div className="p-8">
                 <AdminEmpty
-                  title="No reviews yet"
+                  title={tx("No reviews yet")}
                   detail="Verified customer reviews will appear here as shoppers rate products."
                 />
               </div>
@@ -286,16 +288,16 @@ export default function AdminReviewsOverviewPage() {
                           checked={selection.allSelected}
                           indeterminate={selection.someSelected}
                           onChange={selection.toggleAll}
-                          label="Select all recent reviews"
+                          label={tx("Select all recent reviews")}
                         />
                       </th>
                       <th className="w-11 px-2 py-3 text-center">#</th>
-                      <th className="px-4 py-3">Product</th>
-                      <th className="px-4 py-3">Customer</th>
-                      <th className="px-4 py-3">Rating &amp; Review</th>
-                      <th className="px-4 py-3">Status</th>
-                      <th className="px-4 py-3">Date</th>
-                      {canWrite ? <th className="px-4 py-3 text-right">Actions</th> : null}
+                      <th className="px-4 py-3">{tx("Product")}</th>
+                      <th className="px-4 py-3">{tx("Customer")}</th>
+                      <th className="px-4 py-3">{tx("Rating &amp; Review")}</th>
+                      <th className="px-4 py-3">{tx("Status")}</th>
+                      <th className="px-4 py-3">{tx("Date")}</th>
+                      {canWrite ? <th className="px-4 py-3 text-right">{tx("Actions")}</th> : null}
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
@@ -366,7 +368,7 @@ export default function AdminReviewsOverviewPage() {
                                 rev.isPublished ? "bg-emerald-500" : "bg-slate-400",
                               )}
                             />
-                            {rev.isPublished ? "Published" : "Hidden"}
+                            {rev.isPublished ? tx("Published") : tx("Hidden")}
                           </button>
                         </td>
                         <td className="px-4 py-3 whitespace-nowrap text-xs tabular-nums text-slate-500">
@@ -381,12 +383,12 @@ export default function AdminReviewsOverviewPage() {
                                 className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 hover:bg-slate-50"
                               >
                                 <MaterialIcon name="edit" className="text-[15px]" />
-                                Edit
+                                {tx("Edit")}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setDeleting(rev)}
-                                aria-label="Delete review"
+                                aria-label={tx("Delete review")}
                                 className="inline-flex h-8 items-center rounded-lg border border-rose-200 bg-rose-50 px-2 text-xs font-medium text-rose-700 hover:bg-rose-100"
                               >
                                 <MaterialIcon name="delete" className="text-[15px]" />

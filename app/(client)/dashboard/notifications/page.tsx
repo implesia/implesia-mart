@@ -19,6 +19,7 @@ import {
 } from "../../_components/common/customer-notification-bell";
 import { MaterialIcon } from "../../_components/common/material-icon";
 import { DashboardCard } from "../_components/dashboard-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 type FilterTab = "all" | "unread" | "read";
 
@@ -45,6 +46,7 @@ function formatExactDateTime(iso: string): string {
 }
 
 export default function DashboardNotificationsPage() {
+  const { tx } = useI18n();
   const router = useRouter();
   const [items, setItems] = useState<CustomerNotificationItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -136,16 +138,16 @@ export default function DashboardNotificationsPage() {
           <div>
             <div className="flex items-center gap-2.5">
               <h2 className="text-lg font-bold tracking-tight text-neutral-950 sm:text-xl dark:text-white">
-                Notifications
+                {tx("Notifications")}
               </h2>
               {unreadCount > 0 ? (
                 <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-800 tabular-nums dark:bg-emerald-950/60 dark:text-emerald-300">
-                  {unreadCount} unread
+                  {unreadCount} {tx("unread")}
                 </span>
               ) : null}
             </div>
             <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-              Real-time updates for order confirmations, packing, courier dispatch, and delivery.
+              {tx("Real-time updates for order confirmations, packing, courier dispatch, and delivery.")}
             </p>
           </div>
 
@@ -155,9 +157,9 @@ export default function DashboardNotificationsPage() {
             <div className="flex items-center gap-1 rounded-xl border border-neutral-200/90 bg-neutral-100/70 p-1 dark:border-white/10 dark:bg-[#0e1514]">
               {(
                 [
-                  { id: "all", label: `All (${items.length})` },
-                  { id: "unread", label: `Unread (${unreadCount})` },
-                  { id: "read", label: `Read (${readCount})` },
+                  { id: "all", label: "All", count: items.length },
+                  { id: "unread", label: "Unread", count: unreadCount },
+                  { id: "read", label: "Read", count: readCount },
                 ] as const
               ).map((tab) => (
                 <button
@@ -171,7 +173,7 @@ export default function DashboardNotificationsPage() {
                       : "text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white",
                   )}
                 >
-                  {tab.label}
+                  {tx(tab.label)} ({tab.count})
                 </button>
               ))}
             </div>
@@ -183,7 +185,7 @@ export default function DashboardNotificationsPage() {
               className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50/70 px-3.5 text-xs font-bold text-emerald-800 transition-colors hover:bg-emerald-100 disabled:cursor-not-allowed disabled:opacity-50 dark:border-emerald-800/50 dark:bg-emerald-950/40 dark:text-emerald-300 dark:hover:bg-emerald-950/70"
             >
               <MaterialIcon name="done_all" className="text-[16px]" />
-              <span>{markingAll ? "Updating..." : "Mark all as read"}</span>
+              <span>{markingAll ? tx("Updating...") : tx("Mark all as read")}</span>
             </button>
           </div>
         </div>
@@ -195,8 +197,7 @@ export default function DashboardNotificationsPage() {
             className="mt-0.5 shrink-0 text-[16px] text-sky-600 dark:text-sky-400"
           />
           <p className="leading-relaxed">
-            Notifications are automatically retained for <strong>30 days</strong> and
-            purged afterward to keep your account history clean.
+            {tx("Notifications are automatically retained for")} <strong>{tx("30 days")}</strong> {tx("and purged afterward to keep your account history clean.")}
           </p>
         </div>
       </DashboardCard>
@@ -212,7 +213,7 @@ export default function DashboardNotificationsPage() {
       {loading ? (
         <DashboardCard className="py-12 text-center text-xs text-neutral-500">
           <div className="mx-auto size-8 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
-          <p className="mt-3">Loading notifications...</p>
+          <p className="mt-3">{tx("Loading notifications...")}</p>
         </DashboardCard>
       ) : visibleItems.length === 0 ? (
         <DashboardCard className="py-12 text-center">
@@ -230,15 +231,15 @@ export default function DashboardNotificationsPage() {
           </span>
           <h3 className="mt-3 text-sm font-bold text-neutral-900 dark:text-white">
             {filter === "unread"
-              ? "You're all caught up!"
+              ? tx("You're all caught up!")
               : filter === "read"
-                ? "No read notifications yet"
-                : "No notifications yet"}
+                ? tx("No read notifications yet")
+                : tx("No notifications yet")}
           </h3>
           <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
             {filter === "unread"
-              ? "You have read every notification in your inbox."
-              : "Order updates and delivery alerts will appear here."}
+              ? tx("You have read every notification in your inbox.")
+              : tx("Order updates and delivery alerts will appear here.")}
           </p>
         </DashboardCard>
       ) : (
@@ -308,7 +309,7 @@ export default function DashboardNotificationsPage() {
                             : "bg-slate-100 text-slate-500 dark:bg-white/10 dark:text-neutral-400",
                         )}
                       >
-                        {isUnread ? "Unread" : "Read"}
+                        {isUnread ? tx("Unread") : tx("Read")}
                       </span>
                       {orderNumber ? (
                         <span className="rounded-md bg-neutral-100 px-2 py-0.5 font-mono text-[10px] font-bold text-neutral-700 dark:bg-white/10 dark:text-neutral-300">
@@ -354,7 +355,7 @@ export default function DashboardNotificationsPage() {
                             className="text-[14px]"
                           />
                           <span>
-                            {isUnread ? "Mark as Read" : "Mark as Unread"}
+                            {isUnread ? tx("Mark as Read") : tx("Mark as Unread")}
                           </span>
                         </button>
 
@@ -362,7 +363,7 @@ export default function DashboardNotificationsPage() {
                           href={`/dashboard/notifications/${encodeURIComponent(item.id)}`}
                           className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-[11px] font-semibold text-slate-800 transition-colors hover:bg-slate-50 dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10"
                         >
-                          <span>View Details</span>
+                          <span>{tx("View Details")}</span>
                           <MaterialIcon name="arrow_forward" className="text-[14px]" />
                         </Link>
                       </div>

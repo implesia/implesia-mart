@@ -8,6 +8,7 @@ import { cn } from "@/lib/utils";
 import { MaterialIcon } from "../../_components/common/material-icon";
 import { useCustomerAuth } from "../../_providers/customer-auth-provider";
 import { DashboardCard } from "../_components/dashboard-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 const fieldClass =
   "h-11 rounded-xl border-neutral-200 bg-[#f8f9fa] pr-10 pl-3.5 text-sm shadow-none focus-visible:border-emerald-600 focus-visible:ring-emerald-600/30 dark:border-white/10 dark:bg-white/5 dark:text-white";
@@ -65,6 +66,7 @@ function getPasswordStrength(password: string): {
 }
 
 export default function DashboardSettingsPage() {
+  const { tx } = useI18n();
   const { changePassword } = useCustomerAuth();
 
   const [currentPassword, setCurrentPassword] = useState("");
@@ -132,10 +134,10 @@ export default function DashboardSettingsPage() {
           </span>
           <div>
             <h2 className="text-base font-bold tracking-tight text-neutral-950 sm:text-lg dark:text-white">
-              অ্যাকাউন্ট সেটিংস ও পাসওয়ার্ড নিরাপত্তা
+              {tx("অ্যাকাউন্ট সেটিংস ও পাসওয়ার্ড নিরাপত্তা")}
             </h2>
             <p className="mt-0.5 text-xs text-neutral-500 dark:text-neutral-400">
-              আপনার অ্যাকাউন্ট সুরক্ষিত রাখতে শক্তিশালী পাসওয়ার্ড ব্যবহার করুন। পাসওয়ার্ড বদলালে অন্যান্য ডিভাইস থেকে লগআউট হয়ে যাবে।
+              {tx("আপনার অ্যাকাউন্ট সুরক্ষিত রাখতে শক্তিশালী পাসওয়ার্ড ব্যবহার করুন। পাসওয়ার্ড বদলালে অন্যান্য ডিভাইস থেকে লগআউট হয়ে যাবে।")}
             </p>
           </div>
         </div>
@@ -169,7 +171,7 @@ export default function DashboardSettingsPage() {
                 htmlFor="currentPassword"
                 className="mb-1.5 block text-xs font-semibold text-neutral-700 dark:text-neutral-300"
               >
-                বর্তমান পাসওয়ার্ড <span className="text-red-500">*</span>
+                {tx("বর্তমান পাসওয়ার্ড")} <span className="text-red-500">*</span>
               </label>
               <div className="relative">
                 <Input
@@ -205,7 +207,7 @@ export default function DashboardSettingsPage() {
                 htmlFor="newPassword"
                 className="mb-1.5 block text-xs font-semibold text-neutral-700 dark:text-neutral-300"
               >
-                নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর){" "}
+                {tx("নতুন পাসওয়ার্ড (কমপক্ষে ৬ অক্ষর)")}{" "}
                 <span className="text-red-500">*</span>
               </label>
               <div className="relative">
@@ -255,7 +257,7 @@ export default function DashboardSettingsPage() {
                 </div>
               ) : (
                 <p className="mt-1.5 text-[11px] text-neutral-400 dark:text-neutral-500">
-                  পরামর্শ: বড় ও ছোট হাতের অক্ষর এবং সংখ্যার সমন্বয়ে পাসওয়ার্ড তৈরি করুন।
+                  {tx("পরামর্শ: বড় ও ছোট হাতের অক্ষর এবং সংখ্যার সমন্বয়ে পাসওয়ার্ড তৈরি করুন।")}
                 </p>
               )}
             </div>
@@ -266,7 +268,7 @@ export default function DashboardSettingsPage() {
                 htmlFor="confirmPassword"
                 className="mb-1.5 block text-xs font-semibold text-neutral-700 dark:text-neutral-300"
               >
-                নতুন পাসওয়ার্ড নিশ্চিত করুন{" "}
+                {tx("নতুন পাসওয়ার্ড নিশ্চিত করুন")}{" "}
                 <span className="text-red-500">*</span>
               </label>
               <div className="relative">
@@ -297,7 +299,7 @@ export default function DashboardSettingsPage() {
               </div>
               {confirmPassword && confirmPassword !== newPassword ? (
                 <p className="mt-1 text-[11px] font-medium text-rose-600 dark:text-rose-400">
-                  পাসওয়ার্ড দুটি মিলছে না।
+                  {tx("পাসওয়ার্ড দুটি মিলছে না।")}
                 </p>
               ) : null}
             </div>
@@ -311,12 +313,12 @@ export default function DashboardSettingsPage() {
                 {saving ? (
                   <>
                     <div className="size-3.5 animate-spin rounded-full border-2 border-white border-t-transparent" />
-                    <span>আপডেট হচ্ছে...</span>
+                    <span>{tx("আপডেট হচ্ছে...")}</span>
                   </>
                 ) : (
                   <>
                     <MaterialIcon name="lock_reset" className="text-[18px]" />
-                    <span>পাসওয়ার্ড আপডেট করুন</span>
+                    <span>{tx("পাসওয়ার্ড আপডেট করুন")}</span>
                   </>
                 )}
               </button>

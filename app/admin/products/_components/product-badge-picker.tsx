@@ -13,6 +13,7 @@ import {
 import { listMartBadges } from "@/lib/mart-api/badges";
 import { MartApiError } from "@/lib/mart-api/products";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 /**
  * Multi-select for a product's badges. Selection order is display order. Switched-off badges
@@ -27,6 +28,7 @@ export function ProductBadgePicker({
   initial: AdminBadgeRef[];
   onChange: (next: AdminBadgeRef[]) => void;
 }) {
+  const { tx } = useI18n();
   const [all, setAll] = useState<AdminBadge[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -68,13 +70,13 @@ export function ProductBadgePicker({
   return (
     <div>
       <div className="mb-1.5 flex items-center justify-between gap-2">
-        <p className="text-sm font-medium text-neutral-700">Badges</p>
+        <p className="text-sm font-medium text-neutral-700">{tx("Badges")}</p>
         <Link
           href="/admin/badges"
           className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
         >
           <MaterialIcon name="sell" className="text-[16px]" />
-          Manage badges
+          {tx("Manage badges")}
         </Link>
       </div>
 
@@ -89,27 +91,27 @@ export function ProductBadgePicker({
             }}
             className="font-semibold underline"
           >
-            Try again
+            {tx("Try again")}
           </button>
         </div>
       ) : null}
 
       {all === null && !error ? (
-        <div className="flex gap-1.5" aria-busy="true" aria-label="Loading badges">
+        <div className="flex gap-1.5" aria-busy="true" aria-label={tx("Loading badges")}>
           {[0, 1, 2].map((key) => (
             <span key={key} className="h-9 w-20 animate-pulse rounded-full bg-neutral-100" />
           ))}
         </div>
       ) : options.length === 0 ? (
         <p className="rounded-xl bg-[#f5f6f8] px-3 py-2.5 text-xs text-neutral-500">
-          No badges yet.{" "}
+          {tx("No badges yet.")}{" "}
           <Link href="/admin/badges" className="font-medium text-primary hover:underline">
-            Create one
+            {tx("Create one")}
           </Link>{" "}
-          to attach it here.
+          {tx("to attach it here.")}
         </p>
       ) : (
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Product badges">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label={tx("Product badges")}>
           {options.map((badge) => {
             const on = selectedIds.has(badge.id);
             const position = value.findIndex((item) => item.id === badge.id) + 1;
@@ -133,7 +135,7 @@ export function ProductBadgePicker({
                   className={cn("size-2.5 shrink-0 rounded-full ring-1 ring-black/10", badgeToneClass(badge.tone))}
                 />
                 <span className="truncate">{badge.name}</span>
-                {!badge.isActive ? <span className="font-normal opacity-70">(off)</span> : null}
+                {!badge.isActive ? <span className="font-normal opacity-70">{tx("(off)")}</span> : null}
                 {on && value.length > 1 ? (
                   <span className="ml-0.5 rounded-full bg-white/20 px-1.5 text-[10px] tabular-nums">
                     {position}
@@ -145,8 +147,7 @@ export function ProductBadgePicker({
         </div>
       )}
       <p className="mt-1.5 text-xs text-neutral-500">
-        Optional. Pick up to {BADGES_PER_PRODUCT_MAX}; they show in the order you pick them, and cards show the
-        first two.
+        {tx("Optional. Pick up to")} {BADGES_PER_PRODUCT_MAX}{tx("; they show in the order you pick them, and cards show the first two.")}
       </p>
     </div>
   );

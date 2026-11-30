@@ -26,6 +26,7 @@ import {
   useContactNav,
   useReturnFocus,
 } from "./contact-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 const FIELD_KEYS = ["name", "phone", "subject", "message"] as const;
 
@@ -57,6 +58,7 @@ function draftFrom(form: ContactForm): Draft {
 }
 
 export function ContactFormEditor() {
+  const { tx } = useI18n();
   const [form, setForm] = useState<ContactForm | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -116,14 +118,14 @@ export function ContactFormEditor() {
       <div className="min-w-0 space-y-4">
         <ContactHeader
           sectionId="form"
-          title="Form"
-          description="The message form beside the contact channels."
+          title={tx("Form")}
+          description={tx("The message form beside the contact channels.")}
           editLabel="Edit form"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
         <p className="text-sm text-neutral-600">
-          {loadError || "Loading the form…"}
+          {loadError || tx("Loading the form…")}
         </p>
       </div>
     );
@@ -133,20 +135,20 @@ export function ContactFormEditor() {
     <div className="min-w-0 space-y-4">
       <ContactHeader
         sectionId="form"
-        title="Form"
-        description="The message form beside the contact channels."
+        title={tx("Form")}
+        description={tx("The message form beside the contact channels.")}
         editLabel="Edit form"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <ContactCard
         headingId="contact-form-card"
-        title="Message form"
+        title={tx("Message form")}
         description={
           form.isActive === false
             ? "Hidden on the contact page."
@@ -171,13 +173,14 @@ function trimField(field: { label: string; placeholder: string }) {
 }
 
 function FormPreview({ form }: { form: ContactForm }) {
+  const { tx } = useI18n();
   return (
     <div className="rounded-2xl bg-white p-4 ring-1 ring-neutral-200 sm:p-5">
       <p className="text-lg font-semibold text-neutral-950">
-        {form.title.trim() || "Title"}
+        {form.title.trim() || tx("Title")}
       </p>
       <p className="mt-1 text-sm text-neutral-600">
-        {form.subtitle.trim() || "Subtitle"}
+        {form.subtitle.trim() || tx("Subtitle")}
       </p>
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         {FIELD_KEYS.map((key) => (
@@ -186,13 +189,13 @@ function FormPreview({ form }: { form: ContactForm }) {
               {form.fields[key].label.trim() || FIELD_NAMES[key]}
             </p>
             <p className="mt-1.5 rounded-xl bg-admin-canvas px-3.5 py-3 text-sm text-neutral-500">
-              {form.fields[key].placeholder.trim() || "Placeholder"}
+              {form.fields[key].placeholder.trim() || tx("Placeholder")}
             </p>
           </div>
         ))}
       </div>
       <p className="mt-4 inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-primary text-sm font-semibold text-on-primary">
-        {form.cta.trim() || "Send"}
+        {form.cta.trim() || tx("Send")}
         <MaterialIcon name="chat" className="text-[18px]" />
       </p>
       {form.hint.trim() ? (
@@ -211,6 +214,7 @@ function FormModal({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(form);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -256,8 +260,8 @@ function FormModal({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <ContactModal
         titleId="contact-form-drawer-title"
-        title="Edit form"
-        description="Update the labels on the message form. The four fields stay in place."
+        title={tx("Edit form")}
+        description={tx("Update the labels on the message form. The four fields stay in place.")}
         size="lg"
         saving={saving}
         onClose={onClose}
@@ -269,18 +273,18 @@ function FormModal({
         />
         <section aria-labelledby={`${formId}-content`}>
           <h3 id={`${formId}-content`} className="text-sm font-semibold text-neutral-950">
-            Content
+            {tx("Content")}
           </h3>
           <div className="mt-3 grid gap-3">
             <div>
               <FieldLabel htmlFor={`${formId}-title`}>
-                Title <span className="text-red-700">*</span>
+                {tx("Title")} <span className="text-red-700">*</span>
               </FieldLabel>
               <input
                 id={`${formId}-title`}
                 autoFocus
                 value={draft.title}
-                placeholder="Send a message"
+                placeholder={tx("Send a message")}
                 onChange={(event) => {
                   setDraft({ ...draft, title: event.target.value });
                   setTitleError("");
@@ -290,12 +294,12 @@ function FormModal({
               {titleError ? <FieldError message={titleError} /> : null}
             </div>
             <div>
-              <FieldLabel htmlFor={`${formId}-subtitle`}>Subtitle</FieldLabel>
+              <FieldLabel htmlFor={`${formId}-subtitle`}>{tx("Subtitle")}</FieldLabel>
               <textarea
                 id={`${formId}-subtitle`}
                 value={draft.subtitle}
                 rows={2}
-                placeholder="What happens after someone sends the form"
+                placeholder={tx("What happens after someone sends the form")}
                 onChange={(event) =>
                   setDraft({ ...draft, subtitle: event.target.value })
                 }
@@ -306,10 +310,10 @@ function FormModal({
         </section>
         <section className="border-t border-neutral-100 pt-5" aria-labelledby={`${formId}-fields`}>
           <h3 id={`${formId}-fields`} className="text-sm font-semibold text-neutral-950">
-            Fields
+            {tx("Fields")}
           </h3>
           <p className="mt-1 text-sm text-neutral-500">
-            Name and phone sit side by side. Subject and message are full width.
+            {tx("Name and phone sit side by side. Subject and message are full width.")}
           </p>
           {fieldError ? (
             <div className="mt-3">
@@ -325,7 +329,7 @@ function FormModal({
                 <div className="grid gap-3 sm:grid-cols-2">
                   <div>
                     <FieldLabel htmlFor={`${formId}-${key}-label`}>
-                      Label <span className="text-red-700">*</span>
+                      {tx("Label")} <span className="text-red-700">*</span>
                     </FieldLabel>
                     <input
                       id={`${formId}-${key}-label`}
@@ -344,7 +348,7 @@ function FormModal({
                   </div>
                   <div>
                     <FieldLabel htmlFor={`${formId}-${key}-placeholder`}>
-                      Placeholder
+                      {tx("Placeholder")}
                     </FieldLabel>
                     <input
                       id={`${formId}-${key}-placeholder`}
@@ -363,17 +367,17 @@ function FormModal({
         </section>
         <section className="border-t border-neutral-100 pt-5" aria-labelledby={`${formId}-button`}>
           <h3 id={`${formId}-button`} className="text-sm font-semibold text-neutral-950">
-            Button
+            {tx("Button")}
           </h3>
           <div className="mt-3 grid gap-3">
             <div>
               <FieldLabel htmlFor={`${formId}-cta`}>
-                Button label <span className="text-red-700">*</span>
+                {tx("Button label")} <span className="text-red-700">*</span>
               </FieldLabel>
               <input
                 id={`${formId}-cta`}
                 value={draft.cta}
-                placeholder="Send on WhatsApp"
+                placeholder={tx("Send on WhatsApp")}
                 onChange={(event) => {
                   setDraft({ ...draft, cta: event.target.value });
                   setButtonError("");
@@ -383,11 +387,11 @@ function FormModal({
               {buttonError ? <FieldError message={buttonError} /> : null}
             </div>
             <div>
-              <FieldLabel htmlFor={`${formId}-hint`}>Hint</FieldLabel>
+              <FieldLabel htmlFor={`${formId}-hint`}>{tx("Hint")}</FieldLabel>
               <input
                 id={`${formId}-hint`}
                 value={draft.hint}
-                placeholder="WhatsApp opens in a new tab."
+                placeholder={tx("WhatsApp opens in a new tab.")}
                 onChange={(event) =>
                   setDraft({ ...draft, hint: event.target.value })
                 }

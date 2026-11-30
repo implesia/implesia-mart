@@ -32,6 +32,7 @@ import { useAdminNotify, useConfirmDelete } from "../../_components/confirm-dele
 import { FormCloseGuard } from "../../_components/form-close-guard";
 import { HomeCmsHeader } from "./home-cms-header";
 import { SectionCopyForm } from "./section-copy-form";
+import { useI18n } from "@/lib/i18n/provider";
 
 const CATEGORY_ICONS: Record<string, string> = {
   "অর্ডার ট্র্যাকিং": "package_2",
@@ -45,6 +46,7 @@ const CATEGORY_ICONS: Record<string, string> = {
 const SUGGESTED_CATEGORIES = Object.keys(CATEGORY_ICONS);
 
 export function HomeFaq() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -319,7 +321,7 @@ export function HomeFaq() {
     <div className="min-w-0 space-y-4">
       <HomeCmsHeader
         title="FAQ"
-        description="Manage the questions and answers shown on the home page and their display order."
+        description={tx("Manage the questions and answers shown on the home page and their display order.")}
         sectionId="faq"
         extra={
           <button
@@ -328,7 +330,7 @@ export function HomeFaq() {
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="add" className="text-[18px]" />
-            Add question
+            {tx("Add question")}
           </button>
         }
       />
@@ -341,9 +343,9 @@ export function HomeFaq() {
 
       {missing ? (
         <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 ring-1 ring-neutral-200/90">
-          This question is no longer here.{" "}
+          {tx("This question is no longer here.")}{" "}
           <button type="button" onClick={() => setEdit(null)} className="font-medium text-primary">
-            Close
+            {tx("Close")}
           </button>
         </p>
       ) : null}
@@ -358,14 +360,14 @@ export function HomeFaq() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 id="faq-list-heading" className="truncate text-base font-semibold text-neutral-950">
-                  {section.title || "Frequently asked questions"}
+                  {section.title || tx("Frequently asked questions")}
                 </h2>
                 <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-primary">
-                  {items.length === 1 ? "1 question" : `${items.length} questions`}
+                  {items.length === 1 ? tx("1 question") : `${items.length} questions`}
                 </span>
                 {counts.hidden > 0 ? (
                   <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                    {counts.hidden} hidden
+                    {counts.hidden} {tx("hidden")}
                   </span>
                 ) : null}
               </div>
@@ -373,7 +375,7 @@ export function HomeFaq() {
                 <p className="mt-0.5 truncate text-xs text-neutral-500">{section.subtitle}</p>
               ) : (
                 <p className="mt-0.5 text-xs text-neutral-500">
-                  Drag rows or use arrows to set the display order on the home page.
+                  {tx("Drag rows or use arrows to set the display order on the home page.")}
                 </p>
               )}
             </div>
@@ -390,7 +392,7 @@ export function HomeFaq() {
             >
               <span className="inline-flex items-center gap-1.5">
                 <MaterialIcon name="tune" className="text-[16px]" />
-                Section copy
+                {tx("Section copy")}
               </span>
               <MaterialIcon
                 name={copyOpen ? "expand_less" : "expand_more"}
@@ -429,7 +431,7 @@ export function HomeFaq() {
               <div
                 className="grid w-full grid-cols-3 rounded-xl bg-neutral-200/60 p-0.5 sm:inline-flex sm:w-auto sm:rounded-full"
                 role="tablist"
-                aria-label="Filter questions"
+                aria-label={tx("Filter questions")}
               >
                 {(
                   [
@@ -453,7 +455,7 @@ export function HomeFaq() {
                           : "text-neutral-600 hover:text-neutral-900",
                       )}
                     >
-                      <span>{tab.label}</span>
+                      <span>{tx(tab.label)}</span>
                       <span
                         className={cn(
                           "text-[11px] tabular-nums",
@@ -470,7 +472,7 @@ export function HomeFaq() {
               <div className="flex items-center gap-2">
                 {filtering ? (
                   <span className="hidden text-[11px] text-neutral-500 md:inline">
-                    Clear filter to reorder
+                    {tx("Clear filter to reorder")}
                   </span>
                 ) : null}
                 <label className="relative block w-full sm:w-64">
@@ -482,14 +484,14 @@ export function HomeFaq() {
                     type="search"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
-                    placeholder="Search questions or categories…"
-                    aria-label="Search questions"
+                    placeholder={tx("Search questions or categories…")}
+                    aria-label={tx("Search questions")}
                     className="h-9 w-full rounded-xl border border-neutral-200 bg-white pr-8 pl-8 text-xs text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20 sm:h-8 sm:rounded-lg"
                   />
                   {query ? (
                     <button
                       type="button"
-                      aria-label="Clear search"
+                      aria-label={tx("Clear search")}
                       onClick={() => setQuery("")}
                       className="absolute top-1/2 right-2 grid size-5 -translate-y-1/2 place-items-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
                     >
@@ -507,9 +509,9 @@ export function HomeFaq() {
               <span className="mx-auto grid size-10 place-items-center rounded-xl bg-neutral-100 text-neutral-400">
                 <MaterialIcon name="help_outline" className="text-[20px]" />
               </span>
-              <p className="mt-2.5 text-sm font-semibold text-neutral-950">No questions yet</p>
+              <p className="mt-2.5 text-sm font-semibold text-neutral-950">{tx("No questions yet")}</p>
               <p className="mx-auto mt-1 max-w-sm text-xs text-neutral-500">
-                Add frequently asked questions so shoppers find quick answers on the home page.
+                {tx("Add frequently asked questions so shoppers find quick answers on the home page.")}
               </p>
               <button
                 type="button"
@@ -517,12 +519,12 @@ export function HomeFaq() {
                 className={cn(adminButtonClass.primary, "mt-4 h-9 px-3.5 text-xs")}
               >
                 <MaterialIcon name="add" className="text-[17px]" />
-                Add question
+                {tx("Add question")}
               </button>
             </div>
           ) : shownItems.length === 0 ? (
             <div className="px-4 py-10 text-center">
-              <p className="text-xs font-medium text-neutral-600">No questions match this filter.</p>
+              <p className="text-xs font-medium text-neutral-600">{tx("No questions match this filter.")}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -531,7 +533,7 @@ export function HomeFaq() {
                 }}
                 className={cn(adminButtonClass.secondary, "mt-3 h-8 px-3 text-xs")}
               >
-                Clear filters
+                {tx("Clear filters")}
               </button>
             </div>
           ) : (
@@ -599,7 +601,7 @@ export function HomeFaq() {
                           <span className="min-w-0 flex-1">
                             <span className="flex flex-wrap items-center gap-1.5">
                               <span className="line-clamp-2 text-sm font-medium text-neutral-950 sm:truncate sm:line-clamp-1">
-                                {item.question || "Untitled question"}
+                                {item.question || tx("Untitled question")}
                               </span>
                               {item.category ? (
                                 <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-medium text-neutral-600">
@@ -608,12 +610,12 @@ export function HomeFaq() {
                               ) : null}
                               {!active ? (
                                 <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                                  Hidden
+                                  {tx("Hidden")}
                                 </span>
                               ) : null}
                             </span>
                             <span className="mt-0.5 block line-clamp-2 text-xs text-neutral-500 sm:truncate sm:line-clamp-1">
-                              {item.answer || "No answer yet"}
+                              {item.answer || tx("No answer yet")}
                             </span>
                           </span>
                         </button>
@@ -653,19 +655,19 @@ export function HomeFaq() {
                               active ? "text-emerald-700" : "text-neutral-500",
                             )}
                           >
-                            {active ? "Visible" : "Hidden"}
+                            {active ? tx("Visible") : tx("Hidden")}
                           </span>
                         </button>
 
                         <div className="flex items-center gap-0.5">
                           <IconButton
-                            label="Move up"
+                            label={tx("Move up")}
                             icon="arrow_upward"
                             disabled={filtering || index === 0}
                             onClick={() => move(item.id, -1)}
                           />
                           <IconButton
-                            label="Move down"
+                            label={tx("Move down")}
                             icon="arrow_downward"
                             disabled={filtering || index === items.length - 1}
                             onClick={() => move(item.id, 1)}
@@ -676,7 +678,7 @@ export function HomeFaq() {
                             onClick={() => setEdit(item.id)}
                           />
                           <IconButton
-                            label="Remove question"
+                            label={tx("Remove question")}
                             icon="delete"
                             danger
                             onClick={() => remove(item.id)}
@@ -698,17 +700,17 @@ export function HomeFaq() {
             <div className="flex shrink-0 items-start justify-between gap-3 border-b border-neutral-100 px-5 py-4">
               <div className="min-w-0">
                 <h2 id="faq-drawer-title" className="text-base font-semibold text-neutral-950">
-                  {creating ? "Add question" : "Edit question"}
+                  {creating ? tx("Add question") : tx("Edit question")}
                 </h2>
                 <p className="mt-0.5 text-xs text-neutral-500">
-                  {creating ? "Add a question and answer for the home page." : "Update this question."}
+                  {creating ? tx("Add a question and answer for the home page.") : tx("Update this question.")}
                 </p>
               </div>
               <button
                 type="button"
                 data-form-dismiss=""
-                aria-label="Close"
-                title="Close"
+                aria-label={tx("Close")}
+                title={tx("Close")}
                 onClick={() => setEdit(null)}
                 className="grid size-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
@@ -724,13 +726,13 @@ export function HomeFaq() {
 
               <div>
                 <FieldLabel htmlFor={questionId}>
-                  Question <span className="text-red-700">*</span>
+                  {tx("Question")} <span className="text-red-700">*</span>
                 </FieldLabel>
                 <input
                   id={questionId}
                   autoFocus
                   value={draft.question}
-                  placeholder="How do I place an order?"
+                  placeholder={tx("How do I place an order?")}
                   onChange={(event) => {
                     setDraft({ ...draft, question: event.target.value });
                     setErrors((current) => ({ ...current, question: undefined }));
@@ -748,13 +750,13 @@ export function HomeFaq() {
 
               <div>
                 <FieldLabel htmlFor={`${questionId}-answer`}>
-                  Answer <span className="text-red-700">*</span>
+                  {tx("Answer")} <span className="text-red-700">*</span>
                 </FieldLabel>
                 <textarea
                   id={`${questionId}-answer`}
                   value={draft.answer}
                   rows={4}
-                  placeholder="The short answer customers should see"
+                  placeholder={tx("The short answer customers should see")}
                   onChange={(event) => {
                     setDraft({ ...draft, answer: event.target.value });
                     setErrors((current) => ({ ...current, answer: undefined }));
@@ -771,12 +773,12 @@ export function HomeFaq() {
               </div>
 
               <div>
-                <FieldLabel htmlFor={`${questionId}-category`}>Category (optional)</FieldLabel>
+                <FieldLabel htmlFor={`${questionId}-category`}>{tx("Category (optional)")}</FieldLabel>
                 <input
                   id={`${questionId}-category`}
                   list={`${questionId}-category-list`}
                   value={draft.category}
-                  placeholder="e.g. ডেলিভারি সময়"
+                  placeholder={tx("e.g. ডেলিভারি সময়")}
                   onChange={(event) => setDraft({ ...draft, category: event.target.value })}
                   className={adminFieldClass}
                 />
@@ -815,7 +817,7 @@ export function HomeFaq() {
                 onClick={() => setEdit(null)}
                 className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="button"
@@ -823,7 +825,7 @@ export function HomeFaq() {
                 disabled={saving}
                 className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               >
-                {saving ? "Saving…" : creating ? "Save question" : "Save changes"}
+                {saving ? tx("Saving…") : creating ? tx("Save question") : tx("Save changes")}
               </button>
             </div>
           </AdminFormModal>

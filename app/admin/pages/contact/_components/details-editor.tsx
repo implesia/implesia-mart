@@ -29,6 +29,7 @@ import {
   useContactNav,
   useReturnFocus,
 } from "./contact-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = ContactDetails;
 
@@ -66,6 +67,7 @@ const socialIcons = {
 } as const;
 
 export function ContactDetailsEditor() {
+  const { tx } = useI18n();
   const [direct, setDirect] = useState<ContactDetails | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -133,14 +135,14 @@ export function ContactDetailsEditor() {
       <div className="min-w-0 space-y-4">
         <ContactHeader
           sectionId="details"
-          title="Contacts"
-          description="Call, WhatsApp, email, and service area."
+          title={tx("Contacts")}
+          description={tx("Call, WhatsApp, email, and service area.")}
           editLabel="Edit contacts"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
         <p className="text-sm text-neutral-600">
-          {loadError || "Loading the contacts…"}
+          {loadError || tx("Loading the contacts…")}
         </p>
       </div>
     );
@@ -150,20 +152,20 @@ export function ContactDetailsEditor() {
     <div className="min-w-0 space-y-4">
       <ContactHeader
         sectionId="details"
-        title="Contacts"
-        description="Call, WhatsApp, email, and service area."
+        title={tx("Contacts")}
+        description={tx("Call, WhatsApp, email, and service area.")}
         editLabel="Edit contacts"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <ContactCard
         headingId="contact-details-card"
-        title="Contacts"
+        title={tx("Contacts")}
         description={
           direct.isActive === false
             ? "Hidden on the contact page."
@@ -188,16 +190,17 @@ export function ContactDetailsEditor() {
 }
 
 function DetailsPreview({ direct }: { direct: ContactDetails }) {
+  const { tx } = useI18n();
   return (
     <div>
       <p className="text-lg font-semibold text-neutral-950">
-        {direct.title.trim() || "Title"}
+        {direct.title.trim() || tx("Title")}
       </p>
       <p className="mt-1 text-sm text-neutral-600">
-        {direct.subtitle.trim() || "Subtitle"}
+        {direct.subtitle.trim() || tx("Subtitle")}
       </p>
       {direct.channels.length === 0 ? (
-        <p className="mt-4 text-sm text-neutral-500">No channels yet</p>
+        <p className="mt-4 text-sm text-neutral-500">{tx("No channels yet")}</p>
       ) : (
         <ul className="mt-4 grid gap-2 sm:grid-cols-2">
           {direct.channels.map((channel) => (
@@ -213,10 +216,10 @@ function DetailsPreview({ direct }: { direct: ContactDetails }) {
               </span>
               <span className="min-w-0">
                 <span className="block truncate text-xs font-semibold tracking-wide text-neutral-500 uppercase">
-                  {channel.title || "Channel"}
+                  {channel.title || tx("Channel")}
                 </span>
                 <span className="block truncate text-sm font-medium text-neutral-950">
-                  {channel.value || "Value"}
+                  {channel.value || tx("Value")}
                   {channel.isActive === false ? " · Hidden" : ""}
                 </span>
               </span>
@@ -265,6 +268,7 @@ function DetailsForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(direct);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -323,8 +327,8 @@ function DetailsForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <ContactModal
         titleId="contact-details-drawer-title"
-        title="Edit contacts"
-        description="Update the channels, badge, and social links beside the form."
+        title={tx("Edit contacts")}
+        description={tx("Update the channels, badge, and social links beside the form.")}
         size="lg"
         saving={saving}
         onClose={onClose}
@@ -336,12 +340,12 @@ function DetailsForm({
         />
         <section aria-labelledby={`${formId}-content`}>
           <h3 id={`${formId}-content`} className="text-sm font-semibold text-neutral-950">
-            Content
+            {tx("Content")}
           </h3>
           <div className="mt-3 grid gap-3">
             <div>
               <FieldLabel htmlFor={`${formId}-title`}>
-                Title <span className="text-red-700">*</span>
+                {tx("Title")} <span className="text-red-700">*</span>
               </FieldLabel>
               <input
                 id={`${formId}-title`}
@@ -356,7 +360,7 @@ function DetailsForm({
               {titleError ? <FieldError message={titleError} /> : null}
             </div>
             <div>
-              <FieldLabel htmlFor={`${formId}-subtitle`}>Subtitle</FieldLabel>
+              <FieldLabel htmlFor={`${formId}-subtitle`}>{tx("Subtitle")}</FieldLabel>
               <textarea
                 id={`${formId}-subtitle`}
                 value={draft.subtitle}
@@ -368,11 +372,11 @@ function DetailsForm({
               />
             </div>
             <div>
-              <FieldLabel htmlFor={`${formId}-badge`}>Badge</FieldLabel>
+              <FieldLabel htmlFor={`${formId}-badge`}>{tx("Badge")}</FieldLabel>
               <input
                 id={`${formId}-badge`}
                 value={draft.badge}
-                placeholder="Cash on delivery"
+                placeholder={tx("Cash on delivery")}
                 onChange={(event) =>
                   setDraft({ ...draft, badge: event.target.value })
                 }
@@ -385,10 +389,10 @@ function DetailsForm({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 id={`${formId}-channels`} className="text-sm font-semibold text-neutral-950">
-                Channels
+                {tx("Channels")}
               </h3>
               <p className="mt-1 text-sm text-neutral-500">
-                Call, chat, email, or any other way to reach you.
+                {tx("Call, chat, email, or any other way to reach you.")}
               </p>
             </div>
             <button
@@ -402,7 +406,7 @@ function DetailsForm({
               className={adminButtonClass.secondary}
             >
               <MaterialIcon name="add" className="text-[18px]" />
-              Add channel
+              {tx("Add channel")}
             </button>
           </div>
           {channelError ? (
@@ -411,7 +415,7 @@ function DetailsForm({
             </div>
           ) : null}
           {draft.channels.length === 0 ? (
-            <p className="mt-3 text-sm text-neutral-500">No channels yet.</p>
+            <p className="mt-3 text-sm text-neutral-500">{tx("No channels yet.")}</p>
           ) : (
             <ul className="mt-3 space-y-3">
               {draft.channels.map((channel, index) => (
@@ -438,7 +442,7 @@ function DetailsForm({
                   <div className="mt-3 grid gap-3">
                     <Labeled
                       id={`${formId}-${channel.id}-title`}
-                      label="Title"
+                      label={tx("Title")}
                       required
                       value={channel.title}
                       invalid={Boolean(channelError && !channel.title.trim())}
@@ -446,7 +450,7 @@ function DetailsForm({
                     />
                     <Labeled
                       id={`${formId}-${channel.id}-value`}
-                      label="Value"
+                      label={tx("Value")}
                       required
                       value={channel.value}
                       placeholder="+880 ..."
@@ -455,10 +459,10 @@ function DetailsForm({
                     />
                     <Labeled
                       id={`${formId}-${channel.id}-href`}
-                      label="Link"
+                      label={tx("Link")}
                       required
                       value={channel.href}
-                      placeholder="tel:, mailto:, https://, or /page"
+                      placeholder={tx("tel:, mailto:, https://, or /page")}
                       invalid={Boolean(channelError && !channel.href.trim())}
                       onChange={(href) => update(channel.id, { href })}
                     />
@@ -479,10 +483,10 @@ function DetailsForm({
         </section>
         <section className="border-t border-neutral-100 pt-5" aria-labelledby={`${formId}-social`}>
           <h3 id={`${formId}-social`} className="text-sm font-semibold text-neutral-950">
-            Social
+            {tx("Social")}
           </h3>
           <p className="mt-1 text-sm text-neutral-500">
-            Leave a link empty to hide that icon.
+            {tx("Leave a link empty to hide that icon.")}
           </p>
           <div className="mt-3 space-y-3">
             {draft.social.map((item) => (
@@ -493,7 +497,7 @@ function DetailsForm({
                 <div className="grid gap-3 sm:grid-cols-2">
                   <Labeled
                     id={`${formId}-${item.platform}-label`}
-                    label="Label"
+                    label={tx("Label")}
                     value={item.label}
                     onChange={(label) =>
                       setDraft((current) => ({
@@ -508,7 +512,7 @@ function DetailsForm({
                   />
                   <Labeled
                     id={`${formId}-${item.platform}-href`}
-                    label="Link"
+                    label={tx("Link")}
                     value={item.href}
                     placeholder="https://"
                     onChange={(href) =>

@@ -43,8 +43,10 @@ import { FormCloseGuard } from "../../_components/form-close-guard";
 import { ImageField } from "../../_components/image-field";
 import { HomeCmsHeader } from "./home-cms-header";
 import { SectionCopyForm } from "./section-copy-form";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function CategoryTiles() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -330,8 +332,8 @@ export function CategoryTiles() {
   return (
     <div className="min-w-0 space-y-4">
       <HomeCmsHeader
-        title="Categories"
-        description="Manage categories, subcategories, and their order in the storefront menu."
+        title={tx("Categories")}
+        description={tx("Manage categories, subcategories, and their order in the storefront menu.")}
         sectionId="categories"
         extra={
           <button
@@ -340,7 +342,7 @@ export function CategoryTiles() {
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="add" className="text-[18px]" />
-            Add category
+            {tx("Add category")}
           </button>
         }
       />
@@ -353,9 +355,9 @@ export function CategoryTiles() {
 
       {missing ? (
         <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 ring-1 ring-neutral-200/90">
-          This category is no longer here.{" "}
+          {tx("This category is no longer here.")}{" "}
           <button type="button" onClick={() => setEdit(null)} className="font-medium text-primary">
-            Close
+            {tx("Close")}
           </button>
         </p>
       ) : null}
@@ -369,22 +371,22 @@ export function CategoryTiles() {
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 id="category-list-heading" className="text-base font-semibold text-neutral-950">
-                {section.heading || "Categories"}
+                {section.heading || tx("Categories")}
               </h2>
               <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-primary">
-                {tiles.length === 1 ? "1 category" : `${tiles.length} categories`}
+                {tiles.length === 1 ? tx("1 category") : `${tiles.length} categories`}
               </span>
               <span className="rounded-full bg-neutral-100 px-2.5 py-0.5 text-[11px] font-medium tabular-nums text-neutral-600">
-                {topLevelCount} top-level
+                {topLevelCount} {tx("top-level")}
               </span>
               {counts.hidden > 0 ? (
                 <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                  {counts.hidden} hidden
+                  {counts.hidden} {tx("hidden")}
                 </span>
               ) : null}
             </div>
             <p className="mt-0.5 text-xs text-neutral-500">
-              Drag within the same parent or use arrows to reorder. Hidden categories stay off the home page.
+              {tx("Drag within the same parent or use arrows to reorder. Hidden categories stay off the home page.")}
             </p>
           </div>
 
@@ -400,7 +402,7 @@ export function CategoryTiles() {
           >
             <span className="inline-flex items-center gap-1.5">
               <MaterialIcon name="tune" className="text-[16px]" />
-              Section heading
+              {tx("Section heading")}
             </span>
             <MaterialIcon
               name={headingOpen ? "expand_less" : "expand_more"}
@@ -427,7 +429,7 @@ export function CategoryTiles() {
             <div
               className="grid w-full grid-cols-3 rounded-xl bg-neutral-200/60 p-0.5 sm:inline-flex sm:w-auto sm:rounded-full"
               role="tablist"
-              aria-label="Filter by visibility"
+              aria-label={tx("Filter by visibility")}
             >
               {(
                 [
@@ -449,7 +451,7 @@ export function CategoryTiles() {
                       active ? "bg-white text-neutral-950 shadow-2xs" : "text-neutral-600 hover:text-neutral-900",
                     )}
                   >
-                    <span>{tab.label}</span>
+                    <span>{tx(tab.label)}</span>
                     <span className={cn("text-[11px] tabular-nums", active ? "text-primary" : "text-neutral-500")}>
                       {tab.count}
                     </span>
@@ -467,14 +469,14 @@ export function CategoryTiles() {
                 type="search"
                 value={query}
                 onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search by name or slug…"
-                aria-label="Search categories"
+                placeholder={tx("Search by name or slug…")}
+                aria-label={tx("Search categories")}
                 className="h-9 w-full rounded-xl border border-neutral-200 bg-white pr-8 pl-8 text-xs text-neutral-950 outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20 sm:h-8 sm:rounded-lg"
               />
               {query ? (
                 <button
                   type="button"
-                  aria-label="Clear search"
+                  aria-label={tx("Clear search")}
                   onClick={() => setQuery("")}
                   className="absolute top-1/2 right-2 grid size-5 -translate-y-1/2 place-items-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
                 >
@@ -491,9 +493,9 @@ export function CategoryTiles() {
             <span className="mx-auto grid size-10 place-items-center rounded-xl bg-neutral-100 text-neutral-400">
               <MaterialIcon name="category" className="text-[20px]" />
             </span>
-            <p className="mt-2.5 text-sm font-semibold text-neutral-950">No categories yet</p>
+            <p className="mt-2.5 text-sm font-semibold text-neutral-950">{tx("No categories yet")}</p>
             <p className="mx-auto mt-1 max-w-sm text-xs text-neutral-500">
-              Add your first category so customers can browse collections from the home page.
+              {tx("Add your first category so customers can browse collections from the home page.")}
             </p>
             <button
               type="button"
@@ -501,12 +503,12 @@ export function CategoryTiles() {
               className={cn(adminButtonClass.primary, "mt-4 h-9 px-3.5 text-xs")}
             >
               <MaterialIcon name="add" className="text-[17px]" />
-              Add category
+              {tx("Add category")}
             </button>
           </div>
         ) : shownRows.length === 0 ? (
           <div className="px-4 py-10 text-center">
-            <p className="text-xs font-medium text-neutral-600">No categories match this filter.</p>
+            <p className="text-xs font-medium text-neutral-600">{tx("No categories match this filter.")}</p>
             <button
               type="button"
               onClick={() => {
@@ -515,7 +517,7 @@ export function CategoryTiles() {
               }}
               className={cn(adminButtonClass.secondary, "mt-3 h-8 px-3 text-xs")}
             >
-              Clear filters
+              {tx("Clear filters")}
             </button>
           </div>
         ) : (
@@ -609,15 +611,15 @@ export function CategoryTiles() {
                         <span className="min-w-0 flex-1">
                           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
                             <span className="truncate text-sm font-semibold text-neutral-950 md:font-medium">
-                              {tile.label || "Untitled category"}
+                              {tile.label || tx("Untitled category")}
                             </span>
                             {!active ? (
                               <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-500">
-                                Hidden
+                                {tx("Hidden")}
                               </span>
                             ) : !tile.visible ? (
                               <span className="shrink-0 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800">
-                                Hidden by parent
+                                {tx("Hidden by parent")}
                               </span>
                             ) : null}
                           </span>
@@ -626,7 +628,7 @@ export function CategoryTiles() {
                             <span className="font-mono text-[11px] text-neutral-400">/{tile.slug}</span>
                             {" · "}
                             {tile.subtreeProductCount === 1
-                              ? "1 product"
+                              ? tx("1 product")
                               : `${tile.subtreeProductCount} products`}
                           </span>
                         </span>
@@ -668,7 +670,7 @@ export function CategoryTiles() {
                             active ? "text-emerald-700" : "text-neutral-500",
                           )}
                         >
-                          {active ? "Visible" : "Hidden"}
+                          {active ? tx("Visible") : tx("Hidden")}
                         </span>
                       </button>
 
@@ -680,13 +682,13 @@ export function CategoryTiles() {
                           onClick={() => addUnder(tile.id)}
                         />
                         <IconButton
-                          label="Move up"
+                          label={tx("Move up")}
                           icon="arrow_upward"
                           disabled={filtering || siblingIndex <= 0}
                           onClick={() => void move(tile.id, -1)}
                         />
                         <IconButton
-                          label="Move down"
+                          label={tx("Move down")}
                           icon="arrow_downward"
                           disabled={filtering || siblingIndex === siblings.length - 1}
                           onClick={() => void move(tile.id, 1)}
@@ -697,7 +699,7 @@ export function CategoryTiles() {
                           onClick={() => setEdit(tile.id)}
                         />
                         <IconButton
-                          label="Remove category"
+                          label={tx("Remove category")}
                           icon="delete"
                           danger
                           onClick={() => remove(tile)}
@@ -718,17 +720,17 @@ export function CategoryTiles() {
             <div className="flex shrink-0 items-start justify-between gap-3 border-b border-neutral-100 px-5 py-4">
               <div className="min-w-0">
                 <h2 id="category-drawer-title" className="text-base font-semibold text-neutral-950">
-                  {creating ? "Add category" : "Edit category"}
+                  {creating ? tx("Add category") : tx("Edit category")}
                 </h2>
                 <p className="mt-0.5 text-xs text-neutral-500">
-                  {creating ? "Create a category or subcategory." : "Update category details."}
+                  {creating ? tx("Create a category or subcategory.") : tx("Update category details.")}
                 </p>
               </div>
               <button
                 type="button"
                 data-form-dismiss=""
-                aria-label="Close"
-                title="Close"
+                aria-label={tx("Close")}
+                title={tx("Close")}
                 onClick={() => setEdit(null)}
                 className="grid size-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
               >
@@ -743,13 +745,13 @@ export function CategoryTiles() {
 
               <div>
                 <FieldLabel htmlFor={labelId}>
-                  Name <span className="text-red-700">*</span>
+                  {tx("Name")} <span className="text-red-700">*</span>
                 </FieldLabel>
                 <input
                   id={labelId}
                   autoFocus
                   value={draft.label}
-                  placeholder="Electronics & Gadgets"
+                  placeholder={tx("Electronics & Gadgets")}
                   onChange={(event) => {
                     setDraft({ ...draft, label: event.target.value });
                     setLabelError("");
@@ -766,14 +768,14 @@ export function CategoryTiles() {
               </div>
 
               <div>
-                <FieldLabel htmlFor={`${labelId}-parent`}>Parent category</FieldLabel>
+                <FieldLabel htmlFor={`${labelId}-parent`}>{tx("Parent category")}</FieldLabel>
                 <select
                   id={`${labelId}-parent`}
                   value={draft.parentId ?? ""}
                   onChange={(event) => setDraft({ ...draft, parentId: event.target.value || null })}
                   className={adminFieldClass}
                 >
-                  <option value="">None (top level)</option>
+                  <option value="">{tx("None (top level)")}</option>
                   {parentOptions.map(({ item, depth }) => (
                     <option key={item.id} value={item.id} disabled={item.depth >= maxDepth}>
                       {`${"\u00a0\u00a0".repeat(depth)}${depth > 0 ? "└ " : ""}${item.label || "Untitled category"}${isContentActive(item) ? "" : " (hidden)"}`}
@@ -790,16 +792,16 @@ export function CategoryTiles() {
               />
 
               <div>
-                <FieldLabel htmlFor={`${labelId}-slug`}>Slug</FieldLabel>
+                <FieldLabel htmlFor={`${labelId}-slug`}>{tx("Slug")}</FieldLabel>
                 <input
                   id={`${labelId}-slug`}
                   value={draft.slug}
                   onChange={(event) => setDraft({ ...draft, slug: event.target.value })}
-                  placeholder="Auto-generated from name"
+                  placeholder={tx("Auto-generated from name")}
                   className={adminFieldClass}
                 />
                 <p className="mt-1 text-[11px] text-neutral-500">
-                  Used in /products?category=slug. Leave blank to generate automatically.
+                  {tx("Used in /products?category=slug. Leave blank to generate automatically.")}
                 </p>
               </div>
 
@@ -814,12 +816,12 @@ export function CategoryTiles() {
                     name={seoOpen ? "expand_less" : "expand_more"}
                     className="text-[16px]"
                   />
-                  Description &amp; SEO (optional)
+                  {tx("Description &amp; SEO (optional)")}
                 </button>
                 {seoOpen ? (
                   <div className="mt-3 space-y-3">
                     <div>
-                      <FieldLabel htmlFor={`${labelId}-description`}>Description</FieldLabel>
+                      <FieldLabel htmlFor={`${labelId}-description`}>{tx("Description")}</FieldLabel>
                       <textarea
                         id={`${labelId}-description`}
                         value={draft.description}
@@ -829,7 +831,7 @@ export function CategoryTiles() {
                       />
                     </div>
                     <div>
-                      <FieldLabel htmlFor={`${labelId}-meta-title`}>SEO title</FieldLabel>
+                      <FieldLabel htmlFor={`${labelId}-meta-title`}>{tx("SEO title")}</FieldLabel>
                       <input
                         id={`${labelId}-meta-title`}
                         value={draft.metaTitle}
@@ -839,7 +841,7 @@ export function CategoryTiles() {
                       />
                     </div>
                     <div>
-                      <FieldLabel htmlFor={`${labelId}-meta-description`}>SEO description</FieldLabel>
+                      <FieldLabel htmlFor={`${labelId}-meta-description`}>{tx("SEO description")}</FieldLabel>
                       <textarea
                         id={`${labelId}-meta-description`}
                         value={draft.metaDescription}
@@ -863,7 +865,7 @@ export function CategoryTiles() {
                 onClick={() => setEdit(null)}
                 className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="button"
@@ -872,12 +874,12 @@ export function CategoryTiles() {
                 className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               >
                 {saving
-                  ? "Saving…"
+                  ? tx("Saving…")
                   : uploading
-                    ? "Uploading…"
+                    ? tx("Uploading…")
                     : creating
-                      ? "Save category"
-                      : "Save changes"}
+                      ? tx("Save category")
+                      : tx("Save changes")}
               </button>
             </div>
           </AdminFormModal>
@@ -911,12 +913,13 @@ function ReassignField({
   options: { id: string; label: string }[];
   onChange: (value: string) => void;
 }) {
+  const { tx } = useI18n();
   const [value, setValue] = useState("");
   return (
     <span className="flex flex-col gap-2">
       <label htmlFor={id}>
-        This category has {tile.childCount} subcategor{tile.childCount === 1 ? "y" : "ies"} and{" "}
-        {tile.productCount} product{tile.productCount === 1 ? "" : "s"}. Move them to:
+        {tx("This category has")} {tile.childCount} subcategor{tile.childCount === 1 ? "y" : "ies"} {tx("and")}{" "}
+        {tile.productCount} {tx("product")}{tile.productCount === 1 ? "" : "s"}{tx(". Move them to:")}
       </label>
       <select
         id={id}
@@ -927,7 +930,7 @@ function ReassignField({
         }}
         className="h-10 w-full rounded-xl border border-neutral-200 bg-white px-3 text-sm text-neutral-950 outline-none focus:border-primary focus:ring-3 focus:ring-primary/25"
       >
-        <option value="">Choose a category</option>
+        <option value="">{tx("Choose a category")}</option>
         {options.map((option) => (
           <option key={option.id} value={option.id}>
             {option.label}

@@ -23,6 +23,7 @@ import { adminButtonClass, AdminLoading } from "../../_components/admin-ui";
 import { BannerSettingsEditor } from "../_components/banner-settings-editor";
 import { HomeCmsHeader } from "../_components/home-cms-header";
 import { useAdminNotify, useConfirmDelete } from "../../_components/confirm-delete";
+import { useI18n } from "@/lib/i18n/provider";
 
 type PublishFilter = "all" | "live" | "off";
 
@@ -43,6 +44,7 @@ function heroHref(filter: PublishFilter) {
 }
 
 function HeroSlidesView() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const raw = params.get("status");
   const filter: PublishFilter = isFilter(raw) ? raw : "all";
@@ -147,8 +149,8 @@ function HeroSlidesView() {
   return (
     <div className="min-w-0">
       <HomeCmsHeader
-        title="Hero"
-        description="Manage the banner layout and slide order shown at the top of the home page."
+        title={tx("Hero")}
+        description={tx("Manage the banner layout and slide order shown at the top of the home page.")}
         sectionId="hero"
         autosave
         extra={
@@ -157,7 +159,7 @@ function HeroSlidesView() {
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="add" className="text-[18px]" />
-            New slide
+            {tx("New slide")}
           </Link>
         }
       />
@@ -174,7 +176,7 @@ function HeroSlidesView() {
         <div className="mb-3 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50/90 px-3.5 py-2.5 text-xs text-amber-900">
           <MaterialIcon name="info" className="mt-0.5 shrink-0 text-[16px] text-amber-600" />
           <p>
-            No slides are currently live. Turn on the <strong>Live</strong> switch on at least one slide to show the hero banner on your storefront.
+            {tx("No slides are currently live. Turn on the")} <strong>{tx("Live")}</strong> {tx("switch on at least one slide to show the hero banner on your storefront.")}
           </p>
         </div>
       ) : null}
@@ -185,11 +187,11 @@ function HeroSlidesView() {
           <div
             className="grid w-full grid-cols-3 rounded-xl bg-[#f5f6f8] p-1 sm:inline-flex sm:w-auto sm:rounded-full"
             role="tablist"
-            aria-label="Filter slides"
+            aria-label={tx("Filter slides")}
           >
-            <FilterPill href={heroHref("all")} label="All" count={counts.all} active={filter === "all"} />
-            <FilterPill href={heroHref("live")} label="Live" count={counts.live} active={filter === "live"} />
-            <FilterPill href={heroHref("off")} label="Hidden" count={counts.off} active={filter === "off"} />
+            <FilterPill href={heroHref("all")} label={tx("All")} count={counts.all} active={filter === "all"} />
+            <FilterPill href={heroHref("live")} label={tx("Live")} count={counts.live} active={filter === "live"} />
+            <FilterPill href={heroHref("off")} label={tx("Hidden")} count={counts.off} active={filter === "off"} />
           </div>
 
           <label className="relative block w-full sm:w-64 md:w-72">
@@ -200,15 +202,15 @@ function HeroSlidesView() {
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search slides…"
-              aria-label="Search slides"
+              placeholder={tx("Search slides…")}
+              aria-label={tx("Search slides")}
               className="h-9 w-full rounded-xl border border-neutral-200 bg-[#f5f6f8] pr-8 pl-9 text-xs text-neutral-950 outline-none placeholder:text-neutral-500 focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/20"
             />
             {query ? (
               <button
                 type="button"
                 onClick={() => setQuery("")}
-                aria-label="Clear search"
+                aria-label={tx("Clear search")}
                 className="absolute top-1/2 right-2 grid size-5 -translate-y-1/2 place-items-center rounded-full text-neutral-400 hover:bg-neutral-200/70 hover:text-neutral-700"
               >
                 <MaterialIcon name="close" className="text-[14px]" />
@@ -219,7 +221,7 @@ function HeroSlidesView() {
 
         {!canReorder && visible.length > 0 ? (
           <p className="border-b border-neutral-100 bg-[#fafbfc] px-4 py-2 text-xs text-neutral-500 sm:px-5">
-            Switch to <strong>All</strong> and clear search to change the slide order.
+            {tx("Switch to")} <strong>{tx("All")}</strong> {tx("and clear search to change the slide order.")}
           </p>
         ) : null}
 
@@ -304,6 +306,7 @@ function SlideRow({
   onMove: (direction: "earlier" | "later") => void;
   onDelete: () => void;
 }) {
+  const { tx } = useI18n();
   const isImageOnly = template === "image_only";
   const missingImage = !banner.imageSrc;
 
@@ -337,7 +340,7 @@ function SlideRow({
               ) : (
                 <span className="flex h-full flex-col items-center justify-center gap-0.5 text-[11px] text-white/55">
                   <MaterialIcon name="image_not_supported" className="text-[18px]" />
-                  No image
+                  {tx("No image")}
                 </span>
               )}
             </Link>
@@ -349,28 +352,28 @@ function SlideRow({
                 href={`/admin/home/hero/${banner.id}`}
                 className="truncate text-sm font-semibold text-neutral-950 hover:text-primary"
               >
-                {banner.title || banner.imageAlt || "Untitled slide"}
+                {banner.title || banner.imageAlt || tx("Untitled slide")}
               </Link>
               {showsFirst ? (
                 <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
-                  First slide
+                  {tx("First slide")}
                 </span>
               ) : null}
               {!banner.published ? (
                 <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-500">
-                  Hidden
+                  {tx("Hidden")}
                 </span>
               ) : null}
               {missingImage ? (
                 <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-200/80">
-                  Add image
+                  {tx("Add image")}
                 </span>
               ) : null}
             </div>
             <p className="mt-0.5 truncate text-xs text-neutral-500">
               {isImageOnly
                 ? `Link: ${banner.primaryCtaHref || "/products"}`
-                : [banner.priceLabel, banner.primaryCtaLabel].filter(Boolean).join(" · ") || "Add a price and button"}
+                : [banner.priceLabel, banner.primaryCtaLabel].filter(Boolean).join(" · ") || tx("Add a price and button")}
             </p>
           </div>
         </div>
@@ -402,34 +405,34 @@ function SlideRow({
               />
             </span>
             <span className={cn("text-[11px] font-semibold", banner.published ? "text-emerald-700" : "text-neutral-500")}>
-              {banner.published ? "Live" : "Hidden"}
+              {banner.published ? tx("Live") : tx("Hidden")}
             </span>
           </button>
 
           {/* Reorder + Edit + Delete Controls */}
           <div className="flex items-center gap-1">
             <IconButton
-              label="Move up"
+              label={tx("Move up")}
               icon="arrow_upward"
               disabled={busy || !canReorder || isFirst}
               onClick={() => onMove("earlier")}
             />
             <IconButton
-              label="Move down"
+              label={tx("Move down")}
               icon="arrow_downward"
               disabled={busy || !canReorder || isLast}
               onClick={() => onMove("later")}
             />
             <Link
               href={`/admin/home/hero/${banner.id}`}
-              title="Edit slide"
+              title={tx("Edit slide")}
               aria-label={`Edit ${banner.title || "slide"}`}
               className="inline-flex h-9 items-center gap-1 rounded-xl border border-neutral-200 bg-white px-2.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700 lg:size-9 lg:justify-center lg:rounded-full lg:border-0 lg:bg-transparent lg:px-0 lg:text-neutral-500"
             >
               <MaterialIcon name="edit" className="text-[17px]" />
-              <span className="lg:hidden">Edit</span>
+              <span className="lg:hidden">{tx("Edit")}</span>
             </Link>
-            <IconButton label="Delete slide" icon="delete" danger disabled={busy} onClick={onDelete} />
+            <IconButton label={tx("Delete slide")} icon="delete" danger disabled={busy} onClick={onDelete} />
           </div>
         </div>
       </div>
@@ -468,28 +471,29 @@ function IconButton({
 }
 
 function EmptyState({ filtered, onClear }: { filtered: boolean; onClear: () => void }) {
+  const { tx } = useI18n();
   return (
     <div className="px-5 py-14 text-center">
       <span className="mx-auto grid size-12 place-items-center rounded-2xl bg-[#f5f6f8] text-neutral-500">
         <MaterialIcon name="view_carousel" className="text-[24px]" />
       </span>
       <p className="mt-3 text-sm font-semibold text-neutral-950">
-        {filtered ? "No slides match your filter" : "No hero slides yet"}
+        {filtered ? tx("No slides match your filter") : tx("No hero slides yet")}
       </p>
       <p className="mx-auto mt-1 max-w-xs text-xs leading-relaxed text-neutral-500">
         {filtered
-          ? "Try switching back to All or clearing the search box."
-          : "Add your first slide to showcase featured offers at the top of your home page."}
+          ? tx("Try switching back to All or clearing the search box.")
+          : tx("Add your first slide to showcase featured offers at the top of your home page.")}
       </p>
       <div className="mt-5 flex flex-wrap justify-center gap-2">
         {filtered ? (
           <Link href="/admin/home/hero" onClick={onClear} className={adminButtonClass.secondary}>
-            Show all slides
+            {tx("Show all slides")}
           </Link>
         ) : (
           <Link href="/admin/home/hero/new" className={adminButtonClass.primary}>
             <MaterialIcon name="add" className="text-[18px]" />
-            New slide
+            {tx("New slide")}
           </Link>
         )}
       </div>

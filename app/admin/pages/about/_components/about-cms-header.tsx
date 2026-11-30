@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import type { ReactNode } from "react";
 
@@ -6,6 +8,7 @@ import { cn } from "@/lib/utils";
 
 import { adminButtonClass, AdminPageHeader } from "../../../_components/admin-ui";
 import { findCmsPage } from "../../../_config/cms";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function AboutCmsHeader({
   title,
@@ -18,16 +21,17 @@ export function AboutCmsHeader({
   sectionId: string;
   extra?: ReactNode;
 }) {
+  const { tx } = useI18n();
   const page = findCmsPage("about");
 
   return (
     <div>
       <nav
-        aria-label="Breadcrumb"
+        aria-label={tx("Breadcrumb")}
         className="mb-3 flex flex-wrap items-center gap-1 text-sm text-neutral-500"
       >
         <Link href="/admin/pages/about" className="font-medium hover:text-neutral-950">
-          About
+          {tx("About")}
         </Link>
         <MaterialIcon name="chevron_right" className="text-[16px] text-neutral-300" />
         <span className="font-medium text-neutral-950">{title}</span>
@@ -35,7 +39,7 @@ export function AboutCmsHeader({
       {page ? (
         <div
           className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          aria-label="About sections"
+          aria-label={tx("About sections")}
         >
           {page.sections.map((section) => {
             const active = section.id === sectionId;
@@ -51,7 +55,7 @@ export function AboutCmsHeader({
                     : "bg-white text-neutral-600 ring-1 ring-neutral-200 hover:bg-neutral-50 hover:text-neutral-950",
                 )}
               >
-                {section.label}
+                {tx(section.label)}
               </Link>
             );
           })}
@@ -68,7 +72,7 @@ export function AboutCmsHeader({
               rel="noreferrer"
               className={cn(adminButtonClass.secondary, "flex-1 justify-center sm:flex-none")}
             >
-              View on site
+              {tx("View on site")}
               <MaterialIcon name="open_in_new" className="text-[17px]" />
             </a>
             {extra}

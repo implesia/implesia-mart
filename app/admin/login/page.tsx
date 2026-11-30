@@ -45,7 +45,7 @@ function emailProblem(value: string) {
 
 export default function AdminLoginPage() {
   const router = useRouter();
-  const { t, errorText } = useI18n();
+  const { t, errorText, tx } = useI18n();
   const formErrorId = useId();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -129,7 +129,7 @@ export default function AdminLoginPage() {
                   className="text-[20px] text-[#9fe8e2]"
                 />
               </span>
-              {item.label}
+              {tx(item.label)}
             </li>
           ))}
         </ul>
@@ -194,7 +194,7 @@ export default function AdminLoginPage() {
                   autoCapitalize="none"
                   autoCorrect="off"
                   spellCheck={false}
-                  placeholder="you@implesia.com"
+                  placeholder={tx("you@implesia.com")}
                   value={email}
                   disabled={pending}
                   onChange={(event) => {
@@ -232,7 +232,7 @@ export default function AdminLoginPage() {
                   id="admin-password"
                   type={showPassword ? "text" : "password"}
                   autoComplete="current-password"
-                  placeholder="Enter your password"
+                  placeholder={tx("Enter your password")}
                   value={password}
                   disabled={pending}
                   onChange={(event) => {
@@ -284,7 +284,7 @@ export default function AdminLoginPage() {
                   id="admin-password-caps"
                   className="mt-1.5 text-xs text-amber-700"
                 >
-                  Caps Lock is on.
+                  {tx("Caps Lock is on.")}
                 </p>
               ) : null}
             </div>

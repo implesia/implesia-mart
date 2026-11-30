@@ -12,7 +12,7 @@ export default async function AdminSiteHub({
   if (!page || !SITE_CMS.some((item) => item.id === slug)) {
     return (
       <CmsNotFound
-        title="This site block is not in the CMS"
+        title={"This site block is not in the CMS"}
         href="/admin"
         back="Back to overview"
       />

@@ -55,7 +55,7 @@ function tierLabel(tier: DropshipperProfile["tier"]): string {
 }
 
 export function DropshipperShell({ children }: { children: ReactNode }) {
-  const { t } = useI18n();
+  const { t, tx } = useI18n();
   const pathname = usePathname();
   const router = useRouter();
   const { isAuthenticated, isLoading: authLoading, logout } = useCustomerAuth();
@@ -141,7 +141,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
       <div className="flex min-h-screen items-center justify-center bg-slate-50">
         <div className="flex items-center gap-2.5 text-sm font-medium text-slate-500">
           <MaterialIcon name="storefront" className="animate-pulse text-[22px] text-[#0b5e56]" />
-          Loading Partner Portal...
+          {tx("Loading Partner Portal...")}
         </div>
       </div>
     );
@@ -154,10 +154,9 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
           <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-rose-50 text-rose-600">
             <MaterialIcon name="gpp_bad" className="text-[28px]" />
           </div>
-          <h1 className="text-lg font-bold text-slate-900">Partner Account Suspended</h1>
+          <h1 className="text-lg font-bold text-slate-900">{tx("Partner Account Suspended")}</h1>
           <p className="text-sm text-slate-600">
-            Your dropshipping account (<span className="font-semibold">{profile.shopName}</span>) is
-            currently suspended.
+            {tx("Your dropshipping account (")}<span className="font-semibold">{profile.shopName}</span>{tx(") is currently suspended.")}
             {profile.rejectionReason ? ` Reason: ${profile.rejectionReason}` : ""}
           </p>
           <div className="flex justify-center gap-2.5 pt-2">
@@ -165,13 +164,13 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
               href="/dashboard/messages"
               className="rounded-xl bg-[#0b5e56] px-4 py-2 text-xs font-semibold text-white hover:bg-[#094c45]"
             >
-              Contact Support
+              {tx("Contact Support")}
             </Link>
             <Link
               href="/"
               className="rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
             >
-              Back to Store
+              {tx("Back to Store")}
             </Link>
           </div>
         </div>
@@ -345,7 +344,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
             className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-100"
           >
             <MaterialIcon name="store" className="text-[17px] text-slate-400" />
-            {!isCollapsed ? <span>Implesia Storefront</span> : null}
+            {!isCollapsed ? <span>{tx("Implesia Storefront")}</span> : null}
           </Link>
           <button
             type="button"
@@ -353,7 +352,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
             className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50"
           >
             <MaterialIcon name="logout" className="text-[17px]" />
-            {!isCollapsed ? <span>Sign Out</span> : null}
+            {!isCollapsed ? <span>{tx("Sign Out")}</span> : null}
           </button>
         </div>
       </div>
@@ -455,7 +454,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
                   type="button"
                   onClick={() => setNotifOpen((o) => !o)}
                   className="relative rounded-lg border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
-                  aria-label="Notifications"
+                  aria-label={tx("Notifications")}
                 >
                   <MaterialIcon name="notifications" className="text-[18px]" />
                   {pendingPartnerCount + incompleteCount > 0 ? (
@@ -467,13 +466,13 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
                 {notifOpen ? (
                   <div className="absolute right-0 mt-2 w-72 rounded-xl border border-slate-200 bg-white p-3 shadow-lg">
                     <div className="flex items-center justify-between border-b border-slate-100 pb-2">
-                      <span className="text-xs font-bold text-slate-900">Action Alerts</span>
+                      <span className="text-xs font-bold text-slate-900">{tx("Action Alerts")}</span>
                       <button
                         type="button"
                         onClick={() => setNotifOpen(false)}
                         className="text-[11px] text-slate-400 hover:text-slate-600"
                       >
-                        Close
+                        {tx("Close")}
                       </button>
                     </div>
                     <div className="mt-2 space-y-1.5 text-xs">
@@ -482,7 +481,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
                         onClick={() => setNotifOpen(false)}
                         className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-2 hover:bg-[#d6f7f5]/40"
                       >
-                        <span className="font-medium text-slate-700">Pending Confirmation</span>
+                        <span className="font-medium text-slate-700">{tx("Pending Confirmation")}</span>
                         <span className="rounded-full bg-[#0b5e56] px-2 py-0.5 text-[10px] font-bold text-white">
                           {pendingPartnerCount}
                         </span>
@@ -492,7 +491,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
                         onClick={() => setNotifOpen(false)}
                         className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-2 hover:bg-[#d6f7f5]/40"
                       >
-                        <span className="font-medium text-slate-700">Open Incomplete Carts</span>
+                        <span className="font-medium text-slate-700">{tx("Open Incomplete Carts")}</span>
                         <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
                           {incompleteCount}
                         </span>
@@ -508,7 +507,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
                 className="inline-flex items-center gap-1 rounded-lg bg-[#0b5e56] px-3 py-1.5 text-xs font-bold text-white shadow-xs transition hover:bg-[#094c45]"
               >
                 <MaterialIcon name="add" className="text-[15px]" />
-                <span className="hidden sm:inline">Offline Order</span>
+                <span className="hidden sm:inline">{tx("Offline Order")}</span>
               </Link>
             </div>
           </header>
@@ -527,14 +526,13 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
                 <MaterialIcon name="warning" className="text-[17px]" />
                 {subscription.in_grace_period ? (
                   <span>
-                    Your <strong>{subscription.plan.name}</strong> plan has expired and is in the{" "}
-                    <strong>3-Day Grace Period</strong>. Renew now to keep paid features active
-                    before soft downgrade to Starter.
+                    {tx("Your")} <strong>{subscription.plan.name}</strong> {tx("plan has expired and is in the")}{" "}
+                    <strong>{tx("3-Day Grace Period")}</strong>{tx(". Renew now to keep paid features active before soft downgrade to Starter.")}
                   </span>
                 ) : (
                   <span>
-                    Your <strong>{subscription.plan.name}</strong> plan expires in{" "}
-                    <strong>{subscription.days_remaining} day(s)</strong>.
+                    {tx("Your")} <strong>{subscription.plan.name}</strong> {tx("plan expires in")}{" "}
+                    <strong>{subscription.days_remaining} {tx("day(s)")}</strong>.
                   </span>
                 )}
               </div>
@@ -542,7 +540,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
                 href="/dropshipper/billing"
                 className="rounded-lg bg-[#0b5e56] px-3 py-1 text-xs font-bold text-white hover:bg-[#094c45]"
               >
-                Renew Now
+                {tx("Renew Now")}
               </Link>
             </div>
           ) : null}

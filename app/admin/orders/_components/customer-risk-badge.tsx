@@ -14,6 +14,7 @@ import {
 import { normalizeBdPhone } from "@/lib/admin/orders-desk";
 import { getCustomerReport } from "@/lib/mart-api/customer-report";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 const LOOKUP_DELAY_MS = 400;
 
@@ -36,6 +37,7 @@ export function RiskBadge({ level }: { level: CourierRiskLevel }) {
  * A failed lookup renders nothing and never disables the surrounding form.
  */
 export function CustomerRiskBadge({ phone }: { phone: string }) {
+  const { tx } = useI18n();
   const normalized = normalizeBdPhone(phone);
   const [loaded, setLoaded] = useState<{ phone: string; report: CustomerReport | null } | null>(null);
 
@@ -61,7 +63,7 @@ export function CustomerRiskBadge({ phone }: { phone: string }) {
   if (!loaded || loaded.phone !== normalized) {
     return (
       <p className="mt-2 text-[11px] font-medium text-slate-400" aria-live="polite">
-        Looking up past orders…
+        {tx("Looking up past orders…")}
       </p>
     );
   }
@@ -73,17 +75,17 @@ export function CustomerRiskBadge({ phone }: { phone: string }) {
       <p className="text-xs font-medium text-slate-700">
         {summary.ordersLabel}
         <span className="text-slate-400"> · </span>
-        Success {summary.successLabel}
+        {tx("Success")} {summary.successLabel}
       </p>
       <div className="mt-1.5 flex flex-wrap items-center gap-2">
         {summary.risk ? <RiskBadge level={loaded.report.courierCheck.riskLevel} /> : (
-          <span className="text-[11px] font-medium text-slate-500">No cached courier check</span>
+          <span className="text-[11px] font-medium text-slate-500">{tx("No cached courier check")}</span>
         )}
         <Link
           href={customerReportHref(normalized)}
           className="text-[11px] font-semibold text-indigo-600 hover:text-indigo-800"
         >
-          Full report
+          {tx("Full report")}
         </Link>
       </div>
     </div>

@@ -28,6 +28,7 @@ import {
   useReturnFocus,
   VisibilitySwitch,
 } from "./privacy-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -65,6 +66,7 @@ function draftFrom(block: PrivacyRights): Draft {
 }
 
 export function PrivacyRightsEditor() {
+  const { tx } = useI18n();
   const [rights, setRights] = useState<PrivacyRights | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -130,13 +132,13 @@ export function PrivacyRightsEditor() {
       <div className="min-w-0 space-y-4">
         <PrivacyHeader
           sectionId="rights"
-          title="Rights"
-          description="View, correct, delete, and how long data is kept."
+          title={tx("Rights")}
+          description={tx("View, correct, delete, and how long data is kept.")}
           editLabel="Edit rights"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the rights section…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the rights section…")}</p>
       </div>
     );
   }
@@ -154,20 +156,20 @@ export function PrivacyRightsEditor() {
     <div className="min-w-0 space-y-4">
       <PrivacyHeader
         sectionId="rights"
-        title="Rights"
-        description="View, correct, delete, and how long data is kept."
+        title={tx("Rights")}
+        description={tx("View, correct, delete, and how long data is kept.")}
         editLabel="Edit rights"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <PrivacyPanel
         headingId="privacy-rights-card"
-        title="Rights"
+        title={tx("Rights")}
         description={
           rights.isActive === false
             ? "Hidden on the privacy page."
@@ -177,15 +179,15 @@ export function PrivacyRightsEditor() {
       >
         {empty ? (
           <div className="rounded-2xl bg-white px-4 py-12 text-center ring-1 ring-neutral-200/90">
-            <p className="text-sm font-semibold text-neutral-950">No rights copy yet</p>
+            <p className="text-sm font-semibold text-neutral-950">{tx("No rights copy yet")}</p>
             <p className="mt-1 text-sm text-neutral-600">
-              Add a heading, rights, retention, and updates.
+              {tx("Add a heading, rights, retention, and updates.")}
             </p>
           </div>
         ) : (
           <>
             <p className="text-sm font-semibold text-neutral-950">
-              {rights.heading.trim() || "Heading"}
+              {rights.heading.trim() || tx("Heading")}
             </p>
             <ul className="mt-3 space-y-2">
               {rights.items.map((item) => (
@@ -196,7 +198,7 @@ export function PrivacyRightsEditor() {
                     item.isActive === false && "opacity-50",
                   )}
                 >
-                  {item.title || "Right"}
+                  {item.title || tx("Right")}
                   {item.isActive === false ? " · Hidden" : ""}
                 </li>
               ))}
@@ -218,6 +220,7 @@ function RightsForm({
   onClose: () => void;
   onSave: (draft: Draft) => Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(block);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -253,8 +256,8 @@ function RightsForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <PrivacyModal
         titleId="privacy-rights-modal"
-        title="Edit rights"
-        description="Customer rights, retention, and policy updates."
+        title={tx("Edit rights")}
+        description={tx("Customer rights, retention, and policy updates.")}
         size="lg"
         saving={saving}
         onClose={onClose}
@@ -266,14 +269,14 @@ function RightsForm({
         />
         <Labeled
           id={`${formId}-nav`}
-          label="Sidebar label"
+          label={tx("Sidebar label")}
           value={draft.navLabel}
           onChange={(navLabel) => setDraft({ ...draft, navLabel })}
         />
         <PrivacyIconPicker value={draft.icon} onChange={(icon) => setDraft({ ...draft, icon })} />
         <Labeled
           id={`${formId}-heading`}
-          label="Heading"
+          label={tx("Heading")}
           required
           value={draft.heading}
           invalid={Boolean(error) && !draft.heading.trim()}
@@ -284,7 +287,7 @@ function RightsForm({
         />
         <Labeled
           id={`${formId}-intro`}
-          label="Intro"
+          label={tx("Intro")}
           value={draft.intro}
           multiline
           onChange={(intro) => setDraft({ ...draft, intro })}
@@ -322,7 +325,7 @@ function RightsForm({
               />
               <Labeled
                 id={`${formId}-title-${item.id}`}
-                label="Title"
+                label={tx("Title")}
                 required
                 value={item.title}
                 onChange={(title) => {
@@ -337,7 +340,7 @@ function RightsForm({
               />
               <Labeled
                 id={`${formId}-body-${item.id}`}
-                label="Description"
+                label={tx("Description")}
                 value={item.description}
                 multiline
                 onChange={(description) =>
@@ -367,7 +370,7 @@ function RightsForm({
           </div>
         ))}
         <AddButton
-          label="Add right"
+          label={tx("Add right")}
           onClick={() =>
             setDraft((current) => ({
               ...current,
@@ -376,16 +379,16 @@ function RightsForm({
           }
         />
         <section className="space-y-3 border-t border-neutral-100 pt-5">
-          <h3 className="text-sm font-semibold text-neutral-950">Retention</h3>
+          <h3 className="text-sm font-semibold text-neutral-950">{tx("Retention")}</h3>
           <Labeled
             id={`${formId}-keep-title`}
-            label="Title"
+            label={tx("Title")}
             value={draft.retentionTitle}
             onChange={(retentionTitle) => setDraft({ ...draft, retentionTitle })}
           />
           <Labeled
             id={`${formId}-keep-body`}
-            label="Body"
+            label={tx("Body")}
             value={draft.retentionBody}
             multiline
             onChange={(retentionBody) => setDraft({ ...draft, retentionBody })}
@@ -397,16 +400,16 @@ function RightsForm({
           />
         </section>
         <section className="space-y-3 border-t border-neutral-100 pt-5">
-          <h3 className="text-sm font-semibold text-neutral-950">Updates</h3>
+          <h3 className="text-sm font-semibold text-neutral-950">{tx("Updates")}</h3>
           <Labeled
             id={`${formId}-update-title`}
-            label="Title"
+            label={tx("Title")}
             value={draft.updatesTitle}
             onChange={(updatesTitle) => setDraft({ ...draft, updatesTitle })}
           />
           <Labeled
             id={`${formId}-update-body`}
-            label="Body"
+            label={tx("Body")}
             value={draft.updatesBody}
             multiline
             onChange={(updatesBody) => setDraft({ ...draft, updatesBody })}

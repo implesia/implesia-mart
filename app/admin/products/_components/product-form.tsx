@@ -98,6 +98,7 @@ import {
   formatCostPriceInput,
   formatMarginTaka,
 } from "@/lib/admin/cost-price";
+import { useI18n } from "@/lib/i18n/provider";
 
 const SECTIONS = [
   { id: "product-information", label: "Product information" },
@@ -525,6 +526,7 @@ function firstErrorSection(errors: FieldErrors): SectionId | null {
 }
 
 export function ProductForm({ product }: { product?: AdminProduct }) {
+  const { tx } = useI18n();
   const router = useRouter();
   const formId = useId();
   const [form, setForm] = useState<FormState>(() => toForm(product));
@@ -927,7 +929,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
       description: (
         <>
           <span className="font-semibold text-neutral-800">“{product.title}”</span>{" "}
-          will be removed from the catalog and the store. This cannot be undone.
+          {tx("will be removed from the catalog and the store. This cannot be undone.")}
         </>
       ),
       successMessage: "Product deleted",
@@ -988,7 +990,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
         >
           <p className="flex items-center gap-2 font-semibold text-red-800">
             <MaterialIcon name="error" className="text-[18px]" />
-            {bengaliDigits(serverErrors.length)}টা সমস্যা আছে, ঠিক করে আবার চেষ্টা করুন
+            {bengaliDigits(serverErrors.length)}{tx("টা সমস্যা আছে, ঠিক করে আবার চেষ্টা করুন")}
           </p>
           <ul className="mt-2.5 space-y-2 pl-1">
             {serverErrors.map((item, index) => (
@@ -1025,7 +1027,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
         >
           <p className="flex items-center gap-2 font-semibold">
             <MaterialIcon name="error" className="text-[18px]" />
-            {bengaliDigits(serverErrors.length)}টা সমস্যা আছে, ঠিক করে আবার চেষ্টা করুন
+            {bengaliDigits(serverErrors.length)}{tx("টা সমস্যা আছে, ঠিক করে আবার চেষ্টা করুন")}
           </p>
           <ul className="mt-2 space-y-1.5 pl-6">
             {serverErrors.map((item, index) => (
@@ -1059,13 +1061,13 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                 : "bg-neutral-100 text-neutral-600 ring-neutral-200",
             )}
           >
-            {form.published ? "Published" : "Draft"}
+            {form.published ? tx("Published") : tx("Draft")}
           </span>
           <StockStatusBadge status={form.status} />
           {form.featured ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-1 text-xs font-semibold text-amber-800 ring-1 ring-amber-200">
               <MaterialIcon name="star" className="text-[12px]" />
-              Featured
+              {tx("Featured")}
             </span>
           ) : null}
           <Link
@@ -1073,7 +1075,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
             target="_blank"
             className="text-xs font-semibold text-primary hover:underline"
           >
-            View on site ↗
+            {tx("View on site ↗")}
           </Link>
           {product.id ? (
             <button
@@ -1081,7 +1083,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
               onClick={removeProduct}
               className="ml-auto h-8 rounded-full px-3 text-xs font-medium text-neutral-500 transition-colors hover:bg-red-50 hover:text-red-600"
             >
-              Delete
+              {tx("Delete")}
             </button>
           ) : null}
         </div>
@@ -1089,7 +1091,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
 
       <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1fr)_16.5rem] xl:grid-cols-[11rem_minmax(0,1fr)_17.5rem]">
       <nav
-        aria-label="Product sections"
+        aria-label={tx("Product sections")}
         className="sticky top-20 hidden self-start xl:block"
       >
         <div className="rounded-2xl border border-neutral-200/70 bg-white/60 p-2 shadow-sm backdrop-blur">
@@ -1100,7 +1102,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                   active={active === section.id}
                   onClick={() => scrollToSection(section.id)}
                 >
-                  {section.label}
+                  {tx(section.label)}
                 </SectionLink>
               </li>
             ))}
@@ -1124,7 +1126,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                       : "bg-white text-neutral-600 ring-1 ring-neutral-200 hover:bg-neutral-50",
                   )}
                 >
-                  {section.label}
+                  {tx(section.label)}
                 </button>
               ))}
             </div>
@@ -1133,19 +1135,19 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           <FormSection
             invalid={serverFor("title", "subtitle").length > 0}
             id="product-information"
-            title="Product information"
-            description="Name is required. Subtitle is the short catalog line. Tagline and description are the product page copy."
+            title={tx("Product information")}
+            description={tx("Name is required. Subtitle is the short catalog line. Tagline and description are the product page copy.")}
           >
             <div className="grid gap-4">
               <div>
                 <FieldLabel htmlFor={`${formId}-title`}>
-                  Product name <RequiredMark />
+                  {tx("Product name")} <RequiredMark />
                 </FieldLabel>
                 <input
                   id={`${formId}-title`}
                   value={form.title}
                   onChange={(event) => setField("title", event.target.value)}
-                  placeholder="Sunset projection lamp"
+                  placeholder={tx("Sunset projection lamp")}
                   aria-invalid={
                     errors.title || serverFor("title").length ? true : undefined
                   }
@@ -1172,12 +1174,12 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                 />
               </div>
               <div>
-                <FieldLabel htmlFor={`${formId}-subtitle`}>Subtitle</FieldLabel>
+                <FieldLabel htmlFor={`${formId}-subtitle`}>{tx("Subtitle")}</FieldLabel>
                 <input
                   id={`${formId}-subtitle`}
                   value={form.subtitle}
                   onChange={(event) => setField("subtitle", event.target.value)}
-                  placeholder="Short line under the name"
+                  placeholder={tx("Short line under the name")}
                   aria-invalid={serverFor("subtitle").length ? true : undefined}
                   aria-describedby={
                     serverFor("subtitle").length ? `${formId}-server-subtitle` : undefined
@@ -1203,10 +1205,10 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           <FormSection
             invalid={serverFor("images").length > 0}
             id="product-media"
-            title="Media"
-            description="The main image is the catalog thumbnail. Gallery images are the product page photos. JPG, PNG, WEBP, GIF, or AVIF, up to 5 MB."
+            title={tx("Media")}
+            description={tx("The main image is the catalog thumbnail. Gallery images are the product page photos. JPG, PNG, WEBP, GIF, or AVIF, up to 5 MB.")}
           >
-            <p className="mb-1.5 text-sm font-medium text-neutral-700">Main image</p>
+            <p className="mb-1.5 text-sm font-medium text-neutral-700">{tx("Main image")}</p>
             <ImageField
               label=""
               variant="tile"
@@ -1219,12 +1221,12 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
             <ServerFieldErrors id={`${formId}-server-images`} items={serverFor("images")} />
             {!form.imageSrc ? (
               <p className="mt-2 text-sm text-neutral-500">
-                Add a product image before publishing. A draft can be saved without one.
+                {tx("Add a product image before publishing. A draft can be saved without one.")}
               </p>
             ) : null}
             <div className="mt-3">
               <FieldLabel htmlFor={`${formId}-image-alt`}>
-                Image description
+                {tx("Image description")}
               </FieldLabel>
               <input
                 id={`${formId}-image-alt`}
@@ -1232,13 +1234,12 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                 onChange={(event) =>
                   setContent({ ...form.content, imageAlt: event.target.value })
                 }
-                placeholder="Used as the image description on the product page"
+                placeholder={tx("Used as the image description on the product page")}
                 className={adminFieldClass}
               />
               {form.imageSrc && !form.content.imageAlt.trim() ? (
                 <p className="mt-1 text-xs text-neutral-500">
-                  Empty: the product name is used. A short description of the photo helps
-                  image search and screen readers.
+                  {tx("Empty: the product name is used. A short description of the photo helps image search and screen readers.")}
                 </p>
               ) : null}
             </div>
@@ -1261,22 +1262,21 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
               ).length > 0
             }
             id="product-pricing"
-            title="Pricing"
-            description="Enter the regular price and a base discount %. The selling price is worked out for you. Quantity discounts add more on top. Amounts are in taka."
+            title={tx("Pricing")}
+            description={tx("Enter the regular price and a base discount %. The selling price is worked out for you. Quantity discounts add more on top. Amounts are in taka.")}
           >
             {variantMode ? (
               <p
                 className="mb-4 rounded-xl bg-[#f5f6f8] px-3 py-2.5 text-sm text-neutral-600"
                 data-testid="pricing-from-variants"
               >
-                This product has variants, so its price comes from them. The product list shows the lowest
-                available variant price. Edit prices under Variants.
+                {tx("This product has variants, so its price comes from them. The product list shows the lowest available variant price. Edit prices under Variants.")}
               </p>
             ) : null}
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <FieldLabel htmlFor={`${formId}-price`}>
-                  Regular price <RequiredMark />
+                  {tx("Regular price")} <RequiredMark />
                 </FieldLabel>
                 <input
                   id={`${formId}-price`}
@@ -1302,7 +1302,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                 />
               </div>
               <div>
-                <FieldLabel htmlFor={`${formId}-base`}>Base discount %</FieldLabel>
+                <FieldLabel htmlFor={`${formId}-base`}>{tx("Base discount %")}</FieldLabel>
                 <input
                   id={`${formId}-base`}
                   inputMode="decimal"
@@ -1326,7 +1326,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                 />
               </div>
               <div>
-                <FieldLabel htmlFor={`${formId}-unit`}>Price note</FieldLabel>
+                <FieldLabel htmlFor={`${formId}-unit`}>{tx("Price note")}</FieldLabel>
                 <input
                   id={`${formId}-unit`}
                   value={form.content.unitLabel}
@@ -1336,12 +1336,11 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                       unitLabel: event.target.value,
                     })
                   }
-                  placeholder="Optional, such as শুরু"
+                  placeholder={tx("Optional, such as শুরু")}
                   className={adminFieldClass}
                 />
                 <p className="mt-1.5 text-xs text-neutral-500">
-                  Shown beside the price on the product page. Leave blank for a
-                  normal price.
+                  {tx("Shown beside the price on the product page. Leave blank for a normal price.")}
                 </p>
               </div>
             </div>
@@ -1351,7 +1350,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                   id={`${formId}-selling-label`}
                   className="mb-1.5 text-sm font-medium text-neutral-700"
                 >
-                  Selling price
+                  {tx("Selling price")}
                 </p>
                 <output
                   htmlFor={`${formId}-price ${formId}-base`}
@@ -1368,14 +1367,14 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                 </output>
                 <p className="mt-1.5 text-xs text-neutral-500">
                   {variantMode
-                    ? "Lowest active variant price. Customers see each variant's own price."
+                    ? tx("Lowest active variant price. Customers see each variant's own price.")
                     : discount != null
                       ? `${percentText(parsePercent(form.baseDiscount) ?? 0)}% off ${formatTaka(compareNumber)}. Customers see this price.`
-                      : "Quantity-1 price after the base discount. Customers see this."}
+                      : tx("Quantity-1 price after the base discount. Customers see this.")}
                 </p>
               </div>
               <div>
-                <FieldLabel htmlFor={`${formId}-cost`}>কেনা দাম (Cost price)</FieldLabel>
+                <FieldLabel htmlFor={`${formId}-cost`}>{tx("কেনা দাম (Cost price)")}</FieldLabel>
                 <div className="relative">
                   <span
                     aria-hidden
@@ -1412,7 +1411,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                   items={serverFor("costPrice")}
                 />
                 <p id={`${formId}-cost-hint`} className="mt-1.5 text-xs text-neutral-500">
-                  শুধু অ্যাডমিন দেখবে, কাস্টমার দেখবে না।
+                  {tx("শুধু অ্যাডমিন দেখবে, কাস্টমার দেখবে না।")}
                 </p>
                 {margin ? (
                   <p
@@ -1431,7 +1430,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                           : "bg-neutral-100 text-neutral-600",
                     )}
                   >
-                    {margin.profit < 0 ? "ক্ষতি (Loss)" : "লাভ (Profit)"}{" "}
+                    {margin.profit < 0 ? tx("ক্ষতি (Loss)") : tx("লাভ (Profit)")}{" "}
                     {formatMarginTaka(margin.profit)}
                     {margin.percent == null
                       ? " (বিক্রয় মূল্য ০)"
@@ -1442,11 +1441,10 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
             </div>
             <fieldset className="mt-5 border-t border-neutral-100 pt-4">
               <legend className="text-sm font-medium text-neutral-800">
-                Quantity discounts
+                {tx("Quantity discounts")}
               </legend>
               <p className="mt-1 text-xs text-neutral-500">
-                Buying more pieces adds an extra % on the regular price, on top of the base
-                discount.
+                {tx("Buying more pieces adds an extra % on the regular price, on top of the base discount.")}
               </p>
               <div className="mt-3 flex flex-wrap gap-2" role="radiogroup">
                 {(
@@ -1495,17 +1493,17 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
 
           <FormSection
             id="product-dropshipping"
-            title="Dropshipping Settings"
-            description="Enable this product for approved dropshipping partners and set wholesale & selling price guardrails."
+            title={tx("Dropshipping Settings")}
+            description={tx("Enable this product for approved dropshipping partners and set wholesale & selling price guardrails.")}
           >
             <div className="space-y-4">
               <label className="flex cursor-pointer items-center justify-between gap-3 rounded-lg border border-neutral-200 bg-neutral-50/70 px-3.5 py-2.5">
                 <div>
                   <span className="block text-sm font-semibold text-neutral-900">
-                    Allow Dropshipping
+                    {tx("Allow Dropshipping")}
                   </span>
                   <span className="block text-xs text-neutral-500">
-                    Make this product visible in the partner wholesale catalog.
+                    {tx("Make this product visible in the partner wholesale catalog.")}
                   </span>
                 </div>
                 <input
@@ -1521,7 +1519,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                   <div className="grid gap-3 sm:grid-cols-3">
                     <div>
                       <FieldLabel htmlFor={`${formId}-dropship-price`}>
-                        Dropship Wholesale Price (BDT)
+                        {tx("Dropship Wholesale Price (BDT)")}
                       </FieldLabel>
                       <input
                         id={`${formId}-dropship-price`}
@@ -1531,12 +1529,12 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                         value={form.dropshipPrice}
                         onChange={(e) => setField("dropshipPrice", e.target.value)}
                         className={adminFieldClass}
-                        placeholder="e.g. 500"
+                        placeholder={tx("e.g. 500")}
                       />
                     </div>
                     <div>
                       <FieldLabel htmlFor={`${formId}-min-sell-price`}>
-                        Min Selling Price (BDT)
+                        {tx("Min Selling Price (BDT)")}
                       </FieldLabel>
                       <input
                         id={`${formId}-min-sell-price`}
@@ -1546,12 +1544,12 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                         value={form.minSellPrice}
                         onChange={(e) => setField("minSellPrice", e.target.value)}
                         className={adminFieldClass}
-                        placeholder="Optional floor"
+                        placeholder={tx("Optional floor")}
                       />
                     </div>
                     <div>
                       <FieldLabel htmlFor={`${formId}-max-sell-price`}>
-                        Max Selling Price (BDT)
+                        {tx("Max Selling Price (BDT)")}
                       </FieldLabel>
                       <input
                         id={`${formId}-max-sell-price`}
@@ -1561,7 +1559,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                         value={form.maxSellPrice}
                         onChange={(e) => setField("maxSellPrice", e.target.value)}
                         className={adminFieldClass}
-                        placeholder="Optional ceiling"
+                        placeholder={tx("Optional ceiling")}
                       />
                     </div>
                   </div>
@@ -1582,7 +1580,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                         )}
                       >
                         <span>
-                          Implesia Mart Net Wholesale Margin (Dropship Price − Cost Price):
+                          {tx("Implesia Mart Net Wholesale Margin (Dropship Price − Cost Price):")}
                         </span>
                         <span className="font-bold tabular-nums">
                           {netMargin >= 0 ? "+" : ""}
@@ -1599,8 +1597,8 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           <FormSection
             invalid={serverFor("quantity", "weight_grams", "status", "orderLimits").length > 0}
             id="product-inventory"
-            title="Inventory"
-            description="Stock status, product weight for delivery calculation, and quantity limits."
+            title={tx("Inventory")}
+            description={tx("Stock status, product weight for delivery calculation, and quantity limits.")}
           >
             {product?.id ? (
               <ProductStockPanel
@@ -1644,7 +1642,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
             ) : null}
             <div>
               <p className="mb-1.5 text-sm font-medium text-neutral-700">
-                Stock status
+                {tx("Stock status")}
               </p>
               <div className="grid grid-cols-3 gap-2">
                 {(["available", "sold-out", "coming-soon"] as const).map(
@@ -1661,7 +1659,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                           : "bg-[#f5f6f8] text-neutral-500 ring-1 ring-transparent hover:bg-neutral-100",
                       )}
                     >
-                      {ADMIN_STOCK_STATUS_LABEL[status]}
+                      {tx(ADMIN_STOCK_STATUS_LABEL[status])}
                     </button>
                   ),
                 )}
@@ -1669,21 +1667,21 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
               <ServerFieldErrors id={`${formId}-server-status`} items={serverFor("status")} />
               <p className="mt-2 text-xs text-neutral-500">
                 {form.status === "available"
-                  ? "In stock. Catalog products with this status can be added to cart."
+                  ? tx("In stock. Catalog products with this status can be added to cart.")
                   : form.status === "sold-out"
-                    ? "Sold out. Catalog products with this status cannot be added to cart."
-                    : "Coming soon. Catalog products with this status cannot be added to cart."}
+                    ? tx("Sold out. Catalog products with this status cannot be added to cart.")
+                    : tx("Coming soon. Catalog products with this status cannot be added to cart.")}
               </p>
             </div>
             <div className="mt-4">
-              <FieldLabel htmlFor={`${formId}-qty`}>Quantity</FieldLabel>
+              <FieldLabel htmlFor={`${formId}-qty`}>{tx("Quantity")}</FieldLabel>
               <input
                 id={`${formId}-qty`}
                 inputMode="numeric"
                 value={shownQuantity}
                 disabled={variantMode}
                 onChange={(event) => setField("quantity", event.target.value)}
-                placeholder="Blank = made to order"
+                placeholder={tx("Blank = made to order")}
                 aria-invalid={errors.quantity || serverFor("quantity").length ? true : undefined}
                 aria-describedby={
                   errors.quantity ? `${formId}-qty-error` : `${formId}-qty-hint`
@@ -1704,16 +1702,16 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                   className="mt-1.5 text-xs text-neutral-500"
                 >
                   {variantMode
-                    ? "Total of the available variants. Edit stock under Variants."
+                    ? tx("Total of the available variants. Edit stock under Variants.")
                     : form.quantity.trim()
                       ? `${form.quantity.trim()} in stock in the product list.`
-                      : "Blank is saved as made to order."}
+                      : tx("Blank is saved as made to order.")}
                 </p>
               ) : null}
             </div>
             <div className="mt-4">
               <FieldLabel htmlFor={`${formId}-weight`}>
-                Product Weight {isNewProduct ? <RequiredMark /> : null}
+                {tx("Product Weight")} {isNewProduct ? <RequiredMark /> : null}
               </FieldLabel>
               <div className="flex items-stretch gap-2">
                 <input
@@ -1737,7 +1735,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                 />
                 <div
                   role="group"
-                  aria-label="Weight unit"
+                  aria-label={tx("Weight unit")}
                   className="inline-flex shrink-0 overflow-hidden rounded-xl border border-neutral-200 bg-neutral-50 p-0.5"
                 >
                   {(["g", "kg"] as const).map((unit) => {
@@ -1784,26 +1782,25 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                 <p id={`${formId}-weight-hint`} className="mt-1.5 text-xs text-neutral-500">
                   {weightShippingPreview ? (
                     <span className="font-medium text-neutral-700">
-                      Estimated shipping: Inside Dhaka ৳
-                      {weightShippingPreview.inside.totalFee.toLocaleString("en-US")} · Outside
-                      Dhaka ৳{weightShippingPreview.outside.totalFee.toLocaleString("en-US")}
+                      {tx("Estimated shipping: Inside Dhaka ৳")}
+                      {weightShippingPreview.inside.totalFee.toLocaleString("en-US")} {tx("· Outside Dhaka ৳")}{weightShippingPreview.outside.totalFee.toLocaleString("en-US")}
                       {deliveryRates && deliveryRates.packagingWeightGrams > 0
                         ? ` (incl. ${formatWeight(deliveryRates.packagingWeightGrams)} packaging)`
                         : ""}
                     </span>
                   ) : (
-                    "Used for weight-based courier charges (stored in exact grams)."
+                    tx("Used for weight-based courier charges (stored in exact grams).")
                   )}
                 </p>
               ) : null}
             </div>
             <div className="mt-4">
               <p className="mb-1.5 text-sm font-medium text-neutral-700">
-                Order limits per customer
+                {tx("Order limits per customer")}
               </p>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <FieldLabel htmlFor={`${formId}-min-order`}>Minimum</FieldLabel>
+                  <FieldLabel htmlFor={`${formId}-min-order`}>{tx("Minimum")}</FieldLabel>
                   <input
                     id={`${formId}-min-order`}
                     inputMode="numeric"
@@ -1818,12 +1815,12 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                   />
                 </div>
                 <div>
-                  <FieldLabel htmlFor={`${formId}-max-order`}>Maximum</FieldLabel>
+                  <FieldLabel htmlFor={`${formId}-max-order`}>{tx("Maximum")}</FieldLabel>
                   <input
                     id={`${formId}-max-order`}
                     inputMode="numeric"
                     value={form.maxOrderMode === "custom" ? form.maxOrder : ""}
-                    placeholder="Store-wide limit"
+                    placeholder={tx("Store-wide limit")}
                     disabled={form.maxOrderMode !== "custom"}
                     onChange={(event) => setField("maxOrder", event.target.value)}
                     aria-invalid={errors.orderLimits || serverFor("orderLimits").length ? true : undefined}
@@ -1839,7 +1836,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
               <div
                 className="mt-2 flex flex-wrap gap-2"
                 role="radiogroup"
-                aria-label="Maximum per order"
+                aria-label={tx("Maximum per order")}
                 data-testid="max-order-mode"
               >
                 {(
@@ -1878,13 +1875,12 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                 id={`${formId}-order-limits-hint`}
                 className="mt-1.5 text-xs text-neutral-500"
               >
-                Units a customer can put in one cart line. Without a custom maximum the store-wide
-                limit applies; stock still caps it. The API checks these limits at cart and order time.
+                {tx("Units a customer can put in one cart line. Without a custom maximum the store-wide limit applies; stock still caps it. The API checks these limits at cart and order time.")}
               </p>
             </div>
             <div className="mt-4">
               <FieldLabel htmlFor={`${formId}-stock-label`}>
-                Availability note
+                {tx("Availability note")}
               </FieldLabel>
               <input
                 id={`${formId}-stock-label`}
@@ -1895,20 +1891,19 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                     stockLabel: event.target.value,
                   })
                 }
-                placeholder="স্টকে আছে"
+                placeholder={tx("স্টকে আছে")}
                 className={adminFieldClass}
               />
               <p className="mt-1.5 text-xs text-neutral-500">
-                Shown next to the price when the product is in stock. Sold out
-                and coming soon replace this note on the product page.
+                {tx("Shown next to the price when the product is in stock. Sold out and coming soon replace this note on the product page.")}
               </p>
             </div>
           </FormSection>
 
           <FormSection
             id="product-options"
-            title="Options"
-            description="Color, size, or any other choice. The customer picks one value from each group before ordering."
+            title={tx("Options")}
+            description={tx("Color, size, or any other choice. The customer picks one value from each group before ordering.")}
           >
             <ProductOptionsFields content={form.content} onChange={setContent} />
           </FormSection>
@@ -1916,8 +1911,8 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           <FormSection
             invalid={serverFor("variants").length > 0}
             id="product-variants"
-            title="Variants"
-            description="Price, stock, and SKU for each combination of options."
+            title={tx("Variants")}
+            description={tx("Price, stock, and SKU for each combination of options.")}
           >
             <ServerFieldErrors
               id={`${formId}-server-variants`}
@@ -1938,8 +1933,8 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           <FormSection
             invalid={serverFor("content").length > 0}
             id="product-details"
-            title="Product details"
-            description="Content for the product page: highlights, the details tab, specifications, and questions. Reviews stay as they are."
+            title={tx("Product details")}
+            description={tx("Content for the product page: highlights, the details tab, specifications, and questions. Reviews stay as they are.")}
           >
             <ServerFieldErrors
               id={`${formId}-server-content`}
@@ -1957,12 +1952,12 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
           <FormSection
             invalid={serverFor("category", "supplier", "badges").length > 0}
             id="product-organization"
-            title="Organization"
-            description="Category is required. Supplier and badges are optional."
+            title={tx("Organization")}
+            description={tx("Category is required. Supplier and badges are optional.")}
           >
             <div>
               <p className="mb-1.5 text-sm font-medium text-neutral-700">
-                Category <RequiredMark />
+                {tx("Category")} <RequiredMark />
               </p>
               <CategoryCascade
                 value={form.categoryRefId}
@@ -1982,8 +1977,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                 fixOnly
               />
               <p className="mt-1.5 text-xs text-neutral-500">
-                Pick a category, then a subcategory if there is one. The product shows up under every
-                level above the one you choose.
+                {tx("Pick a category, then a subcategory if there is one. The product shows up under every level above the one you choose.")}
               </p>
             </div>
             <div className="mt-4">
@@ -2013,7 +2007,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
             invalid={Boolean(errors.slug) || serverFor("slug", "seo").length > 0}
             id="product-seo"
             title="SEO"
-            description="How the product shows in Google and in shared links. Leave empty to use the name and description."
+            description={tx("How the product shows in Google and in shared links. Leave empty to use the name and description.")}
           >
             <ProductSeoFields
               formId={formId}
@@ -2046,7 +2040,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
         <aside className="min-w-0 space-y-4 lg:sticky lg:top-20">
         <section
           className="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-neutral-200/90"
-          aria-label="Catalog preview"
+          aria-label={tx("Catalog preview")}
         >
           <div className="relative aspect-[4/3] bg-gradient-to-br from-neutral-100 to-neutral-50">
             {form.imageSrc ? (
@@ -2062,14 +2056,14 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
               <div className="grid h-full place-items-center">
                 <div className="flex flex-col items-center gap-1.5 text-sm text-neutral-500">
                   <MaterialIcon name="image" className="text-[28px] text-neutral-400" />
-                  No image yet
+                  {tx("No image yet")}
                 </div>
               </div>
             )}
           </div>
           <div className="space-y-2 border-t border-neutral-100 px-4 py-3.5">
             <p className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
-              Catalog preview
+              {tx("Catalog preview")}
             </p>
             <div className="flex flex-wrap items-center gap-1.5">
               <StockStatusBadge status={form.status} />
@@ -2095,7 +2089,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
               )}
             </div>
             <p className="text-base font-semibold leading-snug text-neutral-950">
-              {form.title.trim() || "Product name"}
+              {form.title.trim() || tx("Product name")}
             </p>
             {form.subtitle.trim() ? (
               <p className="text-sm leading-snug text-neutral-500">
@@ -2103,11 +2097,11 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
               </p>
             ) : null}
             <p className="text-xs text-neutral-500">
-              {form.categoryTrail || "No category yet"}
+              {form.categoryTrail || tx("No category yet")}
             </p>
             <p className="flex items-baseline gap-2 pt-0.5">
               <span className="text-lg font-semibold tabular-nums text-neutral-950">
-                {priceReady ? formatTaka(priceNumber) : "৳—"}
+                {priceReady ? formatTaka(priceNumber) : tx("৳—")}
               </span>
               {discount != null ? (
                 <span className="text-sm text-neutral-500 line-through tabular-nums">
@@ -2121,17 +2115,17 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
         <FormSection
           invalid={serverFor("publishing").length > 0}
           id="product-publishing"
-          title="Publishing"
-          description="Draft and Published are the catalog states. Featured adds a label in the product list."
+          title={tx("Publishing")}
+          description={tx("Draft and Published are the catalog states. Featured adds a label in the product list.")}
         >
           <div className="space-y-2">
             <div className="flex items-start justify-between gap-3 rounded-xl border border-neutral-200/80 bg-neutral-50 px-3.5 py-3">
               <div className="min-w-0">
-                <p className="text-sm font-medium text-neutral-800">Status</p>
+                <p className="text-sm font-medium text-neutral-800">{tx("Status")}</p>
                 <p className="text-xs leading-relaxed text-neutral-500">
                   {form.published
-                    ? "Customers can see this product. Move to draft to hide it."
-                    : "Only admins can see a draft. Publish to show it on the store."}
+                    ? tx("Customers can see this product. Move to draft to hide it.")
+                    : tx("Only admins can see a draft. Publish to show it on the store.")}
                 </p>
               </div>
               <span
@@ -2142,12 +2136,12 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
                     : "bg-neutral-200/70 text-neutral-700 ring-1 ring-neutral-300/60",
                 )}
               >
-                {form.published ? "Published" : "Draft"}
+                {form.published ? tx("Published") : tx("Draft")}
               </span>
             </div>
             <Toggle
-              label="Featured"
-              hint="Shows a Featured label in the product list."
+              label={tx("Featured")}
+              hint={tx("Shows a Featured label in the product list.")}
               checked={form.featured}
               onChange={(checked) => setField("featured", checked)}
             />
@@ -2156,7 +2150,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
         <div className="mt-4 border-t border-neutral-100 pt-4">
           <div className="flex items-center justify-between">
             <p className="text-sm font-semibold text-neutral-800">
-              Setup {setupDone} of 4
+              {tx("Setup")} {setupDone} {tx("of 4")}
             </p>
             <div className="h-1.5 w-24 overflow-hidden rounded-full bg-neutral-200">
               <div
@@ -2165,13 +2159,13 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
               />
             </div>
           </div>
-          <ul className="mt-2.5 space-y-1.5" aria-label="Required details">
-            <CheckRow done={Boolean(form.title.trim())} label="Product name" />
-            <CheckRow done={priceReady && !issues.price} label="Selling price" />
-            <CheckRow done={Boolean(form.imageSrc)} label="Main image" optional />
+          <ul className="mt-2.5 space-y-1.5" aria-label={tx("Required details")}>
+            <CheckRow done={Boolean(form.title.trim())} label={tx("Product name")} />
+            <CheckRow done={priceReady && !issues.price} label={tx("Selling price")} />
+            <CheckRow done={Boolean(form.imageSrc)} label={tx("Main image")} optional />
             <CheckRow
               done={Boolean(form.content.description.trim())}
-              label="Product description"
+              label={tx("Product description")}
               optional
             />
           </ul>
@@ -2202,7 +2196,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
             onClick={() => requestLeave("/admin/products")}
             className={adminButtonClass.secondary}
           >
-            Cancel
+            {tx("Cancel")}
           </button>
           <p
             className="min-w-0 flex-1 truncate text-sm text-neutral-500"
@@ -2217,7 +2211,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
             disabled={saving || uploading}
             className={adminButtonClass.secondary}
           >
-            {product?.published ? "Move to draft" : product ? "Save draft" : "Save as Draft"}
+            {product?.published ? tx("Move to draft") : product ? tx("Save draft") : tx("Save as Draft")}
           </button>
           <button
             type="submit"
@@ -2226,7 +2220,7 @@ export function ProductForm({ product }: { product?: AdminProduct }) {
             disabled={saving || uploading}
             className={adminButtonClass.primary}
           >
-            {saving ? "Saving…" : product?.published ? "Save changes" : "Publish"}
+            {saving ? tx("Saving…") : product?.published ? tx("Save changes") : tx("Publish")}
           </button>
         </div>
       </div>
@@ -2336,12 +2330,13 @@ function SectionLink({
 }
 
 function RequiredMark() {
+  const { tx } = useI18n();
   return (
     <>
       <span className="ml-0.5 text-red-600" aria-hidden>
         *
       </span>
-      <span className="sr-only">required</span>
+      <span className="sr-only">{tx("required")}</span>
     </>
   );
 }
@@ -2411,6 +2406,7 @@ function CheckRow({
   label: string;
   optional?: boolean;
 }) {
+  const { tx } = useI18n();
   return (
     <li
       className={cn(
@@ -2441,7 +2437,7 @@ function CheckRow({
             : "bg-amber-100 text-amber-800",
         )}
       >
-        {optional ? "Optional" : "Required"}
+        {optional ? tx("Optional") : tx("Required")}
       </span>
     </li>
   );

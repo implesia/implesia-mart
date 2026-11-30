@@ -28,6 +28,7 @@ import { formatWeight } from "@/lib/weight";
 import { AdminNotice, AdminPageHeader, adminFieldClass } from "../../_components/admin-ui";
 import { useAdminPermissions } from "../../_components/use-admin-permissions";
 import { OriginBadge } from "./order-badges";
+import { useI18n } from "@/lib/i18n/provider";
 
 function isSteadfastBooked(order: MartOrder, localCids: Record<string, string>): boolean {
   if (localCids[order.id]) return true;
@@ -60,6 +61,7 @@ function formatFieldErrors(errors: Record<string, unknown>): string[] {
 }
 
 export function ReadyToPack() {
+  const { tx } = useI18n();
   const { canWrite } = useAdminPermissions("orders");
   const [items, setItems] = useState<MartOrder[]>([]);
   const [total, setTotal] = useState(0);
@@ -194,8 +196,8 @@ export function ReadyToPack() {
   return (
     <div className="min-w-0 space-y-4 pb-10">
       <AdminPageHeader
-        title="Ready to Pack"
-        description="Confirmed orders. Book parcels on Steadfast, print invoices or 4×6 labels, and request rider pickup."
+        title={tx("Ready to Pack")}
+        description={tx("Confirmed orders. Book parcels on Steadfast, print invoices or 4×6 labels, and request rider pickup.")}
         action={
           canWrite ? (
             <button
@@ -204,7 +206,7 @@ export function ReadyToPack() {
               className="inline-flex h-9 items-center justify-center gap-2 rounded-lg border border-slate-200 bg-white px-3.5 text-sm font-semibold text-slate-700 shadow-xs transition hover:bg-slate-50"
             >
               <Truck className="h-4 w-4 text-[#0b3d39]" />
-              Request Rider Pickup
+              {tx("Request Rider Pickup")}
             </button>
           ) : undefined
         }
@@ -233,9 +235,9 @@ export function ReadyToPack() {
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-50 text-slate-400 ring-1 ring-inset ring-slate-100">
             <Package className="h-6 w-6" aria-hidden="true" />
           </div>
-          <h2 className="mt-4 text-base font-bold text-slate-900">Nothing to pack</h2>
+          <h2 className="mt-4 text-base font-bold text-slate-900">{tx("Nothing to pack")}</h2>
           <p className="mt-1 max-w-sm text-sm leading-relaxed text-slate-500">
-            Confirm an order and it will wait here for you to book on Steadfast or print the invoice and label.
+            {tx("Confirm an order and it will wait here for you to book on Steadfast or print the invoice and label.")}
           </p>
         </div>
       ) : (
@@ -249,7 +251,7 @@ export function ReadyToPack() {
                 onChange={() => setSelected(allSelected ? [] : ids)}
                 className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
               />
-              Select all {total > items.length ? `(${items.length} of ${total} visible)` : ""}
+              {tx("Select all")} {total > items.length ? `(${items.length} of ${total} visible)` : ""}
             </label>
 
             <div className="flex flex-wrap items-center gap-2">
@@ -267,21 +269,21 @@ export function ReadyToPack() {
                 >
                   <Truck className="h-4 w-4" />
                   {bookingBulk
-                    ? "Booking…"
+                    ? tx("Booking…")
                     : `Book on Steadfast${selected.length > 0 ? ` (${selected.length})` : ""}`}
                 </button>
               ) : null}
 
               <div className="relative">
                 <select
-                  aria-label="What to print"
+                  aria-label={tx("What to print")}
                   value={kind}
                   onChange={(event) => setKind(event.target.value)}
                   className="h-9 w-full appearance-none rounded-lg border border-slate-200 bg-white pl-3 pr-8 text-sm font-medium text-slate-700 shadow-sm outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 sm:w-auto"
                 >
-                  <option value="invoice">Invoice Only</option>
-                  <option value="label">Shipping Label Only</option>
-                  <option value="both">Invoice & Label</option>
+                  <option value="invoice">{tx("Invoice Only")}</option>
+                  <option value="label">{tx("Shipping Label Only")}</option>
+                  <option value="both">{tx("Invoice & Label")}</option>
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               </div>
@@ -301,7 +303,7 @@ export function ReadyToPack() {
                 )}
               >
                 <Printer className="h-4 w-4" />
-                Print {selected.length > 0 ? `(${selected.length})` : ""}
+                {tx("Print")} {selected.length > 0 ? `(${selected.length})` : ""}
               </Link>
             </div>
           </div>
@@ -315,7 +317,7 @@ export function ReadyToPack() {
                   <th className="w-12 px-4 py-3 font-semibold">
                     <input
                       type="checkbox"
-                      aria-label="Select all orders ready to pack"
+                      aria-label={tx("Select all orders ready to pack")}
                       checked={items.length > 0 && selected.length === items.length}
                       onChange={() =>
                         setSelected(
@@ -327,11 +329,11 @@ export function ReadyToPack() {
                       className="h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
                     />
                   </th>
-                  <th className="px-4 py-3 font-semibold">Order Details</th>
-                  <th className="px-4 py-3 font-semibold">Courier</th>
-                  <th className="px-4 py-3 font-semibold">Customer</th>
-                  <th className="px-4 py-3 font-semibold">Items</th>
-                  <th className="px-4 py-3 text-right font-semibold">Total</th>
+                  <th className="px-4 py-3 font-semibold">{tx("Order Details")}</th>
+                  <th className="px-4 py-3 font-semibold">{tx("Courier")}</th>
+                  <th className="px-4 py-3 font-semibold">{tx("Customer")}</th>
+                  <th className="px-4 py-3 font-semibold">{tx("Items")}</th>
+                  <th className="px-4 py-3 text-right font-semibold">{tx("Total")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -380,7 +382,7 @@ export function ReadyToPack() {
                           <OriginBadge origin={order.origin} />
                           {order.dropshipperId ? (
                             <span className="inline-flex items-center rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200/80">
-                              Dropship · {order.whiteLabelShopName || "Partner"}
+                              {tx("Dropship ·")} {order.whiteLabelShopName || tx("Partner")}
                             </span>
                           ) : null}
                         </div>
@@ -397,7 +399,7 @@ export function ReadyToPack() {
                             {order.trackingNumber ? ` · ${order.trackingNumber}` : ""}
                           </span>
                         ) : (
-                          <span className="text-xs text-slate-400">Not booked</span>
+                          <span className="text-xs text-slate-400">{tx("Not booked")}</span>
                         )}
                       </td>
                       <td className="px-4 py-3">
@@ -415,7 +417,7 @@ export function ReadyToPack() {
                           </span>
                           {order.totalWeightGrams != null && order.totalWeightGrams > 0 ? (
                             <span className="text-[11px] font-medium tabular-nums text-slate-500">
-                              Parcel Weight: {formatWeight(order.totalWeightGrams)}
+                              {tx("Parcel Weight:")} {formatWeight(order.totalWeightGrams)}
                             </span>
                           ) : null}
                         </div>
@@ -440,20 +442,18 @@ export function ReadyToPack() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Steadfast Bulk Booking Results"
+          aria-label={tx("Steadfast Bulk Booking Results")}
         >
           <div className="flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xl">
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
               <div>
                 <h3 className="text-base font-bold text-slate-900">
-                  Steadfast Bulk Booking Results
+                  {tx("Steadfast Bulk Booking Results")}
                 </h3>
                 <p className="mt-0.5 text-xs text-slate-500">
-                  Requested {bulkResult.requested} · Booked{" "}
-                  <span className="font-semibold text-emerald-700">{bulkResult.booked}</span> ·
-                  Skipped{" "}
-                  <span className="font-semibold text-slate-700">{bulkResult.skipped}</span> ·
-                  Failed{" "}
+                  {tx("Requested")} {bulkResult.requested} {tx("· Booked")}{" "}
+                  <span className="font-semibold text-emerald-700">{bulkResult.booked}</span> {tx("· Skipped")}{" "}
+                  <span className="font-semibold text-slate-700">{bulkResult.skipped}</span> {tx("· Failed")}{" "}
                   <span className="font-semibold text-rose-700">{bulkResult.failed}</span>
                 </p>
               </div>
@@ -461,7 +461,7 @@ export function ReadyToPack() {
                 type="button"
                 onClick={() => setBulkResult(null)}
                 className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                aria-label="Close results"
+                aria-label={tx("Close results")}
               >
                 <X className="h-4 w-4" />
               </button>
@@ -492,7 +492,7 @@ export function ReadyToPack() {
                       </div>
                       {row.status === "booked" && row.shipment ? (
                         <p className="mt-1 font-mono text-[11px] text-emerald-800">
-                          CID: {row.shipment.consignmentId ?? "—"} · Tracking:{" "}
+                          {tx("CID:")} {row.shipment.consignmentId ?? "—"} {tx("· Tracking:")}{" "}
                           {row.shipment.trackingCode || "—"}
                         </p>
                       ) : (
@@ -520,7 +520,7 @@ export function ReadyToPack() {
                 onClick={() => setBulkResult(null)}
                 className="h-9 rounded-lg bg-slate-900 px-4 text-xs font-semibold text-white hover:bg-slate-800"
               >
-                Done
+                {tx("Done")}
               </button>
             </div>
           </div>
@@ -533,35 +533,35 @@ export function ReadyToPack() {
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Request Steadfast Rider Pickup"
+          aria-label={tx("Request Steadfast Rider Pickup")}
         >
           <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
             <div className="flex items-center justify-between">
-              <h3 className="text-base font-bold text-slate-900">Request Rider Pickup</h3>
+              <h3 className="text-base font-bold text-slate-900">{tx("Request Rider Pickup")}</h3>
               <button
                 type="button"
                 onClick={() => setPickupOpen(false)}
                 className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
-                aria-label="Close pickup modal"
+                aria-label={tx("Close pickup modal")}
               >
                 <X className="h-4 w-4" />
               </button>
             </div>
             <p className="mt-1 text-xs text-slate-500">
-              Leave address or phone blank to use your configured warehouse pickup defaults.
+              {tx("Leave address or phone blank to use your configured warehouse pickup defaults.")}
             </p>
             <div className="mt-3 space-y-3">
               <label className="block text-xs font-semibold text-slate-700">
-                Pickup Address (optional)
+                {tx("Pickup Address (optional)")}
                 <input
                   value={pickupAddress}
                   onChange={(e) => setPickupAddress(e.target.value)}
-                  placeholder="Default warehouse address"
+                  placeholder={tx("Default warehouse address")}
                   className={cn(adminFieldClass, "mt-1 h-9 text-xs")}
                 />
               </label>
               <label className="block text-xs font-semibold text-slate-700">
-                Contact Phone (optional)
+                {tx("Contact Phone (optional)")}
                 <input
                   value={pickupPhone}
                   onChange={(e) => setPickupPhone(e.target.value)}
@@ -570,12 +570,12 @@ export function ReadyToPack() {
                 />
               </label>
               <label className="block text-xs font-semibold text-slate-700">
-                Pickup Note (optional)
+                {tx("Pickup Note (optional)")}
                 <textarea
                   rows={2}
                   value={pickupNote}
                   onChange={(e) => setPickupNote(e.target.value)}
-                  placeholder="e.g. 15 packed parcels ready at dispatch desk"
+                  placeholder={tx("e.g. 15 packed parcels ready at dispatch desk")}
                   className={cn(adminFieldClass, "mt-1 h-auto py-2 text-xs")}
                 />
               </label>
@@ -586,7 +586,7 @@ export function ReadyToPack() {
                 onClick={() => setPickupOpen(false)}
                 className="h-9 rounded-lg border border-slate-200 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="button"
@@ -594,7 +594,7 @@ export function ReadyToPack() {
                 onClick={() => void handlePickupSubmit()}
                 className="h-9 rounded-lg bg-[#0b3d39] px-4 text-xs font-semibold text-white hover:bg-[#09322f] disabled:opacity-50"
               >
-                {submittingPickup ? "Submitting…" : "Send Pickup Request"}
+                {submittingPickup ? tx("Submitting…") : tx("Send Pickup Request")}
               </button>
             </div>
           </div>

@@ -28,10 +28,12 @@ import {
 import { useAdminNotify } from "../../_components/confirm-delete";
 import { ImageField } from "../../_components/image-field";
 import { HomeCmsHeader } from "./home-cms-header";
+import { useI18n } from "@/lib/i18n/provider";
 
 const SAME = (a: PromoAdmin, b: PromoAdmin) => JSON.stringify(a) === JSON.stringify(b);
 
 export function HomePromo() {
+  const { tx } = useI18n();
   const [saved, setSaved] = useState<PromoAdmin | null>(null);
   const [draft, setDraft] = useState<PromoAdmin>(blankPromo);
   const [loadError, setLoadError] = useState("");
@@ -97,8 +99,8 @@ export function HomePromo() {
 
   const header = (
     <HomeCmsHeader
-      title="Promo banner"
-      description="A slim banner shown directly under Featured Products. It stays hidden until you add an image and turn it on."
+      title={tx("Promo banner")}
+      description={tx("A slim banner shown directly under Featured Products. It stays hidden until you add an image and turn it on.")}
       sectionId="promo"
       extra={
         saved ? (
@@ -108,7 +110,7 @@ export function HomePromo() {
             disabled={!dirty || busy || picking}
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
-            {busy ? "Saving…" : "Save banner"}
+            {busy ? tx("Saving…") : tx("Save banner")}
           </button>
         ) : undefined
       }
@@ -145,7 +147,7 @@ export function HomePromo() {
 
       {saved.imageNeedsUpload ? (
         <AdminNotice tone="warning">
-          The saved image can no longer be shown on the site. Upload the image again and save.
+          {tx("The saved image can no longer be shown on the site. Upload the image again and save.")}
         </AdminNotice>
       ) : null}
 
@@ -153,9 +155,9 @@ export function HomePromo() {
       <section className="overflow-hidden rounded-2xl bg-white shadow-xs ring-1 ring-neutral-200/90">
         <div className="flex flex-wrap items-center justify-between gap-2 border-b border-neutral-100 px-4 py-3 sm:px-5">
           <div>
-            <h2 className="text-sm font-semibold text-neutral-950">Live preview</h2>
+            <h2 className="text-sm font-semibold text-neutral-950">{tx("Live preview")}</h2>
             <p className="mt-0.5 text-xs text-neutral-500">
-              Updates instantly as you change the image, focal point, text, or overlay tone.
+              {tx("Updates instantly as you change the image, focal point, text, or overlay tone.")}
             </p>
           </div>
           <span
@@ -172,7 +174,7 @@ export function HomePromo() {
                 draft.isActive && previewSrc ? "bg-emerald-500" : "bg-neutral-400",
               )}
             />
-            {draft.isActive && previewSrc ? "Live on home page" : "Hidden"}
+            {draft.isActive && previewSrc ? tx("Live on home page") : tx("Hidden")}
           </span>
         </div>
 
@@ -190,9 +192,9 @@ export function HomePromo() {
               <span className="grid size-11 place-items-center rounded-2xl bg-neutral-100 text-neutral-400">
                 <MaterialIcon name="panorama" className="text-[24px]" />
               </span>
-              <p className="mt-2.5 text-sm font-semibold text-neutral-900">No banner image uploaded</p>
+              <p className="mt-2.5 text-sm font-semibold text-neutral-900">{tx("No banner image uploaded")}</p>
               <p className="mt-1 max-w-sm text-xs text-neutral-500">
-                Upload a wide image (~2400 × 600 px) below to preview how your promo banner will look on the storefront.
+                {tx("Upload a wide image (~2400 × 600 px) below to preview how your promo banner will look on the storefront.")}
               </p>
             </div>
           )}
@@ -214,9 +216,9 @@ export function HomePromo() {
           {/* Card 1: Visibility, Image & Focal Point */}
           <section className="space-y-4 rounded-2xl bg-white p-4 shadow-xs ring-1 ring-neutral-200/90 sm:p-5">
             <div>
-              <h2 className="text-sm font-semibold text-neutral-950">Visibility &amp; Image</h2>
+              <h2 className="text-sm font-semibold text-neutral-950">{tx("Visibility &amp; Image")}</h2>
               <p className="mt-0.5 text-xs text-neutral-500">
-                Wide banner image (~2400 × 600 px, JPG/PNG/WEBP up to 5 MB). Keep the subject away from the left side where text sits.
+                {tx("Wide banner image (~2400 × 600 px, JPG/PNG/WEBP up to 5 MB). Keep the subject away from the left side where text sits.")}
               </p>
             </div>
 
@@ -226,7 +228,7 @@ export function HomePromo() {
             />
 
             <ImageField
-              label="Banner image"
+              label={tx("Banner image")}
               variant="thumb"
               value={previewSrc}
               onChange={(imageSrc) => change({ imageSrc })}
@@ -234,13 +236,13 @@ export function HomePromo() {
             />
 
             <div>
-              <FieldLabel htmlFor={`${id}-alt`}>Image description (alt text)</FieldLabel>
+              <FieldLabel htmlFor={`${id}-alt`}>{tx("Image description (alt text)")}</FieldLabel>
               <input
                 id={`${id}-alt`}
                 className={adminFieldClass}
                 value={draft.imageAlt}
                 maxLength={PROMO_LIMITS.imageAlt}
-                placeholder="e.g. Eid flash sale up to 30% off"
+                placeholder={tx("e.g. Eid flash sale up to 30% off")}
                 onChange={(e) => change({ imageAlt: e.target.value })}
               />
             </div>
@@ -248,21 +250,21 @@ export function HomePromo() {
             {/* Focal Point Controls */}
             <div className="rounded-xl border border-neutral-200/80 bg-[#fafbfc] p-3.5">
               <div className="mb-2.5 flex items-center justify-between gap-2">
-                <span className="text-xs font-semibold text-neutral-800">Image focal point</span>
+                <span className="text-xs font-semibold text-neutral-800">{tx("Image focal point")}</span>
                 {focalMoved ? (
                   <button
                     type="button"
                     onClick={() => change({ focalX: 50, focalY: 50 })}
                     className="text-[11px] font-semibold text-primary hover:underline"
                   >
-                    Reset to center
+                    {tx("Reset to center")}
                   </button>
                 ) : null}
               </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <div>
                   <div className="mb-1 flex items-center justify-between text-xs text-neutral-600">
-                    <label htmlFor={`${id}-fx`}>Left – Right</label>
+                    <label htmlFor={`${id}-fx`}>{tx("Left – Right")}</label>
                     <span className="font-mono text-[11px] tabular-nums">{draft.focalX}%</span>
                   </div>
                   <input
@@ -277,7 +279,7 @@ export function HomePromo() {
                 </div>
                 <div>
                   <div className="mb-1 flex items-center justify-between text-xs text-neutral-600">
-                    <label htmlFor={`${id}-fy`}>Top – Bottom</label>
+                    <label htmlFor={`${id}-fy`}>{tx("Top – Bottom")}</label>
                     <span className="font-mono text-[11px] tabular-nums">{draft.focalY}%</span>
                   </div>
                   <input
@@ -295,8 +297,8 @@ export function HomePromo() {
 
             {/* Overlay Tone Toggle */}
             <div>
-              <FieldLabel>Text overlay contrast</FieldLabel>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Text overlay contrast">
+              <FieldLabel>{tx("Text overlay contrast")}</FieldLabel>
+              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label={tx("Text overlay contrast")}>
                 {(
                   [
                     {
@@ -334,11 +336,11 @@ export function HomePromo() {
                           option.swatch,
                         )}
                       >
-                        Aa
+                        {tx("Aa")}
                       </span>
                       <span className="min-w-0">
-                        <span className="block text-xs font-semibold text-neutral-950">{option.title}</span>
-                        <span className="block text-[11px] text-neutral-500">{option.subtitle}</span>
+                        <span className="block text-xs font-semibold text-neutral-950">{tx(option.title)}</span>
+                        <span className="block text-[11px] text-neutral-500">{tx(option.subtitle)}</span>
                       </span>
                     </button>
                   );
@@ -351,32 +353,32 @@ export function HomePromo() {
           <section className="flex flex-col justify-between gap-4 rounded-2xl bg-white p-4 shadow-xs ring-1 ring-neutral-200/90 sm:p-5">
             <div className="space-y-4">
               <div>
-                <h2 className="text-sm font-semibold text-neutral-950">Banner Copy &amp; Button</h2>
+                <h2 className="text-sm font-semibold text-neutral-950">{tx("Banner Copy &amp; Button")}</h2>
                 <p className="mt-0.5 text-xs text-neutral-500">
-                  All text fields are optional — leave them blank for a pure image banner.
+                  {tx("All text fields are optional — leave them blank for a pure image banner.")}
                 </p>
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <FieldLabel htmlFor={`${id}-eyebrow`}>Small label (optional)</FieldLabel>
+                  <FieldLabel htmlFor={`${id}-eyebrow`}>{tx("Small label (optional)")}</FieldLabel>
                   <input
                     id={`${id}-eyebrow`}
                     className={adminFieldClass}
                     value={draft.eyebrow}
                     maxLength={PROMO_LIMITS.eyebrow}
-                    placeholder="e.g. Limited offer"
+                    placeholder={tx("e.g. Limited offer")}
                     onChange={(e) => change({ eyebrow: e.target.value })}
                   />
                 </div>
                 <div>
-                  <FieldLabel htmlFor={`${id}-heading`}>Heading (optional)</FieldLabel>
+                  <FieldLabel htmlFor={`${id}-heading`}>{tx("Heading (optional)")}</FieldLabel>
                   <input
                     id={`${id}-heading`}
                     className={adminFieldClass}
                     value={draft.heading}
                     maxLength={PROMO_LIMITS.heading}
-                    placeholder="e.g. Flat 20% Off Combos"
+                    placeholder={tx("e.g. Flat 20% Off Combos")}
                     onChange={(e) => change({ heading: e.target.value })}
                   />
                 </div>
@@ -384,7 +386,7 @@ export function HomePromo() {
 
               <div>
                 <FieldLabel htmlFor={`${id}-body`}>
-                  Short text (optional, hidden on very small screens)
+                  {tx("Short text (optional, hidden on very small screens)")}
                 </FieldLabel>
                 <textarea
                   id={`${id}-body`}
@@ -392,25 +394,25 @@ export function HomePromo() {
                   className={cn(adminFieldClass, "h-auto py-2.5")}
                   value={draft.body}
                   maxLength={PROMO_LIMITS.body}
-                  placeholder="Add a brief supporting line…"
+                  placeholder={tx("Add a brief supporting line…")}
                   onChange={(e) => change({ body: e.target.value })}
                 />
               </div>
 
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <FieldLabel htmlFor={`${id}-cta`}>Button text (optional)</FieldLabel>
+                  <FieldLabel htmlFor={`${id}-cta`}>{tx("Button text (optional)")}</FieldLabel>
                   <input
                     id={`${id}-cta`}
                     className={adminFieldClass}
                     value={draft.ctaLabel}
                     maxLength={PROMO_LIMITS.ctaLabel}
-                    placeholder="e.g. Shop now"
+                    placeholder={tx("e.g. Shop now")}
                     onChange={(e) => change({ ctaLabel: e.target.value })}
                   />
                 </div>
                 <div>
-                  <FieldLabel htmlFor={`${id}-href`}>Button link</FieldLabel>
+                  <FieldLabel htmlFor={`${id}-href`}>{tx("Button link")}</FieldLabel>
                   <input
                     id={`${id}-href`}
                     className={adminFieldClass}
@@ -427,9 +429,9 @@ export function HomePromo() {
             <div className="flex flex-col-reverse gap-2 border-t border-neutral-100 pt-4 sm:flex-row sm:items-center sm:justify-between">
               <div className="text-center text-xs text-neutral-500 sm:text-left">
                 {dirty ? (
-                  <span className="font-medium text-amber-700">You have unsaved changes</span>
+                  <span className="font-medium text-amber-700">{tx("You have unsaved changes")}</span>
                 ) : (
-                  <span>All changes saved</span>
+                  <span>{tx("All changes saved")}</span>
                 )}
               </div>
               <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center">
@@ -442,7 +444,7 @@ export function HomePromo() {
                     }}
                     className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
                   >
-                    Discard
+                    {tx("Discard")}
                   </button>
                 ) : null}
                 <button
@@ -450,7 +452,7 @@ export function HomePromo() {
                   className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
                   disabled={!dirty || busy || picking}
                 >
-                  {busy ? "Saving…" : "Save banner"}
+                  {busy ? tx("Saving…") : tx("Save banner")}
                 </button>
               </div>
             </div>

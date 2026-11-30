@@ -13,7 +13,7 @@ export default async function AdminSiteSection({
   if (!page || !SITE_CMS.some((item) => item.id === slug)) {
     return (
       <CmsNotFound
-        title="This site block is not in the CMS"
+        title={"This site block is not in the CMS"}
         href="/admin"
         back="Back to overview"
       />
@@ -24,7 +24,7 @@ export default async function AdminSiteSection({
   if (!section) {
     return (
       <CmsNotFound
-        title="This section does not exist"
+        title={"This section does not exist"}
         href={page.href}
         back={`Back to ${page.label}`}
       />

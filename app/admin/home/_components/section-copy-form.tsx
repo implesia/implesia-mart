@@ -5,6 +5,7 @@ import { useId, useState } from "react";
 import { cn } from "@/lib/utils";
 
 import { adminButtonClass, adminFieldClass, FieldLabel } from "../../_components/admin-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 export type CopyField = {
   name: string;
@@ -72,6 +73,7 @@ function SectionCopyFields({
   onSave: (next: Record<string, string>) => void;
   saveLabel: string;
 }) {
+  const { tx } = useI18n();
   const [draft, setDraft] = useState(() => Object.fromEntries(fields.map((field) => [field.name, values[field.name] ?? ""])));
   const baseId = useId();
   const dirty = fields.some((field) => draft[field.name] !== (values[field.name] ?? ""));
@@ -111,7 +113,7 @@ function SectionCopyFields({
         <button type="submit" disabled={!dirty} className={adminButtonClass.primary}>
           {saveLabel}
         </button>
-        {dirty ? <p className="text-xs text-neutral-500">Not saved yet.</p> : null}
+        {dirty ? <p className="text-xs text-neutral-500">{tx("Not saved yet.")}</p> : null}
       </div>
     </form>
   );
