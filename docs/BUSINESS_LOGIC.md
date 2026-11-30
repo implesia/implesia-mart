@@ -7,7 +7,14 @@ How the UI applies the API's rules. The API is the source of truth (see the back
 - Storefront data always comes from the API. A failed catalog response shows no stand-in products.
 - Public calls use `publicRequestInit` (`lib/mart-api/public-request.ts`): `cache: "no-store"`, no credentials, no Authorization header. Admin changes therefore show on the next storefront request. Home SEO is the exception: `GET /api/v1/site/settings` is reused for about 60 seconds (the same window as the API's `Cache-Control: public, max-age=60`), so a saved title shows on the next home request after that window.
 - Admin pages are behind `proxy.ts`: without the access or refresh cookie, `/admin/*` redirects to `/admin/login`.
-- Admin API calls go through the BFF (`/api/proxy/...`), which only forwards `api/v1/admin/*`, requires same-origin requests and attaches the staff token.
+- Admin API calls go through the BFF (`/api/proxy/...`), which only forwards allowlisted admin paths, requires same-origin requests and attaches the staff token. Language preference uses `api/v1/auth/preferences`.
+
+## Language
+
+- Customer dashboard and dropshipper portal open in Bangla. Admin opens in English. Login and register follow the last language cookie, and Bangla when that cookie is missing.
+- The switch writes `im_lang_portal` or `im_lang_admin`, and always writes `im_lang` so the next auth page matches. A signed-in switch also saves `preferred_language` (portal) or `admin_preferred_language` (admin).
+- Shown API errors use `error.code` and `lib/i18n/messages.ts`. The English message from the API is the fallback.
+- Dates and money helpers in `lib/i18n/locale.ts` keep Western digits. Currency stays ৳.
 
 ## Badges
 

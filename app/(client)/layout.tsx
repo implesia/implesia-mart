@@ -1,5 +1,9 @@
+import { cookies } from "next/headers";
 import { Suspense } from "react";
 import { connection } from "next/server";
+
+import { COOKIE, resolveLocale } from "@/lib/i18n/locale";
+import { I18nProvider } from "@/lib/i18n/provider";
 
 import {
   ANALYTICS_CONFIG_ELEMENT_ID,
@@ -141,11 +145,13 @@ async function StoreAnalyticsSlot() {
   );
 }
 
-export default function ClientLayout({
+export default async function ClientLayout({
   children,
 }: Readonly<{
   children: React.ReactNode;
 }>) {
+  const jar = await cookies();
+  const locale = resolveLocale("auth", jar.get(COOKIE.last)?.value);
   return (
     <CustomerAuthProvider>
       <CartProvider>
@@ -183,7 +189,9 @@ export default function ClientLayout({
             </Suspense>
           }
         >
-          {children}
+          <I18nProvider initialLocale={locale} surface="auth">
+            {children}
+          </I18nProvider>
         </StorefrontFrame>
       </CartProvider>
     </CustomerAuthProvider>

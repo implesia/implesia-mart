@@ -2,6 +2,13 @@
 
 Newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Bilingual shells (2026-11-30).**
+  - Bangla and English dictionaries in `lib/i18n`. Customer dashboard, dropshipper portal, and admin chrome (nav, top bar, language switch) plus the customer login, register, and admin login pages read those dictionaries. A missing key falls back to English and warns in development.
+  - Defaults: portal Bangla (`im_lang_portal`), admin English (`im_lang_admin`), auth pages follow the last choice (`im_lang`, default Bangla). The বাংলা | EN switch stays on the current page and writes the cookie. After login the saved preference is applied.
+  - Page bodies inside dashboard and admin editors are unchanged. New copy in these surfaces goes through `lib/i18n/messages.ts` only. See `docs/HANDOFF.md`.
+  - Files touched: `lib/i18n/*`, `app/api/customer/preferences/route.ts`, `app/(client)/layout.tsx`, `app/(client)/login/page.tsx`, `app/(client)/register/page.tsx`, `app/(client)/dashboard/layout.tsx`, `app/(client)/dashboard/_components/dashboard-nav.ts`, `app/(client)/dashboard/_components/dashboard-shell.tsx`, `app/(client)/_providers/customer-auth-provider.tsx`, `app/dropshipper/layout.tsx`, `app/dropshipper/_components/dropshipper-shell.tsx`, `app/admin/layout.tsx`, `app/admin/login/page.tsx`, `app/admin/_components/admin-shell.tsx`, `app/admin/_components/admin-i18n.tsx`, `lib/auth/bff.ts`, `lib/mart-api/customer.ts`, `lib/mart-api/products.ts`, `tests/i18n.test.ts`, `docs/CHANGELOG.md`, `docs/BUSINESS_LOGIC.md`, `docs/API.md`, `docs/TODO.md`, `docs/HANDOFF.md`.
+  - Backend (`implesia-mart-backend`): migration `0123` and `GET`/`PATCH` `/api/v1/customer/preferences` plus `/api/v1/auth/preferences`.
+
 - **Planning and knowledge docs (2026-11-24).**
   - Added the business and planning home under `docs/planning/` (mission and vision, business plan, roadmap, next 30 days, working agreement), `docs/ops/RELEASE_LOG.md` for the 24 Nov 2026 production release (including the checkout Turnstile token-wait fix already on `main`), and `docs/README.md` as the index and "AI start here" guide. Short current-state banners added on `docs/HANDOFF.md`, `docs/TODO.md`, and `docs/AI_INSTRUCTIONS.md`. The checkout Turnstile rule in `docs/BUSINESS_LOGIC.md` now includes the 8-second token wait from PRs #32/#33.
   - Files touched: `docs/README.md`, `docs/planning/MISSION_VISION.md`, `docs/planning/BUSINESS_PLAN.md`, `docs/planning/ROADMAP.md`, `docs/planning/NEXT_30_DAYS.md`, `docs/planning/WORKING_AGREEMENT.md`, `docs/ops/RELEASE_LOG.md`, `docs/CHANGELOG.md`, `docs/AI_INSTRUCTIONS.md`, `docs/HANDOFF.md`, `docs/TODO.md`, `docs/BUSINESS_LOGIC.md`.

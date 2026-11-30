@@ -270,6 +270,7 @@ function allowedAdminPath(path: string) {
     path === "api/v1/users" ||
     path.startsWith("api/v1/users/") ||
     path === "api/v1/auth/me" ||
+    path === "api/v1/auth/preferences" ||
     path === "api/v1/auth/change-password" ||
     path === "api/v1/auth/push/subscribe"
   );

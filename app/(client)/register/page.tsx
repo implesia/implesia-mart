@@ -7,6 +7,7 @@ import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { Container } from "../_components/common/container";
 import { MaterialIcon } from "../_components/common/material-icon";
 import { useCustomerAuth } from "../_providers/customer-auth-provider";
+import { useI18n } from "@/lib/i18n/provider";
 import { MartApiError } from "@/lib/mart-api/products";
 
 const BD_PHONE_REGEX = /^(?:\+?880|880)?01[3-9]\d{8}$/;
@@ -17,6 +18,7 @@ function RegisterForm() {
   const nextUrl = searchParams.get("next") || "/dashboard";
 
   const { register, isAuthenticated, isLoading } = useCustomerAuth();
+  const { t, errorText } = useI18n();
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -40,11 +42,11 @@ function RegisterForm() {
   function validatePhone(val: string): boolean {
     const cleaned = val.replace(/[\s\-\(\)\.]/g, "");
     if (!cleaned) {
-      setPhoneError("মোবাইল নম্বর আবশ্যক (Phone number is required)");
+      setPhoneError(t("auth.phoneRequired"));
       return false;
     }
     if (!BD_PHONE_REGEX.test(cleaned)) {
-      setPhoneError("সঠিক ১১ ডিজিটের মোবাইল নম্বর দিন (যেমন: 01712345678)");
+      setPhoneError(t("auth.phoneInvalid"));
       return false;
     }
     setPhoneError("");
@@ -55,7 +57,7 @@ function RegisterForm() {
     event.preventDefault();
 
     if (!fullName.trim()) {
-      setError("আপনার পুরো নাম লিখুন (Enter your full name)");
+      setError(t("auth.nameRequired"));
       return;
     }
 
@@ -64,12 +66,12 @@ function RegisterForm() {
     }
 
     if (password.length < 6) {
-      setPasswordError("পাসওয়ার্ড অন্তত ৬ অক্ষরের হতে হবে (At least 6 characters)");
+      setPasswordError(t("auth.passwordShort"));
       return;
     }
 
     if (password !== confirmPassword) {
-      setPasswordError("পাসওয়ার্ড দুটি মিলছে না (Passwords do not match)");
+      setPasswordError(t("auth.passwordMismatch"));
       return;
     }
 
@@ -89,11 +91,9 @@ function RegisterForm() {
     } catch (err) {
       setBusy(false);
       if (err instanceof MartApiError) {
-        setError(err.message);
-      } else if (err instanceof Error) {
-        setError(err.message);
+        setError(errorText(err.code, err.message));
       } else {
-        setError("রেজিস্ট্রেশন সম্পন্ন করা যায়নি। অনুগ্রহ করে পুনরায় চেষ্টা করুন।");
+        setError(t("auth.registerFailed"));
       }
     }
   }
@@ -106,10 +106,10 @@ function RegisterForm() {
           <MaterialIcon name="person_add" className="text-[26px]" />
         </div>
         <h1 className="text-xl font-bold tracking-tight text-neutral-950 sm:text-2xl dark:text-white">
-          নতুন অ্যাকাউন্ট তৈরি করুন
+          {t("auth.registerTitle")}
         </h1>
         <p className="mt-1 text-xs text-neutral-500 sm:text-sm dark:text-neutral-400">
-          Create an account to track orders & manage details
+          {t("auth.registerSubtitle")}
         </p>
       </div>
 
@@ -132,7 +132,7 @@ function RegisterForm() {
             htmlFor="reg-name"
             className="mb-1.5 block text-xs font-semibold text-neutral-800 dark:text-neutral-200"
           >
-            পুরো নাম (Full Name) <span className="text-rose-500">*</span>
+            {t("auth.fullName")} <span className="text-rose-500">*</span>
           </label>
           <div className="relative">
             <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400">
@@ -157,7 +157,7 @@ function RegisterForm() {
             htmlFor="reg-phone"
             className="mb-1.5 block text-xs font-semibold text-neutral-800 dark:text-neutral-200"
           >
-            মোবাইল নম্বর (11-digit Mobile Number) <span className="text-rose-500">*</span>
+            {t("auth.phone")} <span className="text-rose-500">*</span>
           </label>
           <div className="relative">
             <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400">
@@ -199,8 +199,8 @@ function RegisterForm() {
             htmlFor="reg-email"
             className="mb-1.5 flex items-center justify-between text-xs font-semibold text-neutral-800 dark:text-neutral-200"
           >
-            <span>ইমেইল ঠিকানা (Email)</span>
-            <span className="font-normal text-neutral-400 text-[11px]">ঐচ্ছিক (Optional)</span>
+            <span>{t("auth.email")}</span>
+            <span className="font-normal text-neutral-400 text-[11px]">{t("auth.optional")}</span>
           </label>
           <div className="relative">
             <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400">
@@ -224,7 +224,7 @@ function RegisterForm() {
             htmlFor="reg-password"
             className="mb-1.5 block text-xs font-semibold text-neutral-800 dark:text-neutral-200"
           >
-            পাসওয়ার্ড (Password) <span className="text-rose-500">*</span>
+            {t("auth.password")} <span className="text-rose-500">*</span>
           </label>
           <div className="relative">
             <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400">
@@ -263,7 +263,7 @@ function RegisterForm() {
             htmlFor="reg-confirm-password"
             className="mb-1.5 block text-xs font-semibold text-neutral-800 dark:text-neutral-200"
           >
-            পাসওয়ার্ড নিশ্চিত করুন (Confirm Password) <span className="text-rose-500">*</span>
+            {t("auth.confirmPassword")} <span className="text-rose-500">*</span>
           </label>
           <div className="relative">
             <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400">
@@ -309,22 +309,22 @@ function RegisterForm() {
           {busy ? (
             <>
               <span className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white dark:border-neutral-900/30 dark:border-t-neutral-900" />
-              <span>রেজিস্ট্রেশন হচ্ছে…</span>
+              <span>{t("auth.registering")}</span>
             </>
           ) : (
-            <span>অ্যাকাউন্ট তৈরি করুন</span>
+            <span>{t("auth.register")}</span>
           )}
         </button>
       </form>
 
       {/* Switch to Login */}
       <div className="mt-6 border-t border-neutral-100 pt-5 text-center text-xs text-neutral-600 dark:border-white/10 dark:text-neutral-400">
-        <span>ইতিমধ্যে অ্যাকাউন্ট আছে? </span>
+        <span>{t("auth.haveAccount")} </span>
         <Link
           href={`/login${nextUrl !== "/dashboard" ? `?next=${encodeURIComponent(nextUrl)}` : ""}`}
           className="font-bold text-emerald-700 hover:underline dark:text-emerald-400"
         >
-          লগইন করুন
+          {t("auth.signIn")}
         </Link>
       </div>
     </div>

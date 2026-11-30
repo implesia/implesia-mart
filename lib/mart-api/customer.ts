@@ -125,11 +125,22 @@ export type CustomerNotificationsResponse = {
   unreadCount: number;
 };
 
+async function codedError(response: Response, fallback: string): Promise<MartApiError> {
+  try {
+    const data = (await response.json()) as {
+      error?: { message?: string; code?: string };
+    };
+    return new MartApiError(data.error?.message || fallback, { code: data.error?.code ?? null });
+  } catch {
+    return new MartApiError(fallback);
+  }
+}
+
 async function readError(response: Response, fallback: string): Promise<string> {
   try {
     const data = (await response.json()) as {
       detail?: string | Array<{ msg?: string }>;
-      error?: { message?: string };
+      error?: { message?: string; code?: string };
       message?: string;
     };
     if (typeof data.detail === "string") return data.detail;
@@ -152,7 +163,7 @@ export async function loginCustomer(
     body: JSON.stringify({ identifier, password }),
   });
   if (!res.ok) {
-    throw new MartApiError(await readError(res, "Sign in failed."));
+    throw await codedError(res, "Sign in failed.");
   }
   const data = (await res.json()) as { customer: CustomerProfile };
   return data.customer;
@@ -172,7 +183,7 @@ export async function registerCustomer(
     }),
   });
   if (!res.ok) {
-    throw new MartApiError(await readError(res, "Registration failed."));
+    throw await codedError(res, "Registration failed.");
   }
   const data = (await res.json()) as { customer: CustomerProfile };
   return data.customer;

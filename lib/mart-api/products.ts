@@ -459,7 +459,18 @@ export async function loginMart(email: string, password: string) {
   } catch {
     throw new MartApiError("Could not reach the product API.");
   }
-  if (!response.ok) throw new MartApiError(await readError(response, "Sign in failed."));
+  if (!response.ok) {
+    let code: string | null = null;
+    let message = "Sign in failed.";
+    try {
+      const body = (await response.json()) as { error?: { message?: string; code?: string } };
+      message = body.error?.message || message;
+      code = body.error?.code ?? null;
+    } catch {
+      message = await readError(response, message);
+    }
+    throw new MartApiError(message, { code });
+  }
   const body = (await response.json()) as { email?: string; role?: string };
   if (!body.email) throw new MartApiError("Sign in failed.");
   const role = body.role === "viewer" || body.role === "editor" || body.role === "superadmin" ? body.role : null;

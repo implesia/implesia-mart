@@ -22,6 +22,10 @@ Open items found in the code and in recent work. Remove an item when it is done.
 - Dynamic RBAC module permissions & custom staff roles (`0106`–`0108`), Customer Phone Report & Courier Fraud Check (`0109`), Real-Time WebSocket + Live Communication UI (`0110`), and Web Push Notifications (`0111`).
 - Checkout Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`), Meta CAPI match quality, Orders Desk, Coupons, and Home SEO settings.
 
+## Done (not live) — bilingual UI
+
+- Shells, nav, and auth pages (customer login/register, admin login) use `lib/i18n` dictionaries. Language switch and saved preference are wired. Page copy inside admin editors and dashboard interiors is still the existing source text; add those strings only through the dictionaries (`docs/HANDOFF.md`).
+
 ## Open / Pending Next Steps
 
 - **Finish Steadfast Production Rollout (Slasha VPS + Cloudflare Workers):**

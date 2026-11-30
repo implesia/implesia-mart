@@ -7,6 +7,7 @@ import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { Container } from "../_components/common/container";
 import { MaterialIcon } from "../_components/common/material-icon";
 import { useCustomerAuth } from "../_providers/customer-auth-provider";
+import { useI18n } from "@/lib/i18n/provider";
 import { MartApiError } from "@/lib/mart-api/products";
 
 function LoginForm() {
@@ -15,6 +16,7 @@ function LoginForm() {
   const nextUrl = searchParams.get("next") || "/dashboard";
 
   const { login, isAuthenticated, isLoading } = useCustomerAuth();
+  const { t, errorText } = useI18n();
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -32,11 +34,11 @@ function LoginForm() {
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     if (!identifier.trim()) {
-      setError("মোবাইল নম্বর অথবা ইমেইল লিখুন (Enter phone or email)");
+      setError(t("auth.identifierRequired"));
       return;
     }
     if (!password) {
-      setError("পাসওয়ার্ড প্রদান করুন (Enter your password)");
+      setError(t("auth.passwordRequired"));
       return;
     }
 
@@ -50,11 +52,9 @@ function LoginForm() {
     } catch (err) {
       setBusy(false);
       if (err instanceof MartApiError) {
-        setError(err.message);
-      } else if (err instanceof Error) {
-        setError(err.message);
+        setError(errorText(err.code, err.message));
       } else {
-        setError("লগইন ব্যর্থ হয়েছে। তথ্য যাচাই করে আবার চেষ্টা করুন।");
+        setError(t("auth.signInFailed"));
       }
     }
   }
@@ -67,10 +67,10 @@ function LoginForm() {
           <MaterialIcon name="lock" className="text-[26px]" />
         </div>
         <h1 className="text-xl font-bold tracking-tight text-neutral-950 sm:text-2xl dark:text-white">
-          অ্যাকাউন্টে লগইন করুন
+          {t("auth.customerTitle")}
         </h1>
         <p className="mt-1 text-xs text-neutral-500 sm:text-sm dark:text-neutral-400">
-          Sign in with your mobile number or email
+          {t("auth.customerSubtitle")}
         </p>
       </div>
 
@@ -92,7 +92,7 @@ function LoginForm() {
             htmlFor="login-identifier"
             className="mb-1.5 block text-xs font-semibold text-neutral-800 dark:text-neutral-200"
           >
-            মোবাইল নম্বর অথবা ইমেইল (Phone or Email)
+            {t("auth.identifier")}
           </label>
           <div className="relative">
             <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400">
@@ -117,7 +117,7 @@ function LoginForm() {
             htmlFor="login-password"
             className="mb-1.5 block text-xs font-semibold text-neutral-800 dark:text-neutral-200"
           >
-            পাসওয়ার্ড (Password)
+            {t("auth.password")}
           </label>
           <div className="relative">
             <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400">
@@ -155,22 +155,22 @@ function LoginForm() {
           {busy ? (
             <>
               <span className="size-4 animate-spin rounded-full border-2 border-white/30 border-t-white dark:border-neutral-900/30 dark:border-t-neutral-900" />
-              <span>লগইন হচ্ছে…</span>
+              <span>{t("auth.signingIn")}</span>
             </>
           ) : (
-            <span>লগইন করুন</span>
+            <span>{t("auth.signIn")}</span>
           )}
         </button>
       </form>
 
       {/* Switch to Register */}
       <div className="mt-6 border-t border-neutral-100 pt-5 text-center text-xs text-neutral-600 dark:border-white/10 dark:text-neutral-400">
-        <span>নতুন অ্যাকাউন্ট তৈরি করতে চান? </span>
+        <span>{t("auth.needAccount")} </span>
         <Link
           href={`/register${nextUrl !== "/dashboard" ? `?next=${encodeURIComponent(nextUrl)}` : ""}`}
           className="font-bold text-emerald-700 hover:underline dark:text-emerald-400"
         >
-          এখানে রেজিস্ট্রেশন করুন
+          {t("auth.createAccount")}
         </Link>
       </div>
     </div>
