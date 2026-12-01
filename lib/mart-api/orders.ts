@@ -192,6 +192,11 @@ export type MartOrder = {
   nextStatuses: OrderStatus[] | null;
   /** Dropshipping partner attribution & white-label branding (null on retail orders). */
   dropshipperId?: string | null;
+  channel?: string | null;
+  fulfillmentOwner?: string | null;
+  partnerFulfillmentStatus?: string | null;
+  sentToImplesiaAt?: string | null;
+  forwardedSource?: string | null;
   dropshipWholesaleTotal?: number | null;
   dropshipProfitAmount?: number | null;
   dropshipPlatformFee?: number | null;
@@ -342,6 +347,11 @@ type ApiOrder = {
   /** Present on order create once the API emits the CAPI event id. */
   analytics_event_id?: string | null;
   dropshipper_id?: string | null;
+  channel?: string | null;
+  fulfillment_owner?: string | null;
+  partner_fulfillment_status?: string | null;
+  sent_to_implesia_at?: string | null;
+  forwarded_source?: string | null;
   dropship_wholesale_total?: number | null;
   dropship_profit_amount?: number | null;
   dropship_platform_fee?: number | null;
@@ -507,6 +517,17 @@ export function mapOrder(body: ApiOrder): MartOrder {
     returnedAt: readOrderTimestamp(body.returned_at),
     analyticsEventId: readAnalyticsEventId(body.analytics_event_id),
     dropshipperId: typeof body.dropshipper_id === "string" ? body.dropshipper_id : null,
+    channel: typeof body.channel === "string" ? body.channel : null,
+    fulfillmentOwner:
+      typeof body.fulfillment_owner === "string" ? body.fulfillment_owner : null,
+    partnerFulfillmentStatus:
+      typeof body.partner_fulfillment_status === "string"
+        ? body.partner_fulfillment_status
+        : null,
+    sentToImplesiaAt:
+      typeof body.sent_to_implesia_at === "string" ? body.sent_to_implesia_at : null,
+    forwardedSource:
+      typeof body.forwarded_source === "string" ? body.forwarded_source : null,
     dropshipWholesaleTotal:
       typeof body.dropship_wholesale_total === "number" ? body.dropship_wholesale_total : null,
     dropshipProfitAmount:

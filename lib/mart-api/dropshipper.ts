@@ -62,6 +62,9 @@ export type DropshipperProfile = {
   rejectionReason: string | null;
   approvedAt: string | null;
   autoForwardOrders: boolean;
+  autoForwardLocked: boolean;
+  autoForwardLockReason: string | null;
+  autoForwardLockedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -332,10 +335,12 @@ export type DropshipperTopup = {
 
 export class DropshipperApiError extends Error {
   readonly status: number;
-  constructor(message: string, status: number) {
+  readonly code?: string;
+  constructor(message: string, status: number, code?: string) {
     super(message);
     this.name = "DropshipperApiError";
     this.status = status;
+    this.code = code;
   }
 }
 
@@ -346,17 +351,19 @@ async function bffJson<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!response.ok) {
     let message = "Request failed";
+    let code: string | undefined;
     try {
       const body = (await response.json()) as {
         detail?: string;
         message?: string;
-        error?: { message?: string };
+        error?: { message?: string; code?: string };
       };
       message = body.error?.message || body.detail || body.message || message;
+      code = typeof body.error?.code === "string" ? body.error.code : undefined;
     } catch {
       /* non-JSON body */
     }
-    throw new DropshipperApiError(message, response.status);
+    throw new DropshipperApiError(message, response.status, code);
   }
   return (await response.json()) as T;
 }
@@ -401,6 +408,11 @@ function mapProfile(raw: Record<string, unknown>): DropshipperProfile {
     rejectionReason: typeof raw.rejection_reason === "string" ? raw.rejection_reason : null,
     approvedAt: typeof raw.approved_at === "string" ? raw.approved_at : null,
     autoForwardOrders: Boolean(raw.auto_forward_orders ?? false),
+    autoForwardLocked: Boolean(raw.auto_forward_locked ?? false),
+    autoForwardLockReason:
+      typeof raw.auto_forward_lock_reason === "string" ? raw.auto_forward_lock_reason : null,
+    autoForwardLockedAt:
+      typeof raw.auto_forward_locked_at === "string" ? raw.auto_forward_locked_at : null,
     createdAt: String(raw.created_at ?? ""),
     updatedAt: String(raw.updated_at ?? ""),
   };
