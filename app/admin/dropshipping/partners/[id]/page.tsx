@@ -26,6 +26,8 @@ import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/provider";
 
+import { StorefrontDiagnosticCard } from "../_components/storefront-diagnostic-card";
+
 export default function AdminPartner360InspectorPage() {
   const { tx } = useI18n();
   const params = useParams<{ id: string }>();
@@ -123,7 +125,7 @@ export default function AdminPartner360InspectorPage() {
     );
   }
 
-  const liveStorePath = overview.store_slug ? `/s/${overview.store_slug}` : `/s/${partner.shopSlug}`;
+  const liveStorePath = overview.store_slug ? `/s/${overview.store_slug}` : null;
 
   return (
     <div className="space-y-5">
@@ -146,15 +148,21 @@ export default function AdminPartner360InspectorPage() {
 
         {/* Quick Admin Actions */}
         <div className="flex flex-wrap items-center gap-2">
-          <Link
-            href={liveStorePath}
-            target="_blank"
-            rel="noopener noreferrer"
-            className={adminButtonClass.secondary}
-          >
-            <MaterialIcon name="open_in_new" className="text-[15px]" />
-            {overview.store_published ? tx("Live Storefront") : tx("Storefront (Draft)")}
-          </Link>
+          {liveStorePath ? (
+            <Link
+              href={liveStorePath}
+              target="_blank"
+              rel="noopener noreferrer"
+              className={adminButtonClass.secondary}
+            >
+              <MaterialIcon name="open_in_new" className="text-[15px]" />
+              {overview.store_published ? tx("Live Storefront") : tx("Storefront (Draft)")}
+            </Link>
+          ) : (
+            <span className="inline-flex h-9 items-center rounded-lg border border-neutral-200 bg-neutral-50 px-3 text-xs font-medium text-neutral-500">
+              {tx("No store")}
+            </span>
+          )}
           {canWrite && partner.status === "pending" ? (
             <button
               type="button"
@@ -222,6 +230,8 @@ export default function AdminPartner360InspectorPage() {
           {error}
         </div>
       ) : null}
+
+      <StorefrontDiagnosticCard profileId={partner.id} />
 
       {/* Executive Financial KPIs */}
       <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">

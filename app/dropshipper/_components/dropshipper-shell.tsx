@@ -32,10 +32,12 @@ type DropshipperPortalContextValue = {
   profile: DropshipperProfile;
   settings: DropshippingSettingsSummary;
   subscription: EffectivePlan | null;
-  storeSlug: string;
+  storeSlug: string | null;
   storePublished: boolean;
+  storePublishedAt: string | null;
   analyticsOverview: PartnerAnalyticsOverview | null;
   reloadProfile: () => void;
+  setStoreState: (slug: string, isPublished: boolean, publishedAt: string | null) => void;
 };
 
 const DropshipperPortalContext = createContext<DropshipperPortalContextValue | null>(null);
@@ -65,8 +67,9 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<DropshipperProfile | null>(null);
   const [settings, setSettings] = useState<DropshippingSettingsSummary | null>(null);
   const [subscription, setSubscription] = useState<EffectivePlan | null>(null);
-  const [storeSlug, setStoreSlug] = useState("");
+  const [storeSlug, setStoreSlug] = useState<string | null>(null);
   const [storePublished, setStorePublished] = useState(false);
+  const [storePublishedAt, setStorePublishedAt] = useState<string | null>(null);
   const [analyticsOverview, setAnalyticsOverview] = useState<PartnerAnalyticsOverview | null>(null);
   const [refreshTick, setRefreshTick] = useState(0);
   const [collapsed, setCollapsed] = useState(false);
@@ -103,7 +106,10 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
           router.replace("/dropshipper/apply");
           return;
         }
-        setStoreSlug(res.profile.shopSlug);
+        // Never fall back to profile.shopSlug — store.slug from GET /store is the single source of truth.
+        setStoreSlug(null);
+        setStorePublished(false);
+        setStorePublishedAt(null);
 
         // Hydrate subscription, store slug/publish state, and analytics overview in parallel
         const [subRes, storeRes, overviewRes] = await Promise.allSettled([
@@ -114,8 +120,9 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
         if (!active) return;
         if (subRes.status === "fulfilled") setSubscription(subRes.value);
         if (storeRes.status === "fulfilled") {
-          setStoreSlug(storeRes.value.slug || res.profile.shopSlug);
+          setStoreSlug(storeRes.value.slug || null);
           setStorePublished(storeRes.value.isPublished);
+          setStorePublishedAt(storeRes.value.publishedAt);
         }
         if (overviewRes.status === "fulfilled") {
           setAnalyticsOverview(overviewRes.value);
@@ -157,7 +164,10 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
           <h1 className="text-lg font-bold text-slate-900">{tx("Partner Account Suspended")}</h1>
           <p className="text-sm text-slate-600">
             {tx("Your dropshipping account (")}<span className="font-semibold">{profile.shopName}</span>{tx(") is currently suspended.")}
-            {profile.rejectionReason ? ` Reason: ${profile.rejectionReason}` : ""}
+            {profile.rejectionReason ? ` ${tx("Reason:")} ${profile.rejectionReason}` : ""}
+          </p>
+          <p className="rounded-xl border border-rose-100 bg-rose-50/70 px-3.5 py-2.5 text-xs text-rose-800">
+            {tx("While suspended, your public storefront is hidden and returns Not Found (404) to visitors until your account is reactivated.")}
           </p>
           <div className="flex justify-center gap-2.5 pt-2">
             <Link
@@ -192,7 +202,16 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
   );
 
   const pageTitle = t(`nav.${currentDropshipperPageTitle(pathname)}`);
-  const liveStoreUrl = `/s/${storeSlug || profile.shopSlug}`;
+  const storeActionHref = storeSlug
+    ? storePublished
+      ? `/s/${storeSlug}`
+      : `/preview/store/${storeSlug}`
+    : "/dropshipper/storefront";
+  const storeActionLabel = storeSlug
+    ? storePublished
+      ? t("partner.liveStore")
+      : tx("Preview (draft)")
+    : tx("Storefront Studio");
 
   const toggleGroup = (id: string) => {
     setOpenGroups((prev) => ({ ...prev, [id]: !prev[id] }));
@@ -365,10 +384,16 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
         profile,
         settings,
         subscription,
-        storeSlug: storeSlug || profile.shopSlug,
+        storeSlug,
         storePublished,
+        storePublishedAt,
         analyticsOverview,
         reloadProfile: () => setRefreshTick((t) => t + 1),
+        setStoreState: (nextSlug, nextPublished, nextPublishedAt) => {
+          setStoreSlug(nextSlug || null);
+          setStorePublished(nextPublished);
+          setStorePublishedAt(nextPublishedAt);
+        },
       }}
     >
       <div className="flex min-h-screen bg-slate-50/90 text-slate-900">
@@ -431,11 +456,11 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
                 {planName} {t("partner.plan")}
               </Link>
 
-              {/* Live Store Button */}
+              {/* Live Store / Draft Preview Button */}
               <Link
-                href={liveStoreUrl}
-                target="_blank"
-                rel="noopener noreferrer"
+                href={storeActionHref}
+                target={storeSlug ? "_blank" : undefined}
+                rel={storeSlug ? "noopener noreferrer" : undefined}
                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 transition hover:border-[#0b5e56] hover:text-[#0b5e56]"
               >
                 <span
@@ -444,7 +469,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
                     storePublished ? "bg-emerald-500" : "bg-amber-400",
                   )}
                 />
-                <span className="hidden sm:inline">{t("partner.liveStore")}</span>
+                <span className="hidden sm:inline">{storeActionLabel}</span>
                 <MaterialIcon name="open_in_new" className="text-[14px]" />
               </Link>
 

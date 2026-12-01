@@ -20,7 +20,8 @@ import { useI18n } from "@/lib/i18n/provider";
 
 export default function DropshipperOverviewPage() {
   const { tx } = useI18n();
-  const { profile, analyticsOverview, subscription, storeSlug } = useDropshipperPortal();
+  const { profile, analyticsOverview, subscription, storeSlug, storePublished } =
+    useDropshipperPortal();
   const [wallet, setWallet] = useState<DropshipperWalletSummary | null>(null);
   const [recentOrders, setRecentOrders] = useState<DropshipOrderSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -84,13 +85,23 @@ export default function DropshipperOverviewPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Link
-            href={`/s/${storeSlug}`}
-            target="_blank"
-            rel="noopener noreferrer"
+            href={
+              storeSlug
+                ? storePublished
+                  ? `/s/${storeSlug}`
+                  : `/preview/store/${storeSlug}`
+                : "/dropshipper/storefront"
+            }
+            target={storeSlug ? "_blank" : undefined}
+            rel={storeSlug ? "noopener noreferrer" : undefined}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:border-[#0b5e56] hover:text-[#0b5e56]"
           >
             <MaterialIcon name="storefront" className="text-[16px]" />
-            {tx("View Store")}
+            {storeSlug
+              ? storePublished
+                ? tx("View Store")
+                : tx("Preview (draft)")
+              : tx("Storefront Studio")}
           </Link>
           <Link
             href="/dropshipper/catalog"

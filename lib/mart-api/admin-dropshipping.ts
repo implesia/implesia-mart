@@ -80,6 +80,9 @@ export type AdminDropshipperPartner = {
   userEmail: string | null;
   userPhone: string | null;
   userRole: string;
+  storeSlug: string | null;
+  storePublished: boolean;
+  storePublishedAt: string | null;
 };
 
 export type AdminDropshipperListResponse = {
@@ -226,6 +229,12 @@ function mapPartner(raw: Record<string, unknown>): AdminDropshipperPartner {
     userEmail: typeof raw.user_email === "string" ? raw.user_email : null,
     userPhone: typeof raw.user_phone === "string" ? raw.user_phone : null,
     userRole: String(raw.user_role ?? ""),
+    storeSlug: typeof raw.store_slug === "string" && raw.store_slug ? raw.store_slug : null,
+    storePublished: Boolean(raw.store_published),
+    storePublishedAt:
+      typeof raw.store_published_at === "string" && raw.store_published_at
+        ? raw.store_published_at
+        : null,
   };
 }
 
@@ -616,6 +625,7 @@ export type AdminPartner360Overview = {
   store_slug: string | null;
   store_url: string | null;
   store_published: boolean;
+  store_published_at: string | null;
   implesia_orders_count: number;
   external_orders_count: number;
   wholesale_revenue_generated_bdt: number;
@@ -630,6 +640,40 @@ export type AdminPartner360Overview = {
   total_withdrawn: number;
   top_products: Array<{ title: string; quantity: number; revenue_bdt: number }>;
 };
+
+export type AdminStoreDiagnostic = {
+  query_slug: string | null;
+  matched_by: "store_slug" | "slug_redirect" | "profile_shop_slug" | "profile_id" | "none";
+  store_exists: boolean;
+  store_slug: string | null;
+  redirect_from_slug: string | null;
+  is_published: boolean;
+  published_at: string | null;
+  profile_exists: boolean;
+  profile_id: string | null;
+  profile_status: string | null;
+  profile_shop_name: string | null;
+  profile_shop_slug: string | null;
+  slug_mismatch: boolean;
+  active_products_count: number;
+  public_visible: boolean;
+  failing_conditions: string[];
+  public_url: string | null;
+};
+
+export async function getAdminStoreDiagnostic(params: {
+  slug?: string;
+  profileId?: string;
+}): Promise<AdminStoreDiagnostic> {
+  const sp = new URLSearchParams();
+  if (params.slug?.trim()) sp.set("slug", params.slug.trim().toLowerCase());
+  if (params.profileId?.trim()) sp.set("profile_id", params.profileId.trim());
+  return requestJson<AdminStoreDiagnostic>(
+    `/api/v1/admin/dropshipping/store-diagnostic?${sp.toString()}`,
+    undefined,
+    "Failed to run storefront diagnostic.",
+  );
+}
 
 export async function listAdminDropshipperPlans(): Promise<AdminDropshipperPlan[]> {
   const raw = await requestJson<{ items: AdminDropshipperPlan[] }>(
