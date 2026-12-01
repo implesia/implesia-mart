@@ -441,3 +441,19 @@ All routes go through `/api/proxy` via `lib/mart-api/steadfast.ts` (`authorizedF
   - `GET /api/v1/admin/courier/steadfast/payments`
   - `GET /api/v1/admin/courier/steadfast/payments/{payment_id}`
   - `POST /api/v1/admin/courier/steadfast/payments/{payment_id}/reconcile`
+
+## Partner Storefront Publish, Draft Preview & Admin Diagnostic (Step 1)
+
+- **Storefront Studio (`app/dropshipper/storefront/page.tsx`, `lib/mart-api/dropshipper-store.ts` via `/api/dropshipper/*`):**
+  - `GET /api/v1/dropshipper/store` (returns `published_at` and `publish_readiness`)
+  - `GET /api/v1/dropshipper/store/readiness`
+  - `POST /api/v1/dropshipper/store/publish`
+  - `POST /api/v1/dropshipper/store/unpublish`
+- **Owner-Only Draft Preview (`app/preview/store/[slug]/page.tsx` via server `proxyCustomerRequest`):**
+  - `GET /api/v1/dropshipper/store/preview`
+  - `GET /api/v1/dropshipper/store/preview/products`
+- **Public Storefront (`app/s/[slug]/*`, `lib/mart-api/public-stores.ts`):**
+  - `GET /api/v1/public/stores/{slug}` (`200` ok, `301` old-slug redirect via `X-Store-Redirect-Slug`/`Location`, `404` not found, `5xx`/timeout → retryable `StoreErrorView`)
+- **Admin Partner Pages (`app/admin/dropshipping/partners/*`, `lib/mart-api/admin-dropshipping.ts` via `/api/proxy`):**
+  - `GET /api/v1/admin/dropshipping/store-diagnostic?slug=...&profile_id=...`
+  - `GET /api/v1/admin/dropshipping/partners` & `/partners/{id}` (now consume `store_slug`, `store_published`, `store_published_at`)

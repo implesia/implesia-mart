@@ -213,3 +213,13 @@ Code: `lib/admin/reports.ts`, `lib/mart-api/reports.ts`, `lib/mart-mock/reports.
 - The trend grain defaults the way the API does: day up to 31 days, week up to 92, otherwise month. An empty day has profit 0. A day whose only sales have no cost has profit blank.
 - The dashboard headline (the same seven figures and the trend chart) uses this API. Order activity, best sellers, recent orders, and areas still come from `GET /api/v1/admin/dashboard`, which remains editor-only. Its delivered count is orders whose `delivered_at` is in the window, including an order that was later returned.
 - Customers never see these reports, the cost, or the margin.
+
+## Partner storefronts: publish flow, draft preview & error handling (Step 1)
+
+Code: `lib/mart-api/public-stores.ts`, `lib/mart-api/dropshipper-store.ts`, `lib/dropshipper-storefront/studio-state.ts`, `app/s/[slug]/*`, `app/preview/store/[slug]/page.tsx`, `app/dropshipper/storefront/page.tsx`, `app/dropshipper/_components/dropshipper-shell.tsx`, `app/admin/dropshipping/partners/*`.
+
+- **Single source of truth for storefront URL:** Every link to a partner store uses `store.slug` from the API (`GET /api/dropshipper/store` or admin partner `storeSlug`). Never fall back to `profile.shopSlug`.
+- **Server-state badge & explicit publish:** Storefront Studio displays `Live` (with Asia/Dhaka `publishedAt`) or `Draft` strictly from `savedStore.isPublished`, never from local edits. Unsaved edits show a warning banner and `beforeunload` prompt. Going live or unpublishing requires an explicit confirmation dialog calling `POST /api/dropshipper/store/publish` or `/unpublish`.
+- **Owner-only draft preview:** While a store is in Draft, all Open / View Store / Live Store buttons display **Preview (draft)** and open `/preview/store/{slug}` (authenticated server-side to `/api/v1/dropshipper/store/preview*`, `robots: noindex, nofollow`, no tracking pixels, 404 to non-owners). Public `/s/{slug}` stays 404 until published.
+- **Public loader error separation:** `getPublicStorefrontResult` returns `not_found` only on HTTP `404`. Historical slugs (`301`) redirect permanently to `/s/{targetSlug}` preserving subpaths. Upstream `5xx` and timeouts log to `console.error` (no secrets) and render the retryable bilingual `StoreErrorView` — never "Not Found".
+- **Admin diagnostic & partner overview:** `/admin/dropshipping/partners` and `/admin/dropshipping/partners/[id]` display the read-only `StorefrontDiagnosticCard`, `store.slug`, `Draft`/`Live`, Asia/Dhaka `published_at`, and `/s/{store.slug}` link.

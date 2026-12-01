@@ -1,3 +1,14 @@
+# Step 1 Handoff — Storefront Publish, Draft Preview & Error Handling (2026-12-01)
+
+Branch: `fix/storefront-publish-404` (from `testing`). Paired with backend `fix/storefront-publish-404` (migration `0124`).
+
+- Studio uses explicit **Go live** / **Unpublish** confirmation actions; status badge strictly reflects `savedStore.isPublished` (`Live` + Asia/Dhaka `publishedAt` or `Draft`).
+- Draft store links open owner-only `/preview/store/[slug]` (`noindex`, never public); all `profile.shopSlug` link fallbacks are removed.
+- Public `/s/[slug]` loader distinguishes `404` (calls `notFound()`), `301` (permanent redirect preserving subpath), and `5xx`/timeout (logs and renders retryable `StoreErrorView`).
+- Admin partner pages include `StorefrontDiagnosticCard` and storefront slug / Draft-Live / `published_at` status.
+
+---
+
 # How to add a translated string (2026-11-30)
 
 UI copy for the customer dashboard, dropshipper portal, admin chrome, and auth pages lives in `lib/i18n/messages.ts` (short labels and errors) and `lib/i18n/phrases.ts` (whole sentences, keyed by the original source string). Add the same key in both languages. Read a short key with `t("group.key")` and a sentence with `tx("The original sentence")` from `useI18n()`. A missing Bangla key falls back to English and logs a warning when `NODE_ENV` is not `production`. Do not hardcode a new sentence in these surfaces. Do not translate text that is saved into the CMS or comes back from the API.

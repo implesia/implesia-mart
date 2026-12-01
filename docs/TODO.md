@@ -22,6 +22,10 @@ Open items found in the code and in recent work. Remove an item when it is done.
 - Dynamic RBAC module permissions & custom staff roles (`0106`–`0108`), Customer Phone Report & Courier Fraud Check (`0109`), Real-Time WebSocket + Live Communication UI (`0110`), and Web Push Notifications (`0111`).
 - Checkout Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`), Meta CAPI match quality, Orders Desk, Coupons, and Home SEO settings.
 
+## Done (not live) — Step 1 storefront publish, draft preview & diagnostic (2026-12-01)
+
+- Storefront Studio explicit **Go live** / **Unpublish** confirmation flow, server-state badge, unsaved warning, owner-only `/preview/store/[slug]` draft preview (`noindex`), removal of `profile.shopSlug` link fallbacks, `5xx`/timeout retryable error page (never 404), `301` slug redirect handling, and admin storefront diagnostic card on `fix/storefront-publish-404`. Coordinate merge with backend `fix/storefront-publish-404`.
+
 ## Done (not live) — bilingual UI
 
 - Shells, nav, auth pages, admin editors, the admin dashboard, the customer dashboard, and the dropshipper portal (including apply) read `lib/i18n`. Page sentences live in `lib/i18n/phrases.ts`. Text a person typed into the CMS, and names that come from the API, stay as stored.
