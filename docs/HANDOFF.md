@@ -1,3 +1,12 @@
+# Phase 0A-2: Partner checkout Turnstile, white-label & honest copy (2026-12-01)
+
+- Branch `feat/p0a-checkout-copy` (pair with backend `feat/p0a-checkout-copy`).
+- Partner storefront checkout (`/s/[slug]/checkout`) and 1-page landing funnel (`/s/[slug]/lp/[productSlug]`) now mount `StoreTurnstile` using the existing `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `lib/turnstile.ts` helpers.
+- `/dropshipping` uses `pageMetadata()` (no duplicate `"| Implesia Mart"` suffix) and builds honest copy from live `GET /api/v1/public/dropshipping/settings`.
+- All hardcoded delivery ETAs import from `lib/delivery-copy.ts` (Dhaka 24–48h, outside Dhaka 24–72h); `ProductGallery` shows `"Tap to zoom"` on touch devices; hardcoded custom-dress fallbacks were removed in code without touching CMS/DB rows.
+
+---
+
 # How to add a translated string (2026-11-30)
 
 UI copy for the customer dashboard, dropshipper portal, admin chrome, and auth pages lives in `lib/i18n/messages.ts` (short labels and errors) and `lib/i18n/phrases.ts` (whole sentences, keyed by the original source string). Add the same key in both languages. Read a short key with `t("group.key")` and a sentence with `tx("The original sentence")` from `useI18n()`. A missing Bangla key falls back to English and logs a warning when `NODE_ENV` is not `production`. Do not hardcode a new sentence in these surfaces. Do not translate text that is saved into the CMS or comes back from the API.
