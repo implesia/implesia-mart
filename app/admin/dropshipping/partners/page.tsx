@@ -24,6 +24,7 @@ import {
   listAdminDropshippingPartners,
   reactivateAdminDropshippingPartner,
   rejectAdminDropshippingPartner,
+  setAdminPartnerAutoForwardLock,
   suspendAdminDropshippingPartner,
   type AdminDropshipperPartner,
   type DropshipperStatus,
@@ -74,7 +75,7 @@ export default function AdminDropshippingPartnersPage() {
   const [actionBusy, setActionBusy] = useState(false);
 
   const [reasonModal, setReasonModal] = useState<{
-    mode: "reject" | "suspend";
+    mode: "reject" | "suspend" | "lock_auto_forward";
     partner: AdminDropshipperPartner;
     reason: string;
   } | null>(null);
@@ -160,6 +161,24 @@ export default function AdminDropshippingPartnersPage() {
     }
   }
 
+  async function handleUnlockAutoForward(partner: AdminDropshipperPartner) {
+    setActionBusy(true);
+    setError("");
+    try {
+      const updated = await setAdminPartnerAutoForwardLock(partner.id, {
+        locked: false,
+        reason: "",
+      });
+      setSelected(updated);
+      showToast(`Unlocked auto-forward for ${updated.shopName}.`);
+      reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to unlock auto-forward.");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
   async function handleReasonSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!reasonModal) return;
@@ -169,16 +188,23 @@ export default function AdminDropshippingPartnersPage() {
       const updated =
         reasonModal.mode === "reject"
           ? await rejectAdminDropshippingPartner(reasonModal.partner.id, reasonModal.reason.trim())
-          : await suspendAdminDropshippingPartner(
-              reasonModal.partner.id,
-              reasonModal.reason.trim(),
-            );
+          : reasonModal.mode === "lock_auto_forward"
+            ? await setAdminPartnerAutoForwardLock(reasonModal.partner.id, {
+                locked: true,
+                reason: reasonModal.reason.trim(),
+              })
+            : await suspendAdminDropshippingPartner(
+                reasonModal.partner.id,
+                reasonModal.reason.trim(),
+              );
       setSelected(updated);
       setReasonModal(null);
       showToast(
         reasonModal.mode === "reject"
           ? `Rejected ${updated.shopName}.`
-          : `Suspended ${updated.shopName}.`,
+          : reasonModal.mode === "lock_auto_forward"
+            ? `Locked auto-forward OFF for ${updated.shopName}.`
+            : `Suspended ${updated.shopName}.`,
       );
       reload();
     } catch (err) {
@@ -607,6 +633,63 @@ export default function AdminDropshippingPartnersPage() {
                 </div>
               </div>
 
+              {/* Auto-Forward Order Routing Control */}
+              <div className="rounded-xl border border-neutral-200 p-4 space-y-2.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-neutral-900">
+                    {tx("Auto-Forward Order Routing")}
+                  </span>
+                  {selected.autoForwardLocked ? (
+                    <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                      {tx("Locked OFF by Admin")}
+                    </span>
+                  ) : selected.autoForwardOrders ? (
+                    <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                      {tx("Auto-Forward ON")}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-700">
+                      {tx("Auto-Forward OFF")}
+                    </span>
+                  )}
+                </div>
+                {selected.autoForwardLocked && selected.autoForwardLockReason ? (
+                  <p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-amber-800">
+                    <span className="font-semibold">{tx("Lock Reason:")}</span>{" "}
+                    {selected.autoForwardLockReason}
+                  </p>
+                ) : null}
+                {canWrite ? (
+                  <div className="pt-1">
+                    {selected.autoForwardLocked ? (
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={() => void handleUnlockAutoForward(selected)}
+                        className={adminButtonClass.secondary}
+                      >
+                        {tx("Unlock Auto-Forward")}
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={() =>
+                          setReasonModal({
+                            mode: "lock_auto_forward",
+                            partner: selected,
+                            reason: "",
+                          })
+                        }
+                        className="inline-flex h-8 items-center justify-center rounded-lg border border-amber-300 bg-amber-50 px-3 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+                      >
+                        {tx("Lock Auto-Forward OFF")}
+                      </button>
+                    )}
+                  </div>
+                ) : null}
+              </div>
+
               {selected.rejectionReason ? (
                 <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
                   <span className="font-semibold">{tx("Note / Reason:")}</span> {selected.rejectionReason}
@@ -679,7 +762,7 @@ export default function AdminDropshippingPartnersPage() {
         </div>
       ) : null}
 
-      {/* Reject / Suspend Modal */}
+      {/* Reject / Suspend / Auto-Forward Lock Modal */}
       {reasonModal ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <form
@@ -687,19 +770,30 @@ export default function AdminDropshippingPartnersPage() {
             className="w-full max-w-md space-y-4 rounded-xl bg-white p-5 shadow-xl"
           >
             <h3 className="text-base font-bold text-neutral-900">
-              {reasonModal.mode === "reject" ? tx("Reject KYC Application") : tx("Suspend Partner")}
+              {reasonModal.mode === "reject"
+                ? tx("Reject KYC Application")
+                : reasonModal.mode === "lock_auto_forward"
+                  ? tx("Lock Auto-Forward OFF")
+                  : tx("Suspend Partner")}
             </h3>
             <p className="text-xs text-neutral-600">
               {tx("Shop:")} <span className="font-semibold">{reasonModal.partner.shopName}</span>
             </p>
             <div>
               <label className="mb-1 block text-xs font-medium text-neutral-700">
-                {tx("Reason")} {reasonModal.mode === "reject" ? "*" : tx("(optional)")}
+                {tx("Reason")}{" "}
+                {reasonModal.mode === "reject" || reasonModal.mode === "lock_auto_forward"
+                  ? "*"
+                  : tx("(optional)")}
               </label>
               <textarea
                 rows={3}
-                required={reasonModal.mode === "reject"}
-                minLength={reasonModal.mode === "reject" ? 3 : 0}
+                required={
+                  reasonModal.mode === "reject" || reasonModal.mode === "lock_auto_forward"
+                }
+                minLength={
+                  reasonModal.mode === "reject" || reasonModal.mode === "lock_auto_forward" ? 3 : 0
+                }
                 value={reasonModal.reason}
                 onChange={(e) =>
                   setReasonModal({ ...reasonModal, reason: e.target.value })

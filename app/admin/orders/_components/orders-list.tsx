@@ -14,8 +14,10 @@ import {
   PAYMENT_STATUS_LABEL,
   dateSpanError,
   isCallStatus,
+  isOrderChannel,
   isOrderOrigin,
   isOrderStatus,
+  isPartnerFulfillmentStatus,
   isPaymentMethod,
   isPaymentStatus,
   nextOrderStatuses,
@@ -69,11 +71,15 @@ export function OrdersList() {
   const router = useRouter();
   const statusParam = params.get("status");
   const originParam = params.get("origin");
+  const channelParam = params.get("channel");
+  const partnerStatusParam = params.get("partner_status");
   const paymentMethodParam = params.get("payment_method");
   const paymentStatusParam = params.get("payment_status");
   const callStatusParam = params.get("call_status");
   const status = isOrderStatus(statusParam) ? statusParam : null;
   const origin = isOrderOrigin(originParam) ? originParam : null;
+  const channel = isOrderChannel(channelParam) ? channelParam : null;
+  const partnerStatus = isPartnerFulfillmentStatus(partnerStatusParam) ? partnerStatusParam : null;
   const paymentMethod = isPaymentMethod(paymentMethodParam) ? paymentMethodParam : null;
   const paymentStatus = isPaymentStatus(paymentStatusParam) ? paymentStatusParam : null;
   const callStatus = isCallStatus(callStatusParam) ? callStatusParam : null;
@@ -82,6 +88,7 @@ export function OrdersList() {
   const dateFrom = params.get("date_from") ?? "";
   const dateTo = params.get("date_to") ?? "";
   const courier = params.get("courier") ?? "";
+  const shop = params.get("shop") ?? "";
   const rangeError = dateSpanError(dateFrom, dateTo);
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [directory, setDirectory] = useState<OrderDirectory | null>(null);
@@ -117,6 +124,9 @@ export function OrdersList() {
       q: params.get("q") ?? undefined,
       status,
       origin,
+      channel,
+      shop: shop || undefined,
+      partnerStatus,
       paymentMethod,
       paymentStatus,
       callStatus,
@@ -141,7 +151,7 @@ export function OrdersList() {
     return () => {
       cancelled = true;
     };
-  }, [params, status, origin, paymentMethod, paymentStatus, callStatus, courier, dateFrom, dateTo, sort, page, rangeError, reload]);
+  }, [params, status, origin, channel, shop, partnerStatus, paymentMethod, paymentStatus, callStatus, courier, dateFrom, dateTo, sort, page, rangeError, reload]);
 
   function setParam(key: string, value: string | null) {
     const search = new URLSearchParams(params.toString());
@@ -297,6 +307,21 @@ export function OrdersList() {
             <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
               {tx("Courier")}
               <input value={courier} onChange={(event) => setParam("courier", event.target.value || null)} placeholder={tx("Search courier...")} className={cn(adminFieldClass, "mt-1 h-9 text-sm")} />
+            </label>
+            <Filter label={tx("Channel")} value={channel ?? ""} onChange={(value) => setParam("channel", value || null)}>
+              <option value="">{tx("All Channels")}</option>
+              <option value="retail">{tx("Retail")}</option>
+              <option value="dropship">{tx("Dropship")}</option>
+            </Filter>
+            <Filter label={tx("Partner Status")} value={partnerStatus ?? ""} onChange={(value) => setParam("partner_status", value || null)}>
+              <option value="">{tx("All Partner Statuses")}</option>
+              <option value="pending_partner">{tx("Awaiting partner")}</option>
+              <option value="sent_to_implesia">{tx("Sent to Implesia")}</option>
+              <option value="self_fulfilled">{tx("Self-fulfilled")}</option>
+            </Filter>
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              {tx("Partner Shop")}
+              <input value={shop} onChange={(event) => setParam("shop", event.target.value || null)} placeholder={tx("Filter by shop name...")} className={cn(adminFieldClass, "mt-1 h-9 text-sm")} />
             </label>
             <Filter label={tx("Sort By")} value={sort} onChange={(value) => setParam("sort", value === "newest" ? null : value)}>
               {SORTS.map((item) => (
@@ -568,6 +593,24 @@ function OrderRow({
           {order.dropshipperId ? (
             <span className="inline-flex items-center rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200/80">
               {tx("Dropship ·")} {order.whiteLabelShopName || tx("Partner")}
+            </span>
+          ) : null}
+          {order.partnerFulfillmentStatus === "pending_partner" ? (
+            <>
+              <span className="inline-flex items-center rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-300/80">
+                {tx("Awaiting partner")}
+              </span>
+              <span className="inline-flex items-center rounded-md bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
+                {tx("DO NOT PACK")}
+              </span>
+            </>
+          ) : order.partnerFulfillmentStatus === "sent_to_implesia" ? (
+            <span className="inline-flex items-center rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200/80">
+              {tx("Sent to Implesia")}
+            </span>
+          ) : order.partnerFulfillmentStatus === "self_fulfilled" ? (
+            <span className="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 ring-1 ring-inset ring-slate-200">
+              {tx("Self-fulfilled")}
             </span>
           ) : null}
         </div>
