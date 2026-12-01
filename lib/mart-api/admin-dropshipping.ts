@@ -57,8 +57,9 @@ export type AdminDropshipperPartner = {
   shopAddress: string;
   businessUrl: string;
   nidNumber: string;
-  nidFrontUrl: string | null;
-  nidBackUrl: string | null;
+  hasNidFront: boolean;
+  hasNidBack: boolean;
+  hasLegacyUnmigratedNid: boolean;
   payoutMethod: PayoutMethod;
   payoutAccountNumber: string;
   payoutAccountName: string;
@@ -187,10 +188,8 @@ function mapSettings(raw: Record<string, unknown>): DropshippingSettings {
   };
 }
 
-function mapPartner(raw: Record<string, unknown>): AdminDropshipperPartner {
+export function mapAdminDropshipperPartner(raw: Record<string, unknown>): AdminDropshipperPartner {
   const logo = typeof raw.shop_logo_url === "string" && raw.shop_logo_url ? mediaUrl(raw.shop_logo_url) : null;
-  const nidFront = typeof raw.nid_front_url === "string" && raw.nid_front_url ? mediaUrl(raw.nid_front_url) : null;
-  const nidBack = typeof raw.nid_back_url === "string" && raw.nid_back_url ? mediaUrl(raw.nid_back_url) : null;
   return {
     id: String(raw.id ?? ""),
     userId: String(raw.user_id ?? ""),
@@ -203,8 +202,9 @@ function mapPartner(raw: Record<string, unknown>): AdminDropshipperPartner {
     shopAddress: String(raw.shop_address ?? ""),
     businessUrl: String(raw.business_url ?? ""),
     nidNumber: String(raw.nid_number ?? ""),
-    nidFrontUrl: nidFront,
-    nidBackUrl: nidBack,
+    hasNidFront: Boolean(raw.has_nid_front),
+    hasNidBack: Boolean(raw.has_nid_back),
+    hasLegacyUnmigratedNid: Boolean(raw.has_legacy_unmigrated_nid),
     payoutMethod: (raw.payout_method as PayoutMethod) ?? "bkash",
     payoutAccountNumber: String(raw.payout_account_number ?? ""),
     payoutAccountName: String(raw.payout_account_name ?? ""),
@@ -351,7 +351,7 @@ export async function listAdminDropshippingPartners(params: {
     "Failed to load dropshipping partners.",
   );
   const items = Array.isArray(raw.items)
-    ? raw.items.map((item) => mapPartner(item as Record<string, unknown>))
+    ? raw.items.map((item) => mapAdminDropshipperPartner(item as Record<string, unknown>))
     : [];
   return {
     items,
@@ -368,7 +368,32 @@ export async function getAdminDropshippingPartner(profileId: string): Promise<Ad
     undefined,
     "Failed to load partner details.",
   );
-  return mapPartner(raw);
+  return mapAdminDropshipperPartner(raw);
+}
+
+export type AdminNidSignedUrls = {
+  nidFrontUrl: string | null;
+  nidBackUrl: string | null;
+  expiresAt: string;
+  expiresInSeconds: number;
+  hasLegacyUnmigratedNid: boolean;
+};
+
+export async function getAdminPartnerNidUrls(profileId: string): Promise<AdminNidSignedUrls> {
+  const raw = await requestJson<Record<string, unknown>>(
+    `/api/v1/admin/dropshipping/partners/${encodeURIComponent(profileId)}/nid-urls`,
+    undefined,
+    "Failed to load signed KYC document links.",
+  );
+  return {
+    nidFrontUrl:
+      typeof raw.nid_front_url === "string" && raw.nid_front_url ? raw.nid_front_url : null,
+    nidBackUrl:
+      typeof raw.nid_back_url === "string" && raw.nid_back_url ? raw.nid_back_url : null,
+    expiresAt: String(raw.expires_at ?? ""),
+    expiresInSeconds: Number(raw.expires_in_seconds ?? 0),
+    hasLegacyUnmigratedNid: Boolean(raw.has_legacy_unmigrated_nid),
+  };
 }
 
 export async function approveAdminDropshippingPartner(profileId: string): Promise<AdminDropshipperPartner> {
@@ -377,7 +402,7 @@ export async function approveAdminDropshippingPartner(profileId: string): Promis
     { method: "POST" },
     "Failed to approve partner.",
   );
-  return mapPartner(raw);
+  return mapAdminDropshipperPartner(raw);
 }
 
 export async function rejectAdminDropshippingPartner(
@@ -393,7 +418,7 @@ export async function rejectAdminDropshippingPartner(
     },
     "Failed to reject partner.",
   );
-  return mapPartner(raw);
+  return mapAdminDropshipperPartner(raw);
 }
 
 export async function suspendAdminDropshippingPartner(
@@ -409,7 +434,7 @@ export async function suspendAdminDropshippingPartner(
     },
     "Failed to suspend partner.",
   );
-  return mapPartner(raw);
+  return mapAdminDropshipperPartner(raw);
 }
 
 export async function reactivateAdminDropshippingPartner(
@@ -420,7 +445,7 @@ export async function reactivateAdminDropshippingPartner(
     { method: "POST" },
     "Failed to reactivate partner.",
   );
-  return mapPartner(raw);
+  return mapAdminDropshipperPartner(raw);
 }
 
 export async function listAdminDropshippingPayouts(params: {
@@ -559,7 +584,7 @@ export async function adjustAdminDropshipperWallet(
     },
     "Failed to adjust dropshipper wallet.",
   );
-  return mapPartner(raw);
+  return mapAdminDropshipperPartner(raw);
 }
 
 
