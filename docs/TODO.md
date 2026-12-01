@@ -22,6 +22,12 @@ Open items found in the code and in recent work. Remove an item when it is done.
 - Dynamic RBAC module permissions & custom staff roles (`0106`–`0108`), Customer Phone Report & Courier Fraud Check (`0109`), Real-Time WebSocket + Live Communication UI (`0110`), and Web Push Notifications (`0111`).
 - Checkout Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`), Meta CAPI match quality, Orders Desk, Coupons, and Home SEO settings.
 
+## Done (not live) — Dropship order routing UI (2026-12-01)
+
+- Partner Settings shows admin auto-forward lock + reason and plain Bangla/English ON/OFF explanation.
+- Admin Partners drawer supports locking/unlocking auto-forward OFF with required reason.
+- Admin Orders List supports Channel, Partner Status, and Partner Shop filters and displays `DO NOT PACK` on `pending_partner` orders. Ship with backend `feat/dropship-order-routing`.
+
 ## Done (not live) — bilingual UI
 
 - Shells, nav, auth pages, admin editors, the admin dashboard, the customer dashboard, and the dropshipper portal (including apply) read `lib/i18n`. Page sentences live in `lib/i18n/phrases.ts`. Text a person typed into the CMS, and names that come from the API, stay as stored.

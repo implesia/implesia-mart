@@ -1,3 +1,12 @@
+# Dropship Order Routing UI (`feat/dropship-order-routing`, 2026-12-01)
+
+- Partner Settings (`/dropshipper/settings`) explains ON vs OFF in plain Bangla/English and locks the toggle with admin reason when `autoForwardLocked` is true.
+- Admin Partners drawer (`/admin/dropshipping/partners`) lets `dropshipping:write` staff lock auto-forward OFF (reason required) or unlock it.
+- Admin Orders List (`/admin/orders/list`) adds Channel (`retail`/`dropship`), Partner Status (`pending_partner`/`sent_to_implesia`/`self_fulfilled`), and Partner Shop filters, plus `DO NOT PACK` markers for awaiting-partner orders.
+- Cross-repo: ship with backend `feat/dropship-order-routing` (migration `0124`).
+
+---
+
 # How to add a translated string (2026-11-30)
 
 UI copy for the customer dashboard, dropshipper portal, admin chrome, and auth pages lives in `lib/i18n/messages.ts` (short labels and errors) and `lib/i18n/phrases.ts` (whole sentences, keyed by the original source string). Add the same key in both languages. Read a short key with `t("group.key")` and a sentence with `tx("The original sentence")` from `useI18n()`. A missing Bangla key falls back to English and logs a warning when `NODE_ENV` is not `production`. Do not hardcode a new sentence in these surfaces. Do not translate text that is saved into the CMS or comes back from the API.

@@ -213,3 +213,12 @@ Code: `lib/admin/reports.ts`, `lib/mart-api/reports.ts`, `lib/mart-mock/reports.
 - The trend grain defaults the way the API does: day up to 31 days, week up to 92, otherwise month. An empty day has profit 0. A day whose only sales have no cost has profit blank.
 - The dashboard headline (the same seven figures and the trend chart) uses this API. Order activity, best sellers, recent orders, and areas still come from `GET /api/v1/admin/dashboard`, which remains editor-only. Its delivered count is orders whose `delivered_at` is in the window, including an order that was later returned.
 - Customers never see these reports, the cost, or the margin.
+
+## Dropship order routing & admin orders list
+
+Code: `app/dropshipper/settings/page.tsx`, `app/admin/dropshipping/partners/page.tsx`, `app/admin/orders/_components/orders-list.tsx`, `lib/admin/orders-desk.ts`, `lib/mart-api/orders.ts`.
+
+- Partner Shop Settings explains ON vs OFF in plain Bangla and English. When an admin has locked auto-forward OFF (`autoForwardLocked=true`), the checkbox is disabled and the admin's lock reason is displayed clearly.
+- Admin › Dropshipping › Partners drawer shows the partner's auto-forward state (`ON` / `OFF` / `Locked OFF by Admin`) and lets `dropshipping:write` staff lock auto-forward OFF (reason required) or unlock it.
+- Admin › Orders › Order List includes **Channel** (`Retail` / `Dropship`), **Partner Status** (`Awaiting partner` / `Sent to Implesia` / `Self-fulfilled`), and **Partner Shop** filters, and renders a red **`DO NOT PACK`** badge on every `pending_partner` order.
+
