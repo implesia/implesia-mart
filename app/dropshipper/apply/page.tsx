@@ -8,8 +8,10 @@ import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import { useCustomerAuth } from "@/app/(client)/_providers/customer-auth-provider";
 import { previewShopSlug } from "@/lib/dropshipper/helpers";
 import {
+  DropshipperApiError,
   applyDropshipper,
   getDropshipperMe,
+  getMyNidSignedUrls,
   uploadDropshipperMedia,
   type DropshipperProfile,
   type DropshippingSettingsSummary,
@@ -18,7 +20,7 @@ import {
 import { useI18n } from "@/lib/i18n/provider";
 
 export default function DropshipperApplyPage() {
-  const { tx } = useI18n();
+  const { tx, errorText } = useI18n();
   const router = useRouter();
   const { isAuthenticated, isLoading: authLoading, customer } = useCustomerAuth();
 
@@ -39,9 +41,9 @@ export default function DropshipperApplyPage() {
   const [shopAddress, setShopAddress] = useState("");
 
   const [nidNumber, setNidNumber] = useState("");
-  const [nidFrontUrl, setNidFrontUrl] = useState<string | null>(null);
+  const [nidFrontToken, setNidFrontToken] = useState<string | null>(null);
   const [nidFrontPreview, setNidFrontPreview] = useState<string | null>(null);
-  const [nidBackUrl, setNidBackUrl] = useState<string | null>(null);
+  const [nidBackToken, setNidBackToken] = useState<string | null>(null);
   const [nidBackPreview, setNidBackPreview] = useState<string | null>(null);
 
   const [payoutMethod, setPayoutMethod] = useState<PayoutMethod>("bkash");
@@ -83,13 +85,22 @@ export default function DropshipperApplyPage() {
           setBusinessUrl(res.profile.businessUrl);
           setShopAddress(res.profile.shopAddress);
           setNidNumber(res.profile.nidNumber);
-          setNidFrontPreview(res.profile.nidFrontUrl);
-          setNidBackPreview(res.profile.nidBackUrl);
           setPayoutMethod(res.profile.payoutMethod);
           setPayoutAccountNumber(res.profile.payoutAccountNumber);
           setPayoutAccountName(res.profile.payoutAccountName);
           setBankName(res.profile.bankName ?? "");
           setBankBranch(res.profile.bankBranch ?? "");
+          if (res.profile.hasNidFront || res.profile.hasNidBack) {
+            try {
+              const signed = await getMyNidSignedUrls();
+              if (active) {
+                setNidFrontPreview(signed.nidFrontUrl);
+                setNidBackPreview(signed.nidBackUrl);
+              }
+            } catch {
+              /* Partner can re-upload NID photos if preview fails */
+            }
+          }
         } else if (customer) {
           setShopPhone(customer.phone ?? "");
           setPayoutAccountNumber(customer.phone ?? "");
@@ -97,7 +108,11 @@ export default function DropshipperApplyPage() {
         }
       } catch (err) {
         if (active) {
-          setError(err instanceof Error ? err.message : "Failed to load application status.");
+          if (err instanceof DropshipperApiError) {
+            setError(errorText(err.code, err.message));
+          } else {
+            setError(err instanceof Error ? err.message : tx("Failed to load application status."));
+          }
         }
       } finally {
         if (active) setLoading(false);
@@ -107,7 +122,7 @@ export default function DropshipperApplyPage() {
     return () => {
       active = false;
     };
-  }, [authLoading, customer, isAuthenticated, router]);
+  }, [authLoading, customer, errorText, isAuthenticated, router, tx]);
 
   async function handleUpload(
     e: React.ChangeEvent<HTMLInputElement>,
@@ -123,14 +138,18 @@ export default function DropshipperApplyPage() {
         setShopLogoUrl(res.url);
         setShopLogoPreview(res.previewUrl);
       } else if (field === "nid_front") {
-        setNidFrontUrl(res.url);
+        setNidFrontToken(res.uploadToken);
         setNidFrontPreview(res.previewUrl);
       } else {
-        setNidBackUrl(res.url);
+        setNidBackToken(res.uploadToken);
         setNidBackPreview(res.previewUrl);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Image upload failed.");
+      if (err instanceof DropshipperApiError) {
+        setError(errorText(err.code, err.message));
+      } else {
+        setError(err instanceof Error ? err.message : tx("Image upload failed."));
+      }
     } finally {
       setUploadingField(null);
     }
@@ -149,8 +168,8 @@ export default function DropshipperApplyPage() {
         businessUrl: businessUrl.trim(),
         shopAddress: shopAddress.trim(),
         nidNumber: nidNumber.trim(),
-        nidFrontUrl: nidFrontUrl ?? undefined,
-        nidBackUrl: nidBackUrl ?? undefined,
+        nidFrontToken: nidFrontToken ?? undefined,
+        nidBackToken: nidBackToken ?? undefined,
         payoutMethod,
         payoutAccountNumber: payoutAccountNumber.trim(),
         payoutAccountName: payoutAccountName.trim(),
@@ -159,7 +178,11 @@ export default function DropshipperApplyPage() {
       });
       setProfile(created);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Application submission failed.");
+      if (err instanceof DropshipperApiError) {
+        setError(errorText(err.code, err.message));
+      } else {
+        setError(err instanceof Error ? err.message : tx("Application submission failed."));
+      }
     } finally {
       setSubmitting(false);
     }
@@ -421,7 +444,7 @@ export default function DropshipperApplyPage() {
                 </label>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   disabled={uploadingField === "nid_front"}
                   onChange={(e) => void handleUpload(e, "nid_front")}
                   className="block w-full text-xs text-neutral-600 file:mr-2 file:rounded-lg file:border-0 file:bg-neutral-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-neutral-700"
@@ -441,7 +464,7 @@ export default function DropshipperApplyPage() {
                 </label>
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   disabled={uploadingField === "nid_back"}
                   onChange={(e) => void handleUpload(e, "nid_back")}
                   className="block w-full text-xs text-neutral-600 file:mr-2 file:rounded-lg file:border-0 file:bg-neutral-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-neutral-700"
@@ -455,6 +478,9 @@ export default function DropshipperApplyPage() {
                   />
                 ) : null}
               </div>
+              <p className="sm:col-span-2 text-[11px] text-neutral-500">
+                {tx("JPG, PNG, or WEBP up to 5 MB. NID photos are stored privately and never exposed via public links.")}
+              </p>
             </div>
           </section>
 

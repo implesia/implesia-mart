@@ -41,7 +41,7 @@ export default function DropshipperSettingsPage() {
     setError("");
     try {
       const res = await uploadDropshipperMedia(file, "shop_logo");
-      setShopLogoUrl(res.url);
+      setShopLogoUrl(res.url ?? undefined);
       setShopLogoPreview(res.previewUrl);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Logo upload failed.");

@@ -11,6 +11,7 @@ import {
   adminFieldClass,
 } from "@/app/admin/_components/admin-ui";
 import { useAdminPermissions } from "@/app/admin/_components/use-admin-permissions";
+import { AdminNidViewer } from "@/app/admin/dropshipping/partners/_components/admin-nid-viewer";
 import { formatDhakaDateTime } from "@/lib/admin/order-timestamps";
 import {
   adjustAdminDropshipperWallet,
@@ -350,36 +351,14 @@ export default function AdminPartner360InspectorPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-3 pt-1">
-            {partner.nidFrontUrl ? (
-              <a href={partner.nidFrontUrl} target="_blank" rel="noreferrer">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={partner.nidFrontUrl}
-                  alt={tx("NID Front")}
-                  className="h-28 w-full rounded-lg border border-neutral-200 object-cover"
-                />
-              </a>
-            ) : (
-              <div className="flex h-28 items-center justify-center rounded-lg border border-dashed border-neutral-200 text-neutral-400">
-                {tx("No NID Front")}
-              </div>
-            )}
-            {partner.nidBackUrl ? (
-              <a href={partner.nidBackUrl} target="_blank" rel="noreferrer">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={partner.nidBackUrl}
-                  alt={tx("NID Back")}
-                  className="h-28 w-full rounded-lg border border-neutral-200 object-cover"
-                />
-              </a>
-            ) : (
-              <div className="flex h-28 items-center justify-center rounded-lg border border-dashed border-neutral-200 text-neutral-400">
-                {tx("No NID Back")}
-              </div>
-            )}
-          </div>
+          <AdminNidViewer
+            profileId={partner.id}
+            hasNidFront={partner.hasNidFront}
+            hasNidBack={partner.hasNidBack}
+            hasLegacyUnmigratedNid={partner.hasLegacyUnmigratedNid}
+            showHeader={false}
+            compact
+          />
         </section>
       </div>
 
