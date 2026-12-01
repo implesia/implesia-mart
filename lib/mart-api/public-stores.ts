@@ -207,6 +207,7 @@ export type PublicStoreOrderCreateRequest = PublicStoreOrderQuoteRequest & {
   phone: string;
   address: string;
   note?: string;
+  turnstile_token?: string;
 };
 
 export type PublicStoreOrderCreateResponse = {

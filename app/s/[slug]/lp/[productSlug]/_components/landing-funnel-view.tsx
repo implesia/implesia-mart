@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
@@ -37,6 +37,12 @@ import {
   type PublicStoreProduct,
   type PublicStorefront,
 } from "@/lib/mart-api/public-stores";
+import {
+  TURNSTILE_UNAVAILABLE_MESSAGE,
+  TURNSTILE_WAITING_MESSAGE,
+  shouldWaitForTurnstileToken,
+  waitForTurnstileToken,
+} from "@/lib/turnstile";
 
 import { buildWhatsAppHref } from "../../../_components/store-chrome";
 import {
@@ -44,6 +50,7 @@ import {
   trackStorePurchase,
   trackStoreViewContent,
 } from "../../../_components/store-tracking";
+import { StoreTurnstile } from "../../../_components/store-turnstile";
 import {
   STORE_REVIEWS,
   STORE_TRUST_BADGES,
@@ -66,9 +73,10 @@ const ZONE_LABELS: Record<string, string> = {
 type Props = {
   store: PublicStorefront;
   product: PublicStoreProduct;
+  turnstileSiteKey?: string;
 };
 
-export function LandingFunnelView({ store, product }: Props) {
+export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Props) {
   const brand = store.brand_config;
   const shopName = brand.shop_name || store.slug;
   const logo = brand.logo_url ? mediaUrl(brand.logo_url) : "";
@@ -114,6 +122,7 @@ export function LandingFunnelView({ store, product }: Props) {
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteError, setQuoteError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+  const [verifyingTurnstile, setVerifyingTurnstile] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [confirmed, setConfirmed] = useState<PublicStoreOrderCreateResponse | null>(null);
 
@@ -121,6 +130,21 @@ export function LandingFunnelView({ store, product }: Props) {
   const lastCaptureKeyRef = useRef("");
   const viewFiredRef = useRef(false);
   const checkoutFiredRef = useRef(false);
+  const turnstileTokenRef = useRef("");
+  const turnstileResetRef = useRef<(() => void) | null>(null);
+  const turnstileWaitersRef = useRef(new Set<(token: string) => void>());
+
+  const rememberTurnstileToken = useCallback((token: string) => {
+    const value = token.trim();
+    turnstileTokenRef.current = value;
+    if (value) {
+      for (const waiter of turnstileWaitersRef.current) waiter(value);
+    }
+  }, []);
+
+  const bindTurnstileReset = useCallback((reset: (() => void) | null) => {
+    turnstileResetRef.current = reset;
+  }, []);
 
   const selectedVariant = activeVariants.find((v) => v.id === selectedVariantId) ?? null;
   const unitPrice = selectedVariant?.selling_price ?? product.selling_price;
@@ -280,6 +304,25 @@ export function LandingFunnelView({ store, product }: Props) {
 
     setSubmitting(true);
     try {
+      if (shouldWaitForTurnstileToken(turnstileSiteKey, turnstileTokenRef.current)) {
+        setVerifyingTurnstile(true);
+        const token = await waitForTurnstileToken(
+          () => turnstileTokenRef.current,
+          (listener) => {
+            turnstileWaitersRef.current.add(listener);
+            return () => {
+              turnstileWaitersRef.current.delete(listener);
+            };
+          },
+        );
+        setVerifyingTurnstile(false);
+        if (!token) {
+          turnstileResetRef.current?.();
+          setSubmitError(TURNSTILE_UNAVAILABLE_MESSAGE);
+          return;
+        }
+      }
+
       const res = await createPublicStoreOrder(
         store.slug,
         buildFunnelOrderPayload({
@@ -293,6 +336,7 @@ export function LandingFunnelView({ store, product }: Props) {
           area,
           address,
           note,
+          turnstileToken: turnstileTokenRef.current,
         }),
         idempotencyRef.current,
       );
@@ -300,10 +344,12 @@ export function LandingFunnelView({ store, product }: Props) {
       setConfirmed(res);
       idempotencyRef.current = makeIdempotencyKey();
     } catch (err: unknown) {
+      turnstileResetRef.current?.();
       setSubmitError(
         err instanceof Error ? err.message : "Could not place your order. Please try again.",
       );
     } finally {
+      setVerifyingTurnstile(false);
       setSubmitting(false);
     }
   }
@@ -790,6 +836,12 @@ export function LandingFunnelView({ store, product }: Props) {
                 </p>
               ) : null}
 
+              <StoreTurnstile
+                siteKey={turnstileSiteKey}
+                onToken={rememberTurnstileToken}
+                bindReset={bindTurnstileReset}
+              />
+
               <button
                 type="submit"
                 disabled={submitting || quoteLoading}
@@ -802,7 +854,7 @@ export function LandingFunnelView({ store, product }: Props) {
                 {submitting ? (
                   <>
                     <Loader2 className="h-5 w-5 animate-spin" />
-                    Confirming Order...
+                    {verifyingTurnstile ? TURNSTILE_WAITING_MESSAGE : "Confirming Order..."}
                   </>
                 ) : (
                   <>

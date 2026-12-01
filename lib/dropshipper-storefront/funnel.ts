@@ -11,6 +11,7 @@ import type {
   PublicStorePlanFeatures,
   PublicStorefront,
 } from "@/lib/mart-api/public-stores";
+import { turnstileRequestFields } from "@/lib/turnstile";
 
 const BD_MOBILE_REGEX = /^01[3-9]\d{8}$/;
 
@@ -85,6 +86,7 @@ export function buildFunnelOrderPayload(input: {
   area?: string;
   address: string;
   note?: string;
+  turnstileToken?: string | null;
 }): PublicStoreOrderCreateRequest {
   return {
     ...buildFunnelQuotePayload(input),
@@ -92,6 +94,7 @@ export function buildFunnelOrderPayload(input: {
     phone: normalizeBdPhone(input.phone) ?? input.phone.trim(),
     address: input.address.trim(),
     note: (input.note ?? "").trim(),
+    ...turnstileRequestFields(input.turnstileToken),
   };
 }
 
