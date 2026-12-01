@@ -1,17 +1,23 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import { whatsappHref as buildWhatsappHref, whatsappNumber } from "@/lib/mart-api/whatsapp";
 import { cn } from "@/lib/utils";
 import { MaterialIcon } from "../../_components/common/material-icon";
 import type { ProductFaq } from "../../_data/products/product-details";
+import { useSiteContact } from "../../_providers/site-contact-provider";
 
 export function ProductFaqAccordion({
   faqs,
-  isFashion = false,
 }: {
   faqs: ProductFaq[];
   isFashion?: boolean;
 }) {
+  const contact = useSiteContact();
+  const waDigits = whatsappNumber(contact.whatsapp || contact.phone);
+  const whatsappHref = waDigits
+    ? buildWhatsappHref(waDigits, "Hello, I have a question about a product")
+    : null;
   const [search, setSearch] = useState("");
   const [openIndices, setOpenIndices] = useState<Set<number>>(() => new Set([0]));
 
@@ -206,35 +212,35 @@ export function ProductFaqAccordion({
             </span>
             <div>
               <h4 className="text-base font-bold text-on-surface">
-                {isFashion
-                  ? "আরও কোনো তথ্য বা বিশেষ পরামর্শ প্রয়োজন?"
-                  : "আপনার প্রশ্নের উত্তর পাননি?"}
+                আপনার প্রশ্নের উত্তর পাননি?
               </h4>
               <p className="mt-1 text-xs sm:text-sm text-on-surface-variant">
-                {isFashion
-                  ? "আমাদের ফ্যাশন কনসালটেন্ট সরাসরি হোয়াটসঅ্যাপে গাউনের কালার, বডি মেজারমেন্ট ও ডেলিভারি নিয়ে সহায়তা করবেন।"
-                  : "আমাদের সার্বক্ষণিক সাপোর্ট টিম আপনার যেকোনো প্রশ্নের উত্তর দিতে সর্বদা প্রস্তুত।"}
+                আমাদের সাপোর্ট টিম আপনার যেকোনো প্রশ্নের উত্তর দিতে প্রস্তুত।
               </p>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-3">
-            <a
-              href="https://wa.me/8801700000000?text=Hello%2C%20I%20have%20a%20question%20about%20a%20product"
-              target="_blank"
-              rel="noreferrer"
-              className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-all hover:bg-emerald-700 hover:shadow-md sm:text-sm"
-            >
-              <MaterialIcon name="chat" className="text-[18px]" />
-              <span>WhatsApp চ্যাট</span>
-            </a>
-            <a
-              href="tel:+8801700000000"
-              className="inline-flex items-center gap-2 rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-4 py-2.5 text-xs font-bold text-on-surface shadow-xs transition-all hover:bg-surface-container-high dark:border-white/10 dark:bg-surface-container sm:text-sm"
-            >
-              <MaterialIcon name="call" className="text-[18px] text-primary" />
-              <span>কল করুন</span>
-            </a>
+            {whatsappHref ? (
+              <a
+                href={whatsappHref}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-all hover:bg-emerald-700 hover:shadow-md sm:text-sm"
+              >
+                <MaterialIcon name="chat" className="text-[18px]" />
+                <span>WhatsApp চ্যাট</span>
+              </a>
+            ) : null}
+            {contact.phone ? (
+              <a
+                href={`tel:${contact.phone.replace(/\s+/g, "")}`}
+                className="inline-flex items-center gap-2 rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-4 py-2.5 text-xs font-bold text-on-surface shadow-xs transition-all hover:bg-surface-container-high dark:border-white/10 dark:bg-surface-container sm:text-sm"
+              >
+                <MaterialIcon name="call" className="text-[18px] text-primary" />
+                <span>কল করুন</span>
+              </a>
+            ) : null}
           </div>
         </div>
       </aside>

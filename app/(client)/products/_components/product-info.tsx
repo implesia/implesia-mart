@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { track } from "@/lib/analytics";
+import { DELIVERY_ETA_SHORT_EN } from "@/lib/delivery-copy";
 import { catalogProductId, type StoreDeliveryRates } from "@/lib/mart-api/catalog";
 import { directCheckoutHref } from "@/lib/mart-api/product-page";
 import { maxQuantityText, percentText, tierOffers } from "@/lib/mart-api/pricing";
@@ -45,7 +46,7 @@ function formatPrice(value: number) {
 
 const TRUST_BADGES = [
   { icon: "payments", label: "Cash on Delivery", subtitle: "Pay when you receive" },
-  { icon: "local_shipping", label: "Nationwide Delivery", subtitle: "2-4 days express shipping" },
+  { icon: "local_shipping", label: "Nationwide Delivery", subtitle: DELIVERY_ETA_SHORT_EN },
   { icon: "assignment_return", label: "3-Day Easy Return", subtitle: "Hassle-free replacement" },
   { icon: "verified", label: "100% Quality Checked", subtitle: "Authentic & verified item" },
 ];

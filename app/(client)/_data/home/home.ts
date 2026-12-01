@@ -1,3 +1,5 @@
+import { DELIVERY_ETA_SENTENCE_BN } from "@/lib/delivery-copy";
+
 import { categoryLabels, products } from "../products/products";
 
 export const SITE_NAME = "Implesia Mart";
@@ -311,7 +313,6 @@ export const faqSections = [
   {
     category: "ডেলিভারি সময়",
     question: "ডেলিভারি পেতে কত সময় লাগে?",
-    answer:
-      "ঢাকার ভেতরে সাধারণত ২৪-৪৮ ঘণ্টা এবং ঢাকার বাইরে ২৪-৭২ ঘণ্টার মধ্যে ডেলিভারি সম্পন্ন হয়।",
+    answer: DELIVERY_ETA_SENTENCE_BN,
   },
 ] as const;

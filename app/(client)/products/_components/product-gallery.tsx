@@ -175,7 +175,10 @@ export function ProductGallery({
                 aria-label={active.alt}
               />
             ) : active?.src ? (
-              <div className="relative size-full overflow-hidden">
+              <div
+                onClick={() => setLightboxOpen(true)}
+                className="relative size-full overflow-hidden"
+              >
                 <Image
                   key={active.src}
                   src={active.src}
@@ -227,7 +230,10 @@ export function ProductGallery({
               <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => setLightboxOpen(true)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setLightboxOpen(true);
+                  }}
                   aria-label="View full image"
                   className="flex size-9 items-center justify-center rounded-full bg-white/90 text-neutral-700 shadow-sm backdrop-blur-md transition-all hover:bg-white hover:text-neutral-950 hover:scale-105 active:scale-95 dark:bg-neutral-900/80 dark:text-neutral-300 dark:hover:bg-neutral-900 dark:hover:text-white"
                 >
@@ -280,7 +286,12 @@ export function ProductGallery({
                   )}
                 >
                   <MaterialIcon name="zoom_in" className="text-[14px] text-primary" />
-                  <span>Hover to zoom</span>
+                  <span className="hidden [@media(hover:hover)_and_(pointer:fine)]:inline">
+                    Hover to zoom
+                  </span>
+                  <span className="inline [@media(hover:hover)_and_(pointer:fine)]:hidden">
+                    Tap to zoom
+                  </span>
                 </div>
               )}
             </div>

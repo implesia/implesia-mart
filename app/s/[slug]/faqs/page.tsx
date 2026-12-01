@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
+import { DELIVERY_ETA_SENTENCE_EN } from "@/lib/delivery-copy";
 import { getPublicStorefront } from "@/lib/mart-api/public-stores";
 
 export async function generateMetadata({
@@ -57,10 +58,7 @@ export default async function StoreFaqsPage({
             </div>
             <div>
               <dt className="font-bold text-slate-900">How long does delivery take?</dt>
-              <dd className="mt-1 text-slate-600">
-                Inside Dhaka deliveries typically arrive within 1–2 business days, and outside Dhaka
-                within 2–4 business days.
-              </dd>
+              <dd className="mt-1 text-slate-600">{DELIVERY_ETA_SENTENCE_EN}</dd>
             </div>
             <div>
               <dt className="font-bold text-slate-900">Can I track my parcel?</dt>

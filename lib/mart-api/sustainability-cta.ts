@@ -21,7 +21,7 @@ type ApiCta = {
 };
 
 export const FALLBACK_SUSTAINABILITY_CTA: SustainabilityCta = {
-  title: "কোয়ালিটি চেক করা গ্যাজেট ও গর্জিয়াস ড্রেস",
+  title: "কোয়ালিটি চেক করা গ্যাজেট ও ইলেকট্রনিক্স",
   subtitle: "হাতে পেয়ে দেখে তারপর ক্যাশ অন ডেলিভারি — সারাদেশে।",
   primaryCta: { label: "সব প্রোডাক্ট", href: "/products" },
   secondaryCta: { label: "যোগাযোগ", href: "/contact-us" },

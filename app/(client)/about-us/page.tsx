@@ -27,7 +27,7 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = pageMetadata({
   title: "আমাদের সম্পর্কে",
   description:
-    "ইমপ্লেসিয়া মার্ট — ট্রেন্ডিং গ্যাজেট ও হাতে তৈরি গর্জিয়াস ড্রেস, ক্যাশ অন ডেলিভারিতে সারাদেশে।",
+    "ইমপ্লেসিয়া মার্ট — কোয়ালিটি চেক করা গ্যাজেট ও ইলেকট্রনিক্স, ক্যাশ অন ডেলিভারিতে সারাদেশে।",
   path: "/about-us",
 });
 
