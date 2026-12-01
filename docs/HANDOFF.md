@@ -1,3 +1,12 @@
+# Phase 0B — Private NID / KYC UI (`feat/p0b-private-kyc`, 2026-12-01)
+
+- Removed public `nidFrontUrl`/`nidBackUrl` from `DropshipperProfile` and `AdminDropshipperPartner`; UI now reads `hasNidFront`/`hasNidBack`/`hasLegacyUnmigratedNid`.
+- `/dropshipper/apply` sends `nid_front_token`/`nid_back_token`, uses signed previews from upload and `GET /api/dropshipper/me/nid-urls`, and translates KYC error codes in both `en` and `bn`.
+- `/admin/dropshipping/partners` and `/admin/dropshipping/partners/[id]` render `<AdminNidViewer>` backed by `GET /api/v1/admin/dropshipping/partners/{id}/nid-urls` (TTL `<= 10m`, Asia/Dhaka expiry time, **Refresh links** button).
+- Cross-repo: must ship together with backend `feat/p0b-private-kyc` (migration `0124`).
+
+---
+
 # How to add a translated string (2026-11-30)
 
 UI copy for the customer dashboard, dropshipper portal, admin chrome, and auth pages lives in `lib/i18n/messages.ts` (short labels and errors) and `lib/i18n/phrases.ts` (whole sentences, keyed by the original source string). Add the same key in both languages. Read a short key with `t("group.key")` and a sentence with `tx("The original sentence")` from `useI18n()`. A missing Bangla key falls back to English and logs a warning when `NODE_ENV` is not `production`. Do not hardcode a new sentence in these surfaces. Do not translate text that is saved into the CMS or comes back from the API.

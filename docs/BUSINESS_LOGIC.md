@@ -213,3 +213,12 @@ Code: `lib/admin/reports.ts`, `lib/mart-api/reports.ts`, `lib/mart-mock/reports.
 - The trend grain defaults the way the API does: day up to 31 days, week up to 92, otherwise month. An empty day has profit 0. A day whose only sales have no cost has profit blank.
 - The dashboard headline (the same seven figures and the trend chart) uses this API. Order activity, best sellers, recent orders, and areas still come from `GET /api/v1/admin/dashboard`, which remains editor-only. Its delivered count is orders whose `delivered_at` is in the window, including an order that was later returned.
 - Customers never see these reports, the cost, or the margin.
+
+## Dropshipper private KYC / NID documents (Phase 0B)
+
+Code: `lib/mart-api/dropshipper.ts`, `lib/mart-api/admin-dropshipping.ts`, `app/dropshipper/apply/page.tsx`, `app/admin/dropshipping/partners/_components/admin-nid-viewer.tsx`.
+
+- Neither `DropshipperProfile` nor `AdminDropshipperPartner` ever stores or displays public `/media/...` NID URLs; they expose only boolean presence flags (`hasNidFront`, `hasNidBack`, `hasLegacyUnmigratedNid`).
+- During `/dropshipper/apply`, uploading `nid_front` or `nid_back` returns an opaque `upload_token` (submitted in `POST /api/dropshipper/apply`) plus a temporary signed `preview_url` (never passed through `mediaUrl()`). Rejected applicants returning to `/dropshipper/apply` load fresh owner-only previews via `GET /api/dropshipper/me/nid-urls`.
+- Admin KYC drawers (`/admin/dropshipping/partners`) and 360 partner inspector (`/admin/dropshipping/partners/[id]`) render `<AdminNidViewer>`, which fetches short-lived signed URLs on demand (`<= 10 minutes`), displays the expiry time in Asia/Dhaka with a one-click **Refresh links** button, and flags unmigrated legacy records without exposing public URLs.
+

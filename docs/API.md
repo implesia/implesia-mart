@@ -441,3 +441,13 @@ All routes go through `/api/proxy` via `lib/mart-api/steadfast.ts` (`authorizedF
   - `GET /api/v1/admin/courier/steadfast/payments`
   - `GET /api/v1/admin/courier/steadfast/payments/{payment_id}`
   - `POST /api/v1/admin/courier/steadfast/payments/{payment_id}/reconcile`
+
+## Dropshipper Private KYC / NID Routes (Phase 0B)
+
+- **Partner BFF (`/api/dropshipper/*` via `lib/mart-api/dropshipper.ts`):**
+  - `POST /api/dropshipper/profile/upload` → `POST /api/v1/dropshipper/profile/upload` (returns `{ field, url, upload_token, preview_url, expires_at }`; `url` is `null` for `nid_front`/`nid_back`, `preview_url` is a short-lived signed URL).
+  - `POST /api/dropshipper/apply` → `POST /api/v1/dropshipper/apply` (sends `nid_front_token`, `nid_back_token` — never public NID URLs).
+  - `GET /api/dropshipper/me/nid-urls` → `GET /api/v1/dropshipper/me/nid-urls` (owner-only short-lived signed URLs `<= 600s`).
+- **Admin proxy (`/api/proxy` via `lib/mart-api/admin-dropshipping.ts`, RBAC `dropshipping:read`):**
+  - `GET /api/v1/admin/dropshipping/partners/{profile_id}/nid-urls` (returns `{ nid_front_url, nid_back_url, expires_at, expires_in_seconds, has_legacy_unmigrated_nid }`).
+

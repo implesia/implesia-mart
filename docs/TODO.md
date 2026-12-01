@@ -22,6 +22,12 @@ Open items found in the code and in recent work. Remove an item when it is done.
 - Dynamic RBAC module permissions & custom staff roles (`0106`–`0108`), Customer Phone Report & Courier Fraud Check (`0109`), Real-Time WebSocket + Live Communication UI (`0110`), and Web Push Notifications (`0111`).
 - Checkout Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`), Meta CAPI match quality, Orders Desk, Coupons, and Home SEO settings.
 
+## Done (not live) — Phase 0B private NID / KYC views (2026-12-01)
+
+- `/dropshipper/apply` uses opaque private upload tokens (`nid_front_token`/`nid_back_token`) and owner signed previews (`GET /api/dropshipper/me/nid-urls`).
+- Admin KYC views (`/admin/dropshipping/partners` drawer & `/admin/dropshipping/partners/[id]`) render `<AdminNidViewer>` using short-lived signed links (`GET /api/v1/admin/dropshipping/partners/{id}/nid-urls`, max 10 minutes) with a **Refresh links** control and Asia/Dhaka expiry timestamp.
+- Ship together with backend `feat/p0b-private-kyc` (migration `0124`) once `S3_PRIVATE_BUCKET` is configured.
+
 ## Done (not live) — bilingual UI
 
 - Shells, nav, auth pages, admin editors, the admin dashboard, the customer dashboard, and the dropshipper portal (including apply) read `lib/i18n`. Page sentences live in `lib/i18n/phrases.ts`. Text a person typed into the CMS, and names that come from the API, stay as stored.
