@@ -804,3 +804,36 @@ export async function getAdminPartner360Overview(
     "Failed to load 360° partner overview.",
   );
 }
+
+export type AdminDropshippingBadges = {
+  pendingApplications: number;
+  pendingPayouts: number;
+  pendingTopups: number;
+  pendingPlanPayments: number;
+  pendingAccountChanges: number;
+  awaitingPartnerOrders: number;
+  total: number;
+};
+
+export function mapAdminDropshippingBadges(
+  raw: Record<string, unknown>,
+): AdminDropshippingBadges {
+  return {
+    pendingApplications: Number(raw.pending_applications ?? 0),
+    pendingPayouts: Number(raw.pending_payouts ?? 0),
+    pendingTopups: Number(raw.pending_topups ?? 0),
+    pendingPlanPayments: Number(raw.pending_plan_payments ?? 0),
+    pendingAccountChanges: Number(raw.pending_account_changes ?? 0),
+    awaitingPartnerOrders: Number(raw.awaiting_partner_orders ?? 0),
+    total: Number(raw.total ?? 0),
+  };
+}
+
+export async function getAdminDropshippingBadges(): Promise<AdminDropshippingBadges> {
+  const raw = await requestJson<Record<string, unknown>>(
+    "/api/v1/admin/dropshipping/badges",
+    undefined,
+    "Failed to load dropshipping queue counts.",
+  );
+  return mapAdminDropshippingBadges(raw);
+}

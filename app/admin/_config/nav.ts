@@ -19,7 +19,12 @@ export type AdminNavItem = {
     | "communication"
     | "communication_customer"
     | "communication_seller"
-    | "communication_dropshipper";
+    | "communication_dropshipper"
+    | "dropshipping_total"
+    | "dropshipping_partners"
+    | "dropshipping_plans"
+    | "dropshipping_payouts"
+    | "dropshipping_topups";
   /** Minimum staff role required to display this item in the sidebar. */
   minRole?: SystemStaffRole;
   /** Dynamic RBAC module key controlling visibility. */
@@ -172,6 +177,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
         label: "Dropshipping",
         icon: "storefront",
         exact: true,
+        badge: "dropshipping_total",
         module: "dropshipping",
         children: [
           {
@@ -186,6 +192,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
             label: "Partners & KYC",
             icon: "verified_user",
             exact: false,
+            badge: "dropshipping_partners",
             module: "dropshipping",
           },
           {
@@ -193,6 +200,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
             label: "Plans & Subscriptions",
             icon: "workspace_premium",
             exact: true,
+            badge: "dropshipping_plans",
             module: "dropshipping",
           },
           {
@@ -200,6 +208,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
             label: "Payout Requests",
             icon: "payments",
             exact: true,
+            badge: "dropshipping_payouts",
             module: "dropshipping",
           },
           {
@@ -207,6 +216,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
             label: "Wallet Top-Ups",
             icon: "account_balance_wallet",
             exact: true,
+            badge: "dropshipping_topups",
             module: "dropshipping",
           },
           {
