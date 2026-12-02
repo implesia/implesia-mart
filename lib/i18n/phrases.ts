@@ -4257,6 +4257,17 @@ export const phraseEn: Record<string, string> = {
   "Your store is now live!": "Your store is now live!",
   "Your storefront will be publicly accessible at": "Your storefront will be publicly accessible at",
   "Your unsaved changes will be saved automatically before going live.": "Your unsaved changes will be saved automatically before going live.",
+  "Failed to load private KYC links.": "Failed to load private KYC links.",
+  "Private temporary links expire at": "Private temporary links expire at",
+  "Private temporary links (max 10 minutes)": "Private temporary links (max 10 minutes)",
+  "Private KYC storage": "Private KYC storage",
+  "Refresh links": "Refresh links",
+  "Legacy NID files are awaiting migration to private storage and are hidden from public URLs.": "Legacy NID files are awaiting migration to private storage and are hidden from public URLs.",
+  "Loading private KYC links…": "Loading private KYC links…",
+  "JPG, PNG, or WEBP up to 5 MB. NID photos are stored privately and never exposed via public links.": "JPG, PNG, or WEBP up to 5 MB. NID photos are stored privately and never exposed via public links.",
+  "Failed to load application status.": "Failed to load application status.",
+  "Image upload failed.": "Image upload failed.",
+  "Application submission failed.": "Application submission failed.",
 };
 
 export const phraseBn: Record<string, string> = {
@@ -8517,4 +8528,15 @@ export const phraseBn: Record<string, string> = {
   "Your store is now live!": "আপনার স্টোর এখন লাইভ!",
   "Your storefront will be publicly accessible at": "আপনার স্টোরফ্রন্টটি পাবলিকলি দেখা যাবে এই ঠিকানায়:",
   "Your unsaved changes will be saved automatically before going live.": "লাইভ হওয়ার আগে আপনার অসংরক্ষিত পরিবর্তনগুলো স্বয়ংক্রিয়ভাবে সংরক্ষণ হবে।",
+  "Failed to load private KYC links.": "প্রাইভেট KYC লিংক লোড করা যায়নি।",
+  "Private temporary links expire at": "অস্থায়ী প্রাইভেট লিংকের মেয়াদ শেষ হবে",
+  "Private temporary links (max 10 minutes)": "অস্থায়ী প্রাইভেট লিংক (সর্বোচ্চ ১০ মিনিট)",
+  "Private KYC storage": "প্রাইভেট KYC স্টোরেজ",
+  "Refresh links": "লিংক রিফ্রেশ করুন",
+  "Legacy NID files are awaiting migration to private storage and are hidden from public URLs.": "পুরোনো NID ফাইলগুলো প্রাইভেট স্টোরেজে স্থানান্তরের অপেক্ষায় আছে এবং পাবলিক লিংক থেকে লুকানো রয়েছে।",
+  "Loading private KYC links…": "প্রাইভেট KYC লিংক লোড হচ্ছে…",
+  "JPG, PNG, or WEBP up to 5 MB. NID photos are stored privately and never exposed via public links.": "সর্বোচ্চ 5 MB-এর JPG, PNG বা WEBP ছবি। NID ছবি প্রাইভেট স্টোরেজে সংরক্ষিত থাকে এবং কখনো পাবলিক লিংকে প্রকাশ করা হয় না।",
+  "Failed to load application status.": "আবেদনের অবস্থা লোড করা যায়নি।",
+  "Image upload failed.": "ছবি আপলোড ব্যর্থ হয়েছে।",
+  "Application submission failed.": "আবেদন জমা দেওয়া ব্যর্থ হয়েছে।",
 };

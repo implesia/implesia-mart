@@ -1,3 +1,12 @@
+# Phase 0B — Private NID / KYC UI (`feat/p0b-private-kyc`, 2026-12-01)
+
+- Removed public `nidFrontUrl`/`nidBackUrl` from `DropshipperProfile` and `AdminDropshipperPartner`; UI now reads `hasNidFront`/`hasNidBack`/`hasLegacyUnmigratedNid`.
+- `/dropshipper/apply` sends `nid_front_token`/`nid_back_token`, uses signed previews from upload and `GET /api/dropshipper/me/nid-urls`, and translates KYC error codes in both `en` and `bn`.
+- `/admin/dropshipping/partners` and `/admin/dropshipping/partners/[id]` render `<AdminNidViewer>` backed by `GET /api/v1/admin/dropshipping/partners/{id}/nid-urls` (TTL `<= 10m`, Asia/Dhaka expiry time, **Refresh links** button).
+- Cross-repo: must ship together with backend `feat/p0b-private-kyc` (migration `0125`).
+
+---
+
 # Phase 0A-2: Partner checkout Turnstile, white-label & honest copy (2026-12-01)
 
 - Branch `feat/p0a-checkout-copy` (pair with backend `feat/p0a-checkout-copy`).

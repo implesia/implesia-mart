@@ -16,6 +16,7 @@ import {
   useTableSelection,
 } from "@/app/admin/_components/table-selection";
 import { useAdminPermissions } from "@/app/admin/_components/use-admin-permissions";
+import { AdminNidViewer } from "@/app/admin/dropshipping/partners/_components/admin-nid-viewer";
 import { InventoryPager } from "@/app/admin/inventory/_components/pager";
 import { formatDhakaDateTime } from "@/lib/admin/order-timestamps";
 import {
@@ -600,51 +601,14 @@ export default function AdminDropshippingPartnersPage() {
                 </div>
               </div>
 
-              {/* NID Documents */}
-              <div className="rounded-xl border border-neutral-200 p-4 space-y-3">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-neutral-900">{tx("KYC / NID Verification")}</span>
-                  <span className="font-mono text-neutral-600">
-                    {tx("NID:")} {selected.nidNumber || tx("Not provided")}
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <p className="mb-1 text-[11px] text-neutral-500">{tx("NID Front")}</p>
-                    {selected.nidFrontUrl ? (
-                      <a href={selected.nidFrontUrl} target="_blank" rel="noreferrer">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={selected.nidFrontUrl}
-                          alt={tx("NID Front")}
-                          className="h-32 w-full rounded-lg border border-neutral-200 object-cover"
-                        />
-                      </a>
-                    ) : (
-                      <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-neutral-200 text-xs text-neutral-400">
-                        {tx("Not uploaded")}
-                      </div>
-                    )}
-                  </div>
-                  <div>
-                    <p className="mb-1 text-[11px] text-neutral-500">{tx("NID Back")}</p>
-                    {selected.nidBackUrl ? (
-                      <a href={selected.nidBackUrl} target="_blank" rel="noreferrer">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={selected.nidBackUrl}
-                          alt={tx("NID Back")}
-                          className="h-32 w-full rounded-lg border border-neutral-200 object-cover"
-                        />
-                      </a>
-                    ) : (
-                      <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-neutral-200 text-xs text-neutral-400">
-                        {tx("Not uploaded")}
-                      </div>
-                    )}
-                  </div>
-                </div>
-              </div>
+              {/* NID Documents (private short-lived signed URLs) */}
+              <AdminNidViewer
+                profileId={selected.id}
+                nidNumber={selected.nidNumber}
+                hasNidFront={selected.hasNidFront}
+                hasNidBack={selected.hasNidBack}
+                hasLegacyUnmigratedNid={selected.hasLegacyUnmigratedNid}
+              />
 
               {selected.rejectionReason ? (
                 <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
