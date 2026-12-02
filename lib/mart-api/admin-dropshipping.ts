@@ -75,6 +75,10 @@ export type AdminDropshipperPartner = {
   rtoRate: number;
   rejectionReason: string | null;
   approvedAt: string | null;
+  autoForwardOrders: boolean;
+  autoForwardLocked: boolean;
+  autoForwardLockReason: string | null;
+  autoForwardLockedAt: string | null;
   createdAt: string;
   updatedAt: string;
   userFullName: string;
@@ -223,6 +227,12 @@ export function mapAdminDropshipperPartner(raw: Record<string, unknown>): AdminD
     rtoRate: Number(raw.rto_rate ?? 0),
     rejectionReason: typeof raw.rejection_reason === "string" ? raw.rejection_reason : null,
     approvedAt: typeof raw.approved_at === "string" ? raw.approved_at : null,
+    autoForwardOrders: Boolean(raw.auto_forward_orders ?? false),
+    autoForwardLocked: Boolean(raw.auto_forward_locked ?? false),
+    autoForwardLockReason:
+      typeof raw.auto_forward_lock_reason === "string" ? raw.auto_forward_lock_reason : null,
+    autoForwardLockedAt:
+      typeof raw.auto_forward_locked_at === "string" ? raw.auto_forward_locked_at : null,
     createdAt: String(raw.created_at ?? ""),
     updatedAt: String(raw.updated_at ?? ""),
     userFullName: String(raw.user_full_name ?? ""),
@@ -455,6 +465,25 @@ export async function reactivateAdminDropshippingPartner(
     "Failed to reactivate partner.",
   );
   return mapAdminDropshipperPartner(raw);
+}
+
+export async function setAdminPartnerAutoForwardLock(
+  profileId: string,
+  payload: { locked: boolean; reason?: string },
+): Promise<AdminDropshipperPartner> {
+  const raw = await requestJson<Record<string, unknown>>(
+    `/api/v1/admin/dropshipping/partners/${encodeURIComponent(profileId)}/auto-forward-lock`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        locked: payload.locked,
+        reason: payload.reason ?? "",
+      }),
+    },
+    "Failed to update auto-forward lock.",
+  );
+  return mapPartner(raw);
 }
 
 export async function listAdminDropshippingPayouts(params: {

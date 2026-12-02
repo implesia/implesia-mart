@@ -63,6 +63,9 @@ export type DropshipperProfile = {
   rejectionReason: string | null;
   approvedAt: string | null;
   autoForwardOrders: boolean;
+  autoForwardLocked: boolean;
+  autoForwardLockReason: string | null;
+  autoForwardLockedAt: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -419,6 +422,11 @@ export function mapDropshipperProfile(raw: Record<string, unknown>): Dropshipper
     rejectionReason: typeof raw.rejection_reason === "string" ? raw.rejection_reason : null,
     approvedAt: typeof raw.approved_at === "string" ? raw.approved_at : null,
     autoForwardOrders: Boolean(raw.auto_forward_orders ?? false),
+    autoForwardLocked: Boolean(raw.auto_forward_locked ?? false),
+    autoForwardLockReason:
+      typeof raw.auto_forward_lock_reason === "string" ? raw.auto_forward_lock_reason : null,
+    autoForwardLockedAt:
+      typeof raw.auto_forward_locked_at === "string" ? raw.auto_forward_locked_at : null,
     createdAt: String(raw.created_at ?? ""),
     updatedAt: String(raw.updated_at ?? ""),
   };

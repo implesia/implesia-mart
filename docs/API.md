@@ -442,6 +442,11 @@ All routes go through `/api/proxy` via `lib/mart-api/steadfast.ts` (`authorizedF
   - `GET /api/v1/admin/courier/steadfast/payments/{payment_id}`
   - `POST /api/v1/admin/courier/steadfast/payments/{payment_id}/reconcile`
 
+## Dropship Order Routing & Admin Orders Filters
+
+- `POST /api/v1/admin/dropshipping/partners/{profile_id}/auto-forward-lock` (`lib/mart-api/admin-dropshipping.ts` → `setAdminPartnerAutoForwardLock`, RBAC `dropshipping:write`): `{ locked: boolean, reason: string }`.
+- `GET /api/v1/admin/orders` (`lib/admin/orders-desk.ts` → `orderListSearchParams`, `lib/mart-api/orders.ts` → `listOrders`): supports additive query params `channel` (`retail` | `dropship`), `shop` (partner shop name or UUID), and `partner_status` (`pending_partner` | `sent_to_implesia` | `self_fulfilled`), and returns `channel`, `fulfillment_owner`, `partner_fulfillment_status`, `sent_to_implesia_at`, and `forwarded_source` on each order.
+
 ## Dropshipper Private KYC / NID Routes (Phase 0B)
 
 - **Partner BFF (`/api/dropshipper/*` via `lib/mart-api/dropshipper.ts`):**

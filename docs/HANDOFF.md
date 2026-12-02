@@ -1,3 +1,12 @@
+# Dropship Order Routing UI (`feat/dropship-order-routing`, 2026-12-01)
+
+- Partner Settings (`/dropshipper/settings`) explains ON vs OFF in plain Bangla/English and locks the toggle with admin reason when `autoForwardLocked` is true.
+- Admin Partners drawer (`/admin/dropshipping/partners`) lets `dropshipping:write` staff lock auto-forward OFF (reason required) or unlock it.
+- Admin Orders List (`/admin/orders/list`) adds Channel (`retail`/`dropship`), Partner Status (`pending_partner`/`sent_to_implesia`/`self_fulfilled`), and Partner Shop filters, plus `DO NOT PACK` markers for awaiting-partner orders.
+- Cross-repo: ship with backend `feat/dropship-order-routing` (migration `0126`).
+
+---
+
 # Phase 0B — Private NID / KYC UI (`feat/p0b-private-kyc`, 2026-12-01)
 
 - Removed public `nidFrontUrl`/`nidBackUrl` from `DropshipperProfile` and `AdminDropshipperPartner`; UI now reads `hasNidFront`/`hasNidBack`/`hasLegacyUnmigratedNid`.

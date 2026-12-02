@@ -309,10 +309,33 @@ export function offlineFieldErrors(draft: OfflineDraft, today = dhakaToday()) {
   return errors;
 }
 
+export type OrderChannel = "retail" | "dropship";
+export type PartnerFulfillmentStatus =
+  | "pending_partner"
+  | "sent_to_implesia"
+  | "self_fulfilled";
+
+export function isOrderChannel(value: unknown): value is OrderChannel {
+  return value === "retail" || value === "dropship";
+}
+
+export function isPartnerFulfillmentStatus(
+  value: unknown,
+): value is PartnerFulfillmentStatus {
+  return (
+    value === "pending_partner" ||
+    value === "sent_to_implesia" ||
+    value === "self_fulfilled"
+  );
+}
+
 export type OrderListQuery = {
   q?: string;
   status?: OrderStatus | null;
   origin?: OrderOrigin | null;
+  channel?: OrderChannel | null;
+  shop?: string;
+  partnerStatus?: PartnerFulfillmentStatus | null;
   paymentMethod?: AnyPaymentMethod | null;
   paymentStatus?: PaymentStatus | null;
   callStatus?: CallStatus | null;
@@ -331,6 +354,9 @@ export function orderListSearchParams(query: OrderListQuery) {
   if (query.q?.trim()) search.set("q", query.q.trim());
   if (query.status) search.set("status", query.status);
   if (query.origin) search.set("origin", query.origin);
+  if (query.channel) search.set("channel", query.channel);
+  if (query.shop?.trim()) search.set("shop", query.shop.trim());
+  if (query.partnerStatus) search.set("partner_status", query.partnerStatus);
   if (query.paymentMethod) search.set("payment_method", query.paymentMethod);
   if (query.paymentStatus) search.set("payment_status", query.paymentStatus);
   if (query.callStatus) search.set("call_status", query.callStatus);
@@ -351,6 +377,9 @@ const LEGACY_LIST_KEYS = [
   "sort",
   "page",
   "origin",
+  "channel",
+  "shop",
+  "partner_status",
   "payment_method",
   "payment_status",
   "call_status",

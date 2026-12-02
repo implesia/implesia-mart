@@ -219,6 +219,11 @@ const copy = {
       kyc_file_too_large: "NID photo is too large. Please upload an image under 5 MB.",
       invalid_kyc_token: "Uploaded NID photo expired before submission. Please upload the photo again.",
       kyc_link_expired: "This temporary KYC link has expired. Refresh to load a new link.",
+
+      auto_forward_locked: "Auto-forward is locked OFF by admin. Please confirm and send orders manually.",
+      wallet_limit_exceeded: "Your wallet balance is below the allowed limit. Please top up your wallet first.",
+      active_order_limit_reached: "Your active-order limit is reached. Wait for existing orders to deliver before sending more.",
+      insufficient_stock: "Insufficient stock for one or more items in this order.",
       generic: "Something went wrong. Please try again.",
     },
     auth: {
@@ -317,6 +322,11 @@ const copy = {
       kyc_file_too_large: "NID ছবিটি অনেক বড়। অনুগ্রহ করে 5 MB-এর কম সাইজের ছবি আপলোড করুন।",
       invalid_kyc_token: "আপলোড করা NID ছবির মেয়াদ শেষ হয়েছে। অনুগ্রহ করে ছবিটি আবার আপলোড করুন।",
       kyc_link_expired: "অস্থায়ী KYC লিংকটির মেয়াদ শেষ হয়েছে। নতুন লিংক পেতে রিফ্রেশ করুন।",
+
+      auto_forward_locked: "অ্যাডমিন অটো-ফরওয়ার্ড বন্ধ (লক) করে রেখেছেন। অনুগ্রহ করে অর্ডার নিজে কনফার্ম করে পাঠান।",
+      wallet_limit_exceeded: "আপনার ওয়ালেট ব্যালেন্স নির্ধারিত সীমার নিচে আছে। অনুগ্রহ করে আগে ওয়ালেট টপ-আপ করুন।",
+      active_order_limit_reached: "আপনার সক্রিয় অর্ডারের সর্বোচ্চ সীমা পূর্ণ হয়েছে। আগের অর্ডার ডেলিভারি হওয়ার পর আবার পাঠান।",
+      insufficient_stock: "এই অর্ডারের এক বা একাধিক পণ্যের পর্যাপ্ত স্টক নেই।",
       generic: "কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।",
     },
     auth: {
