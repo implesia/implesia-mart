@@ -16,6 +16,16 @@ How the UI applies the API's rules. The API is the source of truth (see the back
 - Shown API errors use `error.code` and `lib/i18n/messages.ts`. The English message from the API is the fallback.
 - Dates and money helpers in `lib/i18n/locale.ts` keep Western digits. Currency stays ৳.
 
+## Password Reset & Email on File
+
+Code: `app/(client)/login/page.tsx`, `app/(client)/forgot-password/page.tsx`, `app/(client)/reset-password/page.tsx`, `app/(client)/verify-email/page.tsx`, `app/(client)/dashboard/page.tsx`, `app/(client)/dashboard/profile/page.tsx`, `app/dropshipper/apply/page.tsx`.
+
+- Customer `/login` links to `/forgot-password` ("পাসওয়ার্ড ভুলে গেছেন?"). Staff `/admin/login` is out of scope.
+- `/forgot-password` mounts Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`), always displays a generic confirmation message (no user enumeration), and shows WhatsApp/phone support guidance (`/contact-us`) for accounts without an email on file.
+- `/reset-password` validates `?token=...` on load, enforces ≥6-char passwords, clears local customer cookies on success, and prompts sign-in with the new password.
+- `/dashboard` shows a banner for users without an email on file (linking to `/dashboard/profile`) or with an unverified email (one-click "Send Verification Link").
+- `/register` recommends adding an email for self-service password recovery; `/dropshipper/apply` requires a valid email address before submitting.
+
 ## Badges
 
 Code: `lib/mart-api/badge-rules.ts`, `lib/mart-api/badges.ts`, `app/admin/badges/`.
