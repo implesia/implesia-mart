@@ -33,6 +33,8 @@ import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/provider";
 
+import { StorefrontDiagnosticCard } from "./_components/storefront-diagnostic-card";
+
 const STATUS_TABS: { value: DropshipperStatus | "all"; label: string }[] = [
   { value: "all", label: "All" },
   { value: "pending", label: "Pending KYC" },
@@ -240,6 +242,8 @@ export default function AdminDropshippingPartnersPage() {
         </div>
       ) : null}
 
+      <StorefrontDiagnosticCard />
+
       {/* Filter Tabs & Search */}
       <div className="flex flex-col gap-3 rounded-xl border border-neutral-200/90 bg-white p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
         <div className="flex flex-wrap gap-1.5">
@@ -298,6 +302,7 @@ export default function AdminDropshippingPartnersPage() {
                   />
                 </th>
                 <th className="px-3 py-2.5">{tx("Shop &amp; Owner")}</th>
+                <th className="px-3 py-2.5">{tx("Storefront")}</th>
                 <th className="px-3 py-2.5">{tx("Phone")}</th>
                 <th className="px-3 py-2.5">{tx("Tier")}</th>
                 <th className="px-3 py-2.5 text-right">{tx("Del / Ret / RTO")}</th>
@@ -309,13 +314,13 @@ export default function AdminDropshippingPartnersPage() {
             <tbody className="divide-y divide-neutral-100">
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-10 text-center text-sm text-neutral-500">
+                  <td colSpan={10} className="px-4 py-10 text-center text-sm text-neutral-500">
                     {tx("Loading partners...")}
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-10 text-center text-sm text-neutral-500">
+                  <td colSpan={10} className="px-4 py-10 text-center text-sm text-neutral-500">
                     {tx("No dropshipper partners found.")}
                   </td>
                 </tr>
@@ -355,10 +360,44 @@ export default function AdminDropshippingPartnersPage() {
                             {partner.shopName}
                           </Link>
                           <p className="truncate text-xs text-neutral-500">
-                            {partner.userFullName} · /{partner.shopSlug}
+                            {partner.userFullName}
                           </p>
                         </div>
                       </div>
+                    </td>
+                    <td className="px-3 py-2.5 text-xs">
+                      {partner.storeSlug ? (
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={cn(
+                                "inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold",
+                                partner.storePublished
+                                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                  : "border-amber-200 bg-amber-50 text-amber-800",
+                              )}
+                            >
+                              {partner.storePublished ? tx("Live") : tx("Draft")}
+                            </span>
+                            <Link
+                              href={`/s/${partner.storeSlug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-0.5 font-mono font-semibold text-indigo-600 hover:underline"
+                            >
+                              /s/{partner.storeSlug}
+                              <MaterialIcon name="open_in_new" className="text-[12px]" />
+                            </Link>
+                          </div>
+                          {partner.storePublishedAt ? (
+                            <p className="text-[10px] text-neutral-500">
+                              {formatDhakaDateTime(partner.storePublishedAt)}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <span className="text-neutral-400">{tx("No store")}</span>
+                      )}
                     </td>
                     <td className="px-3 py-2.5 font-mono text-xs text-neutral-700">
                       {partner.shopPhone}

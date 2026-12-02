@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
 import { mediaUrl } from "@/lib/mart-api/media-url";
 import {
-  getPublicStorefront,
+  getPublicStorefrontResult,
   getPublicStoreProduct,
 } from "@/lib/mart-api/public-stores";
 import { absoluteUrl, trimDescription } from "@/lib/seo";
 
+import { StoreErrorView } from "../../_components/store-error-view";
 import { StoreProductDetail } from "./_components/store-product-detail";
 
 export const dynamic = "force-dynamic";
@@ -20,12 +21,23 @@ export async function generateMetadata({
   params,
 }: ProductPageParams): Promise<Metadata> {
   const { slug, productSlug } = await params;
-  const [store, product] = await Promise.all([
-    getPublicStorefront(slug),
-    getPublicStoreProduct(slug, productSlug),
-  ]);
+  const storeResult = await getPublicStorefrontResult(slug);
+  if (storeResult.status === "error") {
+    return {
+      title: "Store Temporarily Unavailable",
+      robots: { index: false, follow: false },
+    };
+  }
+  if (storeResult.status !== "ok") {
+    return {
+      title: "Product Not Found",
+      robots: { index: false, follow: false },
+    };
+  }
+  const store = storeResult.store;
+  const product = await getPublicStoreProduct(store.slug, productSlug);
 
-  if (!store || !product) {
+  if (!product) {
     return {
       title: "Product Not Found",
       robots: { index: false, follow: false },
@@ -62,12 +74,21 @@ export default async function DropshipperStoreProductPage({
   params,
 }: ProductPageParams) {
   const { slug, productSlug } = await params;
-  const [store, product] = await Promise.all([
-    getPublicStorefront(slug),
-    getPublicStoreProduct(slug, productSlug),
-  ]);
+  const storeResult = await getPublicStorefrontResult(slug);
 
-  if (!store || !product) {
+  if (storeResult.status === "not_found") {
+    notFound();
+  }
+  if (storeResult.status === "redirect") {
+    permanentRedirect(`/s/${storeResult.targetSlug}/products/${encodeURIComponent(productSlug)}`);
+  }
+  if (storeResult.status === "error") {
+    return <StoreErrorView httpStatus={storeResult.httpStatus} reason={storeResult.reason} />;
+  }
+
+  const store = storeResult.store;
+  const product = await getPublicStoreProduct(store.slug, productSlug);
+  if (!product) {
     notFound();
   }
 

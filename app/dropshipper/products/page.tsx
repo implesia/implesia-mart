@@ -36,7 +36,7 @@ type UnifiedRow = {
 
 export default function DropshipperProductsPage() {
   const { tx } = useI18n();
-  const { storeSlug, subscription } = useDropshipperPortal();
+  const { storeSlug, storePublished, subscription } = useDropshipperPortal();
   const [storeProducts, setStoreProducts] = useState<DropshipperStoreProduct[]>([]);
   const [externalProducts, setExternalProducts] = useState<ExternalProduct[]>([]);
   const [loading, setLoading] = useState(true);
@@ -107,6 +107,7 @@ export default function DropshipperProductsPage() {
   }, [externalProducts, search, sourceFilter, storeProducts]);
 
   function copyFunnelLink(row: UnifiedRow) {
+    if (!storeSlug) return;
     const origin = typeof window !== "undefined" ? window.location.origin : "https://mart.implesia.com";
     const url = `${origin}/s/${storeSlug}/lp/${row.slug}`;
     void navigator.clipboard?.writeText(url);
@@ -279,7 +280,8 @@ export default function DropshipperProductsPage() {
                             {row.title}
                           </p>
                           <p className="font-mono text-[10px] text-slate-400">
-                            /s/{storeSlug}/lp/{row.slug}
+                            {storeSlug ? `/s/${storeSlug}/lp/${row.slug}` : tx("Store not set up yet")}
+                            {storeSlug && !storePublished ? ` (${tx("Draft")})` : ""}
                           </p>
                         </div>
                       </div>
