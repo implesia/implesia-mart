@@ -3,7 +3,7 @@
 Newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
 - **Integrate storefront publish, checkout copy, private KYC, and dropship order routing into testing (2026-12-02).**
-  - Merged `fix/storefront-publish-404`, `feat/p0a-checkout-copy`, `feat/p0b-private-kyc`, and `feat/dropship-order-routing` with merge commits. Conflicting docs, i18n dictionaries, and API clients keep every entry and feature from both sides.
+  - Merged `fix/storefront-publish-404`, `feat/p0a-checkout-copy`, `feat/p0b-private-kyc`, and `feat/dropship-order-routing` with merge commits. Conflicting docs, i18n dictionaries, and API clients keep every entry and feature from both sides. `setAdminPartnerAutoForwardLock` returns `mapAdminDropshipperPartner` so the lock response keeps KYC flags and storefront fields.
   - Frontend docs now use the backend migration numbers: storefront publish `0124`, private KYC `0125`, dropship order routing `0126`.
   - Files touched: `docs/CHANGELOG.md`, `docs/API.md`, `docs/BUSINESS_LOGIC.md`, `docs/TODO.md`, `docs/HANDOFF.md`, `lib/i18n/messages.ts`, `lib/i18n/phrases.ts`, `lib/mart-api/dropshipper.ts`, `app/s/[slug]/faqs/page.tsx`, `app/s/[slug]/lp/[productSlug]/page.tsx`.
   - Backend (`implesia-mart-backend`): the paired testing merge must ship migrations `0124`, `0125`, and `0126` together with this storefront.

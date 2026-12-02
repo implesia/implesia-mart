@@ -483,7 +483,7 @@ export async function setAdminPartnerAutoForwardLock(
     },
     "Failed to update auto-forward lock.",
   );
-  return mapPartner(raw);
+  return mapAdminDropshipperPartner(raw);
 }
 
 export async function listAdminDropshippingPayouts(params: {
