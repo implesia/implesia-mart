@@ -26,6 +26,15 @@ Code: `app/(client)/login/page.tsx`, `app/(client)/forgot-password/page.tsx`, `a
 - `/dashboard` shows a banner for users without an email on file (linking to `/dashboard/profile`) or with an unverified email (one-click "Send Verification Link").
 - `/register` recommends adding an email for self-service password recovery; `/dropshipper/apply` requires a valid email address before submitting.
 
+## Public Dropshipping Landing (Phase 5A)
+
+Code: `app/(client)/dropshipping/page.tsx`, `app/(client)/dropshipping/_components/dropshipping-landing-client.tsx`, `lib/dropshipper-storefront/p5a-landing-content.ts`, `app/(client)/dropshipping/opengraph-image.tsx`, `app/sitemap.ts`.
+
+- Opens in Bangla by default with a one-click `বাংলা / EN` switch backed by Phase 1 `useI18n()`, and supports `?lang=en` with per-language metadata and `hreflang` alternates (`bn-BD`, `en`, `x-default`).
+- Earnings calculator uses safe public catalog preview items (`GET /api/v1/public/dropshipping/catalog-preview`) or admin-configured defaults — never displays or computes exact wholesale cost — and explicitly discloses that customers pay delivery and RTO parcels incur a courier charge.
+- Plans display respects live `launch_mode_enabled` banners and `is_price_tbd` ("শীঘ্রই ঘোষণা" / "Price TBD") while keeping the Starter plan free.
+- Trust section displays only real business details, live phone/WhatsApp from `getPublicSiteContact()`, live `active_catalog_count`, and `active_partners_count` only when `>= 10` (no fake testimonials).
+
 ## Badges
 
 Code: `lib/mart-api/badge-rules.ts`, `lib/mart-api/badges.ts`, `app/admin/badges/`.

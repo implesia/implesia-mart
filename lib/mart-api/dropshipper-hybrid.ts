@@ -63,6 +63,7 @@ export type DropshipperPlan = {
   allow_own_courier_api: boolean;
   hide_powered_by: boolean;
   is_active: boolean;
+  is_price_tbd?: boolean;
   sort_order: number;
 };
 
@@ -132,6 +133,20 @@ export type PublicDropshippingSettings = {
   payout_unlock_days: number;
   min_withdrawal_amount: number;
   require_cod_reconciled: boolean;
+  rto_charge_mode?: "order_shipping" | "fixed";
+  rto_fixed_fee?: number;
+  approval_review_time_bn?: string;
+  approval_review_time_en?: string;
+  launch_mode_enabled?: boolean;
+  launch_mode_note_bn?: string;
+  launch_mode_note_en?: string;
+  calc_example_title_bn?: string;
+  calc_example_title_en?: string;
+  calc_example_retail_price?: number;
+  calc_example_profit_min?: number;
+  calc_example_profit_max?: number;
+  active_catalog_count?: number;
+  active_partners_count?: number | null;
   payout_methods: string[];
 };
 
@@ -141,7 +156,30 @@ export const DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS: PublicDropshippingSettings = 
   payout_unlock_days: 3,
   min_withdrawal_amount: 500,
   require_cod_reconciled: true,
+  rto_charge_mode: "order_shipping",
+  rto_fixed_fee: 130,
+  approval_review_time_bn: "২৪–৪৮ ঘণ্টার মধ্যে অ্যাডমিন যাচাই",
+  approval_review_time_en: "Admin review within 24–48 hours",
+  launch_mode_enabled: false,
+  launch_mode_note_bn: "",
+  launch_mode_note_en: "",
+  calc_example_title_bn: "ওয়্যারলেস ইয়ারবাডস / স্মার্টওয়াচ",
+  calc_example_title_en: "Wireless Earbuds / Smartwatch",
+  calc_example_retail_price: 1290,
+  calc_example_profit_min: 220,
+  calc_example_profit_max: 350,
+  active_catalog_count: 0,
+  active_partners_count: null,
   payout_methods: ["bkash", "nagad", "bank"],
+};
+
+export type PublicCatalogPreviewItem = {
+  id: string;
+  title: string;
+  image: string | null;
+  retail_price: number;
+  estimated_profit_min: number;
+  estimated_profit_max: number;
 };
 
 /** SSR-safe public settings fetcher for `/dropshipping` honest copy. */
@@ -155,22 +193,8 @@ export async function getPublicDropshippingSettings(): Promise<PublicDropshippin
     if (!res.ok) return DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS;
     const data = (await res.json()) as Partial<PublicDropshippingSettings>;
     return {
-      enabled: data.enabled ?? DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.enabled,
-      registration_fee:
-        typeof data.registration_fee === "number"
-          ? data.registration_fee
-          : DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.registration_fee,
-      payout_unlock_days:
-        typeof data.payout_unlock_days === "number"
-          ? data.payout_unlock_days
-          : DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.payout_unlock_days,
-      min_withdrawal_amount:
-        typeof data.min_withdrawal_amount === "number"
-          ? data.min_withdrawal_amount
-          : DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.min_withdrawal_amount,
-      require_cod_reconciled:
-        data.require_cod_reconciled ??
-        DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.require_cod_reconciled,
+      ...DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS,
+      ...data,
       payout_methods:
         Array.isArray(data.payout_methods) && data.payout_methods.length > 0
           ? data.payout_methods
@@ -178,6 +202,30 @@ export async function getPublicDropshippingSettings(): Promise<PublicDropshippin
     };
   } catch {
     return DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS;
+  }
+}
+
+/** SSR-safe public catalog preview fetcher (safe fields only: title, image, retail price, profit range). */
+export async function getPublicDropshippingCatalogPreview(
+  limit = 6,
+): Promise<PublicCatalogPreviewItem[]> {
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}/api/v1/public/dropshipping/catalog-preview?limit=${encodeURIComponent(String(limit))}`,
+      {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(6_000),
+      },
+    );
+    if (!res.ok) return [];
+    const data = (await res.json()) as { items?: PublicCatalogPreviewItem[] };
+    return (data.items ?? []).map((item) => ({
+      ...item,
+      image: item.image ? mediaUrl(item.image) : null,
+    }));
+  } catch {
+    return [];
   }
 }
 

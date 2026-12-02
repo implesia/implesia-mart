@@ -1,3 +1,11 @@
+# Phase 5A — Bangla-First Public Dropshipping Landing (`feat/p5a-landing`, 2026-12-02)
+
+- Rebuilt `/dropshipping` with Bangla-first copy + `বাংলা / EN` switch (`useI18n()`), honest 6-step flow, Auto Order Transfer explainer, Earnings Calculator with safe public catalog preview, Free/Paid features, Launch Mode / TBD plans, live payout timeline, real-only Trust section, and FAQ accordion.
+- Added per-language `generateMetadata`, `hreflang` (`bn-BD`/`en`/`x-default`), `FAQPage` JSON-LD, dedicated `/dropshipping/opengraph-image`, and `/dropshipping` in `app/sitemap.ts`.
+- Cross-repo: ship with backend `feat/p5a-landing` (migration `0128`).
+
+---
+
 # Phase 2 — Email Password Reset & Verification UI (`feat/p2-email-password-reset`, 2026-12-02)
 
 - Added `/forgot-password`, `/reset-password`, and `/verify-email` backed by same-origin `/api/customer/*` BFF proxy routes.
