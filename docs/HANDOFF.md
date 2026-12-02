@@ -1,3 +1,13 @@
+# Phase 4A — Subscription History, Dynamic Plans & Launch Free Mode UI (`feat/p4a-plans-history`, 2026-12-02)
+
+- Public `/dropshipping` pricing and `/dropshipper/billing` render dynamic plans from API, show Launch Mode ("Free for all") banner & countdown, display `"শীঘ্রই"` / `"Coming soon"` for TBD prices, and show partner Subscription Period History.
+- Gated features (`TemplatesTab` extra templates, `DropshipperAnalyticsPage` ad-spend logging) stay visible with lock icons, short value preview, and `"আপগ্রেড করুন"` CTA to `/dropshipper/billing`.
+- Admin `/admin/dropshipping/plans` adds Launch Mode + Notice Days + Grace Days controls and full plan editor fields (Bangla name, highlight badge, public toggle, max templates, TBD toggles, ad-profit analytics, priority support).
+- Admin `/admin/dropshipping/partners/[id]` shows Subscription Period History, Account Event Timeline, and an audited **Grant / Extend / Change Plan** modal.
+- Cross-repo: ship with backend `feat/p4a-plans-history` (migration `0128`).
+
+---
+
 # Phase 2 — Email Password Reset & Verification UI (`feat/p2-email-password-reset`, 2026-12-02)
 
 - Added `/forgot-password`, `/reset-password`, and `/verify-email` backed by same-origin `/api/customer/*` BFF proxy routes.

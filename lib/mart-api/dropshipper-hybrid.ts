@@ -51,19 +51,37 @@ export type DropshipperPlan = {
   id: string;
   slug: string;
   name: string;
+  name_bn?: string;
   description: string;
-  monthly_price: number;
-  yearly_price: number;
+  description_bn?: string;
+  monthly_price: number | null;
+  yearly_price: number | null;
+  monthly_price_tbd?: boolean;
+  yearly_price_tbd?: boolean;
   max_external_products: number | null;
   max_monthly_offline_orders: number | null;
+  max_templates?: number | null;
   allow_landing_funnel: boolean;
   allow_incomplete_recovery: boolean;
   allow_capi_and_gtm: boolean;
+  allow_ad_profit_analytics?: boolean;
   allow_custom_domain: boolean;
   allow_own_courier_api: boolean;
+  allow_priority_support?: boolean;
   hide_powered_by: boolean;
+  is_public?: boolean;
+  highlight_badge?: string | null;
   is_active: boolean;
   sort_order: number;
+};
+
+export type DropshipperPlanListMeta = {
+  items: DropshipperPlan[];
+  launch_free_mode: boolean;
+  launch_free_active: boolean;
+  launch_free_ends_at: string | null;
+  launch_notice_days: number;
+  subscription_grace_days: number;
 };
 
 export type DropshipperSubscription = {
@@ -91,6 +109,54 @@ export type EffectivePlan = {
     external_products_count: number;
     monthly_offline_orders_count: number;
   };
+  launch_free_mode?: boolean;
+  launch_free_active?: boolean;
+  launch_free_ends_at?: string | null;
+  subscription_grace_days?: number;
+};
+
+export type DropshipperSubscriptionPeriod = {
+  id: string;
+  dropshipper_id: string;
+  plan_id: string;
+  plan_slug: string;
+  plan_name: string;
+  plan_name_bn: string;
+  billing_cycle: string;
+  period_start: string;
+  period_end: string | null;
+  amount: number;
+  payment_method: string;
+  payment_reference: string | null;
+  status: string;
+  approved_by: string | null;
+  approved_by_name: string | null;
+  reason: string | null;
+  created_at: string;
+};
+
+export type DropshipperAccountEvent = {
+  id: string;
+  dropshipper_id: string;
+  event_type: string;
+  actor_type: string;
+  actor_user_id: string | null;
+  actor_name: string | null;
+  occurred_at: string;
+  plan_id: string | null;
+  plan_slug: string | null;
+  plan_name: string | null;
+  amount: number | null;
+  method: string | null;
+  reference: string | null;
+  status: string | null;
+  reason: string | null;
+  metadata: Record<string, unknown>;
+};
+
+export type PartnerHistoryResponse = {
+  periods: DropshipperSubscriptionPeriod[];
+  events: DropshipperAccountEvent[];
 };
 
 export type PlanPaymentRequest = {
@@ -132,6 +198,8 @@ export type PublicDropshippingSettings = {
   payout_unlock_days: number;
   min_withdrawal_amount: number;
   require_cod_reconciled: boolean;
+  launch_free_mode?: boolean;
+  launch_free_ends_at?: string | null;
   payout_methods: string[];
 };
 
@@ -141,6 +209,8 @@ export const DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS: PublicDropshippingSettings = 
   payout_unlock_days: 3,
   min_withdrawal_amount: 500,
   require_cod_reconciled: true,
+  launch_free_mode: false,
+  launch_free_ends_at: null,
   payout_methods: ["bkash", "nagad", "bank"],
 };
 
@@ -171,6 +241,9 @@ export async function getPublicDropshippingSettings(): Promise<PublicDropshippin
       require_cod_reconciled:
         data.require_cod_reconciled ??
         DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.require_cod_reconciled,
+      launch_free_mode: Boolean(data.launch_free_mode ?? false),
+      launch_free_ends_at:
+        typeof data.launch_free_ends_at === "string" ? data.launch_free_ends_at : null,
       payout_methods:
         Array.isArray(data.payout_methods) && data.payout_methods.length > 0
           ? data.payout_methods
@@ -182,12 +255,21 @@ export async function getPublicDropshippingSettings(): Promise<PublicDropshippin
 }
 
 export async function listPartnerBillingPlans(): Promise<DropshipperPlan[]> {
-  const data = await bffJson<{ items: DropshipperPlan[] }>("billing/plans");
+  const data = await bffJson<DropshipperPlanListMeta>("billing/plans");
   return data.items ?? [];
+}
+
+export async function listPartnerBillingPlansWithMeta(): Promise<DropshipperPlanListMeta> {
+  return bffJson<DropshipperPlanListMeta>("billing/plans");
 }
 
 export async function getMySubscription(): Promise<EffectivePlan> {
   return bffJson<EffectivePlan>("billing/subscription");
+}
+
+export async function getMyBillingHistory(eventType?: string): Promise<PartnerHistoryResponse> {
+  const qs = eventType ? `?event_type=${encodeURIComponent(eventType)}` : "";
+  return bffJson<PartnerHistoryResponse>(`billing/history${qs}`);
 }
 
 export async function subscribePlanWithWallet(input: {
