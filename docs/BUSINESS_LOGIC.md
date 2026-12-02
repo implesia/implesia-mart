@@ -26,6 +26,13 @@ Code: `app/(client)/login/page.tsx`, `app/(client)/forgot-password/page.tsx`, `a
 - `/dashboard` shows a banner for users without an email on file (linking to `/dashboard/profile`) or with an unverified email (one-click "Send Verification Link").
 - `/register` recommends adding an email for self-service password recovery; `/dropshipper/apply` requires a valid email address before submitting.
 
+## Dropship Inventory Reports & Catalog Excel Import (`feat/dropship-inventory-reports`)
+
+Code: `app/admin/dropshipping/inventory/page.tsx`, `lib/mart-api/admin-dropship-inventory.ts`.
+
+- Admin `/admin/dropshipping/inventory` (RBAC `dropshipping:read`/`write`) provides 4 tabs: Demand vs Stock (with configurable lead days, days of cover, and reorder qty), Partner Products, Stock Held by Awaiting-Partner Orders (linking directly to orders), and Catalog Excel Import (blank `.xlsx` template → row-by-row validation preview → confirm → one-click undo).
+- Every report tab supports `.xlsx` download. Out-of-stock errors on partner storefronts map via `out_of_stock` in `lib/i18n/messages.ts`.
+
 ## Badges
 
 Code: `lib/mart-api/badge-rules.ts`, `lib/mart-api/badges.ts`, `app/admin/badges/`.

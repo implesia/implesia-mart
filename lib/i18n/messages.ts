@@ -227,6 +227,7 @@ const copy = {
       invalid_or_expired_token: "This link is invalid or has expired. Please request a new one.",
       email_required: "Please add an email address to your profile first.",
       email_required_for_dropshipper: "An email address is required to apply as a dropshipping partner.",
+      out_of_stock: "This product is currently out of stock and cannot be ordered.",
       generic: "Something went wrong. Please try again.",
     },
     auth: {
@@ -333,6 +334,7 @@ const copy = {
       invalid_or_expired_token: "এই লিংকটি অবৈধ অথবা মেয়াদ শেষ হয়ে গেছে। অনুগ্রহ করে নতুন লিংক নিন।",
       email_required: "আগে আপনার প্রোফাইলে একটি ইমেইল ঠিকানা যুক্ত করুন।",
       email_required_for_dropshipper: "ড্রপশিপিং পার্টনার হিসেবে আবেদন করতে ইমেইল ঠিকানা আবশ্যক।",
+      out_of_stock: "এই পণ্যটি বর্তমানে স্টকে নেই, তাই অর্ডার করা যাচ্ছে না।",
       generic: "কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।",
     },
     auth: {

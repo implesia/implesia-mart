@@ -2,6 +2,17 @@
 
 Newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Dropship Inventory Reports, Held Stock & Validated Catalog Excel Import/Undo (`feat/dropship-inventory-reports`, 2026-12-02).**
+  - Added typed API client `lib/mart-api/admin-dropship-inventory.ts` (demand vs stock, per-partner products, held awaiting-partner orders, `.xlsx` downloads, and catalog Excel template/preview/confirm/undo).
+  - Added `/admin/dropshipping/inventory` (`app/admin/dropshipping/inventory/page.tsx`) and linked it under Dropshipping in `app/admin/_config/nav.ts`:
+    - **Demand vs Stock**: filters (date range, category, dropship-only, lead days, search), partner listing count, awaiting/sent/delivered/returned split, stock/held/available, 7d/30d days of cover, LOW badge, suggested reorder qty, `.xlsx` export.
+    - **Partner Products**: date range + search + units, customer revenue, wholesale, partner profit, RTO + `.xlsx` export.
+    - **Stock Held (Awaiting Partner)**: live total held units + clickable order/partner links + `.xlsx` export.
+    - **Catalog Excel Import**: blank `.xlsx` template, upload & validation preview (valid/invalid counts, per-row errors, before→after), confirm import, and recent batches with one-click **Undo**.
+  - Added `out_of_stock` error copy in `lib/i18n/messages.ts`, new phrases in `lib/i18n/phrases.ts`, and unit tests in `tests/dropship-inventory-reports.test.ts`.
+  - Files touched: `lib/mart-api/admin-dropship-inventory.ts`, `app/admin/dropshipping/inventory/page.tsx`, `app/admin/_config/nav.ts`, `lib/i18n/messages.ts`, `lib/i18n/phrases.ts`, `tests/dropship-inventory-reports.test.ts`, `docs/CHANGELOG.md`, `docs/BUSINESS_LOGIC.md`, `docs/TODO.md`, `docs/HANDOFF.md`.
+  - Backend (`implesia-mart-backend`): migration `0128_dropship_inventory_reports.py`, `/api/v1/admin/dropshipping/inventory/*` endpoints, strict out-of-stock guard on storefront checkout, and optional partner low-stock alert setting.
+
 - **Phase 2 — Email Password Reset, Email Verification & Required Partner Email UI (2026-12-02).**
   - Added customer BFF proxy routes: `POST /api/customer/forgot-password`, `GET /api/customer/reset-password/validate`, `POST /api/customer/reset-password` (clears customer cookies on success), `POST /api/customer/email/send-verification`, and `POST /api/customer/verify-email`.
   - Added typed API helpers (`forgotCustomerPassword`, `validateResetPasswordToken`, `resetCustomerPassword`, `sendCustomerEmailVerification`, `verifyCustomerEmail`) in `lib/mart-api/customer.ts` and mapped `emailVerifiedAt` in `lib/auth/customer-bff.ts`.
