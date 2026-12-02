@@ -94,6 +94,7 @@ export type DropshipperMeResponse = {
 export type DropshipperApplyInput = {
   shopName: string;
   shopPhone: string;
+  email?: string;
   shopSlug?: string;
   shopLogoUrl?: string | null;
   shopAddress?: string;
@@ -525,6 +526,7 @@ export function buildDropshipperApplyPayload(
   return {
     shop_name: input.shopName,
     shop_phone: input.shopPhone,
+    ...(input.email?.trim() ? { email: input.email.trim().toLowerCase() } : {}),
     ...(input.shopSlug ? { shop_slug: input.shopSlug } : {}),
     shop_logo_url: input.shopLogoUrl ?? null,
     shop_address: input.shopAddress ?? "",

@@ -6,6 +6,7 @@ export type CustomerProfile = {
   fullName: string;
   phone: string | null;
   email: string | null;
+  emailVerifiedAt?: string | null;
   district: string | null;
   area: string | null;
   address: string | null;
@@ -54,6 +55,7 @@ export type CustomerDashboardStats = {
   customerName: string;
   phone: string | null;
   email: string | null;
+  emailVerifiedAt?: string | null;
 };
 
 export type CustomerOrdersPage = {
@@ -391,6 +393,96 @@ export async function changeCustomerPassword(
   });
   if (!res.ok) {
     throw new MartApiError(await readError(res, "Could not update password."));
+  }
+  return (await res.json()) as { message: string };
+}
+
+export async function forgotCustomerPassword(
+  identifier: string,
+  turnstileToken?: string | null,
+): Promise<{ message: string }> {
+  const res = await fetch("/api/customer/forgot-password", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({
+      identifier: identifier.trim(),
+      ...(turnstileToken ? { turnstile_token: turnstileToken } : {}),
+    }),
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw await codedError(res, "Could not process password reset request.");
+  }
+  return (await res.json()) as { message: string };
+}
+
+export async function validateResetPasswordToken(
+  token: string,
+): Promise<{ valid: boolean; expiresAt: string | null }> {
+  const res = await fetch(
+    `/api/customer/reset-password/validate?token=${encodeURIComponent(token)}`,
+    { headers: { Accept: "application/json" }, cache: "no-store" },
+  );
+  if (!res.ok) {
+    return { valid: false, expiresAt: null };
+  }
+  const raw = (await res.json()) as { valid?: boolean; expires_at?: string | null };
+  return {
+    valid: Boolean(raw.valid),
+    expiresAt: typeof raw.expires_at === "string" ? raw.expires_at : null,
+  };
+}
+
+export async function resetCustomerPassword(
+  token: string,
+  newPassword: string,
+): Promise<{ message: string }> {
+  const res = await fetch("/api/customer/reset-password", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ token, new_password: newPassword }),
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw await codedError(res, "Could not reset password.");
+  }
+  return (await res.json()) as { message: string };
+}
+
+export async function sendCustomerEmailVerification(): Promise<{
+  sent: boolean;
+  alreadyVerified: boolean;
+  message: string;
+}> {
+  const res = await fetch("/api/customer/email/send-verification", {
+    method: "POST",
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw await codedError(res, "Could not send verification email.");
+  }
+  const raw = (await res.json()) as {
+    sent?: boolean;
+    already_verified?: boolean;
+    message?: string;
+  };
+  return {
+    sent: Boolean(raw.sent),
+    alreadyVerified: Boolean(raw.already_verified),
+    message: raw.message ?? "",
+  };
+}
+
+export async function verifyCustomerEmail(token: string): Promise<{ message: string }> {
+  const res = await fetch("/api/customer/verify-email", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify({ token }),
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw await codedError(res, "Could not verify email.");
   }
   return (await res.json()) as { message: string };
 }
