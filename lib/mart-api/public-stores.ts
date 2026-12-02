@@ -117,6 +117,7 @@ export type PublicStorefront = {
   ga4_measurement_id: string | null;
   tiktok_pixel_id: string | null;
   plan_features?: PublicStorePlanFeatures;
+  orders_on_hold?: boolean;
 };
 
 export type PublicStoreVariant = {

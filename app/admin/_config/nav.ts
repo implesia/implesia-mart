@@ -210,6 +210,13 @@ export const ADMIN_NAV: AdminNavGroup[] = [
             module: "dropshipping",
           },
           {
+            href: "/admin/dropshipping/scheduler",
+            label: "Scheduler & Expiry",
+            icon: "schedule",
+            exact: true,
+            module: "dropshipping",
+          },
+          {
             href: "/admin/dropshipping/settings",
             label: "Settings",
             icon: "tune",

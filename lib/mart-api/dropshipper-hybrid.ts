@@ -80,6 +80,10 @@ export type DropshipperSubscription = {
   warned_7d_at: string | null;
   warned_3d_at: string | null;
   warned_1d_at: string | null;
+  warned_expired_at?: string | null;
+  warned_grace_last_day_at?: string | null;
+  order_hold_active?: boolean;
+  order_hold_started_at?: string | null;
 };
 
 export type EffectivePlan = {
@@ -87,6 +91,10 @@ export type EffectivePlan = {
   subscription: DropshipperSubscription | null;
   in_grace_period: boolean;
   days_remaining: number | null;
+  order_hold_active?: boolean;
+  order_hold_started_at?: string | null;
+  subscription_expiry_policy?: string;
+  subscription_grace_days?: number;
   usage: {
     external_products_count: number;
     monthly_offline_orders_count: number;

@@ -26,6 +26,14 @@ Code: `app/(client)/login/page.tsx`, `app/(client)/forgot-password/page.tsx`, `a
 - `/dashboard` shows a banner for users without an email on file (linking to `/dashboard/profile`) or with an unverified email (one-click "Send Verification Link").
 - `/register` recommends adding an email for self-service password recovery; `/dropshipper/apply` requires a valid email address before submitting.
 
+## Scheduler, Plan Expiry Hold & Nightly Summary (Phase 3B)
+
+Code: `app/admin/dropshipping/scheduler/page.tsx`, `app/dropshipper/_components/dropshipper-shell.tsx`, `app/s/[slug]/checkout/_components/store-checkout-view.tsx`, `lib/mart-api/admin-dropshipping.ts`.
+
+- Admin `/admin/dropshipping/scheduler` (RBAC `dropshipping:read`/`write`) controls `subscriptionExpiryPolicy` (`downgrade_to_free` vs `hold_new_orders`), `subscriptionGraceDays`, `expiryReminderDays`, `pendingPartnerRemindHours`, `pendingPartnerAutocancelHours`, `launchFreeMode`, and per-job enable/schedule/manual run (timestamps displayed in `Asia/Dhaka`).
+- When a partner's `EffectivePlan.order_hold_active` is true, `DropshipperShell` renders an order-hold banner with a Renew CTA (`/dropshipper/billing`) while noting that in-flight orders, settlements, and withdrawals continue normally.
+- When `PublicStorefront.orders_on_hold` is true, `/s/[slug]/checkout` shows a polite bilingual hold banner with the shop's phone contact and disables order submission.
+
 ## Badges
 
 Code: `lib/mart-api/badge-rules.ts`, `lib/mart-api/badges.ts`, `app/admin/badges/`.

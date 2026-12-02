@@ -1,6 +1,15 @@
 # Changelog
 
-Newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
+New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
+
+- **Phase 3B — Admin Scheduler & Plan Expiry UI, Partner Order-Hold Banner & Storefront Checkout Hold (2026-12-02).**
+  - Added `/admin/dropshipping/scheduler` (`app/admin/dropshipping/scheduler/page.tsx`) and linked it under Dropshipping in `app/admin/_config/nav.ts`: configure post-grace expiry policy (`downgrade_to_free` vs `hold_new_orders`), grace days, reminder days CSV, pending-partner remind & auto-cancel hours, Launch Free Mode, enable/disable & schedule each background job (Asia/Dhaka), trigger manual **Run Now**, and inspect recent job run history.
+  - Extended `lib/mart-api/admin-dropshipping.ts` (`getAdminSchedulerJobs`, `updateAdminSchedulerJob`, `triggerAdminSchedulerJob`, plus Phase 3B settings fields), `lib/mart-api/dropshipper-hybrid.ts` (`order_hold_active` on `EffectivePlan` & `DropshipperSubscription`), and `lib/mart-api/public-stores.ts` (`orders_on_hold` on `PublicStorefront`).
+  - Updated `DropshipperShell` (`app/dropshipper/_components/dropshipper-shell.tsx`) with a prominent order-hold banner and Renew CTA when `subscription.order_hold_active` is true (clarifying in-flight orders & withdrawals continue normally).
+  - Updated `StoreCheckoutView` (`app/s/[slug]/checkout/_components/store-checkout-view.tsx`) to display a polite bilingual hold banner with shop phone contact and disable checkout submit when `store.orders_on_hold` is true.
+  - Added `partner_orders_on_hold` in `en` + `bn` (`lib/i18n/messages.ts`), all new Phase 3B UI phrases (`lib/i18n/phrases.ts`), and unit tests (`tests/p3b-scheduler-expiry.test.ts`).
+  - Files touched: `lib/mart-api/admin-dropshipping.ts`, `lib/mart-api/dropshipper-hybrid.ts`, `lib/mart-api/public-stores.ts`, `app/admin/dropshipping/scheduler/page.tsx`, `app/admin/_config/nav.ts`, `app/dropshipper/_components/dropshipper-shell.tsx`, `app/s/[slug]/checkout/_components/store-checkout-view.tsx`, `lib/i18n/messages.ts`, `lib/i18n/phrases.ts`, `tests/p3b-scheduler-expiry.test.ts`, `docs/CHANGELOG.md`, `docs/BUSINESS_LOGIC.md`, `docs/TODO.md`, `docs/HANDOFF.md`.
+  - Backend (`implesia-mart-backend`): migration `0128_scheduler_expiry_hold.py`, Redis-locked in-process scheduler, unified bilingual expiry reminders, `downgrade_to_free` / `hold_new_orders` policy, awaiting-partner 24h reminder + 48h auto-cancel, nightly 21:00 Asia/Dhaka Telegram summary, and `/api/v1/admin/scheduler/jobs` endpoints.
 
 - **Phase 2 — Email Password Reset, Email Verification & Required Partner Email UI (2026-12-02).**
   - Added customer BFF proxy routes: `POST /api/customer/forgot-password`, `GET /api/customer/reset-password/validate`, `POST /api/customer/reset-password` (clears customer cookies on success), `POST /api/customer/email/send-verification`, and `POST /api/customer/verify-email`.

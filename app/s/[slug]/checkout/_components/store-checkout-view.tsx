@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { evaluateIncompleteCapture } from "@/lib/dropshipper-storefront/funnel";
+import { useI18n } from "@/lib/i18n/provider";
 import {
   getAreaSuggestions,
   getDistrictSuggestions,
@@ -60,7 +61,9 @@ export function StoreCheckoutView({
 }: {
   turnstileSiteKey?: string;
 }) {
+  const { tx } = useI18n();
   const { store, items, itemCount, subtotal, hydrated, clearCart } = useStoreCart();
+  const ordersOnHold = Boolean(store.orders_on_hold);
 
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
@@ -422,6 +425,21 @@ export function StoreCheckoutView({
         </p>
       </div>
 
+      {ordersOnHold ? (
+        <div
+          role="alert"
+          className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-950"
+        >
+          <p className="font-bold">
+            {tx("This store is temporarily not accepting new online orders.")}
+          </p>
+          <p className="mt-1 text-xs text-amber-900">
+            {tx("Please contact the shop directly for assistance")}
+            {store.brand_config?.phone ? `: ${store.brand_config.phone}` : "."}
+          </p>
+        </div>
+      ) : null}
+
       <form
         onSubmit={handleSubmit}
         className="grid gap-6 lg:grid-cols-[1.35fr_1fr]"
@@ -648,7 +666,7 @@ export function StoreCheckoutView({
 
           <button
             type="submit"
-            disabled={submitting || quoteLoading}
+            disabled={ordersOnHold || submitting || quoteLoading}
             className="flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-black shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
             style={{
               backgroundColor: "var(--ds-btn)",
