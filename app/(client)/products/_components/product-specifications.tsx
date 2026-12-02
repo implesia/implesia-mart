@@ -302,43 +302,6 @@ export function ProductSpecifications({ product }: { product: ProductDetail }) {
           </div>
         </section>
       ) : null}
-
-      {/* Fashion / Custom Tailoring Assurance Card */}
-      {isFashion ? (
-        <aside
-          className={cn(
-            "relative overflow-hidden rounded-2xl border border-primary/25 bg-linear-to-br from-primary/8 via-primary/4 to-transparent",
-            "p-5 sm:p-6 dark:border-primary/30 dark:from-primary/15 dark:to-transparent",
-          )}
-        >
-          <div className="flex flex-col gap-5 md:flex-row md:items-center md:justify-between">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3 py-1 text-xs font-bold text-primary">
-                <MaterialIcon name="handyman" className="text-[14px]" />
-                <span>Bespoke Tailoring Guarantee</span>
-              </div>
-              <h4 className="text-base font-bold text-on-background sm:text-lg">
-                ১০০% কাস্টম ফিটিং ও ফ্রি অলটারেশন সুবিধা
-              </h4>
-              <p className="max-w-2xl text-sm leading-relaxed text-on-surface-variant">
-                অর্ডারের পর আমাদের এক্সপার্ট মাস্টার আপনার সাথে যোগাযোগ করে সঠিক মেজারমেন্ট গাইড করবেন। প্রতিটি গাউনে ভেতরে ১.৫–২ ইঞ্চি মার্জিন রাখা থাকে এবং ডেলিভারির পর যেকোনো ফিটিং সমন্বয় সম্পূর্ণ বিনামূল্যে করা হয়।
-              </p>
-            </div>
-
-            <div className="flex shrink-0 flex-wrap items-center gap-2 sm:gap-3">
-              <a
-                href="https://wa.me/8801700000000?text=Hello%2C%20I%20have%20questions%20about%20custom%20gown%20measurements"
-                target="_blank"
-                rel="noreferrer"
-                className="inline-flex items-center gap-2 rounded-xl bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-xs transition-all hover:bg-emerald-700 hover:shadow-md sm:text-sm"
-              >
-                <MaterialIcon name="chat" className="text-[18px]" />
-                <span>WhatsApp কনসাল্টেশন</span>
-              </a>
-            </div>
-          </div>
-        </aside>
-      ) : null}
     </div>
   );
 }

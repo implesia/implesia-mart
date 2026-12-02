@@ -1,3 +1,8 @@
+import {
+  DELIVERY_ETA_SHORT_BN,
+  DELIVERY_TIME_DHAKA_BN,
+  DELIVERY_TIME_OUTSIDE_BN,
+} from "@/lib/delivery-copy";
 import { SITE_CONTACT_DEFAULTS } from "@/lib/site-contact";
 
 export type ShippingTimeline = {
@@ -43,8 +48,7 @@ export const shippingReturnsCopy = {
   hero: {
     eyebrow: "শিপিং ও রিটার্ন",
     title: "ডেলিভারি, COD ও ৩ দিন রিটার্ন",
-    subtitle:
-      "ঢাকায় ২৪–৪৮ ঘণ্টা, বাইরে ২৪–৭২ ঘণ্টা। ক্যাশ অন ডেলিভারি চালু। না বুঝলে কল বা হোয়াটসঅ্যাপ করুন।",
+    subtitle: `${DELIVERY_ETA_SHORT_BN}। ক্যাশ অন ডেলিভারি চালু। না বুঝলে কল বা হোয়াটসঅ্যাপ করুন।`,
   },
   nav: {
     title: "নীতিমালা",
@@ -59,7 +63,7 @@ export const shippingReturnsCopy = {
   },
   shipping: {
     heading: "শিপিং তথ্য",
-    intro: "স্টক থাকা প্রোডাক্ট দ্রুত পাঠানো হয়; কাস্টম ড্রেসে স্টিচিংয়ের পর ডেলিভারি শুরু হয়।",
+    intro: "প্রতিটি প্রোডাক্ট কোয়ালিটি চেক করে নিরাপদ প্যাকেজিংয়ে দ্রুত কুরিয়ারে পাঠানো হয়।",
     cards: [
       {
         icon: "public",
@@ -78,9 +82,8 @@ export const shippingReturnsCopy = {
     ] satisfies ShippingFeatureCard[],
     timelinesTitle: "ডেলিভারি সময়সূচি",
     timelines: [
-      { label: "ঢাকার ভেতরে", value: "২৪–৪৮ ঘণ্টা" },
-      { label: "ঢাকার বাইরে", value: "২৪–৭২ ঘণ্টা" },
-      { label: "কাস্টম ড্রেস (স্টিচিংসহ)", value: "৩–৭ কর্মদিবস" },
+      { label: "ঢাকার ভেতরে", value: DELIVERY_TIME_DHAKA_BN },
+      { label: "ঢাকার বাইরে", value: DELIVERY_TIME_OUTSIDE_BN },
     ] satisfies ShippingTimeline[],
     notes: [
       {
@@ -89,9 +92,9 @@ export const shippingReturnsCopy = {
         body: "স্টক থাকা অর্ডার সাধারণত কনফার্মের পর দ্রুত প্যাক করে পাঠানোর চেষ্টা করা হয়।",
       },
       {
-        icon: "design_services",
-        title: "কাস্টম অর্ডার",
-        body: "মাপ/ডিজাইন কনফার্ম হওয়ার পর স্টিচিং শুরু হয়; তারপর সারাদেশে ডেলিভারি করা হয়।",
+        icon: "verified",
+        title: "পাঠানোর আগে কোয়ালিটি চেক",
+        body: "প্রতিটি গ্যাজেট ও ইলেকট্রনিক্স প্যাক করার আগে চালু করে যাচাই করা হয়।",
       },
     ],
   },
@@ -111,7 +114,7 @@ export const shippingReturnsCopy = {
         badge: "অনুরোধে",
         title: "মোবাইল ব্যাংকিং",
         body: "প্রয়োজনে বিকাশ/নগদ ইত্যাদি গাইড করে দেওয়া হয় — অর্ডারের সময় মেসেজে জানান।",
-        footnote: "কাস্টম/বিশেষ অর্ডারে প্রযোজ্য হতে পারে",
+        footnote: "বিশেষ অর্ডারে প্রযোজ্য হতে পারে",
       },
     ] satisfies PaymentCard[],
   },
@@ -124,18 +127,17 @@ export const shippingReturnsCopy = {
       "প্রোডাক্ট অব্যবহৃত ও আসল অবস্থায় থাকতে হবে।",
       "সম্ভব হলে আসল প্যাকেজিং ও অ্যাকসেসরিজসহ ফেরত দিন।",
       "ডিফেক্ট/ভুল আইটেমের ছবিসহ দ্রুত সাপোর্টে জানান।",
-      "কাস্টম মেড ড্রেসে সাইজ/ডিজাইন পছন্দ না হওয়ার কারণে রিটার্ন সীমিত।",
     ],
     special: [
       {
         icon: "devices",
-        title: "গ্যাজেট",
+        title: "গ্যাজেট ও ইলেকট্রনিক্স",
         body: "ম্যানুফ্যাকচারিং ডিফেক্টে সাপোর্ট/রিপ্লেসমেন্ট দেওয়া হয়। ব্যবহারজনিত ক্ষতি আলাদা বিবেচ্য।",
       },
       {
-        icon: "checkroom",
-        title: "ড্রেস / ফ্যাশন",
-        body: "ডিফেক্ট সেলাই বা ফেব্রিকে সমস্যা থাকলে সমাধান করা হয়। কাস্টম পিসে এক্সচেঞ্জ সীমিত।",
+        icon: "inventory_2",
+        title: "ভুল বা ক্ষতিগ্রস্ত পার্সেল",
+        body: "অর্ডারের চেয়ে ভিন্ন বা ট্রানজিটে ক্ষতিগ্রস্ত প্রোডাক্ট পেলে আনবক্সিং ছবিসহ জানালে দ্রুত সমাধান করা হয়।",
       },
       {
         icon: "info",
@@ -187,11 +189,6 @@ export const shippingReturnsCopy = {
         id: "weekend",
         q: "সপ্তাহান্তে ডেলিভারি হয়?",
         a: "কুরিয়ার নেটওয়ার্ক অনুযায়ী শনিবার পর্যন্ত ডেলিভারি হতে পারে; শুক্রবারে বিলম্ব হতে পারে।",
-      },
-      {
-        id: "custom-return",
-        q: "কাস্টম ড্রেস রিটার্ন করা যায়?",
-        a: "সাইজ/ডিজাইন পছন্দ না হলে সাধারণত নয়। তবে সেলাই বা ফেব্রিক ডিফেক্ট থাকলে অবশ্যই সমাধান করা হয়।",
       },
     ] satisfies MiniFaqItem[],
   },

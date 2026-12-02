@@ -26,7 +26,7 @@ type ApiCta = {
 export const FALLBACK_ABOUT_CTA: AboutCta = {
   isActive: true,
   title: "আজই খুঁজে নিন আপনার প্রয়োজনীয় প্রোডাক্ট",
-  subtitle: "গ্যাজেট হোক বা গর্জিয়াস ড্রেস — হাতে পেয়ে দেখে তারপর ক্যাশ অন ডেলিভারি।",
+  subtitle: "কোয়ালিটি চেক করা গ্যাজেট ও ইলেকট্রনিক্স — হাতে পেয়ে দেখে তারপর ক্যাশ অন ডেলিভারি।",
   primaryCta: { label: "সব প্রোডাক্ট", href: "/products" },
   secondaryCta: { label: "যোগাযোগ", href: "/contact-us" },
 };

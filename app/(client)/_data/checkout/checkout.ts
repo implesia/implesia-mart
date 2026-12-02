@@ -1,3 +1,5 @@
+import { DELIVERY_ETA_SHORT_BN } from "@/lib/delivery-copy";
+
 export const checkoutCopy = {
   pageEyebrow: "চেকআউট",
   pageTitle: "অর্ডার সম্পন্ন করুন",
@@ -10,7 +12,7 @@ export const checkoutCopy = {
   summaryTitle: "অর্ডার সামারি",
   placeOrder: "অর্ডার কনফার্ম করুন",
   sslNote: "ক্যাশ অন ডেলিভারি · হাতে পেয়ে টাকা দিন",
-  deliveryEta: "ঢাকায় ২৪–৪৮ ঘণ্টা, বাইরে ২৪–৭২ ঘণ্টা",
+  deliveryEta: DELIVERY_ETA_SHORT_BN,
   backToProduct: "প্রোডাক্টে ফিরে যান",
   emptyTitle: "কার্টে কোনো আইটেম নেই",
   emptyBody: "অর্ডার করতে আগে প্রোডাক্ট কার্টে যোগ করুন, অথবা প্রোডাক্ট পেজ থেকে সরাসরি অর্ডার করুন।",

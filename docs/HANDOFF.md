@@ -1,3 +1,12 @@
+# Phase 0A-2: Partner checkout Turnstile, white-label & honest copy (2026-12-01)
+
+- Branch `feat/p0a-checkout-copy` (pair with backend `feat/p0a-checkout-copy`).
+- Partner storefront checkout (`/s/[slug]/checkout`) and 1-page landing funnel (`/s/[slug]/lp/[productSlug]`) now mount `StoreTurnstile` using the existing `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `lib/turnstile.ts` helpers.
+- `/dropshipping` uses `pageMetadata()` (no duplicate `"| Implesia Mart"` suffix) and builds honest copy from live `GET /api/v1/public/dropshipping/settings`.
+- All hardcoded delivery ETAs import from `lib/delivery-copy.ts` (Dhaka 24–48h, outside Dhaka 24–72h); `ProductGallery` shows `"Tap to zoom"` on touch devices; hardcoded custom-dress fallbacks were removed in code without touching CMS/DB rows.
+
+---
+
 # Step 1 Handoff — Storefront Publish, Draft Preview & Error Handling (2026-12-01)
 
 Branch: `fix/storefront-publish-404` (from `testing`). Paired with backend `fix/storefront-publish-404` (migration `0124`).

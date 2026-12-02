@@ -1,4 +1,3 @@
-import { getWhatsAppHref } from "@/app/(client)/_data/contact/contact";
 import {
   appendSingleImage,
   readSingleImage,
@@ -66,52 +65,7 @@ export function dressIcon(icon: string) {
   return ICONS.has(icon) ? icon : "design_services";
 }
 
-export const FALLBACK_ABOUT_DRESSES: AboutDress[] = [
-  {
-    id: "dress-1",
-    kicker: "নতুন সংযোজন",
-    title: "শুধু গ্যাজেট নয়, আমরা তৈরি করি গর্জিয়াস ড্রেসও",
-    subtitle:
-      "ট্রেন্ডিং গ্যাজেটের পাশাপাশি এখন আমরা হাতে তৈরি করছি বাচ্চাদের ও নারীদের জন্য অসাধারণ গর্জিয়াস ড্রেস। আপনার পছন্দের ডিজাইন, কালার ও মাপ জানালেই আমরা বানিয়ে দিব ঠিক আপনার মনের মতো — সেরা ফেব্রিক ও ফিনিশিং কোয়ালিটি বজায় রেখে।",
-    features: [
-      {
-        id: "dress-feature-1",
-        icon: "design_services",
-        title: "কাস্টম ডিজাইন",
-        description: "আপনার পছন্দের ডিজাইন, কালার ও মাপ অনুযায়ী তৈরি করি।",
-      },
-      {
-        id: "dress-feature-2",
-        icon: "back_hand",
-        title: "১০০% হাতে তৈরি",
-        description: "প্রতিটি ড্রেস তৈরি হয় নিজ হাতে, যত্ন ও নিষ্ঠার সাথে।",
-      },
-      {
-        id: "dress-feature-3",
-        icon: "checkroom",
-        title: "বাচ্চা ও নারীদের জন্য",
-        description: "শিশুদের পার্টি ড্রেস থেকে নারীদের গর্জিয়াস গাউন — সবই পাবেন।",
-      },
-      {
-        id: "dress-feature-4",
-        icon: "verified",
-        title: "প্রিমিয়াম কোয়ালিটি",
-        description: "উন্নত ফেব্রিক আর নিখুঁত ফিনিশিং সবসময় আমাদের অগ্রাধিকার।",
-      },
-    ],
-    primaryCta: {
-      label: "কাস্টম অর্ডার",
-      href: getWhatsAppHref("হ্যালো, আমি একটি কাস্টম ডিজাইনের ড্রেস অর্ডার করতে চাই।"),
-    },
-    secondaryCta: { label: "গর্জিয়াস ড্রেস", href: "/products?category=fashion" },
-    image: {
-      id: "dress-image-1",
-      src: "/images/products/baby-products/baby-frock-with-baby.jpeg",
-      alt: "হাতে তৈরি বেবি পার্টি ড্রেস — সরাসরি ব্যবহারের ছবি",
-    },
-    isActive: true,
-  },
-];
+export const FALLBACK_ABOUT_DRESSES: AboutDress[] = [];
 
 export function blankAboutDress(): AboutDress {
   return {

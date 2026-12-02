@@ -126,6 +126,61 @@ export async function getPublicDropshippingPlans(): Promise<DropshipperPlan[]> {
   }
 }
 
+export type PublicDropshippingSettings = {
+  enabled: boolean;
+  registration_fee: number;
+  payout_unlock_days: number;
+  min_withdrawal_amount: number;
+  require_cod_reconciled: boolean;
+  payout_methods: string[];
+};
+
+export const DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS: PublicDropshippingSettings = {
+  enabled: true,
+  registration_fee: 0,
+  payout_unlock_days: 3,
+  min_withdrawal_amount: 500,
+  require_cod_reconciled: true,
+  payout_methods: ["bkash", "nagad", "bank"],
+};
+
+/** SSR-safe public settings fetcher for `/dropshipping` honest copy. */
+export async function getPublicDropshippingSettings(): Promise<PublicDropshippingSettings> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/v1/public/dropshipping/settings`, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(6_000),
+    });
+    if (!res.ok) return DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS;
+    const data = (await res.json()) as Partial<PublicDropshippingSettings>;
+    return {
+      enabled: data.enabled ?? DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.enabled,
+      registration_fee:
+        typeof data.registration_fee === "number"
+          ? data.registration_fee
+          : DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.registration_fee,
+      payout_unlock_days:
+        typeof data.payout_unlock_days === "number"
+          ? data.payout_unlock_days
+          : DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.payout_unlock_days,
+      min_withdrawal_amount:
+        typeof data.min_withdrawal_amount === "number"
+          ? data.min_withdrawal_amount
+          : DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.min_withdrawal_amount,
+      require_cod_reconciled:
+        data.require_cod_reconciled ??
+        DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.require_cod_reconciled,
+      payout_methods:
+        Array.isArray(data.payout_methods) && data.payout_methods.length > 0
+          ? data.payout_methods
+          : DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.payout_methods,
+    };
+  } catch {
+    return DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS;
+  }
+}
+
 export async function listPartnerBillingPlans(): Promise<DropshipperPlan[]> {
   const data = await bffJson<{ items: DropshipperPlan[] }>("billing/plans");
   return data.items ?? [];

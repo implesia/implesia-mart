@@ -442,6 +442,11 @@ All routes go through `/api/proxy` via `lib/mart-api/steadfast.ts` (`authorizedF
   - `GET /api/v1/admin/courier/steadfast/payments/{payment_id}`
   - `POST /api/v1/admin/courier/steadfast/payments/{payment_id}/reconcile`
 
+## Public Dropshipping & Partner Storefront Updates (Phase 0A-2)
+
+- `lib/mart-api/dropshipper-hybrid.ts`: `getPublicDropshippingSettings()` calls `GET /api/v1/public/dropshipping/settings` (SSR `no-store` with safe defaults on failure) for `/dropshipping`.
+- `lib/mart-api/public-stores.ts` & `lib/dropshipper-storefront/funnel.ts`: `POST /api/v1/public/stores/{slug}/orders` accepts optional `turnstile_token` (merged via `turnstileRequestFields` when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is configured).
+
 ## Partner Storefront Publish, Draft Preview & Admin Diagnostic (Step 1)
 
 - **Storefront Studio (`app/dropshipper/storefront/page.tsx`, `lib/mart-api/dropshipper-store.ts` via `/api/dropshipper/*`):**

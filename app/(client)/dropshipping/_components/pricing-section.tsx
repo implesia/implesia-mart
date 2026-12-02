@@ -4,43 +4,30 @@ import Link from "next/link";
 import { useState } from "react";
 import { Check, ChevronDown, Minus, Sparkles } from "lucide-react";
 
-import type { DropshipperPlan } from "@/lib/mart-api/dropshipper-hybrid";
+import { buildDropshippingCopy } from "@/lib/dropshipper-storefront/dropshipping-copy";
+import {
+  DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS,
+  type DropshipperPlan,
+  type PublicDropshippingSettings,
+} from "@/lib/mart-api/dropshipper-hybrid";
 
 type Props = {
   plans: DropshipperPlan[];
+  settings?: PublicDropshippingSettings;
 };
-
-const FAQS = [
-  {
-    q: "Do I need any upfront investment to start dropshipping with Implesia Mart?",
-    a: "No! You can start with ৳0 capital on our Starter (Free Forever) plan. Import winning products from our verified warehouse, launch your free branded website, and only pay wholesale prices automatically from COD collections after delivery.",
-  },
-  {
-    q: "Will my customers see Implesia Mart's name on the parcel or invoice?",
-    a: "Never. Every order ships 100% white-label with your own shop name, logo, and helpline phone printed on the customer invoice and courier shipping label.",
-  },
-  {
-    q: "Can I also sell my own products alongside Implesia Mart wholesale products?",
-    a: "Yes! Our Hybrid SaaS engine lets you list your own external products on your storefront and manage both Implesia-fulfilled and self-fulfilled orders from one unified dashboard.",
-  },
-  {
-    q: "How and when do I receive my profit payouts?",
-    a: "Once Steadfast delivers your COD order, your profit is credited to your Dropshipper Wallet and unlocks automatically after the clearing window. Withdraw anytime to bKash, Nagad, Rocket, or Bank Account.",
-  },
-  {
-    q: "What happens if my paid Growth or Business plan expires?",
-    a: "We never lock your account or freeze your payouts. You get 7/3/1-day expiry reminders, a 3-day grace period, and if not renewed, a soft downgrade to the Free Starter plan while all your products, orders, and wallet balance remain completely safe.",
-  },
-];
 
 function formatLimit(val: number | null, suffix: string): string {
   if (val === null) return `Unlimited ${suffix}`;
   return `${val} ${suffix}`;
 }
 
-export function DropshippingPricingSection({ plans }: Props) {
+export function DropshippingPricingSection({
+  plans,
+  settings = DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS,
+}: Props) {
   const [cycle, setCycle] = useState<"monthly" | "yearly">("monthly");
   const [openFaq, setOpenFaq] = useState<number | null>(0);
+  const copy = buildDropshippingCopy(settings);
 
   const sortedPlans = [...plans].sort((a, b) => a.sort_order - b.sort_order);
 
@@ -57,9 +44,7 @@ export function DropshippingPricingSection({ plans }: Props) {
             <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
               Start Free Forever. Upgrade Only As You Scale.
             </h2>
-            <p className="mt-2 text-sm text-slate-600">
-              Every plan includes your own branded storefront, Implesia wholesale catalog, white-label shipping, and instant wallet payouts.
-            </p>
+            <p className="mt-2 text-sm text-slate-600">{copy.pricingSubtitle}</p>
 
             {/* Monthly / Yearly Toggle */}
             <div className="mt-6 inline-flex items-center rounded-xl border border-slate-200 bg-slate-100/80 p-1">
@@ -298,7 +283,7 @@ export function DropshippingPricingSection({ plans }: Props) {
           </div>
 
           <div className="mt-8 space-y-2.5">
-            {FAQS.map((item, idx) => {
+            {copy.faqs.map((item, idx) => {
               const isOpen = openFaq === idx;
               return (
                 <div

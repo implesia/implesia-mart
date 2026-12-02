@@ -214,6 +214,16 @@ Code: `lib/admin/reports.ts`, `lib/mart-api/reports.ts`, `lib/mart-mock/reports.
 - The dashboard headline (the same seven figures and the trend chart) uses this API. Order activity, best sellers, recent orders, and areas still come from `GET /api/v1/admin/dashboard`, which remains editor-only. Its delivered count is orders whose `delivered_at` is in the window, including an order that was later returned.
 - Customers never see these reports, the cost, or the margin.
 
+## Partner storefront Turnstile, delivery copy & public dropshipping copy (Phase 0A-2)
+
+Code: `app/s/[slug]/_components/store-turnstile.tsx`, `app/s/[slug]/checkout/`, `app/s/[slug]/lp/[productSlug]/`, `lib/delivery-copy.ts`, `lib/dropshipper-storefront/dropshipping-copy.ts`, `app/(client)/dropshipping/`.
+
+- **Turnstile on partner storefronts:** Both `/s/[slug]/checkout` and `/s/[slug]/lp/[productSlug]` read `NEXT_PUBLIC_TURNSTILE_SITE_KEY` per request (`connection()` + `readTurnstileSiteKey()`), mount `StoreTurnstile`, wait up to 8s for a token, send `turnstile_token` to `POST /api/v1/public/stores/{slug}/orders`, and reset the widget after a failed submit or expiry. When the site key is empty outside production, no widget renders and `turnstile_token` is omitted.
+- **Single-source delivery ETA:** `lib/delivery-copy.ts` is the single source for delivery-time estimates matching the FAQ: inside Dhaka `24–48h` (`২৪–৪৮ ঘণ্টা`), outside Dhaka `24–72h` (`২৪–৭২ ঘণ্টা`). Product info, checkout, FAQ, shipping/returns, home FAQ, and partner storefront FAQ all import from this module.
+- **Touch vs hover zoom prompt:** `ProductGallery` displays `"Hover to zoom"` only on devices matching `(hover: hover) and (pointer: fine)` and displays `"Tap to zoom"` on touch devices (where tapping the image opens the zoom lightbox).
+- **Honest `/dropshipping` copy:** `/dropshipping` uses `pageMetadata()` (no duplicate `"| Implesia Mart"` suffix) and fetches `GET /api/v1/public/dropshipping/settings` dynamically to populate `buildDropshippingCopy(settings)` with live unlock days, minimum withdrawal, registration fee, manual bKash/Nagad/Bank payouts, KYC + admin approval, and shop name on invoice & shipping label.
+- **No hardcoded custom-dress fallbacks:** `FALLBACK_ABOUT_DRESSES` is empty `[]`, and bundled SEO/about/sustainability/shipping/FAQ fallbacks describe electronics & gadgets only. Existing CMS/DB rows remain controlled solely through Admin.
+
 ## Partner storefronts: publish flow, draft preview & error handling (Step 1)
 
 Code: `lib/mart-api/public-stores.ts`, `lib/mart-api/dropshipper-store.ts`, `lib/dropshipper-storefront/studio-state.ts`, `app/s/[slug]/*`, `app/preview/store/[slug]/page.tsx`, `app/dropshipper/storefront/page.tsx`, `app/dropshipper/_components/dropshipper-shell.tsx`, `app/admin/dropshipping/partners/*`.

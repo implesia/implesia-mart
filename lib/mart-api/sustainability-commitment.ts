@@ -49,7 +49,7 @@ export const FALLBACK_SUSTAINABILITY_COMMITMENT: SustainabilityCommitment = {
       id: "check",
       icon: "verified",
       title: "কোয়ালিটি চেকড",
-      description: "ডেলিভারির আগে গ্যাজেট চালিয়ে, ড্রেসের ফিনিশিং দেখে যাচাই।",
+      description: "ডেলিভারির আগে প্রতিটি গ্যাজেট চালিয়ে ও ফিনিশিং দেখে যাচাই।",
       isActive: true,
     },
     {
@@ -60,10 +60,10 @@ export const FALLBACK_SUSTAINABILITY_COMMITMENT: SustainabilityCommitment = {
       isActive: true,
     },
     {
-      id: "dress",
-      icon: "volunteer_activism",
-      title: "গর্জিয়াস ড্রেস",
-      description: "হাতে তৈরি — কাস্টম মাপ ও টেকসই সেলাইয়ে।",
+      id: "electronics",
+      icon: "verified",
+      title: "দীর্ঘস্থায়ী ইলেকট্রনিক্স",
+      description: "টেকসই মানের গ্যাজেট — যাতে দ্রুত নষ্ট না হয়।",
       isActive: true,
     },
     {

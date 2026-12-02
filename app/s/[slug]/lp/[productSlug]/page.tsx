@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { notFound, permanentRedirect, redirect } from "next/navigation";
+import { connection } from "next/server";
 
 import { isStoreFeatureAllowed } from "@/lib/dropshipper-storefront/funnel";
 import { mediaUrl } from "@/lib/mart-api/media-url";
@@ -7,6 +8,7 @@ import {
   getPublicStorefrontResult,
   getPublicStoreProduct,
 } from "@/lib/mart-api/public-stores";
+import { readTurnstileSiteKey } from "@/lib/turnstile";
 
 import { StoreErrorView } from "../../_components/store-error-view";
 import { LandingFunnelView } from "./_components/landing-funnel-view";
@@ -37,6 +39,8 @@ export async function generateMetadata({ params }: FunnelPageProps): Promise<Met
 }
 
 export default async function StoreSingleProductLandingPage({ params }: FunnelPageProps) {
+  await connection();
+  const turnstileSiteKey = readTurnstileSiteKey();
   const { slug, productSlug } = await params;
   const storeResult = await getPublicStorefrontResult(slug);
 
@@ -61,5 +65,11 @@ export default async function StoreSingleProductLandingPage({ params }: FunnelPa
     redirect(`/s/${store.slug}/products/${product.slug}`);
   }
 
-  return <LandingFunnelView store={store} product={product} />;
+  return (
+    <LandingFunnelView
+      store={store}
+      product={product}
+      turnstileSiteKey={turnstileSiteKey}
+    />
+  );
 }

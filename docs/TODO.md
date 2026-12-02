@@ -22,6 +22,10 @@ Open items found in the code and in recent work. Remove an item when it is done.
 - Dynamic RBAC module permissions & custom staff roles (`0106`–`0108`), Customer Phone Report & Courier Fraud Check (`0109`), Real-Time WebSocket + Live Communication UI (`0110`), and Web Push Notifications (`0111`).
 - Checkout Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`), Meta CAPI match quality, Orders Desk, Coupons, and Home SEO settings.
 
+## Done (not live) — Phase 0A-2 partner checkout Turnstile & honest copy (2026-12-01)
+
+- Branch `feat/p0a-checkout-copy`: Turnstile on `/s/[slug]/checkout` and `/s/[slug]/lp/[productSlug]`, fixed duplicate `"| Implesia Mart"` title on `/dropshipping`, honest `/dropshipping` copy driven by live `GET /api/v1/public/dropshipping/settings`, `"Tap to zoom"` on touch devices in `ProductGallery`, single-source delivery copy (`lib/delivery-copy.ts`: Dhaka 24–48h, outside Dhaka 24–72h), and removal of hardcoded custom-dress fallbacks.
+
 ## Done (not live) — Step 1 storefront publish, draft preview & diagnostic (2026-12-01)
 
 - Storefront Studio explicit **Go live** / **Unpublish** confirmation flow, server-state badge, unsaved warning, owner-only `/preview/store/[slug]` draft preview (`noindex`), removal of `profile.shopSlug` link fallbacks, `5xx`/timeout retryable error page (never 404), `301` slug redirect handling, and admin storefront diagnostic card on `fix/storefront-publish-404`. Coordinate merge with backend `fix/storefront-publish-404`.
