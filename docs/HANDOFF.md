@@ -1,3 +1,12 @@
+# Phase 4B — Dropshipper Portal UX (`feat/p4b-portal-ux`, 2026-12-02)
+
+- Reorganized sidebar into non-collapsible **Core** (`মূল`) and collapsible **More Tools** (`আরও টুলস`) while keeping all existing routes reachable.
+- Added 7-step onboarding checklist on `/dropshipper` with progress, dismiss, and optional admin help-video link.
+- Enhanced `/dropshipper/catalog` (single/bulk Add to Store + Share Kit modal), `/dropshipper/orders` (Auto Order Transfer ON/OFF indicator + bulk Confirm & Send + status pills), `/dropshipper/billing` (unified Payment & Renewal History + hold banner), and `/dropshipper/wallet` (live profit unlock timeline + read-only payout account with Request Change modal).
+- Cross-repo: ship with backend `feat/p4b-portal-ux` (migration `0128`).
+
+---
+
 # Phase 2 — Email Password Reset & Verification UI (`feat/p2-email-password-reset`, 2026-12-02)
 
 - Added `/forgot-password`, `/reset-password`, and `/verify-email` backed by same-origin `/api/customer/*` BFF proxy routes.

@@ -26,6 +26,17 @@ Code: `app/(client)/login/page.tsx`, `app/(client)/forgot-password/page.tsx`, `a
 - `/dashboard` shows a banner for users without an email on file (linking to `/dashboard/profile`) or with an unverified email (one-click "Send Verification Link").
 - `/register` recommends adding an email for self-service password recovery; `/dropshipper/apply` requires a valid email address before submitting.
 
+## Dropshipper Portal UX (Phase 4B)
+
+Code: `app/dropshipper/_config/nav.ts`, `app/dropshipper/_components/dropshipper-shell.tsx`, `app/dropshipper/_components/onboarding-checklist-card.tsx`, `app/dropshipper/_components/wallet-timeline-and-payout-card.tsx`, `app/dropshipper/_components/billing-history-card.tsx`, `app/dropshipper/_components/catalog-share-kit-modal.tsx`, `app/dropshipper/catalog/page.tsx`, `app/dropshipper/orders/page.tsx`, `app/dropshipper/billing/page.tsx`, `app/dropshipper/wallet/page.tsx`.
+
+- Sidebar navigation is organized into two groups: non-collapsible **Core** (`মূল`: Dashboard, Catalog, Orders, Wallet, Help) always open, and collapsible **More Tools** (`আরও টুলস`) collapsed by default unless the current route belongs to it. Every existing portal route remains reachable.
+- Dashboard mounts a 7-step Quick Start Checklist backed by `GET /api/dropshipper/onboarding` (dismissible, with optional admin-configured Help Video URL).
+- Wholesale Catalog supports single **Add to my store**, multi-select **Add Selected to Store**, suggested profit preview, and **Share Kit** (image download, Bangla Facebook caption, WhatsApp share text with `৳` Western-digit price & store link).
+- Orders page displays a live **Auto Order Transfer ON/OFF** indicator (with lock reason if admin-locked), clear status badges, and checkboxes + **Bulk Confirm & Send** for `pending_partner` orders.
+- Billing page shows hold status/reason when suspended and mounts unified **Payment & Renewal History** matching admin records.
+- Wallet page displays the live profit-unlock timeline (`Delivered -> Pending N days -> Available -> Withdraw`) and a read-only Verified Payout Account with **Request Change** workflow.
+
 ## Badges
 
 Code: `lib/mart-api/badge-rules.ts`, `lib/mart-api/badges.ts`, `app/admin/badges/`.

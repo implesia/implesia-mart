@@ -4,15 +4,20 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
+import { useI18n } from "@/lib/i18n/provider";
 import {
   getDropshipperCatalog,
   type DropshipperCatalogProduct,
 } from "@/lib/mart-api/dropshipper";
+import { bulkAddCatalogProducts } from "@/lib/mart-api/dropshipper-portal-ux";
 import { formatTaka } from "@/lib/mart-mock/store";
-import { useI18n } from "@/lib/i18n/provider";
+
+import { CatalogShareKitModal } from "../_components/catalog-share-kit-modal";
+import { useDropshipperPortal } from "../_components/dropshipper-shell";
 
 export default function DropshipperCatalogPage() {
   const { tx } = useI18n();
+  const { profile } = useDropshipperPortal();
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -22,6 +27,14 @@ export default function DropshipperCatalogPage() {
   const [loading, setLoading] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [error, setError] = useState("");
+  const [toast, setToast] = useState("");
+
+  // Phase 4B: Bulk add + single Add to Store + Share Kit modal
+  const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [addedIds, setAddedIds] = useState<Record<string, boolean>>({});
+  const [bulkBusy, setBulkBusy] = useState(false);
+  const [addingId, setAddingId] = useState<string | null>(null);
+  const [shareProduct, setShareProduct] = useState<DropshipperCatalogProduct | null>(null);
 
   useEffect(() => {
     let active = true;
@@ -34,6 +47,7 @@ export default function DropshipperCatalogPage() {
         setItems(res.items);
         setPages(res.pages);
         setTotal(res.total);
+        setSelectedIds([]);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Failed to load catalog.");
       } finally {
@@ -45,6 +59,63 @@ export default function DropshipperCatalogPage() {
       active = false;
     };
   }, [page, q]);
+
+  const storeBaseUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/store/${profile.shopSlug}`
+      : `https://implesiamart.com/store/${profile.shopSlug}`;
+
+  function toggleSelect(id: string) {
+    setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  function toggleSelectAll() {
+    if (selectedIds.length === items.length) {
+      setSelectedIds([]);
+    } else {
+      setSelectedIds(items.map((p) => p.id));
+    }
+  }
+
+  async function handleAddSingle(productId: string) {
+    setAddingId(productId);
+    setError("");
+    try {
+      const res = await bulkAddCatalogProducts([productId]);
+      setAddedIds((prev) => ({ ...prev, [productId]: true }));
+      setToast(
+        res.added > 0
+          ? tx("Added to your store!")
+          : tx("Already in your store."),
+      );
+      setTimeout(() => setToast(""), 3000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to add product to store.");
+    } finally {
+      setAddingId(null);
+    }
+  }
+
+  async function handleBulkAdd() {
+    if (selectedIds.length === 0) return;
+    setBulkBusy(true);
+    setError("");
+    try {
+      const res = await bulkAddCatalogProducts(selectedIds);
+      const nextAdded: Record<string, boolean> = { ...addedIds };
+      for (const id of selectedIds) nextAdded[id] = true;
+      setAddedIds(nextAdded);
+      setSelectedIds([]);
+      setToast(
+        `${tx("Added to your store:")} ${res.added} · ${tx("Already in store:")} ${res.skipped}`,
+      );
+      setTimeout(() => setToast(""), 4000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Bulk add failed.");
+    } finally {
+      setBulkBusy(false);
+    }
+  }
 
   function copyMarketingCopy(product: DropshipperCatalogProduct) {
     const lines = [
@@ -66,7 +137,8 @@ export default function DropshipperCatalogPage() {
             {tx("Wholesale Product Catalog")}
           </h1>
           <p className="text-xs text-slate-500">
-            {total} {tx("dropship-ready products · Copy marketing kit or place a white-label COD order.")}
+            {total}{" "}
+            {tx("dropship-ready products · Add to your store, share on Facebook/WhatsApp, or place a COD order.")}
           </p>
         </div>
         <form
@@ -82,7 +154,7 @@ export default function DropshipperCatalogPage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={tx("Search products...")}
-            className="w-56 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-indigo-500 focus:outline-none sm:w-56"
           />
           <button
             type="submit"
@@ -92,6 +164,46 @@ export default function DropshipperCatalogPage() {
           </button>
         </form>
       </div>
+
+      {/* Bulk Action Bar */}
+      {items.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-2xs">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700">
+            <input
+              type="checkbox"
+              checked={items.length > 0 && selectedIds.length === items.length}
+              onChange={toggleSelectAll}
+              className="h-4 w-4 rounded accent-[#0b5e56]"
+            />
+            {tx("Select all on page")} ({selectedIds.length}/{items.length})
+          </label>
+          <div className="flex items-center gap-2">
+            <Link
+              href="/dropshipper/products"
+              className="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              {tx("My Store Products")}
+            </Link>
+            <button
+              type="button"
+              disabled={selectedIds.length === 0 || bulkBusy}
+              onClick={() => void handleBulkAdd()}
+              className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b5e56] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#094c45] disabled:opacity-40"
+            >
+              <MaterialIcon name="add_shopping_cart" className="text-[15px]" />
+              {bulkBusy
+                ? tx("Adding...")
+                : `${tx("Add Selected to Store")} (${selectedIds.length})`}
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {toast ? (
+        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800">
+          {toast}
+        </div>
+      ) : null}
 
       {error ? (
         <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
@@ -119,10 +231,14 @@ export default function DropshipperCatalogPage() {
               0,
               product.suggestedRetailPrice - product.dropshipPrice,
             );
+            const isSelected = selectedIds.includes(product.id);
+            const isAdded = Boolean(addedIds[product.id]);
             return (
               <div
                 key={product.id}
-                className="flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs transition hover:border-indigo-300 hover:shadow-sm"
+                className={`flex flex-col overflow-hidden rounded-2xl border bg-white shadow-xs transition hover:shadow-sm ${
+                  isSelected ? "border-[#0b5e56] ring-1 ring-[#0b5e56]/25" : "border-slate-200 hover:border-indigo-300"
+                }`}
               >
                 <div className="relative aspect-[4/3] w-full bg-slate-100">
                   {product.imageSrc ? (
@@ -133,9 +249,15 @@ export default function DropshipperCatalogPage() {
                       className="h-full w-full object-cover"
                     />
                   ) : null}
-                  <span className="absolute top-2.5 left-2.5 rounded-full bg-white/95 px-2.5 py-0.5 text-[10px] font-bold text-slate-700 shadow-xs">
+                  <label className="absolute top-2.5 left-2.5 inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-white/95 px-2.5 py-1 text-[10px] font-bold text-slate-700 shadow-xs">
+                    <input
+                      type="checkbox"
+                      checked={isSelected}
+                      onChange={() => toggleSelect(product.id)}
+                      className="h-3.5 w-3.5 rounded accent-[#0b5e56]"
+                    />
                     {product.categoryName || tx("Catalog")}
-                  </span>
+                  </label>
                   <span className="absolute top-2.5 right-2.5 rounded-full bg-emerald-600/95 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-xs">
                     {product.stockQuantity == null ? tx("In Stock") : `${product.stockQuantity} left`}
                   </span>
@@ -183,16 +305,49 @@ export default function DropshipperCatalogPage() {
                     ) : null}
                   </div>
 
-                  <div className="mt-auto flex items-center gap-2 pt-3.5">
+                  {/* Primary Action Row: Add to My Store + Share Kit */}
+                  <div className="mt-auto grid grid-cols-2 gap-2 pt-3.5">
+                    <button
+                      type="button"
+                      disabled={addingId === product.id}
+                      onClick={() => void handleAddSingle(product.id)}
+                      className={`inline-flex items-center justify-center gap-1 rounded-xl px-2.5 py-2 text-xs font-bold transition ${
+                        isAdded
+                          ? "border border-emerald-200 bg-emerald-50 text-emerald-800"
+                          : "bg-[#0b5e56] text-white hover:bg-[#094c45]"
+                      }`}
+                    >
+                      <MaterialIcon
+                        name={isAdded ? "check_circle" : "add_business"}
+                        className="text-[15px]"
+                      />
+                      {addingId === product.id
+                        ? tx("Adding...")
+                        : isAdded
+                          ? tx("In My Store")
+                          : tx("Add to my store")}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShareProduct(product)}
+                      className="inline-flex items-center justify-center gap-1 rounded-xl border border-indigo-200 bg-indigo-50/70 px-2.5 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100/70"
+                    >
+                      <MaterialIcon name="share" className="text-[15px]" />
+                      {tx("Share Kit")}
+                    </button>
+                  </div>
+
+                  {/* Secondary Row: Copy Copy, Download Image, Direct Order */}
+                  <div className="mt-2 flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => copyMarketingCopy(product)}
-                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl border border-slate-200 bg-white px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                       title={tx("Copy marketing text")}
                     >
                       <MaterialIcon
                         name={copiedId === product.id ? "check" : "content_copy"}
-                        className="text-[15px]"
+                        className="text-[14px]"
                       />
                       {copiedId === product.id ? tx("Copied") : tx("Copy Copy")}
                     </button>
@@ -202,7 +357,7 @@ export default function DropshipperCatalogPage() {
                         download={`${product.slug}.jpg`}
                         target="_blank"
                         rel="noreferrer"
-                        className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-2 text-slate-600 hover:bg-slate-50"
+                        className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
                         title={tx("Download product image")}
                       >
                         <MaterialIcon name="download" className="text-[16px]" />
@@ -210,7 +365,7 @@ export default function DropshipperCatalogPage() {
                     ) : null}
                     <Link
                       href={`/dropshipper/orders/new?product=${encodeURIComponent(product.id)}`}
-                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-indigo-600 px-3 py-2 text-xs font-bold text-white hover:bg-indigo-700"
+                      className="inline-flex flex-1 items-center justify-center gap-1 rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-indigo-700"
                     >
                       {tx("Order Now")}
                     </Link>
@@ -244,6 +399,17 @@ export default function DropshipperCatalogPage() {
             {tx("Next")}
           </button>
         </div>
+      ) : null}
+
+      {shareProduct ? (
+        <CatalogShareKitModal
+          title={shareProduct.title}
+          imageSrc={shareProduct.imageSrc ?? ""}
+          suggestedPrice={shareProduct.suggestedRetailPrice}
+          storeUrl={`${storeBaseUrl}/products/${shareProduct.slug}`}
+          shopName={profile.shopName}
+          onClose={() => setShareProduct(null)}
+        />
       ) : null}
     </div>
   );

@@ -20,9 +20,12 @@ import {
   sendOrderToImplesia,
   updateSelfFulfilledOrderStatus,
 } from "@/lib/mart-api/dropshipper-hybrid";
+import { bulkConfirmDropshipOrders } from "@/lib/mart-api/dropshipper-portal-ux";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/provider";
+
+import { useDropshipperPortal } from "../_components/dropshipper-shell";
 
 type FilterTab =
   | "all"
@@ -51,8 +54,39 @@ const SELF_STATUSES = [
   "returned",
 ] as const;
 
+function orderStatusBadge(
+  isPendingPartner: boolean,
+  status: string,
+  tx: (s: string) => string,
+): { label: string; className: string } {
+  if (isPendingPartner) {
+    return {
+      label: tx("Awaiting your confirmation"),
+      className: "bg-amber-100 text-amber-900",
+    };
+  }
+  switch (status) {
+    case "delivered":
+      return { label: tx("Delivered"), className: "bg-emerald-100 text-emerald-800" };
+    case "shipped":
+      return { label: tx("Shipped"), className: "bg-sky-100 text-sky-800" };
+    case "packed":
+      return { label: tx("Packed"), className: "bg-indigo-100 text-indigo-800" };
+    case "returned":
+      return { label: tx("Returned"), className: "bg-rose-100 text-rose-800" };
+    case "cancelled":
+      return { label: tx("Cancelled"), className: "bg-slate-200 text-slate-700" };
+    case "confirmed":
+    case "new":
+      return { label: tx("Sent to Implesia"), className: "bg-[#d6f7f5] text-[#0b5e56]" };
+    default:
+      return { label: status, className: "bg-slate-100 text-slate-700" };
+  }
+}
+
 function MyOrdersContent() {
   const { tx } = useI18n();
+  const { profile } = useDropshipperPortal();
   const searchParams = useSearchParams();
   const createdBanner = searchParams.get("created");
 
@@ -68,6 +102,8 @@ function MyOrdersContent() {
   const [error, setError] = useState("");
   const [actionMsg, setActionMsg] = useState("");
   const [busyOrder, setBusyOrder] = useState<string | null>(null);
+  const [selectedOrders, setSelectedOrders] = useState<string[]>([]);
+  const [bulkBusy, setBulkBusy] = useState(false);
 
   const [fraudMap, setFraudMap] = useState<Record<string, DropshipperFraudCheckResult>>({});
   const [fraudLoading, setFraudLoading] = useState<string | null>(null);
@@ -93,6 +129,7 @@ function MyOrdersContent() {
         if (!active) return;
         setItems(res.items);
         setPages(res.pages);
+        setSelectedOrders([]);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Failed to load orders.");
       } finally {
@@ -121,6 +158,49 @@ function MyOrdersContent() {
     }
     return items;
   }, [items, tab]);
+
+  const pendingConfirmable = useMemo(
+    () =>
+      filteredItems.filter(
+        (o) => o.fulfillmentOwner === "implesia" && o.partnerFulfillmentStatus === "pending_partner",
+      ),
+    [filteredItems],
+  );
+
+  function toggleOrderSelection(orderNumber: string) {
+    setSelectedOrders((prev) =>
+      prev.includes(orderNumber) ? prev.filter((x) => x !== orderNumber) : [...prev, orderNumber],
+    );
+  }
+
+  function toggleSelectAllPending() {
+    if (selectedOrders.length === pendingConfirmable.length) {
+      setSelectedOrders([]);
+    } else {
+      setSelectedOrders(pendingConfirmable.map((o) => o.number));
+    }
+  }
+
+  async function handleBulkConfirm() {
+    if (selectedOrders.length === 0) return;
+    setBulkBusy(true);
+    setError("");
+    setActionMsg("");
+    try {
+      const res = await bulkConfirmDropshipOrders(selectedOrders);
+      setSelectedOrders([]);
+      setActionMsg(
+        `${tx("Confirmed & sent:")} ${res.confirmed.length}${
+          res.failed.length > 0 ? ` · ${tx("Failed:")} ${res.failed.length}` : ""
+        }`,
+      );
+      setReloadTick((t) => t + 1);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Bulk confirm failed.");
+    } finally {
+      setBulkBusy(false);
+    }
+  }
 
   async function handleSendToImplesia(orderNumber: string) {
     setBusyOrder(orderNumber);
@@ -217,6 +297,44 @@ function MyOrdersContent() {
         </div>
       </div>
 
+      {/* Phase 4B: Auto Order Transfer Status Indicator */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-2xs">
+        <div className="flex flex-wrap items-center gap-2 text-xs">
+          <span className="font-semibold text-slate-700">{tx("Auto Order Transfer:")}</span>
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold uppercase",
+              profile.autoForwardOrders && !profile.autoForwardLocked
+                ? "bg-emerald-100 text-emerald-800"
+                : "bg-slate-100 text-slate-700",
+            )}
+          >
+            <span
+              className={cn(
+                "h-1.5 w-1.5 rounded-full",
+                profile.autoForwardOrders && !profile.autoForwardLocked
+                  ? "bg-emerald-600"
+                  : "bg-slate-400",
+              )}
+            />
+            {profile.autoForwardOrders && !profile.autoForwardLocked ? tx("ON") : tx("OFF")}
+          </span>
+          <span className="text-slate-500">
+            {profile.autoForwardLocked
+              ? profile.autoForwardLockReason || tx("Locked by admin")
+              : profile.autoForwardOrders
+                ? tx("New storefront orders go straight to Implesia warehouse.")
+                : tx("Review each order and click Confirm & Send below.")}
+          </span>
+        </div>
+        <Link
+          href="/dropshipper/settings"
+          className="text-xs font-semibold text-[#0b5e56] hover:underline"
+        >
+          {tx("Change in Shop Settings")}
+        </Link>
+      </div>
+
       {createdBanner ? (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-semibold text-emerald-800">
           {tx("Order #")}{createdBanner} {tx("created successfully!")}
@@ -270,7 +388,7 @@ function MyOrdersContent() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder={tx("Search order #, phone, buyer...")}
-            className="w-52 rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-[#0b5e56] focus:outline-none"
+            className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-[#0b5e56] focus:outline-none sm:w-52"
           />
           <button
             type="submit"
@@ -280,6 +398,36 @@ function MyOrdersContent() {
           </button>
         </form>
       </div>
+
+      {/* Bulk Confirm Bar for Pending Partner Orders */}
+      {pendingConfirmable.length > 0 ? (
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-2.5">
+          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-amber-900">
+            <input
+              type="checkbox"
+              checked={
+                pendingConfirmable.length > 0 &&
+                selectedOrders.length === pendingConfirmable.length
+              }
+              onChange={toggleSelectAllPending}
+              className="h-4 w-4 rounded accent-[#0b5e56]"
+            />
+            {tx("Select all awaiting confirmation")} ({selectedOrders.length}/
+            {pendingConfirmable.length})
+          </label>
+          <button
+            type="button"
+            disabled={selectedOrders.length === 0 || bulkBusy}
+            onClick={() => void handleBulkConfirm()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b5e56] px-3.5 py-1.5 text-xs font-bold text-white hover:bg-[#094c45] disabled:opacity-40"
+          >
+            <MaterialIcon name="done_all" className="text-[15px]" />
+            {bulkBusy
+              ? tx("Sending...")
+              : `${tx("Bulk Confirm & Send")} (${selectedOrders.length})`}
+          </button>
+        </div>
+      ) : null}
 
       {/* Orders Table */}
       <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
@@ -315,13 +463,29 @@ function MyOrdersContent() {
                     order.partnerFulfillmentStatus === "pending_partner";
                   const isSelfFulfilled = order.fulfillmentOwner === "partner";
                   const fraud = fraudMap[order.id];
+                  const badge = orderStatusBadge(isPendingPartner, order.status, tx);
                   return (
                     <tr key={order.id} className="hover:bg-slate-50/70">
                       <td className="px-4 py-2.5">
-                        <p className="font-mono text-xs font-bold text-slate-900">{order.number}</p>
-                        <p className="text-[11px] text-slate-400">
-                          {formatDhakaDateTime(order.createdAt)}
-                        </p>
+                        <div className="flex items-start gap-2">
+                          {isPendingPartner ? (
+                            <input
+                              type="checkbox"
+                              checked={selectedOrders.includes(order.number)}
+                              onChange={() => toggleOrderSelection(order.number)}
+                              aria-label={`Select ${order.number}`}
+                              className="mt-0.5 h-3.5 w-3.5 rounded accent-[#0b5e56]"
+                            />
+                          ) : null}
+                          <div>
+                            <p className="font-mono text-xs font-bold text-slate-900">
+                              {order.number}
+                            </p>
+                            <p className="text-[11px] text-slate-400">
+                              {formatDhakaDateTime(order.createdAt)}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-2.5">
                         <p className="text-xs font-semibold text-slate-800">{order.customerName}</p>
@@ -402,13 +566,11 @@ function MyOrdersContent() {
                         ) : (
                           <span
                             className={cn(
-                              "inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold capitalize",
-                              isPendingPartner
-                                ? "bg-amber-100 text-amber-900"
-                                : "bg-slate-100 text-slate-700",
+                              "inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-semibold",
+                              badge.className,
                             )}
                           >
-                            {isPendingPartner ? tx("Pending Confirmation") : order.status}
+                            {badge.label}
                           </span>
                         )}
                       </td>

@@ -19,6 +19,7 @@ import {
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
+import { BillingHistoryCard } from "../_components/billing-history-card";
 import { useDropshipperPortal } from "../_components/dropshipper-shell";
 import { useI18n } from "@/lib/i18n/provider";
 
@@ -188,6 +189,17 @@ export default function DropshipperBillingPage() {
         </div>
       ) : null}
 
+      {/* Account Hold / Grace Warning */}
+      {profile.status === "suspended" ? (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+          <p className="font-bold">{tx("Account On Hold")}</p>
+          <p className="mt-0.5">
+            {profile.rejectionReason ||
+              tx("Your account is currently on hold. Contact support or settle any pending balance.")}
+          </p>
+        </div>
+      ) : null}
+
       {/* Active Subscription Summary */}
       {effective ? (
         <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#2bc0b5]/50 bg-[#d6f7f5]/40 p-4">
@@ -204,8 +216,8 @@ export default function DropshipperBillingPage() {
             <p className="text-xs text-slate-600">
               {tx("Wallet Available:")} <strong>{formatTaka(profile.availableBalance)}</strong>
               {effective.days_remaining !== null
-                ? ` · ${effective.days_remaining} day(s) remaining`
-                : " · Free Forever"}
+                ? ` · ${effective.days_remaining} ${tx("day(s) remaining")}`
+                : ` · ${tx("Free Forever")}`}
             </p>
           </div>
 
@@ -391,6 +403,9 @@ export default function DropshipperBillingPage() {
           </table>
         </div>
       </section>
+
+      {/* Phase 4B: Unified Partner Purchase & Payment History (matches Admin) */}
+      <BillingHistoryCard reloadKey={reloadTick} />
 
       {/* Manual Payment Modal */}
       {manualPlan ? (
