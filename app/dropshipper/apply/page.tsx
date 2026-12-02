@@ -35,6 +35,7 @@ export default function DropshipperApplyPage() {
   // Form state
   const [shopName, setShopName] = useState("");
   const [shopPhone, setShopPhone] = useState("");
+  const [applicantEmail, setApplicantEmail] = useState("");
   const [shopLogoUrl, setShopLogoUrl] = useState<string | null>(null);
   const [shopLogoPreview, setShopLogoPreview] = useState<string | null>(null);
   const [businessUrl, setBusinessUrl] = useState("");
@@ -77,6 +78,9 @@ export default function DropshipperApplyPage() {
         if (res.profile?.status === "approved") {
           router.replace("/dropshipper");
           return;
+        }
+        if (customer?.email) {
+          setApplicantEmail(customer.email);
         }
         if (res.profile) {
           setShopName(res.profile.shopName);
@@ -157,12 +161,18 @@ export default function DropshipperApplyPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const cleanedEmail = applicantEmail.trim().toLowerCase();
+    if (!cleanedEmail || !cleanedEmail.includes("@")) {
+      setError(tx("ড্রপশিপার আবেদন করতে একটি বৈধ ইমেইল ঠিকানা আবশ্যক।"));
+      return;
+    }
     setSubmitting(true);
     setError("");
     try {
       const created = await applyDropshipper({
         shopName: shopName.trim(),
         shopPhone: shopPhone.trim(),
+        email: cleanedEmail,
         shopSlug: previewShopSlug(shopName),
         shopLogoUrl: shopLogoUrl ?? undefined,
         businessUrl: businessUrl.trim(),
@@ -354,6 +364,23 @@ export default function DropshipperApplyPage() {
                   className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                   placeholder="01XXXXXXXXX"
                 />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-neutral-700">
+                  {tx("অ্যাকাউন্ট ইমেইল *")}
+                </label>
+                <input
+                  type="email"
+                  required
+                  value={applicantEmail}
+                  onChange={(e) => setApplicantEmail(e.target.value)}
+                  className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  placeholder="partner@example.com"
+                />
+                <p className="mt-1 text-[11px] text-neutral-500">
+                  {tx("পাসওয়ার্ড রিসেট ও গুরুত্বপূর্ণ পার্টনার নোটিফিকেশনের জন্য ইমেইল আবশ্যক।")}
+                </p>
               </div>
 
               <div>

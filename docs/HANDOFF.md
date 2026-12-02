@@ -1,3 +1,12 @@
+# Phase 2 — Email Password Reset & Verification UI (`feat/p2-email-password-reset`, 2026-12-02)
+
+- Added `/forgot-password`, `/reset-password`, and `/verify-email` backed by same-origin `/api/customer/*` BFF proxy routes.
+- Added `"পাসওয়ার্ড ভুলে গেছেন?"` on `/login`, recommended email hint on `/register`, email-missing / email-unverified security banner on `/dashboard`, Verified/Unverified status + send-verification button on `/dashboard/profile`, and required Account Email input on `/dropshipper/apply`.
+- All new strings & error codes (`invalid_or_expired_token`, `email_required`, `email_required_for_dropshipper`) translated in `en` and `bn`.
+- Cross-repo: ship with backend `feat/p2-email-password-reset` (migration `0127`).
+
+---
+
 # Dropship Order Routing UI (`feat/dropship-order-routing`, 2026-12-01)
 
 - Partner Settings (`/dropshipper/settings`) explains ON vs OFF in plain Bangla/English and locks the toggle with admin reason when `autoForwardLocked` is true.

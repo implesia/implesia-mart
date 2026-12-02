@@ -113,12 +113,20 @@ function LoginForm() {
         </div>
 
         <div>
-          <label
-            htmlFor="login-password"
-            className="mb-1.5 block text-xs font-semibold text-neutral-800 dark:text-neutral-200"
-          >
-            {t("auth.password")}
-          </label>
+          <div className="mb-1.5 flex items-center justify-between gap-2">
+            <label
+              htmlFor="login-password"
+              className="block text-xs font-semibold text-neutral-800 dark:text-neutral-200"
+            >
+              {t("auth.password")}
+            </label>
+            <Link
+              href="/forgot-password"
+              className="text-xs font-semibold text-emerald-700 hover:underline dark:text-emerald-400"
+            >
+              {tx("পাসওয়ার্ড ভুলে গেছেন?")}
+            </Link>
+          </div>
           <div className="relative">
             <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400">
               <MaterialIcon name="lock" className="text-[18px]" />

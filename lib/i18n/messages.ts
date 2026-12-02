@@ -224,6 +224,9 @@ const copy = {
       wallet_limit_exceeded: "Your wallet balance is below the allowed limit. Please top up your wallet first.",
       active_order_limit_reached: "Your active-order limit is reached. Wait for existing orders to deliver before sending more.",
       insufficient_stock: "Insufficient stock for one or more items in this order.",
+      invalid_or_expired_token: "This link is invalid or has expired. Please request a new one.",
+      email_required: "Please add an email address to your profile first.",
+      email_required_for_dropshipper: "An email address is required to apply as a dropshipping partner.",
       generic: "Something went wrong. Please try again.",
     },
     auth: {
@@ -327,6 +330,9 @@ const copy = {
       wallet_limit_exceeded: "আপনার ওয়ালেট ব্যালেন্স নির্ধারিত সীমার নিচে আছে। অনুগ্রহ করে আগে ওয়ালেট টপ-আপ করুন।",
       active_order_limit_reached: "আপনার সক্রিয় অর্ডারের সর্বোচ্চ সীমা পূর্ণ হয়েছে। আগের অর্ডার ডেলিভারি হওয়ার পর আবার পাঠান।",
       insufficient_stock: "এই অর্ডারের এক বা একাধিক পণ্যের পর্যাপ্ত স্টক নেই।",
+      invalid_or_expired_token: "এই লিংকটি অবৈধ অথবা মেয়াদ শেষ হয়ে গেছে। অনুগ্রহ করে নতুন লিংক নিন।",
+      email_required: "আগে আপনার প্রোফাইলে একটি ইমেইল ঠিকানা যুক্ত করুন।",
+      email_required_for_dropshipper: "ড্রপশিপিং পার্টনার হিসেবে আবেদন করতে ইমেইল ঠিকানা আবশ্যক।",
       generic: "কিছু একটা ভুল হয়েছে। আবার চেষ্টা করুন।",
     },
     auth: {

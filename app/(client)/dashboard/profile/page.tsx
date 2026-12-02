@@ -4,7 +4,10 @@ import Link from "next/link";
 import { useRef, useState } from "react";
 
 import { Input } from "@/components/ui/input";
-import type { CustomerProfile } from "@/lib/mart-api/customer";
+import {
+  sendCustomerEmailVerification,
+  type CustomerProfile,
+} from "@/lib/mart-api/customer";
 
 import { CustomerAvatar } from "../../_components/common/customer-avatar";
 import { MaterialIcon } from "../../_components/common/material-icon";
@@ -40,8 +43,31 @@ function ProfileDetailsForm({
   const [email, setEmail] = useState(customer.email || "");
 
   const [saving, setSaving] = useState(false);
+  const [verifyBusy, setVerifyBusy] = useState(false);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  async function handleSendVerification() {
+    setVerifyBusy(true);
+    setErrorMessage(null);
+    setSuccessMessage(null);
+    try {
+      const res = await sendCustomerEmailVerification();
+      setSuccessMessage(
+        res.alreadyVerified
+          ? tx("আপনার ইমেইল ইতিমধ্যে যাচাই করা আছে।")
+          : tx("আপনার ইমেইলে ভেরিফিকেশন লিংক পাঠানো হয়েছে। ইনবক্স চেক করুন।"),
+      );
+    } catch (err) {
+      setErrorMessage(
+        err instanceof Error
+          ? err.message
+          : tx("ভেরিফিকেশন লিংক পাঠানো যায়নি। কিছুক্ষণ পর চেষ্টা করুন।"),
+      );
+    } finally {
+      setVerifyBusy(false);
+    }
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -144,25 +170,54 @@ function ProfileDetailsForm({
           </div>
 
           <div className="sm:col-span-2">
-            <div className="mb-1.5 flex items-center justify-between">
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
               <label
                 htmlFor="email"
-                className="text-xs font-semibold text-neutral-700 dark:text-neutral-300"
+                className="flex items-center gap-2 text-xs font-semibold text-neutral-700 dark:text-neutral-300"
               >
-                {tx("ইমেইল ঠিকানা")}{" "}
-                <span className="text-[10px] text-neutral-400">
-                  {tx("(ঐচ্ছিক — খালি রেখে সেভ করলে মুছে যাবে)")}
-                </span>
+                <span>{tx("ইমেইল ঠিকানা")}</span>
+                {customer.email ? (
+                  customer.emailVerifiedAt ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:ring-emerald-800">
+                      <MaterialIcon name="verified" className="text-[12px]" />
+                      {tx("যাচাইকৃত")}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-amber-200 dark:bg-amber-950/40 dark:text-amber-300 dark:ring-amber-800">
+                      {tx("যাচাই বাকি")}
+                    </span>
+                  )
+                ) : (
+                  <span className="text-[10px] font-normal text-neutral-400">
+                    {tx("(পাসওয়ার্ড রিকভারির জন্য সুপারিশকৃত)")}
+                  </span>
+                )}
               </label>
-              {email ? (
-                <button
-                  type="button"
-                  onClick={() => setEmail("")}
-                  className="text-[11px] font-semibold text-neutral-400 hover:text-rose-600 dark:hover:text-rose-400"
-                >
-                  {tx("খালি করুন")}
-                </button>
-              ) : null}
+              <div className="flex items-center gap-3">
+                {customer.email &&
+                !customer.emailVerifiedAt &&
+                email.trim().toLowerCase() === customer.email.toLowerCase() ? (
+                  <button
+                    type="button"
+                    disabled={verifyBusy}
+                    onClick={() => void handleSendVerification()}
+                    className="text-[11px] font-semibold text-emerald-700 hover:underline disabled:opacity-60 dark:text-emerald-400"
+                  >
+                    {verifyBusy
+                      ? tx("পাঠানো হচ্ছে...")
+                      : tx("ভেরিফিকেশন লিংক পাঠান")}
+                  </button>
+                ) : null}
+                {email ? (
+                  <button
+                    type="button"
+                    onClick={() => setEmail("")}
+                    className="text-[11px] font-semibold text-neutral-400 hover:text-rose-600 dark:hover:text-rose-400"
+                  >
+                    {tx("খালি করুন")}
+                  </button>
+                ) : null}
+              </div>
             </div>
             <Input
               id="email"

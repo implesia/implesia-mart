@@ -75,6 +75,7 @@ export type RawCustomerProfile = {
   full_name: string;
   phone: string | null;
   email: string | null;
+  email_verified_at?: string | null;
   district: string | null;
   area: string | null;
   address: string | null;
@@ -87,6 +88,7 @@ export type FormattedCustomerProfile = {
   fullName: string;
   phone: string | null;
   email: string | null;
+  emailVerifiedAt: string | null;
   district: string | null;
   area: string | null;
   address: string | null;
@@ -103,6 +105,7 @@ export function formatCustomerProfile(
     fullName: raw.full_name,
     phone: raw.phone,
     email: raw.email,
+    emailVerifiedAt: raw.email_verified_at ?? null,
     district: raw.district,
     area: raw.area,
     address: raw.address,
