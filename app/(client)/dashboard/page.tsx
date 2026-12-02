@@ -8,6 +8,7 @@ import {
   getCustomerNotifications,
   getCustomerOrders,
   markCustomerNotificationRead,
+  sendCustomerEmailVerification,
   type CustomerDashboardStats,
   type CustomerNotificationItem,
   type CustomerOrderSummary,
@@ -39,6 +40,8 @@ export default function DashboardOverviewPage() {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifyNotice, setVerifyNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -97,8 +100,90 @@ export default function DashboardOverviewPage() {
     }
   }
 
+  async function handleSendVerification() {
+    setVerifyBusy(true);
+    setVerifyNotice(null);
+    try {
+      const res = await sendCustomerEmailVerification();
+      setVerifyNotice(
+        res.alreadyVerified
+          ? tx("আপনার ইমেইল ইতিমধ্যে যাচাই করা আছে।")
+          : tx("আপনার ইমেইলে ভেরিফিকেশন লিংক পাঠানো হয়েছে। ইনবক্স চেক করুন।"),
+      );
+    } catch {
+      setVerifyNotice(tx("ভেরিফিকেশন লিংক পাঠানো যায়নি। কিছুক্ষণ পর চেষ্টা করুন।"));
+    } finally {
+      setVerifyBusy(false);
+    }
+  }
+
+  const hasEmail = Boolean(customer?.email);
+  const emailVerified = Boolean(customer?.emailVerifiedAt);
+
   return (
     <div className="space-y-6">
+      {/* Email-on-file / verification security banner */}
+      {customer && !hasEmail ? (
+        <div
+          role="region"
+          aria-label={tx("ইমেইল যুক্ত করুন")}
+          className="flex flex-col justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 p-4 sm:flex-row sm:items-center dark:border-amber-800/50 dark:bg-amber-950/30"
+        >
+          <div className="flex items-start gap-3">
+            <MaterialIcon
+              name="mail"
+              className="mt-0.5 shrink-0 text-[22px] text-amber-700 dark:text-amber-400"
+            />
+            <div className="text-xs leading-relaxed text-amber-950 dark:text-amber-100">
+              <p className="font-bold">
+                {tx("অ্যাকাউন্টে ইমেইল যুক্ত করুন")}
+              </p>
+              <p className="mt-0.5 text-amber-900/90 dark:text-amber-200/90">
+                {tx(
+                  "ইমেইল যুক্ত না থাকলে পাসওয়ার্ড ভুলে গেলে নিজে রিসেট করা যাবে না (হোয়াটসঅ্যাপ বা ফোনে সাপোর্টে যোগাযোগ করতে হবে)।",
+                )}
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/dashboard/profile"
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-amber-900 px-3.5 text-xs font-semibold text-white transition hover:bg-amber-800 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
+          >
+            {tx("ইমেইল যুক্ত করুন")}
+          </Link>
+        </div>
+      ) : customer && hasEmail && !emailVerified ? (
+        <div
+          role="region"
+          aria-label={tx("ইমেইল যাচাই করুন")}
+          className="flex flex-col justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50/90 p-4 sm:flex-row sm:items-center dark:border-sky-800/50 dark:bg-sky-950/30"
+        >
+          <div className="flex items-start gap-3">
+            <MaterialIcon
+              name="mark_email_unread"
+              className="mt-0.5 shrink-0 text-[22px] text-sky-700 dark:text-sky-400"
+            />
+            <div className="text-xs leading-relaxed text-sky-950 dark:text-sky-100">
+              <p className="font-bold">
+                {tx("আপনার ইমেইল যাচাই করা বাকি আছে")} ({customer.email})
+              </p>
+              <p className="mt-0.5 text-sky-900/90 dark:text-sky-200/90">
+                {verifyNotice ??
+                  tx("ইমেইল যাচাই করে নিলে পাসওয়ার্ড রিকভারি ও গুরুত্বপূর্ণ বিজ্ঞপ্তি নিশ্চিত থাকবে।")}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={verifyBusy}
+            onClick={() => void handleSendVerification()}
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-sky-900 px-3.5 text-xs font-semibold text-white transition hover:bg-sky-800 disabled:opacity-60 dark:bg-sky-500 dark:text-neutral-950"
+          >
+            {verifyBusy ? tx("পাঠানো হচ্ছে...") : tx("ভেরিফিকেশন লিংক পাঠান")}
+          </button>
+        </div>
+      ) : null}
+
       {/* 5 Crisp Admin-Style KPI Cards */}
       <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-5">
         <DashboardKpiCard

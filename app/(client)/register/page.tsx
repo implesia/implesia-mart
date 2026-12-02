@@ -193,14 +193,16 @@ function RegisterForm() {
           )}
         </div>
 
-        {/* Email (Optional) */}
+        {/* Email (Recommended) */}
         <div>
           <label
             htmlFor="reg-email"
             className="mb-1.5 flex items-center justify-between text-xs font-semibold text-neutral-800 dark:text-neutral-200"
           >
             <span>{t("auth.email")}</span>
-            <span className="font-normal text-neutral-400 text-[11px]">{t("auth.optional")}</span>
+            <span className="font-medium text-emerald-700 text-[11px] dark:text-emerald-400">
+              {tx("সুপারিশকৃত")}
+            </span>
           </label>
           <div className="relative">
             <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-neutral-400">
@@ -216,6 +218,9 @@ function RegisterForm() {
               className="h-11 w-full rounded-xl border border-neutral-200 bg-neutral-50/50 pr-3.5 pl-9 text-sm text-neutral-900 shadow-2xs outline-none transition placeholder:text-neutral-400 focus:border-emerald-600 focus:bg-white focus:ring-2 focus:ring-emerald-100 dark:border-white/15 dark:bg-white/5 dark:text-white dark:focus:border-emerald-400 dark:focus:ring-emerald-950/50"
             />
           </div>
+          <p className="mt-1 text-[11px] text-neutral-500 dark:text-neutral-400">
+            {tx("ইমেইল যুক্ত রাখলে পাসওয়ার্ড ভুলে গেলে নিজেই রিসেট করতে পারবেন।")}
+          </p>
         </div>
 
         {/* Password */}
