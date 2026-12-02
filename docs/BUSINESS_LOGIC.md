@@ -26,6 +26,15 @@ Code: `app/(client)/login/page.tsx`, `app/(client)/forgot-password/page.tsx`, `a
 - `/dashboard` shows a banner for users without an email on file (linking to `/dashboard/profile`) or with an unverified email (one-click "Send Verification Link").
 - `/register` recommends adding an email for self-service password recovery; `/dropshipper/apply` requires a valid email address before submitting.
 
+## Admin Dropshipper Management Console (`feat/admin-dropshipper-console`)
+
+Code: `app/admin/_config/nav.ts`, `lib/mart-api/admin-dropshipper-console.ts`, `app/admin/dropshipping/`.
+
+- Sidebar organizes dropshipping management under `"Dropshipper"` (RBAC module `dropshipping`) with nested links while preserving every legacy `/admin/dropshipping/*` URL.
+- Partner detail (`/admin/dropshipping/partners/[id]`) uses deep-linkable `?tab=summary|orders|subscription|wallet|kyc|store|activity|notes` tabs.
+- Subscriptions overview (`/admin/dropshipping/subscriptions`) displays MRR estimate, monthly revenue, and a sortable/filterable expiring directory (7/14/30 days) with `.xlsx` export.
+- All list and report views (partners, orders, subscriptions, activity log, wallet adjustments, partner performance, inventory demand) support server-side pagination, filtering, and `.xlsx` export with Asia/Dhaka timestamps and `৳` Western digits.
+
 ## Badges
 
 Code: `lib/mart-api/badge-rules.ts`, `lib/mart-api/badges.ts`, `app/admin/badges/`.
