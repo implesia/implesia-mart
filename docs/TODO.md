@@ -107,3 +107,7 @@ Open items found in the code and in recent work. Remove an item when it is done.
 - No `TODO` / `FIXME` comments in `app/`, `lib/`, `components/`, `tests/` or `proxy.ts`.
 
 
+
+## Done (not live) — Phase 4A subscription history, dynamic plans & launch free mode (2026-12-02)
+
+- Branch `feat/p4a-plans-history`: dynamic pricing + TBD `"শীঘ্রই"` handling, Launch Mode ("Free for all") & Grace Days admin controls, partner & admin Subscription Period History + Account Event Timeline, admin Grant Plan modal, and visible lock + `"আপগ্রেড করুন"` CTAs. Ship with backend `feat/p4a-plans-history` (migration `0128`).

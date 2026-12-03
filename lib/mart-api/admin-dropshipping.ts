@@ -33,11 +33,13 @@ export type DropshippingSettings = {
   pendingPartnerRemindHours: number;
   pendingPartnerAutocancelHours: number;
   launchFreeMode: boolean;
+  launchNoticeDays: number;
+  launchFreeEndsAt: string | null;
   updatedAt: string;
 };
 
 export type DropshippingSettingsPatch = Partial<
-  Omit<DropshippingSettings, "updatedAt">
+  Omit<DropshippingSettings, "updatedAt" | "launchFreeEndsAt">
 >;
 
 export type AdminDropshippingOverview = {
@@ -208,6 +210,9 @@ function mapSettings(raw: Record<string, unknown>): DropshippingSettings {
     pendingPartnerRemindHours: Number(raw.pending_partner_remind_hours ?? 24),
     pendingPartnerAutocancelHours: Number(raw.pending_partner_autocancel_hours ?? 48),
     launchFreeMode: Boolean(raw.launch_free_mode ?? false),
+    launchNoticeDays: Number(raw.launch_notice_days ?? 14),
+    launchFreeEndsAt:
+      typeof raw.launch_free_ends_at === "string" ? raw.launch_free_ends_at : null,
     updatedAt: String(raw.updated_at ?? ""),
   };
 }
@@ -364,6 +369,7 @@ export async function updateAdminDropshippingSettings(
   if (patch.pendingPartnerAutocancelHours !== undefined)
     payload.pending_partner_autocancel_hours = patch.pendingPartnerAutocancelHours;
   if (patch.launchFreeMode !== undefined) payload.launch_free_mode = patch.launchFreeMode;
+  if (patch.launchNoticeDays !== undefined) payload.launch_notice_days = patch.launchNoticeDays;
 
   const raw = await requestJson<Record<string, unknown>>(
     "/api/v1/admin/dropshipping/settings",
@@ -662,17 +668,26 @@ export type AdminDropshipperPlan = {
   id: string;
   slug: string;
   name: string;
+  name_bn?: string;
   description: string;
-  monthly_price: number;
-  yearly_price: number;
+  description_bn?: string;
+  monthly_price: number | null;
+  yearly_price: number | null;
+  monthly_price_tbd?: boolean;
+  yearly_price_tbd?: boolean;
   max_external_products: number | null;
   max_monthly_offline_orders: number | null;
+  max_templates?: number | null;
   allow_landing_funnel: boolean;
   allow_incomplete_recovery: boolean;
   allow_capi_and_gtm: boolean;
+  allow_ad_profit_analytics?: boolean;
   allow_custom_domain: boolean;
   allow_own_courier_api: boolean;
+  allow_priority_support?: boolean;
   hide_powered_by: boolean;
+  is_public?: boolean;
+  highlight_badge?: string | null;
   is_active: boolean;
   sort_order: number;
 };
@@ -940,3 +955,30 @@ export async function triggerAdminSchedulerJob(jobName: string): Promise<Schedul
   );
 }
 
+import type {
+  EffectivePlan,
+  PartnerHistoryResponse,
+} from "@/lib/mart-api/dropshipper-hybrid";
+
+export async function getAdminPartnerHistory(
+  profileId: string,
+  eventType?: string,
+): Promise<PartnerHistoryResponse> {
+  const qs = eventType ? `?event_type=${encodeURIComponent(eventType)}` : "";
+  return requestJson<PartnerHistoryResponse>(
+    `/api/v1/admin/dropshipping/partners/${encodeURIComponent(profileId)}/history${qs}`,
+    "Failed to load partner subscription & account history.",
+
+export async function grantAdminPartnerSubscription(
+  profileId: string,
+  input: {
+    plan_id: string;
+    billing_cycle: "monthly" | "yearly";
+    duration_days: number;
+    reason: string;
+): Promise<EffectivePlan> {
+  return requestJson<EffectivePlan>(
+    `/api/v1/admin/dropshipping/partners/${encodeURIComponent(profileId)}/subscription/grant`,
+      method: "POST",
+      body: JSON.stringify(input),
+    "Failed to grant subscription plan.",

@@ -1,6 +1,10 @@
 "use client";
 
+import Link from "next/link";
+import { useEffect, useState } from "react";
+
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
+import { getMySubscription } from "@/lib/mart-api/dropshipper-hybrid";
 import type {
   StoreTemplateId,
   StoreThemeConfig,
@@ -104,6 +108,24 @@ export function TemplatesTab({
   onSelect: (id: StoreTemplateId) => void;
 }) {
   const { tx } = useI18n();
+  const [maxTemplates, setMaxTemplates] = useState<number | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    getMySubscription()
+      .then((eff) => {
+        if (!active) return;
+        const limit = eff.plan.max_templates;
+        setMaxTemplates(limit === undefined ? null : limit);
+      })
+      .catch(() => {
+        // Backend enforces the gate on save regardless.
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   return (
     <div className="space-y-4">
       <div>
@@ -116,57 +138,87 @@ export function TemplatesTab({
       <div className="grid gap-4 md:grid-cols-3">
         {TEMPLATES.map((tpl) => {
           const active = selected === tpl.id;
+          const locked =
+            maxTemplates !== null && maxTemplates <= 1 && tpl.id !== "modern_tech" && !active;
+
           return (
-            <button
+            <div
               key={tpl.id}
-              type="button"
-              onClick={() => onSelect(tpl.id)}
               className={cn(
                 "group flex flex-col overflow-hidden rounded-2xl border bg-white text-left transition",
                 active
                   ? "border-indigo-600 ring-2 ring-indigo-600/20 shadow-sm"
-                  : "border-slate-200 hover:border-indigo-300",
+                  : locked
+                    ? "border-amber-200 bg-amber-50/20"
+                    : "border-slate-200 hover:border-indigo-300",
               )}
             >
-              {/* Visual Mini Wireframe Preview */}
-              <div
-                className={cn(
-                  "relative h-36 w-full bg-gradient-to-br p-4 flex flex-col justify-between",
-                  tpl.previewBg,
-                )}
+              <button
+                type="button"
+                disabled={locked}
+                onClick={() => {
+                  if (!locked) onSelect(tpl.id);
+                }}
+                className="flex flex-1 flex-col text-left disabled:cursor-not-allowed"
               >
-                <div className="flex items-center justify-between">
-                  <span className={cn("h-2 w-12 rounded-full", tpl.accentBar)} />
-                  <div className="flex gap-1">
-                    <span className="h-2 w-2 rounded-full bg-white/40" />
-                    <span className="h-2 w-2 rounded-full bg-white/40" />
+                {/* Visual Mini Wireframe Preview */}
+                <div
+                  className={cn(
+                    "relative h-36 w-full bg-gradient-to-br p-4 flex flex-col justify-between",
+                    tpl.previewBg,
+                    locked ? "opacity-85" : "",
+                  )}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className={cn("h-2 w-12 rounded-full", tpl.accentBar)} />
+                    <div className="flex gap-1">
+                      <span className="h-2 w-2 rounded-full bg-white/40" />
+                      <span className="h-2 w-2 rounded-full bg-white/40" />
+                    </div>
                   </div>
-                </div>
-                <div className="space-y-1.5">
-                  <div className="h-3 w-3/4 rounded bg-white/80" />
-                  <div className="h-2 w-1/2 rounded bg-white/50" />
-                  <div className="mt-2 grid grid-cols-3 gap-1.5">
-                    <div className="h-8 rounded-md bg-white/25 backdrop-blur-xs" />
-                    <div className="h-8 rounded-md bg-white/25 backdrop-blur-xs" />
-                    <div className="h-8 rounded-md bg-white/25 backdrop-blur-xs" />
+                  <div className="space-y-1.5">
+                    <div className="h-3 w-3/4 rounded bg-white/80" />
+                    <div className="h-2 w-1/2 rounded bg-white/50" />
+                    <div className="mt-2 grid grid-cols-3 gap-1.5">
+                      <div className="h-8 rounded-md bg-white/25 backdrop-blur-xs" />
+                      <div className="h-8 rounded-md bg-white/25 backdrop-blur-xs" />
+                      <div className="h-8 rounded-md bg-white/25 backdrop-blur-xs" />
+                    </div>
                   </div>
+                  {active ? (
+                    <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow">
+                      <MaterialIcon name="check" className="text-[13px]" />
+                      {tx("Active")}
+                    </span>
+                  ) : locked ? (
+                    <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-amber-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow">
+                      <MaterialIcon name="lock" className="text-[13px]" />
+                      {tx("Pro Plan")}
+                    </span>
+                  ) : null}
                 </div>
-                {active ? (
-                  <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow">
-                    <MaterialIcon name="check" className="text-[13px]" />
-                    {tx("Active")}
-                  </span>
-                ) : null}
-              </div>
 
-              <div className="flex flex-1 flex-col p-4">
-                <span className="inline-block w-fit rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-                  {tx(tpl.badge)}
-                </span>
-                <h3 className="mt-2 text-sm font-bold text-slate-900">{tx(tpl.name)}</h3>
-                <p className="mt-1 text-xs leading-relaxed text-slate-500">{tx(tpl.description)}</p>
-              </div>
-            </button>
+                <div className="flex flex-1 flex-col p-4">
+                  <span className="inline-block w-fit rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+                    {tx(tpl.badge)}
+                  </span>
+                  <h3 className="mt-2 text-sm font-bold text-slate-900">{tx(tpl.name)}</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-500">{tx(tpl.description)}</p>
+                </div>
+              </button>
+
+              {locked ? (
+                <div className="border-t border-amber-100 bg-amber-50/70 px-4 py-2.5">
+                  <Link
+                    href="/dropshipper/billing"
+                    className="inline-flex w-full items-center justify-center gap-1.5 rounded-lg bg-[#0b5e56] px-3 py-1.5 text-xs font-bold text-white hover:bg-[#094c45]"
+                  >
+                    <MaterialIcon name="lock_open" className="text-[14px]" />
+                    {tx("Upgrade")}
+                  </Link>
+                </div>
+              ) : null}
+            </div>
           );
         })}
       </div>

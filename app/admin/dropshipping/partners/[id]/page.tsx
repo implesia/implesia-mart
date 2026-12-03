@@ -18,11 +18,16 @@ import {
   approveAdminDropshippingPartner,
   getAdminDropshippingPartner,
   getAdminPartner360Overview,
+  getAdminPartnerHistory,
+  grantAdminPartnerSubscription,
+  listAdminDropshipperPlans,
   reactivateAdminDropshippingPartner,
   suspendAdminDropshippingPartner,
   type AdminDropshipperPartner,
+  type AdminDropshipperPlan,
   type AdminPartner360Overview,
 } from "@/lib/mart-api/admin-dropshipping";
+import type { PartnerHistoryResponse } from "@/lib/mart-api/dropshipper-hybrid";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/provider";
@@ -37,6 +42,8 @@ export default function AdminPartner360InspectorPage() {
 
   const [partner, setPartner] = useState<AdminDropshipperPartner | null>(null);
   const [overview, setOverview] = useState<AdminPartner360Overview | null>(null);
+  const [history, setHistory] = useState<PartnerHistoryResponse | null>(null);
+  const [plans, setPlans] = useState<AdminDropshipperPlan[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
@@ -47,6 +54,12 @@ export default function AdminPartner360InspectorPage() {
   const [adjustAmount, setAdjustAmount] = useState("");
   const [adjustReason, setAdjustReason] = useState("");
 
+  const [grantOpen, setGrantOpen] = useState(false);
+  const [grantPlanId, setGrantPlanId] = useState("");
+  const [grantCycle, setGrantCycle] = useState<"monthly" | "yearly">("monthly");
+  const [grantDays, setGrantDays] = useState("30");
+  const [grantReason, setGrantReason] = useState("");
+
   useEffect(() => {
     if (!canRead || !partnerId) return;
     let active = true;
@@ -54,13 +67,22 @@ export default function AdminPartner360InspectorPage() {
       setLoading(true);
       setError("");
       try {
-        const [p, ov] = await Promise.all([
+        const [p, ov, hist, planList] = await Promise.all([
           getAdminDropshippingPartner(partnerId),
           getAdminPartner360Overview(partnerId),
+          getAdminPartnerHistory(partnerId).catch(() => null),
+          listAdminDropshipperPlans().catch(() => []),
         ]);
         if (!active) return;
         setPartner(p);
         setOverview(ov);
+        setHistory(hist);
+        const sorted = [...planList].sort((a, b) => a.sort_order - b.sort_order);
+        setPlans(sorted);
+        if (!grantPlanId && sorted.length > 0) {
+          const defaultPlan = sorted.find((pl) => pl.slug === "growth") ?? sorted[0];
+          if (defaultPlan) setGrantPlanId(defaultPlan.id);
+        }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Failed to load partner 360° view.");
       } finally {
@@ -71,7 +93,7 @@ export default function AdminPartner360InspectorPage() {
     return () => {
       active = false;
     };
-  }, [canRead, partnerId, reloadTick]);
+  }, [canRead, partnerId, reloadTick, grantPlanId]);
 
   function notify(msg: string) {
     setToast(msg);
@@ -108,6 +130,25 @@ export default function AdminPartner360InspectorPage() {
       setAdjustAmount("");
       setAdjustReason("");
     }, `Adjusted wallet by ${numeric > 0 ? "+" : ""}${numeric} BDT.`);
+  }
+
+  async function handleGrantPlan(e: React.FormEvent) {
+    e.preventDefault();
+    const days = Number(grantDays);
+    if (!grantPlanId || !Number.isInteger(days) || days < 1) {
+      setError("Select a plan and valid duration in days.");
+      return;
+    }
+    await runAction(async () => {
+      await grantAdminPartnerSubscription(partnerId, {
+        plan_id: grantPlanId,
+        billing_cycle: grantCycle,
+        duration_days: days,
+        reason: grantReason.trim(),
+      });
+      setGrantOpen(false);
+      setGrantReason("");
+    }, tx("Subscription plan granted and recorded in history."));
   }
 
   if (!canRead) {
@@ -149,6 +190,16 @@ export default function AdminPartner360InspectorPage() {
 
         {/* Quick Admin Actions */}
         <div className="flex flex-wrap items-center gap-2">
+          {canWrite ? (
+            <button
+              type="button"
+              onClick={() => setGrantOpen(true)}
+              className={adminButtonClass.secondary}
+            >
+              <MaterialIcon name="workspace_premium" className="text-[15px]" />
+              {tx("Grant / Change Plan")}
+            </button>
+          ) : null}
           {liveStorePath ? (
             <Link
               href={liveStorePath}
@@ -371,6 +422,245 @@ export default function AdminPartner360InspectorPage() {
           />
         </section>
       </div>
+
+      {/* Subscription Period History */}
+      <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs">
+        <div className="flex items-center justify-between border-b border-neutral-100 px-5 py-3.5">
+          <div>
+            <h2 className="text-sm font-bold text-neutral-900">
+              {tx("Subscription Period History")}
+            </h2>
+            <p className="text-[11px] text-neutral-500">
+              {tx("Every purchased, renewed, auto-renewed, or admin-granted plan period.")}
+            </p>
+          </div>
+          {canWrite ? (
+            <button
+              type="button"
+              onClick={() => setGrantOpen(true)}
+              className={adminButtonClass.secondary}
+            >
+              {tx("Grant / Change Plan")}
+            </button>
+          ) : null}
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-neutral-100 bg-neutral-50 font-semibold text-neutral-500">
+                <th className="px-4 py-2.5">{tx("Plan")}</th>
+                <th className="px-4 py-2.5">{tx("Period (Asia/Dhaka)")}</th>
+                <th className="px-4 py-2.5">{tx("Method & Reference")}</th>
+                <th className="px-4 py-2.5">{tx("Approved By / Reason")}</th>
+                <th className="px-4 py-2.5 text-right">{tx("Amount")}</th>
+                <th className="px-4 py-2.5">{tx("Status")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100">
+              {!history || history.periods.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-6 text-center text-neutral-400">
+                    {tx("No subscription periods recorded yet.")}
+                  </td>
+                </tr>
+              ) : (
+                history.periods.map((period) => (
+                  <tr key={period.id}>
+                    <td className="px-4 py-2.5 font-semibold text-neutral-900">
+                      {period.plan_name}{" "}
+                      <span className="text-[11px] font-normal text-neutral-500">
+                        ({period.billing_cycle})
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 text-neutral-600">
+                      {formatDhakaDateTime(period.period_start)}
+                      {period.period_end ? ` → ${formatDhakaDateTime(period.period_end)}` : ""}
+                    </td>
+                    <td className="px-4 py-2.5 text-neutral-700">
+                      <span className="font-semibold uppercase">{period.payment_method}</span>
+                      {period.payment_reference ? (
+                        <div className="font-mono text-[11px] text-neutral-400">
+                          {period.payment_reference}
+                        </div>
+                      ) : null}
+                    </td>
+                    <td className="px-4 py-2.5 text-neutral-600">
+                      {period.approved_by_name ? (
+                        <div className="font-medium text-neutral-800">{period.approved_by_name}</div>
+                      ) : null}
+                      {period.reason ? <div className="text-[11px]">{period.reason}</div> : "—"}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-bold tabular-nums text-neutral-900">
+                      {formatTaka(period.amount)}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <span className="rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-bold uppercase text-neutral-700">
+                        {period.status}
+                      </span>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Account Event Timeline */}
+      <section className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs">
+        <div className="border-b border-neutral-100 px-5 py-3.5">
+          <h2 className="text-sm font-bold text-neutral-900">{tx("Account Event Timeline")}</h2>
+          <p className="text-[11px] text-neutral-500">
+            {tx("Auditable timeline of lifecycle, storefront, subscription, payout, and wallet events.")}
+          </p>
+        </div>
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead>
+              <tr className="border-b border-neutral-100 bg-neutral-50 font-semibold text-neutral-500">
+                <th className="px-4 py-2.5">{tx("Time (Asia/Dhaka)")}</th>
+                <th className="px-4 py-2.5">{tx("Event")}</th>
+                <th className="px-4 py-2.5">{tx("Actor")}</th>
+                <th className="px-4 py-2.5">{tx("Details / Reason")}</th>
+                <th className="px-4 py-2.5 text-right">{tx("Amount")}</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-neutral-100">
+              {!history || history.events.length === 0 ? (
+                <tr>
+                  <td colSpan={5} className="px-4 py-6 text-center text-neutral-400">
+                    {tx("No account events recorded yet.")}
+                  </td>
+                </tr>
+              ) : (
+                history.events.map((ev) => (
+                  <tr key={ev.id}>
+                    <td className="whitespace-nowrap px-4 py-2.5 text-neutral-500">
+                      {formatDhakaDateTime(ev.occurred_at)}
+                    </td>
+                    <td className="px-4 py-2.5">
+                      <span className="rounded-md bg-indigo-50 px-2 py-0.5 font-mono text-[11px] font-semibold text-indigo-700">
+                        {ev.event_type}
+                      </span>
+                    </td>
+                    <td className="px-4 py-2.5 text-neutral-700">
+                      <span className="uppercase text-[10px] font-bold text-neutral-400">
+                        {ev.actor_type}
+                      </span>
+                      {ev.actor_name ? <div className="font-medium">{ev.actor_name}</div> : null}
+                    </td>
+                    <td className="px-4 py-2.5 text-neutral-600">
+                      {ev.plan_name ? (
+                        <span className="mr-1.5 font-semibold text-neutral-900">
+                          {ev.plan_name}
+                        </span>
+                      ) : null}
+                      {ev.method ? (
+                        <span className="mr-1.5 uppercase text-neutral-500">{ev.method}</span>
+                      ) : null}
+                      {ev.reference ? (
+                        <span className="mr-1.5 font-mono text-[11px] text-neutral-400">
+                          {ev.reference}
+                        </span>
+                      ) : null}
+                      {ev.reason ? <div className="text-[11px]">{ev.reason}</div> : null}
+                    </td>
+                    <td className="px-4 py-2.5 text-right font-semibold tabular-nums text-neutral-900">
+                      {ev.amount !== null ? formatTaka(ev.amount) : "—"}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      {/* Grant / Extend / Change Plan Modal */}
+      {grantOpen ? (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
+          <form
+            onSubmit={handleGrantPlan}
+            className="w-full max-w-md space-y-4 rounded-xl bg-white p-5 shadow-xl"
+          >
+            <h3 className="text-base font-bold text-neutral-900">
+              {tx("Grant / Extend / Change Plan")}
+            </h3>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-neutral-700">
+                {tx("Plan *")}
+              </label>
+              <select
+                required
+                value={grantPlanId}
+                onChange={(e) => setGrantPlanId(e.target.value)}
+                className={adminFieldClass}
+              >
+                {plans.map((pl) => (
+                  <option key={pl.id} value={pl.id}>
+                    {pl.name} ({pl.slug})
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  {tx("Billing Cycle")}
+                </label>
+                <select
+                  value={grantCycle}
+                  onChange={(e) => setGrantCycle(e.target.value as "monthly" | "yearly")}
+                  className={adminFieldClass}
+                >
+                  <option value="monthly">{tx("Monthly")}</option>
+                  <option value="yearly">{tx("Yearly")}</option>
+                </select>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  {tx("Duration (Days) *")}
+                </label>
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  max={3650}
+                  value={grantDays}
+                  onChange={(e) => setGrantDays(e.target.value)}
+                  className={adminFieldClass}
+                />
+              </div>
+            </div>
+            <div>
+              <label className="mb-1 block text-xs font-medium text-neutral-700">
+                {tx("Audit Reason *")}
+              </label>
+              <input
+                type="text"
+                required
+                minLength={3}
+                value={grantReason}
+                onChange={(e) => setGrantReason(e.target.value)}
+                className={adminFieldClass}
+                placeholder={tx("e.g. Launch promo or partner support grant")}
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setGrantOpen(false)}
+                className={adminButtonClass.secondary}
+              >
+                {tx("Cancel")}
+              </button>
+              <button type="submit" disabled={busy} className={adminButtonClass.primary}>
+                {busy ? tx("Granting...") : tx("Grant Plan")}
+              </button>
+            </div>
+          </form>
+        </div>
+      ) : null}
 
       {/* Wallet Adjust Modal */}
       {adjustOpen ? (

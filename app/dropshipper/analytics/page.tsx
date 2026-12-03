@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import {
   createAdSpend,
   deleteAdSpend,
+  getMySubscription,
   getPartnerAnalyticsOverview,
   listAdSpends,
   type AdSpendEntry,
@@ -19,6 +21,7 @@ export default function DropshipperAnalyticsPage() {
   const { tx } = useI18n();
   const [overview, setOverview] = useState<PartnerAnalyticsOverview | null>(null);
   const [entries, setEntries] = useState<AdSpendEntry[]>([]);
+  const [adAnalyticsLocked, setAdAnalyticsLocked] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -35,10 +38,17 @@ export default function DropshipperAnalyticsPage() {
       setLoading(true);
       setError("");
       try {
-        const [ov, sp] = await Promise.all([getPartnerAnalyticsOverview(), listAdSpends()]);
+        const [ov, sp, eff] = await Promise.all([
+          getPartnerAnalyticsOverview(),
+          listAdSpends(),
+          getMySubscription().catch(() => null),
+        ]);
         if (!active) return;
         setOverview(ov);
         setEntries(sp.items);
+        if (eff) {
+          setAdAnalyticsLocked(!eff.plan.allow_ad_profit_analytics);
+        }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Failed to load analytics.");
       } finally {
@@ -53,7 +63,7 @@ export default function DropshipperAnalyticsPage() {
 
   async function handleAddSpend(e: React.FormEvent) {
     e.preventDefault();
-    if (!amount || Number(amount) <= 0) return;
+    if (adAnalyticsLocked || !amount || Number(amount) <= 0) return;
     setSaving(true);
     setError("");
     try {
@@ -74,6 +84,7 @@ export default function DropshipperAnalyticsPage() {
   }
 
   async function handleDelete(id: string) {
+    if (adAnalyticsLocked) return;
     try {
       await deleteAdSpend(id);
       setReloadTick((t) => t + 1);
@@ -143,10 +154,37 @@ export default function DropshipperAnalyticsPage() {
         </div>
       </div>
 
+      {/* Visible Plan Lock Banner for Ad-Spend Logging */}
+      {adAnalyticsLocked ? (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 px-5 py-4 text-xs text-amber-900">
+          <div className="flex items-start gap-2.5">
+            <MaterialIcon name="lock" className="mt-0.5 text-[18px] text-amber-700" />
+            <div>
+              <p className="text-sm font-bold text-amber-950">
+                {tx("Ad-Spend & True Net Profit Tracking is a Pro Feature")}
+              </p>
+              <p className="mt-0.5 text-amber-800">
+                {tx("Log daily Facebook, TikTok & Google ad spend to calculate real ROAS and take-home net profit. Your basic sales & profit dashboard remains free forever.")}
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/dropshipper/billing"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b5e56] px-4 py-2 text-xs font-bold text-white hover:bg-[#094c45]"
+          >
+            <MaterialIcon name="lock_open" className="text-[15px]" />
+            {tx("Upgrade")}
+          </Link>
+        </section>
+      ) : null}
+
       {/* Add Daily Ad Spend Form */}
       <form
         onSubmit={handleAddSpend}
-        className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:grid-cols-5 sm:items-end"
+        className={cn(
+          "grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:grid-cols-5 sm:items-end",
+          adAnalyticsLocked ? "pointer-events-none opacity-55" : "",
+        )}
       >
         <div>
           <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Date")}</label>

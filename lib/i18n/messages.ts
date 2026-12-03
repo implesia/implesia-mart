@@ -223,6 +223,8 @@ const copy = {
       kyc_link_expired: "This temporary KYC link has expired. Refresh to load a new link.",
 
       auto_forward_locked: "Auto-forward is locked OFF by admin. Please confirm and send orders manually.",
+      plan_price_tbd: "Pricing for this plan is coming soon and cannot be purchased yet.",
+      plan_feature_locked: "This feature requires a paid plan. Upgrade on the Billing page.",
       wallet_limit_exceeded: "Your wallet balance is below the allowed limit. Please top up your wallet first.",
       active_order_limit_reached: "Your active-order limit is reached. Wait for existing orders to deliver before sending more.",
       insufficient_stock: "Insufficient stock for one or more items in this order.",
@@ -330,6 +332,8 @@ const copy = {
       kyc_link_expired: "অস্থায়ী KYC লিংকটির মেয়াদ শেষ হয়েছে। নতুন লিংক পেতে রিফ্রেশ করুন।",
 
       auto_forward_locked: "অ্যাডমিন অটো-ফরওয়ার্ড বন্ধ (লক) করে রেখেছেন। অনুগ্রহ করে অর্ডার নিজে কনফার্ম করে পাঠান।",
+      plan_price_tbd: "এই প্ল্যানটির মূল্য শীঘ্রই ঘোষণা করা হবে, এখনই কেনা যাবে না।",
+      plan_feature_locked: "এই সুবিধাটি পেইড প্ল্যানে অন্তর্ভুক্ত। বিলিং পেজ থেকে আপগ্রেড করুন।",
       wallet_limit_exceeded: "আপনার ওয়ালেট ব্যালেন্স নির্ধারিত সীমার নিচে আছে। অনুগ্রহ করে আগে ওয়ালেট টপ-আপ করুন।",
       active_order_limit_reached: "আপনার সক্রিয় অর্ডারের সর্বোচ্চ সীমা পূর্ণ হয়েছে। আগের অর্ডার ডেলিভারি হওয়ার পর আবার পাঠান।",
       insufficient_stock: "এই অর্ডারের এক বা একাধিক পণ্যের পর্যাপ্ত স্টক নেই।",
