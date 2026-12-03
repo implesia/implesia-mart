@@ -1,3 +1,12 @@
+# Phase 5B — Storefront Dropshipping Nav, Home Strip & 3-Step Apply (`feat/p5b-nav-signup`, 2026-12-02)
+
+- Built-in `"ড্রপশিপিং"` link rendered in desktop/mobile header and `"আমাদের সাথে ব্যবসা করুন"` footer section whenever CMS lacks a `/dropshipping` link (zero duplicates, CMS data never mutated).
+- Admin-toggleable `<HomeDualStrip />` mounted below `<HeroSection />` on `/`.
+- Dual-path `/register` (`"আমি কিনতে চাই"` / `"আমি ড্রপশিপার হতে চাই"`), `/login?next=/dropshipper/apply` context banner, and 3-step `/dropshipper/apply` wizard with draft auto-save, NID privacy callout, and pending review-time + next steps screen.
+- Cross-repo: ship with backend `feat/p5b-nav-signup` (migration `0128`).
+
+---
+
 # Phase 2 — Email Password Reset & Verification UI (`feat/p2-email-password-reset`, 2026-12-02)
 
 - Added `/forgot-password`, `/reset-password`, and `/verify-email` backed by same-origin `/api/customer/*` BFF proxy routes.

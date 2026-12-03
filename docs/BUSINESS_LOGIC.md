@@ -26,6 +26,15 @@ Code: `app/(client)/login/page.tsx`, `app/(client)/forgot-password/page.tsx`, `a
 - `/dashboard` shows a banner for users without an email on file (linking to `/dashboard/profile`) or with an unverified email (one-click "Send Verification Link").
 - `/register` recommends adding an email for self-service password recovery; `/dropshipper/apply` requires a valid email address before submitting.
 
+## Storefront Dropshipping Navigation, Home Strip & Apply Wizard (Phase 5B)
+
+Code: `lib/dropshipper-storefront/nav-injection.ts`, `lib/mart-api/header.ts`, `lib/mart-api/footer.ts`, `app/(client)/_components/home/home-dual-strip.tsx`, `app/(client)/page.tsx`, `app/(client)/register/page.tsx`, `app/(client)/login/page.tsx`, `app/dropshipper/apply/page.tsx`.
+
+- `listPublicHeader` and `listPublicFooter` append a built-in `"ড্রপশিপিং"` (`/dropshipping`) item (and `"আমাদের সাথে ব্যবসা করুন"` footer section) ONLY when no enabled CMS item already points to `/dropshipping`. Saved CMS menus are never overwritten.
+- Home page renders `<HomeDualStrip />` below `<HeroSection />` when `dropshipping_settings.enabled && show_home_dual_strip !== false`.
+- `/register` offers two paths (`"আমি কিনতে চাই"` / `"আমি ড্রপশিপার হতে চাই"`); choosing dropshipper requires email and routes to `/dropshipper/apply` after signup. `/login?next=/dropshipper/apply` displays a short context banner.
+- `/dropshipper/apply` guides partners through 3 short steps with a progress bar, explains why NID is needed and that photos are stored privately, auto-saves non-sensitive draft text locally, and shows admin-configured review time + next steps on the pending screen.
+
 ## Badges
 
 Code: `lib/mart-api/badge-rules.ts`, `lib/mart-api/badges.ts`, `app/admin/badges/`.

@@ -22,6 +22,10 @@ Open items found in the code and in recent work. Remove an item when it is done.
 - Dynamic RBAC module permissions & custom staff roles (`0106`–`0108`), Customer Phone Report & Courier Fraud Check (`0109`), Real-Time WebSocket + Live Communication UI (`0110`), and Web Push Notifications (`0111`).
 - Checkout Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`), Meta CAPI match quality, Orders Desk, Coupons, and Home SEO settings.
 
+## Done (not live) — Phase 5B storefront dropshipping nav, home strip & 3-step apply (`feat/p5b-nav-signup`, 2026-12-02)
+
+- Non-duplicating built-in `"ড্রপশিপিং"` link in desktop/mobile header and `"আমাদের সাথে ব্যবসা করুন"` footer section (CMS untouched), admin-toggleable `<HomeDualStrip />` below hero, dual-path `/register` + `/login?next=/dropshipper/apply` banner, and 3-step `/dropshipper/apply` wizard with NID privacy note, draft save & pending review-time screen. Ship with backend `feat/p5b-nav-signup` (migration `0128`).
+
 ## Done (not live) — Phase 2 email password reset & verification UI (2026-12-02)
 
 - Added `/forgot-password` (Turnstile + generic confirmation + WhatsApp/phone support guidance), `/reset-password`, `/verify-email`, `"পাসওয়ার্ড ভুলে গেছেন?"` link on `/login`, email-on-file & verification banner on `/dashboard`, verified badge + verify CTA on `/dashboard/profile`, recommended email hint on `/register`, and required email input on `/dropshipper/apply`. Ship with backend `feat/p2-email-password-reset` (migration `0127`).

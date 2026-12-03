@@ -132,6 +132,9 @@ export type PublicDropshippingSettings = {
   payout_unlock_days: number;
   min_withdrawal_amount: number;
   require_cod_reconciled: boolean;
+  show_home_dual_strip?: boolean;
+  approval_review_time_bn?: string;
+  approval_review_time_en?: string;
   payout_methods: string[];
 };
 
@@ -141,6 +144,9 @@ export const DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS: PublicDropshippingSettings = 
   payout_unlock_days: 3,
   min_withdrawal_amount: 500,
   require_cod_reconciled: true,
+  show_home_dual_strip: true,
+  approval_review_time_bn: "২৪–৪৮ ঘণ্টার মধ্যে অ্যাডমিন যাচাই",
+  approval_review_time_en: "Admin review within 24–48 hours",
   payout_methods: ["bkash", "nagad", "bank"],
 };
 
@@ -155,22 +161,8 @@ export async function getPublicDropshippingSettings(): Promise<PublicDropshippin
     if (!res.ok) return DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS;
     const data = (await res.json()) as Partial<PublicDropshippingSettings>;
     return {
-      enabled: data.enabled ?? DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.enabled,
-      registration_fee:
-        typeof data.registration_fee === "number"
-          ? data.registration_fee
-          : DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.registration_fee,
-      payout_unlock_days:
-        typeof data.payout_unlock_days === "number"
-          ? data.payout_unlock_days
-          : DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.payout_unlock_days,
-      min_withdrawal_amount:
-        typeof data.min_withdrawal_amount === "number"
-          ? data.min_withdrawal_amount
-          : DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.min_withdrawal_amount,
-      require_cod_reconciled:
-        data.require_cod_reconciled ??
-        DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.require_cod_reconciled,
+      ...DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS,
+      ...data,
       payout_methods:
         Array.isArray(data.payout_methods) && data.payout_methods.length > 0
           ? data.payout_methods

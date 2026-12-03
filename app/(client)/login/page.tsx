@@ -7,6 +7,7 @@ import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { Container } from "../_components/common/container";
 import { MaterialIcon } from "../_components/common/material-icon";
 import { useCustomerAuth } from "../_providers/customer-auth-provider";
+import { isDropshipperApplyNext } from "@/lib/dropshipper-storefront/nav-injection";
 import { useI18n } from "@/lib/i18n/provider";
 import { MartApiError } from "@/lib/mart-api/products";
 
@@ -14,9 +15,11 @@ function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const nextUrl = searchParams.get("next") || "/dashboard";
+  const fromDropshipperApply = isDropshipperApplyNext(nextUrl);
 
   const { login, isAuthenticated, isLoading } = useCustomerAuth();
-  const { t, errorText, tx } = useI18n();
+  const { t, errorText, tx, locale } = useI18n();
+  const isBn = locale !== "en";
 
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
@@ -73,6 +76,20 @@ function LoginForm() {
           {t("auth.customerSubtitle")}
         </p>
       </div>
+
+      {/* Phase 5B: Dropshipper Apply Context Banner */}
+      {fromDropshipperApply ? (
+        <div className="mt-4 rounded-xl border border-[#2bc0b5]/50 bg-[#d6f7f5]/45 px-3.5 py-2.5 text-xs text-[#0b5e56]">
+          <p className="font-bold">
+            {isBn ? "ড্রপশিপার আবেদন চালিয়ে যেতে লগইন করুন" : "Sign in to continue your dropshipper application"}
+          </p>
+          <p className="mt-0.5 text-[11px] text-slate-700">
+            {isBn
+              ? "অ্যাকাউন্ট না থাকলে নিচের রেজিস্টার লিংকে ক্লিক করে নতুন অ্যাকাউন্ট খুলুন।"
+              : "New here? Use the register link below to create an account and apply right away."}
+          </p>
+        </div>
+      ) : null}
 
       {/* Error Alert */}
       {error ? (
