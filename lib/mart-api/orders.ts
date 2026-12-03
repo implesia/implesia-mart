@@ -195,6 +195,7 @@ export type MartOrder = {
   channel?: string | null;
   fulfillmentOwner?: string | null;
   partnerFulfillmentStatus?: string | null;
+  callToConfirmFlag?: boolean;
   sentToImplesiaAt?: string | null;
   forwardedSource?: string | null;
   dropshipWholesaleTotal?: number | null;
@@ -350,6 +351,7 @@ type ApiOrder = {
   channel?: string | null;
   fulfillment_owner?: string | null;
   partner_fulfillment_status?: string | null;
+  call_to_confirm_flag?: boolean;
   sent_to_implesia_at?: string | null;
   forwarded_source?: string | null;
   dropship_wholesale_total?: number | null;
@@ -524,6 +526,7 @@ export function mapOrder(body: ApiOrder): MartOrder {
       typeof body.partner_fulfillment_status === "string"
         ? body.partner_fulfillment_status
         : null,
+    callToConfirmFlag: Boolean(body.call_to_confirm_flag),
     sentToImplesiaAt:
       typeof body.sent_to_implesia_at === "string" ? body.sent_to_implesia_at : null,
     forwardedSource:

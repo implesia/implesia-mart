@@ -43,6 +43,9 @@ Open items found in the code and in recent work. Remove an item when it is done.
 ## Done (not live) — Phase 5B storefront dropshipping nav, home strip & 3-step apply (`feat/p5b-nav-signup`, 2026-12-02)
 
 - Non-duplicating built-in `"ড্রপশিপিং"` link in desktop/mobile header and `"আমাদের সাথে ব্যবসা করুন"` footer section (CMS untouched), admin-toggleable `<HomeDualStrip />` below hero, dual-path `/register` + `/login?next=/dropshipper/apply` banner, and 3-step `/dropshipper/apply` wizard with NID privacy note, draft save & pending review-time screen. Ship with backend `feat/p5b-nav-signup` (migration `0128`).
+## Done (not live) — Phase 6A admin dropshipping automation (`feat/p6a-admin-automation`, 2026-12-02)
+
+- Added `/admin/dropshipping/pricing` (bulk pricing preview/apply/undo + bulk toggle), `<PayoutBatchToolbar>` on `/admin/dropshipping/payouts` (`.xlsx` export + manual/xlsx bulk mark-paid with preview), `Cancel %` + advisory `Auto-Transfer Eligible` badge on `/admin/dropshipping/partners`, `Call to Confirm` badge on `/admin/orders`, and bilingual EN/BN helper text + risk controls on `/admin/dropshipping/settings`. Ship with backend `feat/p6a-admin-automation` (migration `0128`).
 
 ## Done (not live) — Phase 2 email password reset & verification UI (2026-12-02)
 

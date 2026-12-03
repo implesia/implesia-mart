@@ -613,6 +613,11 @@ function OrderRow({
               {tx("Self-fulfilled")}
             </span>
           ) : null}
+          {order.callToConfirmFlag ? (
+            <span className="inline-flex items-center rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-inset ring-amber-300/80">
+              {tx("Call to Confirm")}
+            </span>
+          ) : null}
         </div>
       </td>
       <td className="px-4 py-3 text-right text-sm font-semibold tabular-nums text-slate-900">{formatTaka(order.total)}</td>

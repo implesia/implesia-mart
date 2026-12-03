@@ -454,8 +454,23 @@ export default function AdminDropshippingPartnersPage() {
                           partner.rtoRate >= 25 ? "text-rose-600" : "text-neutral-600",
                         )}
                       >
-                        {partner.rtoRate.toFixed(1)}%
+                        RTO {partner.rtoRate.toFixed(1)}%
                       </span>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px]">
+                        <span
+                          className={cn(
+                            "font-medium",
+                            partner.cancelRate >= 20 ? "text-rose-600" : "text-neutral-500",
+                          )}
+                        >
+                          Cancel {partner.cancelRate.toFixed(1)}%
+                        </span>
+                        {partner.autoForwardEligible ? (
+                          <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 font-bold text-emerald-700 ring-1 ring-emerald-200/80">
+                            {tx("Auto-Transfer Eligible")}
+                          </span>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="px-3 py-2.5 text-right text-xs tabular-nums">
                       <p

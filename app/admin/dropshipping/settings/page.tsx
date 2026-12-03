@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import {
@@ -9,6 +10,10 @@ import {
 } from "@/app/admin/_components/admin-ui";
 import { useAdminPermissions } from "@/app/admin/_components/use-admin-permissions";
 import {
+  DROPSHIPPING_SETTING_HELPERS,
+  evaluateAutoSuspendRisk,
+} from "@/lib/mart-api/admin-dropship-automation";
+import {
   getAdminDropshippingSettings,
   updateAdminDropshippingSettings,
   type DropshippingSettings,
@@ -17,11 +22,17 @@ import {
 import { useI18n } from "@/lib/i18n/provider";
 
 export default function AdminDropshippingSettingsPage() {
-  const { tx } = useI18n();
+  const { tx, locale } = useI18n();
+  const help = (key: string) => {
+    const entry = DROPSHIPPING_SETTING_HELPERS[key];
+    if (!entry) return "";
+    return locale === "bn" ? entry.bn : entry.en;
+  };
   const { canRead, canWrite } = useAdminPermissions("dropshipping");
   const [form, setForm] = useState<DropshippingSettings | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [riskCheckMsg, setRiskCheckMsg] = useState("");
   const [error, setError] = useState("");
   const [savedMsg, setSavedMsg] = useState("");
 
@@ -68,6 +79,12 @@ export default function AdminDropshippingSettingsPage() {
         rtoFixedFee: form.rtoFixedFee,
         platformFeePercent: form.platformFeePercent,
         packagingFeeFlat: form.packagingFeeFlat,
+        autoForwardEligibleMinDelivered: form.autoForwardEligibleMinDelivered,
+        autoForwardEligibleMaxRtoPercent: form.autoForwardEligibleMaxRtoPercent,
+        autoSuspendEnabled: form.autoSuspendEnabled,
+        autoSuspendMinOrders: form.autoSuspendMinOrders,
+        autoSuspendMaxRtoPercent: form.autoSuspendMaxRtoPercent,
+        newPartnerCallConfirmOrders: form.newPartnerCallConfirmOrders,
       });
       setForm(updated);
       setSavedMsg("Dropshipping rules updated successfully.");
@@ -76,6 +93,23 @@ export default function AdminDropshippingSettingsPage() {
       setError(err instanceof Error ? err.message : "Failed to save settings.");
     } finally {
       setSaving(false);
+    }
+  }
+
+  async function handleDryRunRiskCheck() {
+    setRiskCheckMsg("");
+    setError("");
+    try {
+      const res = await evaluateAutoSuspendRisk(true);
+      if (!res.enabled) {
+        setRiskCheckMsg("Auto-suspend is currently OFF. No partners would be suspended.");
+      } else {
+        setRiskCheckMsg(
+          `Dry-run checked ${res.evaluated_count} approved partner(s): ${res.suspended_partner_ids.length} would be suspended.`,
+        );
+      }
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Risk check failed.");
     }
   }
 
@@ -92,6 +126,11 @@ export default function AdminDropshippingSettingsPage() {
       <AdminPageHeader
         title={tx("Dropshipping Rules & Settings")}
         description={tx("Configure seller trust limits, T+N payout maturity, negative wallet caps, RTO deductions, and platform fees.")}
+        action={
+          <Link href="/admin/dropshipping/pricing" className={adminButtonClass.secondary}>
+            {tx("Bulk Pricing Rules & Undo")}
+          </Link>
+        }
       />
 
       {savedMsg ? (
@@ -328,6 +367,148 @@ export default function AdminDropshippingSettingsPage() {
               >
                 {tx("Require Steadfast COD settlement reconciliation before unlocking pending profits")}
               </label>
+            </div>
+            <p className="text-[11px] text-neutral-500">{help("requireCodReconciled")}</p>
+          </section>
+
+          {/* Phase 6A: Auto-Transfer Eligibility, Auto-Suspend & Order Desk Risk */}
+          <section className="rounded-xl border border-neutral-200/90 bg-white p-5 shadow-xs space-y-4">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 className="text-sm font-semibold text-neutral-900">
+                  {tx("Automation, Eligibility & Risk Controls")}
+                </h2>
+                <p className="text-xs text-neutral-500">
+                  {tx("Advisory eligibility indicator (never turns Auto Order Transfer ON automatically), optional auto-suspend, and new-partner call-to-confirm flags.")}
+                </p>
+              </div>
+              {canWrite ? (
+                <button
+                  type="button"
+                  onClick={() => void handleDryRunRiskCheck()}
+                  className={adminButtonClass.secondary}
+                >
+                  {tx("Dry-Run Risk Check")}
+                </button>
+              ) : null}
+            </div>
+
+            {riskCheckMsg ? (
+              <div className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+                {riskCheckMsg}
+              </div>
+            ) : null}
+
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  {tx("Eligible Min Delivered Orders")}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  disabled={!canWrite}
+                  value={form.autoForwardEligibleMinDelivered}
+                  onChange={(e) =>
+                    setForm({ ...form, autoForwardEligibleMinDelivered: Number(e.target.value) })
+                  }
+                  className={adminFieldClass}
+                />
+                <p className="mt-1 text-[11px] text-neutral-500">
+                  {help("autoForwardEligibleMinDelivered")}
+                </p>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  {tx("Eligible Max RTO (%)")}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  disabled={!canWrite}
+                  value={form.autoForwardEligibleMaxRtoPercent}
+                  onChange={(e) =>
+                    setForm({ ...form, autoForwardEligibleMaxRtoPercent: Number(e.target.value) })
+                  }
+                  className={adminFieldClass}
+                />
+                <p className="mt-1 text-[11px] text-neutral-500">
+                  {help("autoForwardEligibleMaxRtoPercent")}
+                </p>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  {tx("New Partner Call-to-Confirm First N Orders")}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={100}
+                  disabled={!canWrite}
+                  value={form.newPartnerCallConfirmOrders}
+                  onChange={(e) =>
+                    setForm({ ...form, newPartnerCallConfirmOrders: Number(e.target.value) })
+                  }
+                  className={adminFieldClass}
+                />
+                <p className="mt-1 text-[11px] text-neutral-500">
+                  {help("newPartnerCallConfirmOrders")}
+                </p>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  {tx("Auto-Suspend Min Completed Orders")}
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  disabled={!canWrite}
+                  value={form.autoSuspendMinOrders}
+                  onChange={(e) =>
+                    setForm({ ...form, autoSuspendMinOrders: Number(e.target.value) })
+                  }
+                  className={adminFieldClass}
+                />
+                <p className="mt-1 text-[11px] text-neutral-500">{help("autoSuspendMinOrders")}</p>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  {tx("Auto-Suspend Max RTO (%)")}
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  disabled={!canWrite}
+                  value={form.autoSuspendMaxRtoPercent}
+                  onChange={(e) =>
+                    setForm({ ...form, autoSuspendMaxRtoPercent: Number(e.target.value) })
+                  }
+                  className={adminFieldClass}
+                />
+                <p className="mt-1 text-[11px] text-neutral-500">
+                  {help("autoSuspendMaxRtoPercent")}
+                </p>
+              </div>
+
+              <div className="flex flex-col justify-center">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-neutral-800">
+                  <input
+                    type="checkbox"
+                    disabled={!canWrite}
+                    checked={form.autoSuspendEnabled}
+                    onChange={(e) => setForm({ ...form, autoSuspendEnabled: e.target.checked })}
+                    className="h-4 w-4 rounded border-neutral-300 text-rose-600 focus:ring-rose-500"
+                  />
+                  {tx("Enable Auto-Suspend Threshold (Default OFF)")}
+                </label>
+                <p className="mt-1 text-[11px] text-neutral-500">{help("autoSuspendEnabled")}</p>
+              </div>
             </div>
           </section>
 

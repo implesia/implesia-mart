@@ -79,6 +79,15 @@ Code: `lib/dropshipper-storefront/nav-injection.ts`, `lib/mart-api/header.ts`, `
 - Home page renders `<HomeDualStrip />` below `<HeroSection />` when `dropshipping_settings.enabled && show_home_dual_strip !== false`.
 - `/register` offers two paths (`"আমি কিনতে চাই"` / `"আমি ড্রপশিপার হতে চাই"`); choosing dropshipper requires email and routes to `/dropshipper/apply` after signup. `/login?next=/dropshipper/apply` displays a short context banner.
 - `/dropshipper/apply` guides partners through 3 short steps with a progress bar, explains why NID is needed and that photos are stored privately, auto-saves non-sensitive draft text locally, and shows admin-configured review time + next steps on the pending screen.
+## Admin Dropshipping Automation & Risk UI (Phase 6A)
+
+Code: `lib/mart-api/admin-dropship-automation.ts`, `app/admin/dropshipping/pricing/page.tsx`, `app/admin/dropshipping/payouts/_components/payout-batch-toolbar.tsx`, `app/admin/dropshipping/partners/page.tsx`, `app/admin/dropshipping/settings/page.tsx`, `app/admin/orders/_components/orders-list.tsx`.
+
+- `/admin/dropshipping/pricing` previews wholesale (`Cost + X%` or `Retail - Y%`) and min-sell diffs with missing-cost warnings before applying, and supports one-click undo of any recorded batch plus bulk enable/disable dropshipping.
+- `/admin/dropshipping/payouts` exports pending payouts to `.xlsx` (bKash/Nagad/Rocket/Bank + blank `trx_id`) and supports Bulk Mark Paid via manual per-row TrxID entry or `.xlsx` upload with row-by-row validation preview.
+- `/admin/dropshipping/partners` shows `RTO %`, `Cancel %`, and an advisory `Auto-Transfer Eligible` pill (never auto-enables auto-forward).
+- `/admin/orders` Order Desk shows an amber `Call to Confirm` flag on the first N orders of new partners.
+- `/admin/dropshipping/settings` provides bilingual (EN/BN) helper text (`DROPSHIPPING_SETTING_HELPERS`) for every setting and an optional Auto-Suspend threshold (default OFF, with Dry-Run Risk Check).
 
 ## Badges
 
