@@ -27,6 +27,12 @@
 - Added `/admin/dropshipping/inventory` (linked under Dropshipping in sidebar) with Demand vs Stock, Partner Products, Stock Held by Awaiting-Partner Orders, and validated Catalog Excel Import (blank `.xlsx` template, preview, confirm, one-click undo), plus `.xlsx` exports.
 - Added bilingual `out_of_stock` error copy and UI phrases in `en` + `bn`.
 - Cross-repo: ship with backend `feat/dropship-inventory-reports` (migration `0128`).
+# Phase 4B — Dropshipper Portal UX (`feat/p4b-portal-ux`, 2026-12-02)
+
+- Reorganized sidebar into non-collapsible **Core** (`মূল`) and collapsible **More Tools** (`আরও টুলস`) while keeping all existing routes reachable.
+- Added 7-step onboarding checklist on `/dropshipper` with progress, dismiss, and optional admin help-video link.
+- Enhanced `/dropshipper/catalog` (single/bulk Add to Store + Share Kit modal), `/dropshipper/orders` (Auto Order Transfer ON/OFF indicator + bulk Confirm & Send + status pills), `/dropshipper/billing` (unified Payment & Renewal History + hold banner), and `/dropshipper/wallet` (live profit unlock timeline + read-only payout account with Request Change modal).
+- Cross-repo: ship with backend `feat/p4b-portal-ux` (migration `0128`).
 
 ---
 

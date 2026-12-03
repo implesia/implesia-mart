@@ -16,6 +16,7 @@ import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
 import { useDropshipperPortal } from "./_components/dropshipper-shell";
+import { OnboardingChecklistCard } from "./_components/onboarding-checklist-card";
 import { useI18n } from "@/lib/i18n/provider";
 
 export default function DropshipperOverviewPage() {
@@ -73,6 +74,7 @@ export default function DropshipperOverviewPage() {
 
   return (
     <div className="space-y-5">
+      <OnboardingChecklistCard />
       {/* Header Row */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>

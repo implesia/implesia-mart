@@ -20,6 +20,7 @@ import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
 import { useDropshipperPortal } from "../_components/dropshipper-shell";
+import { WalletTimelineAndPayoutCard } from "../_components/wallet-timeline-and-payout-card";
 import { useI18n } from "@/lib/i18n/provider";
 
 export default function DropshipperWalletPage() {
@@ -195,6 +196,9 @@ export default function DropshipperWalletPage() {
           </p>
         </div>
       </div>
+
+      {/* Phase 4B: Visual Profit Timeline & Read-Only Payout Account */}
+      <WalletTimelineAndPayoutCard unlockDays={wallet?.payoutUnlockDays ?? 3} />
 
       {/* Tabs */}
       <div className="flex gap-1.5 rounded-2xl border border-slate-200 bg-white p-2.5 shadow-xs">

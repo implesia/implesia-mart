@@ -21,6 +21,7 @@ import {
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
+import { BillingHistoryCard } from "../_components/billing-history-card";
 import { useDropshipperPortal } from "../_components/dropshipper-shell";
 import { useI18n } from "@/lib/i18n/provider";
 
@@ -216,6 +217,17 @@ export default function DropshipperBillingPage() {
             </span>
           </div>
         </section>
+      ) : null}
+
+      {/* Account Hold / Grace Warning */}
+      {profile.status === "suspended" ? (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-xs text-rose-800">
+          <p className="font-bold">{tx("Account On Hold")}</p>
+          <p className="mt-0.5">
+            {profile.rejectionReason ||
+              tx("Your account is currently on hold. Contact support or settle any pending balance.")}
+          </p>
+        </div>
       ) : null}
 
       {/* Active Subscription Summary */}
@@ -522,6 +534,9 @@ export default function DropshipperBillingPage() {
           </div>
         </section>
       ) : null}
+
+      {/* Phase 4B: Unified Partner Purchase & Payment History (matches Admin) */}
+      <BillingHistoryCard reloadKey={reloadTick} />
 
       {/* Manual Payment Modal */}
       {manualPlan ? (

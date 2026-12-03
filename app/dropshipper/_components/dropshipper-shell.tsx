@@ -76,12 +76,8 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
-    overview: true,
-    orders: true,
-    products: true,
-    cms: true,
-    finance: true,
-    support: true,
+    core: true,
+    more: false,
   });
 
   useEffect(() => {
@@ -273,21 +269,29 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
         {/* Grouped Collapsible Nav */}
         <nav className="flex-1 space-y-2.5 overflow-y-auto px-2.5 py-3">
           {DROPSHIPPER_NAV_GROUPS.map((group) => {
-            const isOpen = openGroups[group.id] ?? true;
+            const isCollapsible = group.collapsible !== false;
+            const hasActiveChild = group.items.some((item) => isDropshipperNavActive(pathname, item));
+            const isOpen = !isCollapsible || (openGroups[group.id] ?? false) || hasActiveChild;
             return (
               <div key={group.id} className="space-y-0.5">
                 {!isCollapsed ? (
-                  <button
-                    type="button"
-                    onClick={() => toggleGroup(group.id)}
-                    className="flex w-full items-center justify-between px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600"
-                  >
-                    <span>{t(`nav.${group.label}`)}</span>
-                    <MaterialIcon
-                      name={isOpen ? "expand_more" : "chevron_right"}
-                      className="text-[14px]"
-                    />
-                  </button>
+                  isCollapsible ? (
+                    <button
+                      type="button"
+                      onClick={() => toggleGroup(group.id)}
+                      className="flex w-full items-center justify-between px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400 hover:text-slate-600"
+                    >
+                      <span>{tx(group.label)}</span>
+                      <MaterialIcon
+                        name={isOpen ? "expand_more" : "chevron_right"}
+                        className="text-[14px]"
+                      />
+                    </button>
+                  ) : (
+                    <div className="px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                      {tx(group.label)}
+                    </div>
+                  )
                 ) : null}
 
                 {(isOpen || isCollapsed) &&

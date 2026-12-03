@@ -53,6 +53,16 @@ Code: `app/admin/dropshipping/inventory/page.tsx`, `lib/mart-api/admin-dropship-
 
 - Admin `/admin/dropshipping/inventory` (RBAC `dropshipping:read`/`write`) provides 4 tabs: Demand vs Stock (with configurable lead days, days of cover, and reorder qty), Partner Products, Stock Held by Awaiting-Partner Orders (linking directly to orders), and Catalog Excel Import (blank `.xlsx` template → row-by-row validation preview → confirm → one-click undo).
 - Every report tab supports `.xlsx` download. Out-of-stock errors on partner storefronts map via `out_of_stock` in `lib/i18n/messages.ts`.
+## Dropshipper Portal UX (Phase 4B)
+
+Code: `app/dropshipper/_config/nav.ts`, `app/dropshipper/_components/dropshipper-shell.tsx`, `app/dropshipper/_components/onboarding-checklist-card.tsx`, `app/dropshipper/_components/wallet-timeline-and-payout-card.tsx`, `app/dropshipper/_components/billing-history-card.tsx`, `app/dropshipper/_components/catalog-share-kit-modal.tsx`, `app/dropshipper/catalog/page.tsx`, `app/dropshipper/orders/page.tsx`, `app/dropshipper/billing/page.tsx`, `app/dropshipper/wallet/page.tsx`.
+
+- Sidebar navigation is organized into two groups: non-collapsible **Core** (`মূল`: Dashboard, Catalog, Orders, Wallet, Help) always open, and collapsible **More Tools** (`আরও টুলস`) collapsed by default unless the current route belongs to it. Every existing portal route remains reachable.
+- Dashboard mounts a 7-step Quick Start Checklist backed by `GET /api/dropshipper/onboarding` (dismissible, with optional admin-configured Help Video URL).
+- Wholesale Catalog supports single **Add to my store**, multi-select **Add Selected to Store**, suggested profit preview, and **Share Kit** (image download, Bangla Facebook caption, WhatsApp share text with `৳` Western-digit price & store link).
+- Orders page displays a live **Auto Order Transfer ON/OFF** indicator (with lock reason if admin-locked), clear status badges, and checkboxes + **Bulk Confirm & Send** for `pending_partner` orders.
+- Billing page shows hold status/reason when suspended and mounts unified **Payment & Renewal History** matching admin records.
+- Wallet page displays the live profit-unlock timeline (`Delivered -> Pending N days -> Available -> Withdraw`) and a read-only Verified Payout Account with **Request Change** workflow.
 
 ## Badges
 
