@@ -863,3 +863,225 @@ export async function mergeCustomerCart(guestToken: string): Promise<void> {
   }
 }
 
+export type CustomerSelfCancelResponse = {
+  orderNumber: string;
+  status: string;
+  message: string;
+};
+
+export type CustomerReorderItem = {
+  productId: string | null;
+  variantId: string | null;
+  title: string;
+  slug: string;
+  quantity: number;
+  currentPrice: number | null;
+  added: boolean;
+  skippedReason: string | null;
+};
+
+export type CustomerReorderResponse = {
+  orderNumber: string;
+  addedCount: number;
+  skippedCount: number;
+  items: CustomerReorderItem[];
+};
+
+export type CustomerReturnPhotoUpload = {
+  uploadToken: string;
+  previewUrl: string;
+  expiresAt: string | null;
+};
+
+export type CustomerReturnRequestItem = {
+  id: string;
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  customerPhone: string;
+  requestType: "return" | "replacement";
+  reason: string;
+  status: "pending" | "approved" | "rejected" | "completed";
+  adminNote: string;
+  photoCount: number;
+  photoUrls: string[];
+  createdAt: string;
+  reviewedAt: string | null;
+};
+
+type ApiCustomerReturn = {
+  id: string;
+  order_id: string;
+  order_number: string;
+  customer_name?: string;
+  customer_phone?: string;
+  request_type: "return" | "replacement";
+  reason: string;
+  status: "pending" | "approved" | "rejected" | "completed";
+  admin_note: string;
+  photo_count: number;
+  photo_urls?: string[];
+  created_at: string;
+  reviewed_at?: string | null;
+};
+
+function mapCustomerReturn(raw: ApiCustomerReturn): CustomerReturnRequestItem {
+  return {
+    id: raw.id,
+    orderId: raw.order_id,
+    orderNumber: raw.order_number,
+    customerName: raw.customer_name ?? "",
+    customerPhone: raw.customer_phone ?? "",
+    requestType: raw.request_type,
+    reason: raw.reason,
+    status: raw.status,
+    adminNote: raw.admin_note ?? "",
+    photoCount: raw.photo_count ?? 0,
+    photoUrls: raw.photo_urls ?? [],
+    createdAt: raw.created_at,
+    reviewedAt: raw.reviewed_at ?? null,
+  };
+}
+
+export async function cancelCustomerOrder(
+  orderNumber: string,
+  reason: string,
+): Promise<CustomerSelfCancelResponse> {
+  const res = await fetch(
+    `/api/customer/orders/${encodeURIComponent(orderNumber)}/cancel`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({ reason }),
+      cache: "no-store",
+    },
+  );
+  if (!res.ok) {
+    throw await codedError(res, "Could not cancel order.");
+  }
+  const data = (await res.json()) as {
+    order_number: string;
+    status: string;
+    message: string;
+  };
+  return {
+    orderNumber: data.order_number,
+    status: data.status,
+    message: data.message,
+  };
+}
+
+export async function reorderCustomerOrder(
+  orderNumber: string,
+): Promise<CustomerReorderResponse> {
+  const res = await fetch(
+    `/api/customer/orders/${encodeURIComponent(orderNumber)}/reorder`,
+    {
+      method: "POST",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    },
+  );
+  if (!res.ok) {
+    throw await codedError(res, "Could not reorder items.");
+  }
+  const data = (await res.json()) as {
+    order_number: string;
+    added_count: number;
+    skipped_count: number;
+    items: Array<{
+      product_id: string | null;
+      variant_id: string | null;
+      title: string;
+      slug: string;
+      quantity: number;
+      current_price: number | null;
+      added: boolean;
+      skipped_reason: string | null;
+    }>;
+  };
+  return {
+    orderNumber: data.order_number,
+    addedCount: data.added_count,
+    skippedCount: data.skipped_count,
+    items: data.items.map((item) => ({
+      productId: item.product_id,
+      variantId: item.variant_id,
+      title: item.title,
+      slug: item.slug,
+      quantity: item.quantity,
+      currentPrice: item.current_price,
+      added: item.added,
+      skippedReason: item.skipped_reason,
+    })),
+  };
+}
+
+export async function uploadCustomerReturnPhoto(
+  file: File,
+): Promise<CustomerReturnPhotoUpload> {
+  const form = new FormData();
+  form.append("file", file);
+  const res = await fetch("/api/customer/returns/upload-photo", {
+    method: "POST",
+    body: form,
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw await codedError(res, "Could not upload photo.");
+  }
+  const data = (await res.json()) as {
+    upload_token: string;
+    preview_url: string;
+    expires_at?: string | null;
+  };
+  return {
+    uploadToken: data.upload_token,
+    previewUrl: data.preview_url,
+    expiresAt: data.expires_at ?? null,
+  };
+}
+
+export async function createCustomerReturnRequest(
+  orderNumber: string,
+  payload: {
+    requestType: "return" | "replacement";
+    reason: string;
+    photoTokens: string[];
+  },
+): Promise<CustomerReturnRequestItem> {
+  const res = await fetch(
+    `/api/customer/orders/${encodeURIComponent(orderNumber)}/return`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      body: JSON.stringify({
+        request_type: payload.requestType,
+        reason: payload.reason,
+        photo_tokens: payload.photoTokens,
+      }),
+      cache: "no-store",
+    },
+  );
+  if (!res.ok) {
+    throw await codedError(res, "Could not submit return request.");
+  }
+  return mapCustomerReturn((await res.json()) as ApiCustomerReturn);
+}
+
+export async function listCustomerReturnRequests(): Promise<
+  CustomerReturnRequestItem[]
+> {
+  const res = await fetch("/api/customer/returns", {
+    headers: { Accept: "application/json" },
+    cache: "no-store",
+  });
+  if (!res.ok) {
+    throw new MartApiError(
+      await readError(res, "Could not load return requests."),
+    );
+  }
+  const data = (await res.json()) as { items: ApiCustomerReturn[] };
+  return (data.items ?? []).map(mapCustomerReturn);
+}
+

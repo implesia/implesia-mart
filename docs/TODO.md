@@ -46,6 +46,9 @@ Open items found in the code and in recent work. Remove an item when it is done.
 ## Done (not live) — Phase 6A admin dropshipping automation (`feat/p6a-admin-automation`, 2026-12-02)
 
 - Added `/admin/dropshipping/pricing` (bulk pricing preview/apply/undo + bulk toggle), `<PayoutBatchToolbar>` on `/admin/dropshipping/payouts` (`.xlsx` export + manual/xlsx bulk mark-paid with preview), `Cancel %` + advisory `Auto-Transfer Eligible` badge on `/admin/dropshipping/partners`, `Call to Confirm` badge on `/admin/orders`, and bilingual EN/BN helper text + risk controls on `/admin/dropshipping/settings`. Ship with backend `feat/p6a-admin-automation` (migration `0128`).
+## Done (not live) — Phase 6B customer self-service, returns queue & tier display (2026-12-02)
+
+- Added self-cancel (`"new"` orders), return/replacement request with private photos (`"delivered"` orders, no automatic refund), and "আবার কিনুন" reorder on `/dashboard/orders`; Admin Returns Queue at `/admin/orders/returns`; best-2-tiers + `"আরও"`/`"more"` display toggle on product pages; and consolidated dropshipping rules in `docs/BUSINESS_LOGIC.md`. Ship with backend `feat/p6b-customer-feed` (migration `0128`).
 
 ## Done (not live) — Phase 2 email password reset & verification UI (2026-12-02)
 
