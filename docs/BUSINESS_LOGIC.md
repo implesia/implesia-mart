@@ -32,6 +32,13 @@ Code: `app/admin/_components/dropshipping-badges-provider.tsx`, `app/admin/_conf
 
 - Staff with `dropshipping:read` permission see live pending queue badges on Dropshipping (total), Partners & KYC (applications + account changes), Plans & Subscriptions (plan payments), Payout Requests, and Wallet Top-Ups. Counts refresh every 60s and immediately on realtime `dropshipping.alert` events.
 - Partners manage per-category In-App and Web Push channels at `/dropshipper/notifications`. Money/Payouts and Account/Security alerts are locked ON (`locked: true`) and cannot be disabled. See backend `docs/BUSINESS_LOGIC.md` for the full notification matrix.
+## Scheduler, Plan Expiry Hold & Nightly Summary (Phase 3B)
+
+Code: `app/admin/dropshipping/scheduler/page.tsx`, `app/dropshipper/_components/dropshipper-shell.tsx`, `app/s/[slug]/checkout/_components/store-checkout-view.tsx`, `lib/mart-api/admin-dropshipping.ts`.
+
+- Admin `/admin/dropshipping/scheduler` (RBAC `dropshipping:read`/`write`) controls `subscriptionExpiryPolicy` (`downgrade_to_free` vs `hold_new_orders`), `subscriptionGraceDays`, `expiryReminderDays`, `pendingPartnerRemindHours`, `pendingPartnerAutocancelHours`, `launchFreeMode`, and per-job enable/schedule/manual run (timestamps displayed in `Asia/Dhaka`).
+- When a partner's `EffectivePlan.order_hold_active` is true, `DropshipperShell` renders an order-hold banner with a Renew CTA (`/dropshipper/billing`) while noting that in-flight orders, settlements, and withdrawals continue normally.
+- When `PublicStorefront.orders_on_hold` is true, `/s/[slug]/checkout` shows a polite bilingual hold banner with the shop's phone contact and disables order submission.
 
 ## Badges
 

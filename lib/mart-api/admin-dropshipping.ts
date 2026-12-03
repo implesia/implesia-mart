@@ -12,6 +12,8 @@ export type RtoChargeMode = "order_shipping" | "fixed";
 export type PayoutRequestStatus = "pending" | "paid" | "rejected";
 export type TopupRequestStatus = "pending" | "approved" | "rejected";
 
+export type SubscriptionExpiryPolicy = "downgrade_to_free" | "hold_new_orders";
+
 export type DropshippingSettings = {
   enabled: boolean;
   registrationFee: number;
@@ -25,6 +27,12 @@ export type DropshippingSettings = {
   rtoFixedFee: number;
   platformFeePercent: number;
   packagingFeeFlat: number;
+  subscriptionGraceDays: number;
+  subscriptionExpiryPolicy: SubscriptionExpiryPolicy;
+  expiryReminderDays: string;
+  pendingPartnerRemindHours: number;
+  pendingPartnerAutocancelHours: number;
+  launchFreeMode: boolean;
   updatedAt: string;
 };
 
@@ -191,6 +199,15 @@ function mapSettings(raw: Record<string, unknown>): DropshippingSettings {
     rtoFixedFee: Number(raw.rto_fixed_fee ?? 130),
     platformFeePercent: Number(raw.platform_fee_percent ?? 0),
     packagingFeeFlat: Number(raw.packaging_fee_flat ?? 0),
+    subscriptionGraceDays: Number(raw.subscription_grace_days ?? 3),
+    subscriptionExpiryPolicy:
+      raw.subscription_expiry_policy === "hold_new_orders"
+        ? "hold_new_orders"
+        : "downgrade_to_free",
+    expiryReminderDays: String(raw.expiry_reminder_days ?? "7,3,1"),
+    pendingPartnerRemindHours: Number(raw.pending_partner_remind_hours ?? 24),
+    pendingPartnerAutocancelHours: Number(raw.pending_partner_autocancel_hours ?? 48),
+    launchFreeMode: Boolean(raw.launch_free_mode ?? false),
     updatedAt: String(raw.updated_at ?? ""),
   };
 }
@@ -336,6 +353,17 @@ export async function updateAdminDropshippingSettings(
   if (patch.rtoFixedFee !== undefined) payload.rto_fixed_fee = patch.rtoFixedFee;
   if (patch.platformFeePercent !== undefined) payload.platform_fee_percent = patch.platformFeePercent;
   if (patch.packagingFeeFlat !== undefined) payload.packaging_fee_flat = patch.packagingFeeFlat;
+  if (patch.subscriptionGraceDays !== undefined)
+    payload.subscription_grace_days = patch.subscriptionGraceDays;
+  if (patch.subscriptionExpiryPolicy !== undefined)
+    payload.subscription_expiry_policy = patch.subscriptionExpiryPolicy;
+  if (patch.expiryReminderDays !== undefined)
+    payload.expiry_reminder_days = patch.expiryReminderDays;
+  if (patch.pendingPartnerRemindHours !== undefined)
+    payload.pending_partner_remind_hours = patch.pendingPartnerRemindHours;
+  if (patch.pendingPartnerAutocancelHours !== undefined)
+    payload.pending_partner_autocancel_hours = patch.pendingPartnerAutocancelHours;
+  if (patch.launchFreeMode !== undefined) payload.launch_free_mode = patch.launchFreeMode;
 
   const raw = await requestJson<Record<string, unknown>>(
     "/api/v1/admin/dropshipping/settings",
@@ -837,3 +865,78 @@ export async function getAdminDropshippingBadges(): Promise<AdminDropshippingBad
   );
   return mapAdminDropshippingBadges(raw);
 }
+// ---------------------------------------------------------------------------
+// Phase 3B: Background Scheduler & Job Runs (/api/v1/admin/scheduler/*)
+// ---------------------------------------------------------------------------
+
+export type ScheduledJobStatus = "running" | "succeeded" | "failed" | "skipped";
+
+export type ScheduledJobConfig = {
+  job_name: string;
+  title: string;
+  description: string;
+  enabled: boolean;
+  schedule_kind: "interval" | "daily_dhaka";
+  interval_minutes: number | null;
+  daily_hour_dhaka: number | null;
+  daily_minute_dhaka: number | null;
+  last_run_at: string | null;
+  last_status: string | null;
+  last_summary: string;
+  updated_at: string;
+};
+
+export type ScheduledJobRun = {
+  id: string;
+  job_name: string;
+  triggered_by: string;
+  status: ScheduledJobStatus;
+  started_at: string;
+  finished_at: string | null;
+  counts: Record<string, number | string | boolean | null>;
+  error_summary: string;
+};
+
+export type AdminSchedulerOverview = {
+  jobs: ScheduledJobConfig[];
+  recent_runs: ScheduledJobRun[];
+};
+
+export type ScheduledJobConfigPatch = {
+  enabled?: boolean;
+  interval_minutes?: number | null;
+  daily_hour_dhaka?: number | null;
+  daily_minute_dhaka?: number | null;
+};
+
+export async function getAdminSchedulerJobs(limit = 50): Promise<AdminSchedulerOverview> {
+  return requestJson<AdminSchedulerOverview>(
+    `/api/v1/admin/scheduler/jobs?limit=${encodeURIComponent(String(limit))}`,
+    undefined,
+    "Failed to load scheduled jobs.",
+  );
+}
+
+export async function updateAdminSchedulerJob(
+  jobName: string,
+  patch: ScheduledJobConfigPatch,
+): Promise<ScheduledJobConfig> {
+  return requestJson<ScheduledJobConfig>(
+    `/api/v1/admin/scheduler/jobs/${encodeURIComponent(jobName)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    },
+    "Failed to update scheduled job.",
+  );
+}
+
+export async function triggerAdminSchedulerJob(jobName: string): Promise<ScheduledJobRun> {
+  return requestJson<ScheduledJobRun>(
+    `/api/v1/admin/scheduler/jobs/${encodeURIComponent(jobName)}/run`,
+    { method: "POST" },
+    "Failed to run scheduled job.",
+  );
+}
+

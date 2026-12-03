@@ -4,6 +4,12 @@
 - Added `/dropshipper/notifications` partner notification preferences page (`GET`/`PATCH /api/dropshipper/notification-preferences`, money & security locked ON) + sidebar nav link.
 - All new strings translated in `en` and `bn`.
 - Cross-repo: ship with backend `feat/p3a-notifications`.
+# Phase 3B — Admin Scheduler, Expiry Hold & Storefront Hold UI (`feat/p3b-scheduler-expiry`, 2026-12-02)
+
+- Added `/admin/dropshipping/scheduler` (linked in Dropshipping sidebar) to manage `downgrade_to_free` vs `hold_new_orders`, grace/reminder/auto-cancel settings, per-job enable & Asia/Dhaka schedule, manual **Run Now**, and recent run history.
+- Added partner order-hold banner (`DropshipperShell`) with Renew CTA and storefront checkout hold banner (`StoreCheckoutView`) with shop phone contact + disabled submit.
+- Added bilingual `partner_orders_on_hold` error copy and all new UI phrases in `en` + `bn`.
+- Cross-repo: ship with backend `feat/p3b-scheduler-expiry` (migration `0128`).
 
 ---
 

@@ -537,8 +537,29 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
             </div>
           </header>
 
+          {/* Post-Grace Order Hold Banner (Phase 3B) */}
+          {subscription?.order_hold_active ? (
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-rose-300 bg-rose-50 px-4 py-3 text-xs text-rose-950 sm:px-6">
+              <div className="flex items-start gap-2 font-medium">
+                <MaterialIcon name="block" className="mt-0.5 text-[18px] text-rose-600" />
+                <span>
+                  <strong>{tx("New orders are paused (plan expired).")}</strong>{" "}
+                  {tx(
+                    "Your storefront checkout and new offline orders are on hold until you renew. In-flight orders, deliveries, settlements, and wallet withdrawals continue normally.",
+                  )}
+                </span>
+              </div>
+              <Link
+                href="/dropshipper/billing"
+                className="rounded-lg bg-rose-700 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-rose-800"
+              >
+                {tx("Renew Plan Now")}
+              </Link>
+            </div>
+          ) : null}
+
           {/* Expiry / 3-Day Grace Period Warning Banner */}
-          {showExpiryWarning && subscription ? (
+          {!subscription?.order_hold_active && showExpiryWarning && subscription ? (
             <div
               className={cn(
                 "flex flex-wrap items-center justify-between gap-3 border-b px-4 py-2.5 text-xs sm:px-6",

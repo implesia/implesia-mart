@@ -25,6 +25,9 @@ Open items found in the code and in recent work. Remove an item when it is done.
 ## Done (not live) — Phase 3A dropshipping sidebar badges & notification preferences (2026-12-02)
 
 - Added live admin dropshipping sidebar badges (`GET /api/v1/admin/dropshipping/badges`, realtime `dropshipping.alert` refresh) and `/dropshipper/notifications` partner notification preferences page (money & security locked ON). Ship with backend `feat/p3a-notifications`.
+## Done (not live) — Phase 3B scheduler, plan expiry hold & checkout hold UI (2026-12-02)
+
+- Added `/admin/dropshipping/scheduler` (expiry policy, grace & timeout settings, job schedules in Asia/Dhaka, manual Run Now, run history), partner order-hold banner in `DropshipperShell`, and storefront checkout hold banner in `StoreCheckoutView`. Ship with backend `feat/p3b-scheduler-expiry` (migration `0128`).
 
 ## Done (not live) — Phase 2 email password reset & verification UI (2026-12-02)
 
