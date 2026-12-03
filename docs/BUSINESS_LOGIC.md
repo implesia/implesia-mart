@@ -63,6 +63,14 @@ Code: `app/dropshipper/_config/nav.ts`, `app/dropshipper/_components/dropshipper
 - Orders page displays a live **Auto Order Transfer ON/OFF** indicator (with lock reason if admin-locked), clear status badges, and checkboxes + **Bulk Confirm & Send** for `pending_partner` orders.
 - Billing page shows hold status/reason when suspended and mounts unified **Payment & Renewal History** matching admin records.
 - Wallet page displays the live profit-unlock timeline (`Delivered -> Pending N days -> Available -> Withdraw`) and a read-only Verified Payout Account with **Request Change** workflow.
+## Public Dropshipping Landing (Phase 5A)
+
+Code: `app/(client)/dropshipping/page.tsx`, `app/(client)/dropshipping/_components/dropshipping-landing-client.tsx`, `lib/dropshipper-storefront/p5a-landing-content.ts`, `app/(client)/dropshipping/opengraph-image.tsx`, `app/sitemap.ts`.
+
+- Opens in Bangla by default with a one-click `বাংলা / EN` switch backed by Phase 1 `useI18n()`, and supports `?lang=en` with per-language metadata and `hreflang` alternates (`bn-BD`, `en`, `x-default`).
+- Earnings calculator uses safe public catalog preview items (`GET /api/v1/public/dropshipping/catalog-preview`) or admin-configured defaults — never displays or computes exact wholesale cost — and explicitly discloses that customers pay delivery and RTO parcels incur a courier charge.
+- Plans display respects live `launch_mode_enabled` banners and `is_price_tbd` ("শীঘ্রই ঘোষণা" / "Price TBD") while keeping the Starter plan free.
+- Trust section displays only real business details, live phone/WhatsApp from `getPublicSiteContact()`, live `active_catalog_count`, and `active_partners_count` only when `>= 10` (no fake testimonials).
 
 ## Badges
 

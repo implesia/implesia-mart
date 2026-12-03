@@ -33,6 +33,11 @@
 - Added 7-step onboarding checklist on `/dropshipper` with progress, dismiss, and optional admin help-video link.
 - Enhanced `/dropshipper/catalog` (single/bulk Add to Store + Share Kit modal), `/dropshipper/orders` (Auto Order Transfer ON/OFF indicator + bulk Confirm & Send + status pills), `/dropshipper/billing` (unified Payment & Renewal History + hold banner), and `/dropshipper/wallet` (live profit unlock timeline + read-only payout account with Request Change modal).
 - Cross-repo: ship with backend `feat/p4b-portal-ux` (migration `0128`).
+# Phase 5A — Bangla-First Public Dropshipping Landing (`feat/p5a-landing`, 2026-12-02)
+
+- Rebuilt `/dropshipping` with Bangla-first copy + `বাংলা / EN` switch (`useI18n()`), honest 6-step flow, Auto Order Transfer explainer, Earnings Calculator with safe public catalog preview, Free/Paid features, Launch Mode / TBD plans, live payout timeline, real-only Trust section, and FAQ accordion.
+- Added per-language `generateMetadata`, `hreflang` (`bn-BD`/`en`/`x-default`), `FAQPage` JSON-LD, dedicated `/dropshipping/opengraph-image`, and `/dropshipping` in `app/sitemap.ts`.
+- Cross-repo: ship with backend `feat/p5a-landing` (migration `0128`).
 
 ---
 

@@ -37,6 +37,9 @@ Open items found in the code and in recent work. Remove an item when it is done.
 ## Done (not live) — Phase 4B dropshipper portal UX (`feat/p4b-portal-ux`, 2026-12-02)
 
 - Two-group sidebar (`Core` always visible + collapsible `More Tools`), 7-step Dashboard onboarding checklist with dismiss & optional admin help-video URL, Catalog single/bulk Add to Store + Share Kit modal (image download, Bangla FB caption, WhatsApp text), Orders Auto Order Transfer ON/OFF indicator + bulk Confirm & Send + clear status badges, Billing unified payment history + hold banner, and Wallet live unlock timeline + read-only payout account change request. Ship with backend `feat/p4b-portal-ux` (migration `0128`).
+## Done (not live) — Phase 5A Bangla-first public dropshipping landing (`feat/p5a-landing`, 2026-12-02)
+
+- Rebuilt `/dropshipping` as a Bangla-first mobile-friendly landing page with `বাংলা / EN` switch, 6 honest steps (live admin review-time text), Implesia vs Partner comparison, Auto Order Transfer explanation, safe Earnings Calculator + live catalog preview, Free/Paid feature grid, Launch Mode / TBD plans, live payout timeline, real-only Trust section, FAQ JSON-LD, `hreflang`, dedicated OG image, and `/dropshipping` in `sitemap.ts`. Ship with backend `feat/p5a-landing` (migration `0128`).
 
 ## Done (not live) — Phase 2 email password reset & verification UI (2026-12-02)
 
