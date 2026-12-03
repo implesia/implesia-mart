@@ -25,7 +25,9 @@ export function formatPlanDisplayPrice(
   lang: LandingLang,
 ): PlanDisplayPrice {
   const rawPrice = cycle === "yearly" ? plan.yearly_price : plan.monthly_price;
-  const isStarterFree = plan.slug === "starter" && rawPrice === 0 && !plan.is_price_tbd;
+  const cycleTbd = cycle === "yearly" ? plan.yearly_price_tbd : plan.monthly_price_tbd;
+  const isStarterFree =
+    plan.slug === "starter" && rawPrice === 0 && !plan.is_price_tbd && !cycleTbd;
 
   if (isStarterFree) {
     return {
@@ -36,7 +38,13 @@ export function formatPlanDisplayPrice(
     };
   }
 
-  if (plan.is_price_tbd || (settings.launch_mode_enabled && rawPrice === 0)) {
+  if (
+    rawPrice === null ||
+    rawPrice === undefined ||
+    plan.is_price_tbd ||
+    cycleTbd ||
+    (settings.launch_mode_enabled && rawPrice === 0)
+  ) {
     return {
       isFree: false,
       isTbd: true,

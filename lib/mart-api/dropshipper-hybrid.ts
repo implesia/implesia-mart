@@ -121,7 +121,6 @@ export type EffectivePlan = {
   launch_free_mode?: boolean;
   launch_free_active?: boolean;
   launch_free_ends_at?: string | null;
-  subscription_grace_days?: number;
 };
 
 export type DropshipperSubscriptionPeriod = {

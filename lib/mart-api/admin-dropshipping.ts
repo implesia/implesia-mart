@@ -1003,7 +1003,10 @@ export async function getAdminPartnerHistory(
   const qs = eventType ? `?event_type=${encodeURIComponent(eventType)}` : "";
   return requestJson<PartnerHistoryResponse>(
     `/api/v1/admin/dropshipping/partners/${encodeURIComponent(profileId)}/history${qs}`,
+    undefined,
     "Failed to load partner subscription & account history.",
+  );
+}
 
 export async function grantAdminPartnerSubscription(
   profileId: string,
@@ -1012,9 +1015,15 @@ export async function grantAdminPartnerSubscription(
     billing_cycle: "monthly" | "yearly";
     duration_days: number;
     reason: string;
+  },
 ): Promise<EffectivePlan> {
   return requestJson<EffectivePlan>(
     `/api/v1/admin/dropshipping/partners/${encodeURIComponent(profileId)}/subscription/grant`,
+    {
       method: "POST",
+      headers: { "Content-Type": "application/json" },
       body: JSON.stringify(input),
+    },
     "Failed to grant subscription plan.",
+  );
+}
