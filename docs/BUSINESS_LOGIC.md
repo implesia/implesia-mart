@@ -71,6 +71,14 @@ Code: `app/(client)/dropshipping/page.tsx`, `app/(client)/dropshipping/_componen
 - Earnings calculator uses safe public catalog preview items (`GET /api/v1/public/dropshipping/catalog-preview`) or admin-configured defaults — never displays or computes exact wholesale cost — and explicitly discloses that customers pay delivery and RTO parcels incur a courier charge.
 - Plans display respects live `launch_mode_enabled` banners and `is_price_tbd` ("শীঘ্রই ঘোষণা" / "Price TBD") while keeping the Starter plan free.
 - Trust section displays only real business details, live phone/WhatsApp from `getPublicSiteContact()`, live `active_catalog_count`, and `active_partners_count` only when `>= 10` (no fake testimonials).
+## Storefront Dropshipping Navigation, Home Strip & Apply Wizard (Phase 5B)
+
+Code: `lib/dropshipper-storefront/nav-injection.ts`, `lib/mart-api/header.ts`, `lib/mart-api/footer.ts`, `app/(client)/_components/home/home-dual-strip.tsx`, `app/(client)/page.tsx`, `app/(client)/register/page.tsx`, `app/(client)/login/page.tsx`, `app/dropshipper/apply/page.tsx`.
+
+- `listPublicHeader` and `listPublicFooter` append a built-in `"ড্রপশিপিং"` (`/dropshipping`) item (and `"আমাদের সাথে ব্যবসা করুন"` footer section) ONLY when no enabled CMS item already points to `/dropshipping`. Saved CMS menus are never overwritten.
+- Home page renders `<HomeDualStrip />` below `<HeroSection />` when `dropshipping_settings.enabled && show_home_dual_strip !== false`.
+- `/register` offers two paths (`"আমি কিনতে চাই"` / `"আমি ড্রপশিপার হতে চাই"`); choosing dropshipper requires email and routes to `/dropshipper/apply` after signup. `/login?next=/dropshipper/apply` displays a short context banner.
+- `/dropshipper/apply` guides partners through 3 short steps with a progress bar, explains why NID is needed and that photos are stored privately, auto-saves non-sensitive draft text locally, and shows admin-configured review time + next steps on the pending screen.
 
 ## Badges
 

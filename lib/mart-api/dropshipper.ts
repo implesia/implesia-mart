@@ -30,6 +30,9 @@ export type DropshippingSettingsSummary = {
   rtoFixedFee: number;
   platformFeePercent: number;
   packagingFeeFlat: number;
+  showHomeDualStrip?: boolean;
+  approvalReviewTimeBn?: string;
+  approvalReviewTimeEn?: string;
 };
 
 export type DropshipperProfile = {
@@ -516,6 +519,15 @@ export async function getDropshipperMe(): Promise<DropshipperMeResponse> {
       rtoFixedFee: Number(s.rto_fixed_fee ?? 130),
       platformFeePercent: Number(s.platform_fee_percent ?? 0),
       packagingFeeFlat: Number(s.packaging_fee_flat ?? 0),
+      showHomeDualStrip: s.show_home_dual_strip !== false,
+      approvalReviewTimeBn:
+        typeof s.approval_review_time_bn === "string"
+          ? s.approval_review_time_bn
+          : "২৪–৪৮ ঘণ্টার মধ্যে অ্যাডমিন যাচাই",
+      approvalReviewTimeEn:
+        typeof s.approval_review_time_en === "string"
+          ? s.approval_review_time_en
+          : "Admin review within 24–48 hours",
     },
   };
 }

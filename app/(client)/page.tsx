@@ -4,6 +4,7 @@ import { CategoryShowcaseSection } from "./_components/home/brands-categories-se
 import { FaqSection } from "./_components/home/faq-section";
 import { FeaturedProductsSection } from "./_components/home/featured-products-section";
 import { HeroSection } from "./_components/home/hero-section";
+import { HomeDualStrip } from "./_components/home/home-dual-strip";
 import { HomeTrustStrip } from "./_components/home/home-trust-strip";
 import { HomeMediaSection } from "./_components/home/media-section";
 import { PromoBannerSection } from "./_components/home/promo-banner-section";
@@ -13,6 +14,7 @@ import { TrendingSection } from "./_components/home/trending-section";
 import { Container } from "./_components/common/container";
 import { JsonLd } from "./_components/common/json-ld";
 import { loadStoreCatalog } from "@/lib/mart-api/catalog";
+import { getPublicDropshippingSettings } from "@/lib/mart-api/dropshipper-hybrid";
 import {
   getPublicHeroSettings,
   listPublicHeroSlides,
@@ -60,6 +62,7 @@ export default async function HomePage() {
     newsletter,
     promo,
     media,
+    dropshipSettings,
   ] = await Promise.all([
     loadStoreCatalog(),
     listPublicHeroSlides(),
@@ -72,6 +75,7 @@ export default async function HomePage() {
     listPublicNewsletter(),
     listPublicPromo(),
     listPublicHomeMedia(),
+    getPublicDropshippingSettings(),
   ]);
   const heroSettings = await getPublicHeroSettings();
   const products = catalog.products;
@@ -127,6 +131,9 @@ export default async function HomePage() {
           settings={heroSettings}
           categories={categories}
         />
+        {dropshipSettings.enabled && dropshipSettings.show_home_dual_strip !== false ? (
+          <HomeDualStrip />
+        ) : null}
         {trending && trendingItems.length > 0 ? (
           <TrendingSection heading={trending.heading} items={trendingItems} />
         ) : null}

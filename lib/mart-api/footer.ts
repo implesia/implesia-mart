@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { unstable_rethrow } from "next/navigation";
 
+import { withDropshippingFooterSection } from "@/lib/dropshipper-storefront/nav-injection";
 import {
   DEFAULT_FOOTER,
   type FooterAdmin,
@@ -107,6 +108,7 @@ export const listPublicFooter = cache(async (): Promise<FooterConfig> => {
     const config = toConfig((await response.json()) as ApiFooter);
     return {
       ...config,
+      sections: withDropshippingFooterSection(config.sections),
       logoSrc: mediaUrl(config.logoSrc),
       brandName: config.brandName || DEFAULT_FOOTER.brandName,
       copyrightText: config.copyrightText || DEFAULT_FOOTER.copyrightText,

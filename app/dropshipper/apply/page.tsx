@@ -19,13 +19,18 @@ import {
 } from "@/lib/mart-api/dropshipper";
 import { useI18n } from "@/lib/i18n/provider";
 
+const APPLY_DRAFT_KEY = "im_dropshipper_apply_draft_v1";
+
 export default function DropshipperApplyPage() {
-  const { tx, errorText } = useI18n();
+  const { tx, errorText, locale } = useI18n();
+  const isBn = locale !== "en";
   const router = useRouter();
   const { isAuthenticated, isLoading: authLoading, customer } = useCustomerAuth();
 
   const [loading, setLoading] = useState(true);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
+  const [step, setStep] = useState<1 | 2 | 3>(1);
+  const [draftRestored, setDraftRestored] = useState(false);
   const [profile, setProfile] = useState<DropshipperProfile | null>(null);
   const [settings, setSettings] = useState<DropshippingSettingsSummary | null>(null);
   const [submitting, setSubmitting] = useState(false);
@@ -105,10 +110,44 @@ export default function DropshipperApplyPage() {
               /* Partner can re-upload NID photos if preview fails */
             }
           }
-        } else if (customer) {
-          setShopPhone(customer.phone ?? "");
-          setPayoutAccountNumber(customer.phone ?? "");
-          setPayoutAccountName(customer.fullName ?? "");
+        } else {
+          // Restore saved draft from localStorage if present
+          let restored = false;
+          try {
+            const raw = window.localStorage.getItem(APPLY_DRAFT_KEY);
+            if (raw) {
+              const d = JSON.parse(raw) as Record<string, string>;
+              if (d.shopName) setShopName(d.shopName);
+              if (d.shopPhone) setShopPhone(d.shopPhone);
+              if (d.applicantEmail) setApplicantEmail(d.applicantEmail);
+              if (d.businessUrl) setBusinessUrl(d.businessUrl);
+              if (d.shopAddress) setShopAddress(d.shopAddress);
+              if (d.nidNumber) setNidNumber(d.nidNumber);
+              if (
+                d.payoutMethod === "bkash" ||
+                d.payoutMethod === "nagad" ||
+                d.payoutMethod === "rocket" ||
+                d.payoutMethod === "bank"
+              ) {
+                setPayoutMethod(d.payoutMethod);
+              }
+              if (d.payoutAccountNumber) setPayoutAccountNumber(d.payoutAccountNumber);
+              if (d.payoutAccountName) setPayoutAccountName(d.payoutAccountName);
+              if (d.bankName) setBankName(d.bankName);
+              if (d.bankBranch) setBankBranch(d.bankBranch);
+              restored = Boolean(d.shopName || d.nidNumber || d.payoutAccountNumber);
+            }
+          } catch {
+            /* ignore draft parse errors */
+          }
+          if (restored) {
+            setDraftRestored(true);
+          }
+          if (customer) {
+            setShopPhone((prev) => prev || customer.phone || "");
+            setPayoutAccountNumber((prev) => prev || customer.phone || "");
+            setPayoutAccountName((prev) => prev || customer.fullName || "");
+          }
         }
       } catch (err) {
         if (active) {
@@ -127,6 +166,77 @@ export default function DropshipperApplyPage() {
       active = false;
     };
   }, [authLoading, customer, errorText, isAuthenticated, router, tx]);
+
+  // Auto-save text draft locally (never stores NID photos/tokens)
+  useEffect(() => {
+    if (loading || profile?.status === "pending" || profile?.status === "approved") return;
+    try {
+      window.localStorage.setItem(
+        APPLY_DRAFT_KEY,
+        JSON.stringify({
+          shopName,
+          shopPhone,
+          applicantEmail,
+          businessUrl,
+          shopAddress,
+          nidNumber,
+          payoutMethod,
+          payoutAccountNumber,
+          payoutAccountName,
+          bankName,
+          bankBranch,
+        }),
+      );
+    } catch {
+      /* ignore quota/private-mode errors */
+    }
+  }, [
+    loading,
+    profile?.status,
+    shopName,
+    shopPhone,
+    applicantEmail,
+    businessUrl,
+    shopAddress,
+    nidNumber,
+    payoutMethod,
+    payoutAccountNumber,
+    payoutAccountName,
+    bankName,
+    bankBranch,
+  ]);
+
+  function handleNextStep() {
+    setError("");
+    if (step === 1) {
+      if (shopName.trim().length < 2) {
+        setError(isBn ? "শপের নাম লিখুন (কমপক্ষে ২ অক্ষর)।" : "Please enter your shop name.");
+        return;
+      }
+      if (shopPhone.trim().length < 6) {
+        setError(isBn ? "সঠিক ফোন নম্বর দিন।" : "Please enter a valid shop phone number.");
+        return;
+      }
+      const cleanedEmail = applicantEmail.trim().toLowerCase();
+      if (!cleanedEmail || !cleanedEmail.includes("@")) {
+        setError(tx("ড্রপশিপার আবেদন করতে একটি বৈধ ইমেইল ঠিকানা আবশ্যক।"));
+        return;
+      }
+      setStep(2);
+      return;
+    }
+    if (step === 2) {
+      if (nidNumber.trim().length < 10) {
+        setError(
+          isBn
+            ? "১০, ১৩ বা ১৭ সংখ্যার সঠিক NID নম্বর দিন।"
+            : "Please enter a valid 10, 13, or 17 digit NID number.",
+        );
+        return;
+      }
+      setStep(3);
+    }
+  }
 
   async function handleUpload(
     e: React.ChangeEvent<HTMLInputElement>,
@@ -164,6 +274,7 @@ export default function DropshipperApplyPage() {
     const cleanedEmail = applicantEmail.trim().toLowerCase();
     if (!cleanedEmail || !cleanedEmail.includes("@")) {
       setError(tx("ড্রপশিপার আবেদন করতে একটি বৈধ ইমেইল ঠিকানা আবশ্যক।"));
+      setStep(1);
       return;
     }
     setSubmitting(true);
@@ -186,6 +297,11 @@ export default function DropshipperApplyPage() {
         bankName: payoutMethod === "bank" ? bankName.trim() : null,
         bankBranch: payoutMethod === "bank" ? bankBranch.trim() : null,
       });
+      try {
+        window.localStorage.removeItem(APPLY_DRAFT_KEY);
+      } catch {
+        /* ignore */
+      }
       setProfile(created);
     } catch (err) {
       if (err instanceof DropshipperApiError) {
@@ -206,11 +322,15 @@ export default function DropshipperApplyPage() {
     );
   }
 
+  const reviewTimeText = isBn
+    ? settings?.approvalReviewTimeBn || "২৪–৪৮ ঘণ্টার মধ্যে অ্যাডমিন যাচাই"
+    : settings?.approvalReviewTimeEn || "Admin review within 24–48 hours";
+
   // Pending review view
   if (profile?.status === "pending") {
     return (
       <div className="min-h-screen bg-neutral-50 px-4 py-12">
-        <div className="mx-auto max-w-xl rounded-2xl border border-neutral-200 bg-white p-8 shadow-sm text-center space-y-4">
+        <div className="mx-auto max-w-xl rounded-2xl border border-neutral-200 bg-white p-6 sm:p-8 shadow-sm text-center space-y-5">
           <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-50 text-amber-600 ring-1 ring-amber-200">
             <MaterialIcon name="hourglass_top" className="text-[28px]" />
           </div>
@@ -219,6 +339,13 @@ export default function DropshipperApplyPage() {
             {tx("Thank you for applying to the Implesia Mart Dropshipping Partner Program! Our team is verifying your KYC details for")}{" "}
             <span className="font-semibold text-neutral-900">{profile.shopName}</span>.
           </p>
+
+          {/* Review Time Pill */}
+          <div className="inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-4 py-1.5 text-xs font-bold text-amber-900">
+            <MaterialIcon name="schedule" className="text-[16px]" />
+            {reviewTimeText}
+          </div>
+
           <div className="rounded-xl border border-neutral-200 bg-neutral-50 p-4 text-left text-xs space-y-1.5">
             <div className="flex justify-between">
               <span className="text-neutral-500">{tx("Shop Name")}</span>
@@ -239,6 +366,31 @@ export default function DropshipperApplyPage() {
               </span>
             </div>
           </div>
+
+          {/* Next Steps */}
+          <div className="rounded-xl border border-[#2bc0b5]/40 bg-[#d6f7f5]/30 p-4 text-left text-xs space-y-2">
+            <p className="font-bold text-[#0b5e56]">
+              {isBn ? "এরপর কী হবে?" : "What happens next?"}
+            </p>
+            <ol className="list-decimal space-y-1 pl-4 text-neutral-700">
+              <li>
+                {isBn
+                  ? `আমাদের টিম আপনার NID ও পেআউট তথ্য যাচাই করবে (${reviewTimeText})।`
+                  : `Our team verifies your NID and payout details (${reviewTimeText}).`}
+              </li>
+              <li>
+                {isBn
+                  ? "অনুমোদন হলেই নোটিফিকেশন পাবেন এবং আপনার পার্টনার পোর্টাল চালু হয়ে যাবে।"
+                  : "Once approved, you will receive a notification and your partner portal unlocks."}
+              </li>
+              <li>
+                {isBn
+                  ? "এরপর ক্যাটালগ থেকে প্রোডাক্ট যোগ করে নিজের স্টোর লাইভ করতে পারবেন।"
+                  : "Then add products from the catalog, set your prices, and launch your store."}
+              </li>
+            </ol>
+          </div>
+
           <div className="flex justify-center gap-3 pt-2">
             <Link
               href="/"
@@ -248,7 +400,7 @@ export default function DropshipperApplyPage() {
             </Link>
             <Link
               href="/dashboard/messages"
-              className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-semibold text-white hover:bg-indigo-700"
+              className="rounded-xl bg-[#0b5e56] px-4 py-2 text-xs font-semibold text-white hover:bg-[#094c45]"
             >
               {tx("Contact Support")}
             </Link>
@@ -310,9 +462,67 @@ export default function DropshipperApplyPage() {
           </div>
         ) : null}
 
+        {draftRestored ? (
+          <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-xs font-medium text-emerald-800">
+            {isBn
+              ? "আপনার আগের সংরক্ষিত ড্রাফট লোড করা হয়েছে।"
+              : "Your saved application draft has been restored."}
+          </div>
+        ) : null}
+
+        {/* Phase 5B: 3-Step Progress Bar */}
+        <div className="rounded-2xl border border-neutral-200 bg-white p-4 shadow-2xs">
+          <div className="flex items-center justify-between text-xs font-bold text-neutral-700">
+            <span>
+              {isBn ? `ধাপ ${step} / 3` : `Step ${step} of 3`}
+            </span>
+            <span className="text-[11px] font-medium text-neutral-500">
+              {isBn ? "ড্রাফট স্বয়ংক্রিয়ভাবে সংরক্ষিত হয়" : "Draft auto-saved"}
+            </span>
+          </div>
+          <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-neutral-100">
+            <div
+              className="h-full rounded-full bg-[#0b5e56] transition-all duration-300"
+              style={{ width: `${(step / 3) * 100}%` }}
+            />
+          </div>
+          <div className="mt-3 grid grid-cols-3 gap-2 text-[11px]">
+            {(
+              [
+                { n: 1 as const, label: isBn ? "১. শপ ও ইমেইল" : "1. Shop & Email" },
+                { n: 2 as const, label: isBn ? "২. NID যাচাই" : "2. NID KYC" },
+                { n: 3 as const, label: isBn ? "৩. পেআউট" : "3. Payout" },
+              ] as const
+            ).map((s) => (
+              <button
+                key={s.n}
+                type="button"
+                onClick={() => {
+                  if (s.n < step) setStep(s.n);
+                }}
+                className={`rounded-lg px-2 py-1.5 text-center font-semibold transition ${
+                  step === s.n
+                    ? "bg-[#d6f7f5] text-[#0b5e56]"
+                    : s.n < step
+                      ? "bg-emerald-50 text-emerald-700 hover:bg-emerald-100"
+                      : "bg-neutral-50 text-neutral-400"
+                }`}
+              >
+                {s.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
         <form onSubmit={handleSubmit} className="space-y-5">
           {/* Section 1: Shop Identity */}
-          <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs space-y-4">
+          <section
+            className={
+              step === 1
+                ? "rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs space-y-4"
+                : "hidden"
+            }
+          >
             <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
               <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white">
                 1
@@ -436,9 +646,15 @@ export default function DropshipperApplyPage() {
           </section>
 
           {/* Section 2: KYC Verification */}
-          <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs space-y-4">
+          <section
+            className={
+              step === 2
+                ? "rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs space-y-4"
+                : "hidden"
+            }
+          >
             <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0b5e56] text-xs font-bold text-white">
                 2
               </span>
               <div>
@@ -447,6 +663,17 @@ export default function DropshipperApplyPage() {
                   {tx("Your NID details are securely stored and visible only to verification staff.")}
                 </p>
               </div>
+            </div>
+
+            <div className="rounded-xl border border-[#2bc0b5]/50 bg-[#d6f7f5]/35 p-3.5 text-xs text-neutral-700 space-y-1">
+              <p className="font-bold text-[#0b5e56]">
+                {isBn ? "কেন NID প্রয়োজন এবং কীভাবে সংরক্ষণ করা হয়?" : "Why is NID required & how is it protected?"}
+              </p>
+              <p className="leading-relaxed">
+                {isBn
+                  ? "ভুয়া COD অর্ডার প্রতিরোধ ও আপনার ওয়ালেট পেআউট সুরক্ষিত রাখতে একবার NID যাচাই করা হয়। আপনার NID ছবি সম্পূর্ণ প্রাইভেট স্টোরেজে রাখা হয় — কোনো পাবলিক লিংকে কখনোই প্রকাশ করা হয় না।"
+                  : "One-time NID verification protects payouts and prevents fraudulent COD abuse. Your NID photos are stored in private non-public storage and are accessible only to authorized verification staff via short-lived signed links."}
+              </p>
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2">
@@ -512,9 +739,15 @@ export default function DropshipperApplyPage() {
           </section>
 
           {/* Section 3: Payout Account */}
-          <section className="rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs space-y-4">
+          <section
+            className={
+              step === 3
+                ? "rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs space-y-4"
+                : "hidden"
+            }
+          >
             <div className="flex items-center gap-2 border-b border-neutral-100 pb-3">
-              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white">
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-[#0b5e56] text-xs font-bold text-white">
                 3
               </span>
               <div>
@@ -601,18 +834,46 @@ export default function DropshipperApplyPage() {
             </div>
           </section>
 
-          <div className="flex justify-end">
-            <button
-              type="submit"
-              disabled={submitting || uploadingField !== null}
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-indigo-700 disabled:opacity-50"
-            >
-              {submitting
-                ? tx("Submitting...")
-                : profile?.status === "rejected"
-                  ? tx("Update & Reapply")
-                  : tx("Submit Partner Application")}
-            </button>
+          <div className="flex items-center justify-between gap-3">
+            {step > 1 ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setError("");
+                  setStep((prev) => (prev === 3 ? 2 : 1));
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-300 bg-white px-4 py-2.5 text-xs font-bold text-neutral-700 hover:bg-neutral-50"
+              >
+                <MaterialIcon name="arrow_back" className="text-[16px]" />
+                {isBn ? "আগের ধাপ" : "Back"}
+              </button>
+            ) : (
+              <span />
+            )}
+
+            {step < 3 ? (
+              <button
+                type="button"
+                disabled={uploadingField !== null}
+                onClick={handleNextStep}
+                className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b5e56] px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#094c45] disabled:opacity-50"
+              >
+                {isBn ? "পরবর্তী ধাপ" : "Next Step"}
+                <MaterialIcon name="arrow_forward" className="text-[16px]" />
+              </button>
+            ) : (
+              <button
+                type="submit"
+                disabled={submitting || uploadingField !== null}
+                className="inline-flex items-center gap-2 rounded-xl bg-[#0b5e56] px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#094c45] disabled:opacity-50"
+              >
+                {submitting
+                  ? tx("Submitting...")
+                  : profile?.status === "rejected"
+                    ? tx("Update & Reapply")
+                    : tx("Submit Partner Application")}
+              </button>
+            )}
           </div>
         </form>
       </div>

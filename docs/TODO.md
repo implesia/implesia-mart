@@ -40,6 +40,9 @@ Open items found in the code and in recent work. Remove an item when it is done.
 ## Done (not live) — Phase 5A Bangla-first public dropshipping landing (`feat/p5a-landing`, 2026-12-02)
 
 - Rebuilt `/dropshipping` as a Bangla-first mobile-friendly landing page with `বাংলা / EN` switch, 6 honest steps (live admin review-time text), Implesia vs Partner comparison, Auto Order Transfer explanation, safe Earnings Calculator + live catalog preview, Free/Paid feature grid, Launch Mode / TBD plans, live payout timeline, real-only Trust section, FAQ JSON-LD, `hreflang`, dedicated OG image, and `/dropshipping` in `sitemap.ts`. Ship with backend `feat/p5a-landing` (migration `0128`).
+## Done (not live) — Phase 5B storefront dropshipping nav, home strip & 3-step apply (`feat/p5b-nav-signup`, 2026-12-02)
+
+- Non-duplicating built-in `"ড্রপশিপিং"` link in desktop/mobile header and `"আমাদের সাথে ব্যবসা করুন"` footer section (CMS untouched), admin-toggleable `<HomeDualStrip />` below hero, dual-path `/register` + `/login?next=/dropshipper/apply` banner, and 3-step `/dropshipper/apply` wizard with NID privacy note, draft save & pending review-time screen. Ship with backend `feat/p5b-nav-signup` (migration `0128`).
 
 ## Done (not live) — Phase 2 email password reset & verification UI (2026-12-02)
 

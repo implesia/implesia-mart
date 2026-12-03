@@ -223,6 +223,7 @@ export type PublicDropshippingSettings = {
   calc_example_profit_max?: number;
   active_catalog_count?: number;
   active_partners_count?: number | null;
+  show_home_dual_strip?: boolean;
   payout_methods: string[];
 };
 
@@ -248,6 +249,7 @@ export const DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS: PublicDropshippingSettings = 
   calc_example_profit_max: 350,
   active_catalog_count: 0,
   active_partners_count: null,
+  show_home_dual_strip: true,
   payout_methods: ["bkash", "nagad", "bank"],
 };
 

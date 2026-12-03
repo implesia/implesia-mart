@@ -7,6 +7,11 @@ import { Suspense, useEffect, useState, type FormEvent } from "react";
 import { Container } from "../_components/common/container";
 import { MaterialIcon } from "../_components/common/material-icon";
 import { useCustomerAuth } from "../_providers/customer-auth-provider";
+import {
+  isDropshipperApplyNext,
+  resolveSignupDestination,
+  type SignupIntent,
+} from "@/lib/dropshipper-storefront/nav-injection";
 import { useI18n } from "@/lib/i18n/provider";
 import { MartApiError } from "@/lib/mart-api/products";
 
@@ -15,10 +20,18 @@ const BD_PHONE_REGEX = /^(?:\+?880|880)?01[3-9]\d{8}$/;
 function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const nextUrl = searchParams.get("next") || "/dashboard";
+  const rawNext = searchParams.get("next");
+  const initialIntent: SignupIntent =
+    searchParams.get("intent") === "dropshipper" || isDropshipperApplyNext(rawNext)
+      ? "dropshipper"
+      : "buyer";
 
   const { register, isAuthenticated, isLoading } = useCustomerAuth();
-  const { t, errorText, tx } = useI18n();
+  const { t, errorText, tx, locale } = useI18n();
+  const isBn = locale !== "en";
+
+  const [intent, setIntent] = useState<SignupIntent>(initialIntent);
+  const nextUrl = resolveSignupDestination(intent, rawNext);
 
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
@@ -62,6 +75,15 @@ function RegisterForm() {
     }
 
     if (!validatePhone(phone)) {
+      return;
+    }
+
+    if (intent === "dropshipper" && !email.trim()) {
+      setError(
+        isBn
+          ? "ড্রপশিপার আবেদন করতে ইমেইল ঠিকানা আবশ্যক।"
+          : "An email address is required for dropshipper signup.",
+      );
       return;
     }
 
@@ -113,6 +135,44 @@ function RegisterForm() {
         </p>
       </div>
 
+      {/* Phase 5B: Two-Path Intent Switcher */}
+      <div
+        role="group"
+        aria-label={isBn ? "অ্যাকাউন্টের ধরন" : "Account purpose"}
+        className="mt-5 grid grid-cols-2 gap-2 rounded-xl bg-neutral-100 p-1 dark:bg-white/5"
+      >
+        <button
+          type="button"
+          onClick={() => setIntent("buyer")}
+          className={`rounded-lg px-2.5 py-2 text-xs font-bold transition ${
+            intent === "buyer"
+              ? "bg-white text-neutral-950 shadow-xs dark:bg-neutral-800 dark:text-white"
+              : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400"
+          }`}
+        >
+          {isBn ? "আমি কিনতে চাই" : "I want to buy"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setIntent("dropshipper")}
+          className={`rounded-lg px-2.5 py-2 text-xs font-bold transition ${
+            intent === "dropshipper"
+              ? "bg-[#0b5e56] text-white shadow-xs"
+              : "text-neutral-600 hover:text-neutral-900 dark:text-neutral-400"
+          }`}
+        >
+          {isBn ? "আমি ড্রপশিপার হতে চাই" : "I want to dropship"}
+        </button>
+      </div>
+
+      {intent === "dropshipper" ? (
+        <div className="mt-3 rounded-xl border border-[#2bc0b5]/50 bg-[#d6f7f5]/40 px-3.5 py-2.5 text-xs text-[#0b5e56]">
+          {isBn
+            ? "অ্যাকাউন্ট তৈরির পর সরাসরি ড্রপশিপার আবেদন ফর্মে চলে যাবেন (ইমেইল আবশ্যক)।"
+            : "After signup, you will continue directly to the dropshipper application form (email required)."}
+        </div>
+      ) : null}
+
       {/* Error Alert */}
       {error ? (
         <div
@@ -125,7 +185,7 @@ function RegisterForm() {
       ) : null}
 
       {/* Form */}
-      <form onSubmit={(e) => void handleSubmit(e)} className="mt-6 space-y-4">
+      <form onSubmit={(e) => void handleSubmit(e)} className="mt-5 space-y-4">
         {/* Full Name */}
         <div>
           <label

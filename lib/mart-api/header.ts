@@ -1,6 +1,7 @@
 import { cache } from "react";
 import { unstable_rethrow } from "next/navigation";
 
+import { withDropshippingHeaderItem } from "@/lib/dropshipper-storefront/nav-injection";
 import {
   DEFAULT_HEADER_ITEMS,
   navItemsToShow,
@@ -48,7 +49,7 @@ async function readError(response: Response, fallback: string) {
   return fallback;
 }
 
-const builtIn = (): HeaderConfig => ({ items: [...DEFAULT_HEADER_ITEMS] });
+const builtIn = (): HeaderConfig => ({ items: withDropshippingHeaderItem(DEFAULT_HEADER_ITEMS) });
 
 /**
  * The live top menu and logo. Always fetched fresh (`no-store`, no edge or KV cache), so a saved
@@ -68,7 +69,7 @@ export const listPublicHeader = cache(async (): Promise<HeaderConfig> => {
     const body = toAdmin((await response.json()) as ApiHeader);
     const src = mediaUrl(body.logoSrc);
     return {
-      items: navItemsToShow(body.items),
+      items: withDropshippingHeaderItem(navItemsToShow(body.items)),
       logo: src ? { src, alt: body.logoAlt || "Logo" } : undefined,
     };
   } catch (error) {
