@@ -1,3 +1,12 @@
+# Phase 6A — Admin Dropshipping Automation (`feat/p6a-admin-automation`, 2026-12-02)
+
+- Added `/admin/dropshipping/pricing` for bulk dropship pricing rules (`Cost + X%` / `Retail - Y%`, min sell %, rounding, missing-cost warnings, diff preview, and one-click undo).
+- Added `<PayoutBatchToolbar>` on `/admin/dropshipping/payouts` for pending `.xlsx` export and bulk mark-paid (manual TrxIDs or `.xlsx` upload with preview).
+- Added `Cancel %` + advisory `Auto-Transfer Eligible` pill on `/admin/dropshipping/partners`, `Call to Confirm` flag on `/admin/orders`, and bilingual helper text + risk controls on `/admin/dropshipping/settings`.
+- Cross-repo: ship with backend `feat/p6a-admin-automation` (migration `0128`).
+
+---
+
 # Phase 2 — Email Password Reset & Verification UI (`feat/p2-email-password-reset`, 2026-12-02)
 
 - Added `/forgot-password`, `/reset-password`, and `/verify-email` backed by same-origin `/api/customer/*` BFF proxy routes.

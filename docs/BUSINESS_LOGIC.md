@@ -26,6 +26,16 @@ Code: `app/(client)/login/page.tsx`, `app/(client)/forgot-password/page.tsx`, `a
 - `/dashboard` shows a banner for users without an email on file (linking to `/dashboard/profile`) or with an unverified email (one-click "Send Verification Link").
 - `/register` recommends adding an email for self-service password recovery; `/dropshipper/apply` requires a valid email address before submitting.
 
+## Admin Dropshipping Automation & Risk UI (Phase 6A)
+
+Code: `lib/mart-api/admin-dropship-automation.ts`, `app/admin/dropshipping/pricing/page.tsx`, `app/admin/dropshipping/payouts/_components/payout-batch-toolbar.tsx`, `app/admin/dropshipping/partners/page.tsx`, `app/admin/dropshipping/settings/page.tsx`, `app/admin/orders/_components/orders-list.tsx`.
+
+- `/admin/dropshipping/pricing` previews wholesale (`Cost + X%` or `Retail - Y%`) and min-sell diffs with missing-cost warnings before applying, and supports one-click undo of any recorded batch plus bulk enable/disable dropshipping.
+- `/admin/dropshipping/payouts` exports pending payouts to `.xlsx` (bKash/Nagad/Rocket/Bank + blank `trx_id`) and supports Bulk Mark Paid via manual per-row TrxID entry or `.xlsx` upload with row-by-row validation preview.
+- `/admin/dropshipping/partners` shows `RTO %`, `Cancel %`, and an advisory `Auto-Transfer Eligible` pill (never auto-enables auto-forward).
+- `/admin/orders` Order Desk shows an amber `Call to Confirm` flag on the first N orders of new partners.
+- `/admin/dropshipping/settings` provides bilingual (EN/BN) helper text (`DROPSHIPPING_SETTING_HELPERS`) for every setting and an optional Auto-Suspend threshold (default OFF, with Dry-Run Risk Check).
+
 ## Badges
 
 Code: `lib/mart-api/badge-rules.ts`, `lib/mart-api/badges.ts`, `app/admin/badges/`.

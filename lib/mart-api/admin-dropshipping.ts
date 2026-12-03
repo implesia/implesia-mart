@@ -25,6 +25,12 @@ export type DropshippingSettings = {
   rtoFixedFee: number;
   platformFeePercent: number;
   packagingFeeFlat: number;
+  autoForwardEligibleMinDelivered: number;
+  autoForwardEligibleMaxRtoPercent: number;
+  autoSuspendEnabled: boolean;
+  autoSuspendMinOrders: number;
+  autoSuspendMaxRtoPercent: number;
+  newPartnerCallConfirmOrders: number;
   updatedAt: string;
 };
 
@@ -88,6 +94,9 @@ export type AdminDropshipperPartner = {
   storeSlug: string | null;
   storePublished: boolean;
   storePublishedAt: string | null;
+  cancelledCount: number;
+  cancelRate: number;
+  autoForwardEligible: boolean;
 };
 
 export type AdminDropshipperListResponse = {
@@ -191,6 +200,12 @@ function mapSettings(raw: Record<string, unknown>): DropshippingSettings {
     rtoFixedFee: Number(raw.rto_fixed_fee ?? 130),
     platformFeePercent: Number(raw.platform_fee_percent ?? 0),
     packagingFeeFlat: Number(raw.packaging_fee_flat ?? 0),
+    autoForwardEligibleMinDelivered: Number(raw.auto_forward_eligible_min_delivered ?? 5),
+    autoForwardEligibleMaxRtoPercent: Number(raw.auto_forward_eligible_max_rto_percent ?? 20),
+    autoSuspendEnabled: Boolean(raw.auto_suspend_enabled),
+    autoSuspendMinOrders: Number(raw.auto_suspend_min_orders ?? 10),
+    autoSuspendMaxRtoPercent: Number(raw.auto_suspend_max_rto_percent ?? 45),
+    newPartnerCallConfirmOrders: Number(raw.new_partner_call_confirm_orders ?? 3),
     updatedAt: String(raw.updated_at ?? ""),
   };
 }
@@ -245,6 +260,9 @@ export function mapAdminDropshipperPartner(raw: Record<string, unknown>): AdminD
       typeof raw.store_published_at === "string" && raw.store_published_at
         ? raw.store_published_at
         : null,
+    cancelledCount: Number(raw.cancelled_count ?? 0),
+    cancelRate: Number(raw.cancel_rate ?? 0),
+    autoForwardEligible: Boolean(raw.auto_forward_eligible),
   };
 }
 
@@ -336,6 +354,24 @@ export async function updateAdminDropshippingSettings(
   if (patch.rtoFixedFee !== undefined) payload.rto_fixed_fee = patch.rtoFixedFee;
   if (patch.platformFeePercent !== undefined) payload.platform_fee_percent = patch.platformFeePercent;
   if (patch.packagingFeeFlat !== undefined) payload.packaging_fee_flat = patch.packagingFeeFlat;
+  if (patch.autoForwardEligibleMinDelivered !== undefined) {
+    payload.auto_forward_eligible_min_delivered = patch.autoForwardEligibleMinDelivered;
+  }
+  if (patch.autoForwardEligibleMaxRtoPercent !== undefined) {
+    payload.auto_forward_eligible_max_rto_percent = patch.autoForwardEligibleMaxRtoPercent;
+  }
+  if (patch.autoSuspendEnabled !== undefined) {
+    payload.auto_suspend_enabled = patch.autoSuspendEnabled;
+  }
+  if (patch.autoSuspendMinOrders !== undefined) {
+    payload.auto_suspend_min_orders = patch.autoSuspendMinOrders;
+  }
+  if (patch.autoSuspendMaxRtoPercent !== undefined) {
+    payload.auto_suspend_max_rto_percent = patch.autoSuspendMaxRtoPercent;
+  }
+  if (patch.newPartnerCallConfirmOrders !== undefined) {
+    payload.new_partner_call_confirm_orders = patch.newPartnerCallConfirmOrders;
+  }
 
   const raw = await requestJson<Record<string, unknown>>(
     "/api/v1/admin/dropshipping/settings",

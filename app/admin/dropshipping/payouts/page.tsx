@@ -28,6 +28,8 @@ import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/provider";
 
+import { PayoutBatchToolbar } from "./_components/payout-batch-toolbar";
+
 const TABS: { value: PayoutRequestStatus; label: string }[] = [
   { value: "pending", label: "Pending" },
   { value: "paid", label: "Paid" },
@@ -161,6 +163,18 @@ export default function AdminDropshippingPayoutsPage() {
       <AdminPageHeader
         title={tx("Payout Requests")}
         description={tx("Process partner withdrawals via bKash, Nagad, Rocket, or Bank and record TrxIDs.")}
+        action={
+          <PayoutBatchToolbar
+            selectedPayouts={items.filter((i) => selection.selectedIds.has(i.id))}
+            canWrite={canWrite}
+            onCompleted={(msg) => {
+              setToast(msg);
+              selection.clear();
+              reload();
+              setTimeout(() => setToast(""), 4500);
+            }}
+          />
+        }
       />
 
       {toast ? (

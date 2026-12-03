@@ -2,6 +2,16 @@
 
 Newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 6A — Admin Dropshipping Automation: Bulk Pricing Rules + Undo, Payout Batches (.xlsx), Eligibility & Risk UI (`feat/p6a-admin-automation`, 2026-12-02).**
+  - Added `/admin/dropshipping/pricing` (`app/admin/dropshipping/pricing/page.tsx`): bulk pricing rules (`Cost + X%` or `Retail - Y%`, optional `Min Sell %`, rounding `৳1/5/10/50/100`, bulk enable/disable) for categories or selected products, diff preview with missing-cost warnings, and recent batches with one-click Undo.
+  - Added `<PayoutBatchToolbar>` (`app/admin/dropshipping/payouts/_components/payout-batch-toolbar.tsx`) mounted in `/admin/dropshipping/payouts`: one-click pending `.xlsx` export (bKash/Nagad/Rocket/Bank columns) + Bulk Mark Paid modal supporting both manual per-row TrxIDs and `.xlsx` upload with row-by-row validation preview before confirm.
+  - Enhanced `/admin/dropshipping/partners` (`app/admin/dropshipping/partners/page.tsx`) with `RTO %`, `Cancel %`, and advisory `Auto-Transfer Eligible` pill (never auto-enables auto-forward).
+  - Enhanced Admin Order Desk (`app/admin/orders/_components/orders-list.tsx`, `lib/mart-api/orders.ts`) with amber `Call to Confirm` flag on the first N orders of new partners.
+  - Enhanced `/admin/dropshipping/settings` (`app/admin/dropshipping/settings/page.tsx`) with Eligibility, Auto-Suspend (default OFF + Dry-Run Risk Check button), New-Partner Call-to-Confirm controls, link to Bulk Pricing Rules, and bilingual EN/BN helper text (`DROPSHIPPING_SETTING_HELPERS`) for every dropshipping setting.
+  - Added typed client `lib/mart-api/admin-dropship-automation.ts` and unit test `tests/p6a-admin-automation.test.ts`.
+  - Files touched: `lib/mart-api/admin-dropship-automation.ts`, `lib/mart-api/admin-dropshipping.ts`, `lib/mart-api/orders.ts`, `app/admin/dropshipping/pricing/page.tsx`, `app/admin/dropshipping/payouts/_components/payout-batch-toolbar.tsx`, `app/admin/dropshipping/payouts/page.tsx`, `app/admin/dropshipping/partners/page.tsx`, `app/admin/dropshipping/settings/page.tsx`, `app/admin/orders/_components/orders-list.tsx`, `tests/p6a-admin-automation.test.ts`, `docs/CHANGELOG.md`, `docs/BUSINESS_LOGIC.md`, `docs/TODO.md`, `docs/HANDOFF.md`.
+  - Backend (`implesia-mart-backend`): `feat/p6a-admin-automation` (migration `0128_p6a_admin_automation.py`, 9 automation endpoints under `/api/v1/admin/dropshipping`, partner `cancel_rate`/`auto_forward_eligible`, and order `call_to_confirm_flag`).
+
 - **Phase 2 — Email Password Reset, Email Verification & Required Partner Email UI (2026-12-02).**
   - Added customer BFF proxy routes: `POST /api/customer/forgot-password`, `GET /api/customer/reset-password/validate`, `POST /api/customer/reset-password` (clears customer cookies on success), `POST /api/customer/email/send-verification`, and `POST /api/customer/verify-email`.
   - Added typed API helpers (`forgotCustomerPassword`, `validateResetPasswordToken`, `resetCustomerPassword`, `sendCustomerEmailVerification`, `verifyCustomerEmail`) in `lib/mart-api/customer.ts` and mapped `emailVerifiedAt` in `lib/auth/customer-bff.ts`.
