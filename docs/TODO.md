@@ -22,6 +22,10 @@ Open items found in the code and in recent work. Remove an item when it is done.
 - Dynamic RBAC module permissions & custom staff roles (`0106`–`0108`), Customer Phone Report & Courier Fraud Check (`0109`), Real-Time WebSocket + Live Communication UI (`0110`), and Web Push Notifications (`0111`).
 - Checkout Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`), Meta CAPI match quality, Orders Desk, Coupons, and Home SEO settings.
 
+## Done — dropshipper BFF allowlist (2026-12-03)
+
+- `notification-preferences` and `onboarding` are on the `/api/dropshipper/*` allowlist, so the notifications page and the dashboard checklist reach the Mart API instead of a BFF 404.
+
 ## Done (not live) — Phase 3A dropshipping sidebar badges & notification preferences (2026-12-02)
 
 - Added live admin dropshipping sidebar badges (`GET /api/v1/admin/dropshipping/badges`, realtime `dropshipping.alert` refresh) and `/dropshipper/notifications` partner notification preferences page (money & security locked ON). Ship with backend `feat/p3a-notifications`.

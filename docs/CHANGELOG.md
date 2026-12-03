@@ -2,6 +2,12 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Fix dropshipper BFF allowlist for notification preferences and onboarding (2026-12-03).**
+  - `GET`/`PATCH /api/dropshipper/notification-preferences` and `GET`/`POST /api/dropshipper/onboarding`, `/onboarding/dismiss`, `/onboarding/mark-shared` were rejected with 404 by `app/api/dropshipper/[...path]/route.ts` because those prefixes were missing from the allowlist. The partner notifications page and the dashboard checklist never reached the Mart API.
+  - The allowlist now lives in `lib/dropshipper/bff-allowlist.ts` and includes `notification-preferences` and `onboarding`. Unknown prefixes and path traversal still return null (404).
+  - Files touched: `lib/dropshipper/bff-allowlist.ts`, `app/api/dropshipper/[...path]/route.ts`, `tests/dropshipper-bff-allowlist.test.ts`, `docs/CHANGELOG.md`, `docs/API.md`, `docs/BUSINESS_LOGIC.md`, `docs/TODO.md`.
+  - Backend (`implesia-mart-backend`): no new endpoint. These calls already expect `GET`/`PATCH /api/v1/dropshipper/notification-preferences` and `GET`/`POST /api/v1/dropshipper/onboarding`, `/onboarding/dismiss`, `/onboarding/mark-shared`.
+
 - **Phase 3B — Admin Scheduler & Plan Expiry UI, Partner Order-Hold Banner & Storefront Checkout Hold (2026-12-02).**
   - Added `/admin/dropshipping/scheduler` (`app/admin/dropshipping/scheduler/page.tsx`) and linked it under Dropshipping in `app/admin/_config/nav.ts`: configure post-grace expiry policy (`downgrade_to_free` vs `hold_new_orders`), grace days, reminder days CSV, pending-partner remind & auto-cancel hours, Launch Free Mode, enable/disable & schedule each background job (Asia/Dhaka), trigger manual **Run Now**, and inspect recent job run history.
   - Extended `lib/mart-api/admin-dropshipping.ts` (`getAdminSchedulerJobs`, `updateAdminSchedulerJob`, `triggerAdminSchedulerJob`, plus Phase 3B settings fields), `lib/mart-api/dropshipper-hybrid.ts` (`order_hold_active` on `EffectivePlan` & `DropshipperSubscription`), and `lib/mart-api/public-stores.ts` (`orders_on_hold` on `PublicStorefront`).

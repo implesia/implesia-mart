@@ -449,7 +449,9 @@ All routes go through `/api/proxy` via `lib/mart-api/steadfast.ts` (`authorizedF
 
 ## Dropshipper Private KYC / NID Routes (Phase 0B)
 
-- **Partner BFF (`/api/dropshipper/*` via `lib/mart-api/dropshipper.ts`):**
+- **Partner BFF (`/api/dropshipper/*` via `lib/mart-api/dropshipper.ts` and `lib/mart-api/dropshipper-portal-ux.ts`):** the catch-all allowlist (`lib/dropshipper/bff-allowlist.ts`) forwards `notification-preferences` and `onboarding` in addition to the older prefixes (`apply`, `me`, `profile`, `catalog`, `orders`, `fraud-check`, `wallet`, `payouts`, `topups`, `store`, `external-products`, `incomplete-orders`, `analytics`, `billing`). Anything else is 404.
+  - `GET`/`PATCH /api/dropshipper/notification-preferences` → `GET`/`PATCH /api/v1/dropshipper/notification-preferences`.
+  - `GET /api/dropshipper/onboarding`, `POST /api/dropshipper/onboarding/dismiss`, `POST /api/dropshipper/onboarding/mark-shared` → the same paths under `/api/v1/dropshipper/`.
   - `POST /api/dropshipper/profile/upload` → `POST /api/v1/dropshipper/profile/upload` (returns `{ field, url, upload_token, preview_url, expires_at }`; `url` is `null` for `nid_front`/`nid_back`, `preview_url` is a short-lived signed URL).
   - `POST /api/dropshipper/apply` → `POST /api/v1/dropshipper/apply` (sends `nid_front_token`, `nid_back_token` — never public NID URLs).
   - `GET /api/dropshipper/me/nid-urls` → `GET /api/v1/dropshipper/me/nid-urls` (owner-only short-lived signed URLs `<= 600s`).
