@@ -7,37 +7,7 @@ import {
   forbiddenCustomerResponse,
   proxyCustomerRequest,
 } from "@/lib/auth/customer-bff";
-
-const ALLOWED_PATH_PREFIXES = [
-  "apply",
-  "me",
-  "profile",
-  "catalog",
-  "orders",
-  "fraud-check",
-  "wallet",
-  "payouts",
-  "topups",
-  "store",
-  "external-products",
-  "incomplete-orders",
-  "analytics",
-  "billing",
-] as const;
-
-function resolveAllowedPath(segments: string[] | undefined): string | null {
-  if (!segments || segments.length === 0) return null;
-  for (const seg of segments) {
-    if (!seg || seg === "." || seg === ".." || seg.includes("\\") || seg.includes("/")) {
-      return null;
-    }
-  }
-  const head = segments[0];
-  if (!ALLOWED_PATH_PREFIXES.includes(head as (typeof ALLOWED_PATH_PREFIXES)[number])) {
-    return null;
-  }
-  return `/api/v1/dropshipper/${segments.map(encodeURIComponent).join("/")}`;
-}
+import { resolveDropshipperBackendPath } from "@/lib/dropshipper/bff-allowlist";
 
 async function handle(
   request: Request,
@@ -48,7 +18,7 @@ async function handle(
   }
 
   const { path } = await context.params;
-  const backendPath = resolveAllowedPath(path);
+  const backendPath = resolveDropshipperBackendPath(path);
   if (!backendPath) {
     return NextResponse.json(
       { error: { message: "Not found" } },
