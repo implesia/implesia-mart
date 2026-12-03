@@ -1,3 +1,13 @@
+# Phase 6B — Customer Self-Service, Returns Queue & Tier Display (`feat/p6b-customer-feed`, 2026-12-02)
+
+- Customer `/dashboard/orders`: self-cancel modal on `"new"` orders, return/replacement modal with private photo upload on `"delivered"` orders (status badge, no automatic refunds), and `"আবার কিনুন"` reorder syncing live-priced items into cart.
+- Admin `/admin/orders/returns`: Returns Queue with status filters, signed evidence photo previews, admin note, and Approve/Complete/Reject controls (no automatic refunds).
+- Product pages: display best 2 quantity-discount tiers initially + `"আরও"`/`"more"` toggle (display only; pricing logic unchanged).
+- Consolidated dropshipping rules added to `docs/BUSINESS_LOGIC.md`.
+- Cross-repo: ship with backend `feat/p6b-customer-feed` (migration `0128`, `GET /api/v1/feeds/products.xml`).
+
+---
+
 # Phase 2 — Email Password Reset & Verification UI (`feat/p2-email-password-reset`, 2026-12-02)
 
 - Added `/forgot-password`, `/reset-password`, and `/verify-email` backed by same-origin `/api/customer/*` BFF proxy routes.

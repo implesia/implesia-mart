@@ -2,6 +2,16 @@
 
 Newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 6B — Customer Self-Service UI, Admin Returns Queue, Best-2-Tiers Display & Consolidated Docs (2026-12-02).**
+  - Added customer BFF proxy routes: `POST /api/customer/orders/[number]/cancel`, `POST /api/customer/orders/[number]/reorder`, `POST /api/customer/orders/[number]/return`, `GET /api/customer/returns`, and `POST /api/customer/returns/upload-photo`.
+  - Added typed API helpers in `lib/mart-api/customer.ts` and admin return queue helpers in `lib/mart-api/orders.ts`.
+  - Updated `/dashboard/orders` (`app/(client)/dashboard/orders/page.tsx`) with **Self-Cancel** modal (`"new"` orders, reason required), **Return / Replacement** modal (`"delivered"` orders, private photo uploads, status badge, no automatic refunds), and **"আবার কিনুন"** (Buy Again) button syncing live-priced items into the cart.
+  - Added Admin **Returns Queue** page (`/admin/orders/returns`) and sidebar navigation entry in `app/admin/_config/nav.ts` (approve/reject/complete with admin note, signed photo thumbnails, no automatic refunds).
+  - Updated quantity-discount display on product pages (`app/(client)/products/_lib/tier-display.ts`, `app/(client)/products/_components/product-info.tsx`) to show the **best 2 tiers** + `"আরও"` / `"more"` toggle (display only; pricing logic untouched).
+  - Added EN + BN phrases in `lib/i18n/phrases.ts`, unit tests in `tests/p6b-customer-feed.test.ts`, and consolidated dropshipping rules in `docs/BUSINESS_LOGIC.md`.
+  - Files touched: `app/api/customer/orders/[number]/cancel/route.ts`, `app/api/customer/orders/[number]/reorder/route.ts`, `app/api/customer/orders/[number]/return/route.ts`, `app/api/customer/returns/route.ts`, `app/api/customer/returns/upload-photo/route.ts`, `lib/mart-api/customer.ts`, `lib/mart-api/orders.ts`, `app/(client)/dashboard/orders/page.tsx`, `app/admin/orders/returns/page.tsx`, `app/admin/_config/nav.ts`, `app/(client)/products/_lib/tier-display.ts`, `app/(client)/products/_components/product-info.tsx`, `lib/i18n/phrases.ts`, `tests/p6b-customer-feed.test.ts`, `docs/CHANGELOG.md`, `docs/BUSINESS_LOGIC.md`, `docs/TODO.md`, `docs/HANDOFF.md`.
+  - Backend (`implesia-mart-backend`): migration `0128_p6b_customer_feed.py`, self-cancel/return/reorder endpoints, private return photo storage, admin returns queue, and `GET /api/v1/feeds/products.xml`.
+
 - **Phase 2 — Email Password Reset, Email Verification & Required Partner Email UI (2026-12-02).**
   - Added customer BFF proxy routes: `POST /api/customer/forgot-password`, `GET /api/customer/reset-password/validate`, `POST /api/customer/reset-password` (clears customer cookies on success), `POST /api/customer/email/send-verification`, and `POST /api/customer/verify-email`.
   - Added typed API helpers (`forgotCustomerPassword`, `validateResetPasswordToken`, `resetCustomerPassword`, `sendCustomerEmailVerification`, `verifyCustomerEmail`) in `lib/mart-api/customer.ts` and mapped `emailVerifiedAt` in `lib/auth/customer-bff.ts`.

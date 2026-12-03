@@ -259,3 +259,22 @@ Code: `lib/mart-api/public-stores.ts`, `lib/mart-api/dropshipper-store.ts`, `lib
 - **Owner-only draft preview:** While a store is in Draft, all Open / View Store / Live Store buttons display **Preview (draft)** and open `/preview/store/{slug}` (authenticated server-side to `/api/v1/dropshipper/store/preview*`, `robots: noindex, nofollow`, no tracking pixels, 404 to non-owners). Public `/s/{slug}` stays 404 until published.
 - **Public loader error separation:** `getPublicStorefrontResult` returns `not_found` only on HTTP `404`. Historical slugs (`301`) redirect permanently to `/s/{targetSlug}` preserving subpaths. Upstream `5xx` and timeouts log to `console.error` (no secrets) and render the retryable bilingual `StoreErrorView` — never "Not Found".
 - **Admin diagnostic & partner overview:** `/admin/dropshipping/partners` and `/admin/dropshipping/partners/[id]` display the read-only `StorefrontDiagnosticCard`, `store.slug`, `Draft`/`Live`, Asia/Dhaka `published_at`, and `/s/{store.slug}` link.
+
+## Consolidated Dropshipping Rules Reference (Phases 0–6)
+
+Single-place reference for all active dropshipping rules (mirroring backend `docs/BUSINESS_LOGIC.md`):
+
+- **Order Routing & Auto Order Transfer:** When `auto_forward_orders` is ON and shared guards pass, storefront orders route to Implesia immediately (`sent_to_implesia`, `auto-forwarded`, single DROPSHIP alert). When OFF or admin-locked OFF (`auto_forward_locked`), orders stay `pending_partner` (marked `DO NOT PACK` in Admin Orders List, 0 Implesia alerts) until the partner clicks Confirm & Send (`partner-confirmed`).
+- **Plans, History, Reminders & Hold:** Partners manage Free/Paid plans and view billing history in the portal. Scheduled bilingual expiry reminders warn before expiration; expired paid plans enter `hold` (blocking storefront publish and auto-forward until renewed).
+- **Wallet, Payouts & Reports:** Profits unlock after `payout_unlock_days` (and `require_cod_reconciled` when enabled). Manual payouts (bKash/Nagad/Bank) enforce `min_withdrawal_amount`. Partner & admin reports show delivered revenue, wholesale cost, net profit, RTO rate, ad spend ROI, and live stock without exposing retail cost prices.
+
+## Customer Self-Service, Product Feed & Quantity-Tier Display (Phase 6B)
+
+Code: `app/api/customer/orders/[number]/{cancel,reorder,return}/route.ts`, `app/api/customer/returns/{route.ts,upload-photo/route.ts}`, `lib/mart-api/customer.ts`, `lib/mart-api/orders.ts`, `app/(client)/dashboard/orders/page.tsx`, `app/admin/orders/returns/page.tsx`, `app/(client)/products/_lib/tier-display.ts`, `app/(client)/products/_components/product-info.tsx`.
+
+- **Self-Cancel:** Customers can cancel their own `"new"` orders from `/dashboard/orders` with a required reason; backend routes through canonical `order_service.update_order`.
+- **Return / Replacement Requests:** Delivered orders within `RETURN_WINDOW_DAYS` (default 3) show a Return / Replacement modal with type selector, reason, and private evidence photo upload (never public URLs). Submitted requests appear in Admin → Orders → **Returns Queue** (`/admin/orders/returns`) and trigger an admin Telegram alert. **No automatic refunds are issued.**
+- **Reorder ("আবার কিনুন"):** Adds published, in-stock items from past orders into the cart at current live prices and reports any out-of-stock/unavailable skipped items.
+- **Quantity-Discount Display:** Product pages (`product-info.tsx`) display the **best 2 tiers** initially plus an `"আরও"` / `"more"` toggle when more than 2 tiers exist. Display only; pricing calculation logic in `lib/mart-api/pricing.ts` is unchanged.
+- **Product XML Feed:** Backend exposes `GET /api/v1/feeds/products.xml` (published, in-stock, clean titles, BDT + `sale_price`, 60s cached) for Meta Commerce Manager and Google Merchant Center.
+
