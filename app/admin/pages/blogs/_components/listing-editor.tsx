@@ -18,6 +18,7 @@ import {
   useBlogNav,
   useReturnFocus,
 } from "./blog-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = BlogListing;
 
@@ -36,6 +37,7 @@ function draftFrom(listing: BlogListing): Draft {
 }
 
 export function BlogListingEditor() {
+  const { tx } = useI18n();
   const [count, setCount] = useState(0);
   const [listing, setListing] = useState<BlogListing | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -104,14 +106,14 @@ export function BlogListingEditor() {
       <div className="min-w-0 space-y-4">
         <BlogHeader
           sectionId="listing"
-          title="Listing"
-          description="Headings, empty state, and card labels."
+          title={tx("Listing")}
+          description={tx("Headings, empty state, and card labels.")}
           editLabel="Edit listing"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
         <p className="text-sm text-neutral-600">
-          {loadError || "Loading the listing…"}
+          {loadError || tx("Loading the listing…")}
         </p>
       </div>
     );
@@ -121,20 +123,20 @@ export function BlogListingEditor() {
     <div className="min-w-0 space-y-4">
       <BlogHeader
         sectionId="listing"
-        title="Listing"
-        description="Headings, empty state, and card labels."
+        title={tx("Listing")}
+        description={tx("Headings, empty state, and card labels.")}
         editLabel="Edit listing"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <BlogCard
         headingId="blog-listing-card"
-        title="Listing"
+        title={tx("Listing")}
         description={
           listing.isActive === false
             ? "The list heading is hidden. Articles still show."
@@ -144,19 +146,19 @@ export function BlogListingEditor() {
       >
         <div className="rounded-2xl bg-white p-4 ring-1 ring-neutral-200">
           <p className="text-base font-semibold text-neutral-950">
-            {listing.heading.trim() || "Heading"}
+            {listing.heading.trim() || tx("Heading")}
           </p>
           <p className="mt-1 text-sm text-neutral-500">
             {count}
             {listing.countSuffix}
           </p>
           <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-            <Row label="All filter" value={listing.allLabel} />
-            <Row label="Featured" value={listing.featuredLabel} />
-            <Row label="Read" value={listing.readLabel} />
-            <Row label="Read time" value={listing.readSuffix} />
-            <Row label="Empty" value={listing.emptyMessage} />
-            <Row label="Filters" value={listing.tabsLabel} />
+            <Row label={tx("All filter")} value={listing.allLabel} />
+            <Row label={tx("Featured")} value={listing.featuredLabel} />
+            <Row label={tx("Read")} value={listing.readLabel} />
+            <Row label={tx("Read time")} value={listing.readSuffix} />
+            <Row label={tx("Empty")} value={listing.emptyMessage} />
+            <Row label={tx("Filters")} value={listing.tabsLabel} />
           </dl>
         </div>
       </BlogCard>
@@ -185,6 +187,7 @@ function ListingForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(listing);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -210,8 +213,8 @@ function ListingForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <BlogModal
         titleId="blog-listing-modal-title"
-        title="Edit listing"
-        description="Labels around the article cards. The articles themselves are under Posts."
+        title={tx("Edit listing")}
+        description={tx("Labels around the article cards. The articles themselves are under Posts.")}
         saving={saving}
         onClose={onClose}
         onSave={save}
@@ -221,69 +224,69 @@ function ListingForm({
           onChange={(isActive) => setDraft({ ...draft, isActive })}
         />
         <p className="text-sm text-neutral-500">
-          Turning this off hides the heading and the count. The cards stay.
+          {tx("Turning this off hides the heading and the count. The cards stay.")}
         </p>
         <FormError message={saveError} />
         <Labeled
           id={`${formId}-heading`}
-          label="Heading"
+          label={tx("Heading")}
           value={draft.heading}
-          placeholder="সর্বশেষ আর্টিকেল"
+          placeholder={tx("সর্বশেষ আর্টিকেল")}
           onChange={(heading) => setDraft({ ...draft, heading })}
         />
         <div className="grid gap-3 sm:grid-cols-2">
           <Labeled
             id={`${formId}-all`}
-            label="All filter"
+            label={tx("All filter")}
             value={draft.allLabel}
-            placeholder="সব"
+            placeholder={tx("সব")}
             onChange={(allLabel) => setDraft({ ...draft, allLabel })}
           />
           <Labeled
             id={`${formId}-count`}
-            label="Count suffix"
+            label={tx("Count suffix")}
             value={draft.countSuffix}
-            placeholder="টি আর্টিকেল"
+            placeholder={tx("টি আর্টিকেল")}
             onChange={(countSuffix) => setDraft({ ...draft, countSuffix })}
           />
           <Labeled
             id={`${formId}-featured`}
-            label="Featured label"
+            label={tx("Featured label")}
             value={draft.featuredLabel}
-            placeholder="ফিচার্ড"
+            placeholder={tx("ফিচার্ড")}
             onChange={(featuredLabel) => setDraft({ ...draft, featuredLabel })}
           />
           <Labeled
             id={`${formId}-read`}
-            label="Read label"
+            label={tx("Read label")}
             value={draft.readLabel}
-            placeholder="পড়ুন"
+            placeholder={tx("পড়ুন")}
             onChange={(readLabel) => setDraft({ ...draft, readLabel })}
           />
           <Labeled
             id={`${formId}-suffix`}
-            label="Read time suffix"
+            label={tx("Read time suffix")}
             value={draft.readSuffix}
-            placeholder="পড়া"
+            placeholder={tx("পড়া")}
             onChange={(readSuffix) => setDraft({ ...draft, readSuffix })}
           />
           <Labeled
             id={`${formId}-tabs`}
-            label="Filter group label"
+            label={tx("Filter group label")}
             value={draft.tabsLabel}
-            placeholder="ব্লগ ক্যাটাগরি"
+            placeholder={tx("ব্লগ ক্যাটাগরি")}
             onChange={(tabsLabel) => setDraft({ ...draft, tabsLabel })}
           />
         </div>
         <Labeled
           id={`${formId}-empty`}
-          label="Empty message"
+          label={tx("Empty message")}
           value={draft.emptyMessage}
           multiline
           onChange={(emptyMessage) => setDraft({ ...draft, emptyMessage })}
         />
         <p className="text-sm text-neutral-500">
-          Count suffix is placed right after the number, so 9 and টি আর্টিকেল read as 9টি আর্টিকেল. Leave a label empty to hide it.
+          {tx("Count suffix is placed right after the number, so 9 and টি আর্টিকেল read as 9টি আর্টিকেল. Leave a label empty to hide it.")}
         </p>
       </BlogModal>
     </FormCloseGuard>

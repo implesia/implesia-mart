@@ -14,8 +14,10 @@ import {
   PAYMENT_STATUS_LABEL,
   dateSpanError,
   isCallStatus,
+  isOrderChannel,
   isOrderOrigin,
   isOrderStatus,
+  isPartnerFulfillmentStatus,
   isPaymentMethod,
   isPaymentStatus,
   nextOrderStatuses,
@@ -41,6 +43,7 @@ import { ImpactDeleteModal, type ImpactDeleteTarget } from "../../_components/im
 import { useOrderAlerts } from "../../_components/order-alerts/order-alerts-provider";
 import { useIsSuperadmin } from "../../_components/use-superadmin";
 import { HistoryBadge, OriginBadge, PaymentStatusBadge } from "./order-badges";
+import { useI18n } from "@/lib/i18n/provider";
 
 const SORTS = [
   { id: "newest", label: "Newest" },
@@ -63,15 +66,20 @@ const STATUS_COLORS: Record<OrderStatus, string> = {
 };
 
 export function OrdersList() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const router = useRouter();
   const statusParam = params.get("status");
   const originParam = params.get("origin");
+  const channelParam = params.get("channel");
+  const partnerStatusParam = params.get("partner_status");
   const paymentMethodParam = params.get("payment_method");
   const paymentStatusParam = params.get("payment_status");
   const callStatusParam = params.get("call_status");
   const status = isOrderStatus(statusParam) ? statusParam : null;
   const origin = isOrderOrigin(originParam) ? originParam : null;
+  const channel = isOrderChannel(channelParam) ? channelParam : null;
+  const partnerStatus = isPartnerFulfillmentStatus(partnerStatusParam) ? partnerStatusParam : null;
   const paymentMethod = isPaymentMethod(paymentMethodParam) ? paymentMethodParam : null;
   const paymentStatus = isPaymentStatus(paymentStatusParam) ? paymentStatusParam : null;
   const callStatus = isCallStatus(callStatusParam) ? callStatusParam : null;
@@ -80,6 +88,7 @@ export function OrdersList() {
   const dateFrom = params.get("date_from") ?? "";
   const dateTo = params.get("date_to") ?? "";
   const courier = params.get("courier") ?? "";
+  const shop = params.get("shop") ?? "";
   const rangeError = dateSpanError(dateFrom, dateTo);
   const [query, setQuery] = useState(params.get("q") ?? "");
   const [directory, setDirectory] = useState<OrderDirectory | null>(null);
@@ -115,6 +124,9 @@ export function OrdersList() {
       q: params.get("q") ?? undefined,
       status,
       origin,
+      channel,
+      shop: shop || undefined,
+      partnerStatus,
       paymentMethod,
       paymentStatus,
       callStatus,
@@ -139,7 +151,7 @@ export function OrdersList() {
     return () => {
       cancelled = true;
     };
-  }, [params, status, origin, paymentMethod, paymentStatus, callStatus, courier, dateFrom, dateTo, sort, page, rangeError, reload]);
+  }, [params, status, origin, channel, shop, partnerStatus, paymentMethod, paymentStatus, callStatus, courier, dateFrom, dateTo, sort, page, rangeError, reload]);
 
   function setParam(key: string, value: string | null) {
     const search = new URLSearchParams(params.toString());
@@ -161,7 +173,7 @@ export function OrdersList() {
 
   async function changeStatus(order: MartOrder, next: OrderStatus) {
     if (next === "cancelled" || next === "returned") {
-      const label = ADMIN_ORDER_STATUS_LABEL[next];
+      const label = tx(ADMIN_ORDER_STATUS_LABEL[next]);
       void confirmAction({
         title: `Mark ${order.number} as ${label}?`,
         description: "Stock goes back into inventory automatically. This updates the order status and does not delete the order.",
@@ -199,7 +211,7 @@ export function OrdersList() {
   async function applyBulk() {
     if (selected.length === 0) return;
     if (bulkStatus === "cancelled" || bulkStatus === "returned") {
-      const label = ADMIN_ORDER_STATUS_LABEL[bulkStatus];
+      const label = tx(ADMIN_ORDER_STATUS_LABEL[bulkStatus]);
       const ids = [...selected];
       void confirmAction({
         title: `Mark ${ids.length} ${ids.length === 1 ? "order" : "orders"} as ${label}?`,
@@ -234,11 +246,11 @@ export function OrdersList() {
   return (
     <div className="min-w-0 space-y-4">
       <AdminPageHeader
-        title="Order List"
-        description="Search by order number, phone, or name. Cancel and return change the status. Nothing is deleted."
+        title={tx("Order List")}
+        description={tx("Search by order number, phone, or name. Cancel and return change the status. Nothing is deleted.")}
         action={
           <Link href="/admin/orders/new" className="inline-flex h-9 items-center rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800">
-            Create Order
+            {tx("Create Order")}
           </Link>
         }
       />
@@ -253,52 +265,67 @@ export function OrdersList() {
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search by order number, phone, or name..."
+              placeholder={tx("Search by order number, phone, or name...")}
               className="h-9 w-full rounded-lg border border-slate-200 bg-slate-50 pl-9 pr-4 text-sm outline-none transition focus:border-indigo-400 focus:bg-white focus:ring-2 focus:ring-indigo-100"
             />
           </div>
 
           {/* Filters Grid */}
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            <Filter label="Source" value={origin ?? ""} onChange={(value) => setParam("origin", value || null)}>
-              <option value="">All Sources</option>
-              <option value="online">Online</option>
-              <option value="offline">Offline</option>
+            <Filter label={tx("Source")} value={origin ?? ""} onChange={(value) => setParam("origin", value || null)}>
+              <option value="">{tx("All Sources")}</option>
+              <option value="online">{tx("Online")}</option>
+              <option value="offline">{tx("Offline")}</option>
             </Filter>
-            <Filter label="Payment Method" value={paymentMethod ?? ""} onChange={(value) => setParam("payment_method", value || null)}>
-              <option value="">Any Method</option>
+            <Filter label={tx("Payment Method")} value={paymentMethod ?? ""} onChange={(value) => setParam("payment_method", value || null)}>
+              <option value="">{tx("Any Method")}</option>
               {PAYMENT_METHODS.map((method) => (
-                <option key={method} value={method}>{PAYMENT_METHOD_LABEL[method]}</option>
+                <option key={method} value={method}>{tx(PAYMENT_METHOD_LABEL[method])}</option>
               ))}
             </Filter>
-            <Filter label="Payment Status" value={paymentStatus ?? ""} onChange={(value) => setParam("payment_status", value || null)}>
-              <option value="">Any Status</option>
+            <Filter label={tx("Payment Status")} value={paymentStatus ?? ""} onChange={(value) => setParam("payment_status", value || null)}>
+              <option value="">{tx("Any Status")}</option>
               {PAYMENT_STATUSES.map((item) => (
-                <option key={item} value={item}>{PAYMENT_STATUS_LABEL[item]}</option>
+                <option key={item} value={item}>{tx(PAYMENT_STATUS_LABEL[item])}</option>
               ))}
             </Filter>
-            <Filter label="Call Status" value={callStatus ?? ""} onChange={(value) => setParam("call_status", value || null)}>
-              <option value="">Any Call Status</option>
+            <Filter label={tx("Call Status")} value={callStatus ?? ""} onChange={(value) => setParam("call_status", value || null)}>
+              <option value="">{tx("Any Call Status")}</option>
               {CALL_STATUSES.map((item) => (
-                <option key={item} value={item}>{CALL_STATUS_LABEL[item]}</option>
+                <option key={item} value={item}>{tx(CALL_STATUS_LABEL[item])}</option>
               ))}
             </Filter>
             
             <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              From Date
+              {tx("From Date")}
               <input type="date" value={dateFrom} onChange={(event) => setParam("date_from", event.target.value || null)} className={cn(adminFieldClass, "mt-1 h-9 text-sm")} />
             </label>
             <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              To Date
+              {tx("To Date")}
               <input type="date" value={dateTo} onChange={(event) => setParam("date_to", event.target.value || null)} className={cn(adminFieldClass, "mt-1 h-9 text-sm")} />
             </label>
             <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-              Courier
-              <input value={courier} onChange={(event) => setParam("courier", event.target.value || null)} placeholder="Search courier..." className={cn(adminFieldClass, "mt-1 h-9 text-sm")} />
+              {tx("Courier")}
+              <input value={courier} onChange={(event) => setParam("courier", event.target.value || null)} placeholder={tx("Search courier...")} className={cn(adminFieldClass, "mt-1 h-9 text-sm")} />
             </label>
-            <Filter label="Sort By" value={sort} onChange={(value) => setParam("sort", value === "newest" ? null : value)}>
+            <Filter label={tx("Channel")} value={channel ?? ""} onChange={(value) => setParam("channel", value || null)}>
+              <option value="">{tx("All Channels")}</option>
+              <option value="retail">{tx("Retail")}</option>
+              <option value="dropship">{tx("Dropship")}</option>
+            </Filter>
+            <Filter label={tx("Partner Status")} value={partnerStatus ?? ""} onChange={(value) => setParam("partner_status", value || null)}>
+              <option value="">{tx("All Partner Statuses")}</option>
+              <option value="pending_partner">{tx("Awaiting partner")}</option>
+              <option value="sent_to_implesia">{tx("Sent to Implesia")}</option>
+              <option value="self_fulfilled">{tx("Self-fulfilled")}</option>
+            </Filter>
+            <label className="block text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              {tx("Partner Shop")}
+              <input value={shop} onChange={(event) => setParam("shop", event.target.value || null)} placeholder={tx("Filter by shop name...")} className={cn(adminFieldClass, "mt-1 h-9 text-sm")} />
+            </label>
+            <Filter label={tx("Sort By")} value={sort} onChange={(value) => setParam("sort", value === "newest" ? null : value)}>
               {SORTS.map((item) => (
-                <option key={item.id} value={item.id}>{item.label}</option>
+                <option key={item.id} value={item.id}>{tx(item.label)}</option>
               ))}
             </Filter>
           </div>
@@ -307,9 +334,9 @@ export function OrdersList() {
 
           {/* Status Tabs */}
           <div className="flex gap-1 overflow-x-auto pb-1 scrollbar-hide">
-            <StatusTab href={hrefFor()} label="All" count={allCount} active={!status} />
+            <StatusTab href={hrefFor()} label={tx("All")} count={allCount} active={!status} />
             {ORDER_STATUSES.map((item) => (
-              <StatusTab key={item} href={hrefFor(item)} label={ADMIN_ORDER_STATUS_LABEL[item]} count={counts?.[item] ?? 0} active={status === item} />
+              <StatusTab key={item} href={hrefFor(item)} label={tx(ADMIN_ORDER_STATUS_LABEL[item])} count={counts?.[item] ?? 0} active={status === item} />
             ))}
           </div>
         </div>
@@ -319,47 +346,47 @@ export function OrdersList() {
           <div className="flex flex-col gap-3 border-b border-indigo-100 bg-indigo-50/50 px-4 py-3 sm:flex-row sm:items-center">
             <div className="flex items-center gap-2">
               <span className="rounded-md bg-indigo-100 px-2 py-1 text-xs font-semibold text-indigo-700">
-                {selected.length} selected
+                {selected.length} {tx("selected")}
               </span>
             </div>
             
             <div className="flex flex-wrap items-center gap-2">
               <div className="relative">
                 <select 
-                  aria-label="Bulk status" 
+                  aria-label={tx("Bulk status")} 
                   value={bulkStatus} 
                   onChange={(event) => setBulkStatus(event.target.value as OrderStatus)} 
                   className="h-8 appearance-none rounded-md border border-slate-200 bg-white pl-3 pr-8 text-xs font-semibold text-slate-700 shadow-sm outline-none focus:border-indigo-400"
                 >
                   {ORDER_STATUSES.map((item) => (
-                    <option key={item} value={item}>{ADMIN_ORDER_STATUS_LABEL[item]}</option>
+                    <option key={item} value={item}>{tx(ADMIN_ORDER_STATUS_LABEL[item])}</option>
                   ))}
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               </div>
               
               <button type="button" onClick={() => void applyBulk()} className="h-8 rounded-md bg-indigo-600 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-indigo-700">
-                Apply
+                {tx("Apply")}
               </button>
               
               <div className="mx-1 h-4 w-px bg-slate-300" />
               
               <div className="relative">
                 <select 
-                  aria-label="Print kind" 
+                  aria-label={tx("Print kind")} 
                   value={printKind} 
                   onChange={(event) => setPrintKind(event.target.value)} 
                   className="h-8 appearance-none rounded-md border border-slate-200 bg-white pl-3 pr-8 text-xs font-semibold text-slate-700 shadow-sm outline-none focus:border-indigo-400"
                 >
-                  <option value="invoice">Invoice</option>
-                  <option value="label">Shipping Label</option>
-                  <option value="both">Invoice & Label</option>
+                  <option value="invoice">{tx("Invoice")}</option>
+                  <option value="label">{tx("Shipping Label")}</option>
+                  <option value="both">{tx("Invoice & Label")}</option>
                 </select>
                 <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
               </div>
 
               <Link href={`/admin/orders/print?ids=${selected.join(",")}&kind=${printKind}`} className="inline-flex h-8 items-center rounded-md border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 shadow-sm transition hover:bg-slate-50">
-                Print Selected
+                {tx("Print Selected")}
               </Link>
             </div>
           </div>
@@ -367,7 +394,7 @@ export function OrdersList() {
 
         {error ? <p role="alert" className="bg-rose-50 px-5 py-3 text-sm font-medium text-rose-700">{error}</p> : null}
         {!directory && !error && !rangeError ? <div className="h-40 animate-pulse bg-slate-50" aria-busy="true" /> : null}
-        {directory && directory.items.length === 0 ? <AdminEmpty title="No orders match" detail="Try another status or clear the filters." /> : null}
+        {directory && directory.items.length === 0 ? <AdminEmpty title={tx("No orders match")} detail="Try another status or clear the filters." /> : null}
         
         {directory && directory.items.length > 0 ? (
           /* Single Responsive Table */
@@ -377,17 +404,17 @@ export function OrdersList() {
                 <tr>
                   <th className="px-4 py-3 font-semibold w-12">#</th>
                   <th className="px-4 py-3 font-semibold">
-                    <input type="checkbox" checked={allSelected} aria-label="Select all on this page" onChange={() => setSelected(allSelected ? [] : pageIds)} className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                    <input type="checkbox" checked={allSelected} aria-label={tx("Select all on this page")} onChange={() => setSelected(allSelected ? [] : pageIds)} className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
                   </th>
-                  <th className="px-4 py-3 font-semibold">Order</th>
-                  <th className="px-4 py-3 font-semibold">Customer</th>
-                  <th className="px-4 py-3 font-semibold">Source</th>
-                  <th className="px-4 py-3 text-right font-semibold">Total</th>
-                  <th className="px-4 py-3 font-semibold">Payment</th>
-                  <th className="px-4 py-3 font-semibold">Call</th>
-                  <th className="px-4 py-3 font-semibold">Status</th>
+                  <th className="px-4 py-3 font-semibold">{tx("Order")}</th>
+                  <th className="px-4 py-3 font-semibold">{tx("Customer")}</th>
+                  <th className="px-4 py-3 font-semibold">{tx("Source")}</th>
+                  <th className="px-4 py-3 text-right font-semibold">{tx("Total")}</th>
+                  <th className="px-4 py-3 font-semibold">{tx("Payment")}</th>
+                  <th className="px-4 py-3 font-semibold">{tx("Call")}</th>
+                  <th className="px-4 py-3 font-semibold">{tx("Status")}</th>
                   {canDelete ? (
-                    <th className="px-4 py-3 text-right font-semibold">Actions</th>
+                    <th className="px-4 py-3 text-right font-semibold">{tx("Actions")}</th>
                   ) : null}
                 </tr>
               </thead>
@@ -420,13 +447,13 @@ export function OrdersList() {
         {/* Pagination */}
         {directory && directory.pages > 1 ? (
           <div className="flex items-center justify-between border-t border-slate-200 bg-slate-50/50 px-4 py-3 text-xs font-medium text-slate-500">
-            <span>Page {directory.page} of {directory.pages}</span>
+            <span>{tx("Page")} {directory.page} {tx("of")} {directory.pages}</span>
             <div className="flex gap-2">
               <button type="button" className="rounded-md border border-slate-200 bg-white px-3 py-1.5 shadow-sm transition hover:bg-slate-50 disabled:opacity-50" disabled={page <= 1} onClick={() => setParam("page", String(page - 1))}>
-                Previous
+                {tx("Previous")}
               </button>
               <button type="button" className="rounded-md border border-slate-200 bg-white px-3 py-1.5 shadow-sm transition hover:bg-slate-50 disabled:opacity-50" disabled={page >= directory.pages} onClick={() => setParam("page", String(page + 1))}>
-                Next
+                {tx("Next")}
               </button>
             </div>
           </div>
@@ -473,6 +500,7 @@ function Filter({
 }
 
 function StatusTab({ href, label, count, active }: { href: string; label: string; count: number; active: boolean }) {
+  const { tx } = useI18n();
   return (
     <Link 
       href={href} 
@@ -481,7 +509,7 @@ function StatusTab({ href, label, count, active }: { href: string; label: string
         active ? "text-indigo-700" : "text-slate-500 hover:bg-slate-50 hover:text-slate-900"
       )}
     >
-      {label}
+      {tx(label)}
       <span className={cn(
         "rounded-full px-1.5 py-0.5 text-[10px] font-semibold tabular-nums transition-colors",
         active ? "bg-indigo-100 text-indigo-700" : "bg-slate-100 text-slate-500 group-hover:bg-slate-200 group-hover:text-slate-700"
@@ -519,6 +547,7 @@ function OrderRow({
   canDelete: boolean;
   onDelete: () => void;
 }) {
+  const { tx } = useI18n();
   const isNewStatus = order.status === "new" || order.status === "pending";
   const rowHighlight = isUnread
     ? "border-l-[3px] border-l-emerald-500 bg-emerald-50/80 hover:bg-emerald-100/60"
@@ -542,16 +571,16 @@ function OrderRow({
           {isUnread ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
               <span className="size-1.5 animate-pulse rounded-full bg-white" aria-hidden />
-              New
+              {tx("New")}
             </span>
           ) : isNewStatus ? (
             <span className="inline-flex items-center rounded-full bg-sky-100 px-1.5 py-0.5 text-[10px] font-semibold text-sky-800 ring-1 ring-inset ring-sky-200">
-              New
+              {tx("New")}
             </span>
           ) : null}
         </div>
         <span className="mt-0.5 block text-[11px] font-medium text-slate-500">{formatDhakaDateTime(order.orderedAt ?? order.createdAt)}</span>
-        {order.duplicateWarning ? <span className="mt-1.5 inline-flex items-center rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200/60">Duplicate in 24h</span> : null}
+        {order.duplicateWarning ? <span className="mt-1.5 inline-flex items-center rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700 ring-1 ring-inset ring-amber-200/60">{tx("Duplicate in 24h")}</span> : null}
       </td>
       <td className="px-4 py-3">
         <span className="block text-sm font-medium text-slate-800">{order.customerName}</span>
@@ -563,7 +592,30 @@ function OrderRow({
           <OriginBadge origin={order.origin} />
           {order.dropshipperId ? (
             <span className="inline-flex items-center rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700 ring-1 ring-inset ring-indigo-200/80">
-              Dropship · {order.whiteLabelShopName || "Partner"}
+              {tx("Dropship ·")} {order.whiteLabelShopName || tx("Partner")}
+            </span>
+          ) : null}
+          {order.partnerFulfillmentStatus === "pending_partner" ? (
+            <>
+              <span className="inline-flex items-center rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-300/80">
+                {tx("Awaiting partner")}
+              </span>
+              <span className="inline-flex items-center rounded-md bg-rose-600 px-1.5 py-0.5 text-[10px] font-bold tracking-wide text-white uppercase">
+                {tx("DO NOT PACK")}
+              </span>
+            </>
+          ) : order.partnerFulfillmentStatus === "sent_to_implesia" ? (
+            <span className="inline-flex items-center rounded-md bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200/80">
+              {tx("Sent to Implesia")}
+            </span>
+          ) : order.partnerFulfillmentStatus === "self_fulfilled" ? (
+            <span className="inline-flex items-center rounded-md bg-slate-100 px-1.5 py-0.5 text-[10px] font-semibold text-slate-700 ring-1 ring-inset ring-slate-200">
+              {tx("Self-fulfilled")}
+            </span>
+          ) : null}
+          {order.callToConfirmFlag ? (
+            <span className="inline-flex items-center rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-inset ring-amber-300/80">
+              {tx("Call to Confirm")}
             </span>
           ) : null}
         </div>
@@ -579,7 +631,7 @@ function OrderRow({
         <td className="px-4 py-3 text-right whitespace-nowrap">
           <button
             type="button"
-            title="Delete order (Admin only)"
+            title={tx("Delete order (Admin only)")}
             aria-label={`Delete order ${order.number}`}
             onClick={onDelete}
             className="inline-grid size-8 place-items-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
@@ -593,6 +645,7 @@ function OrderRow({
 }
 
 function StatusSelect({ order, onStatus }: { order: MartOrder; onStatus: (order: MartOrder, status: OrderStatus) => void }) {
+  const { tx } = useI18n();
   const options = statusOptions(order);
   const colorClass = STATUS_COLORS[order.status] || "bg-slate-50 text-slate-700 border-slate-200";
   
@@ -609,7 +662,7 @@ function StatusSelect({ order, onStatus }: { order: MartOrder; onStatus: (order:
         )}
       >
         {options.map((status) => (
-          <option key={status} value={status}>{ADMIN_ORDER_STATUS_LABEL[status]}</option>
+          <option key={status} value={status}>{tx(ADMIN_ORDER_STATUS_LABEL[status])}</option>
         ))}
       </select>
       <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 opacity-60" />
@@ -618,6 +671,7 @@ function StatusSelect({ order, onStatus }: { order: MartOrder; onStatus: (order:
 }
 
 function CallSelect({ order, onCall }: { order: MartOrder; onCall: (order: MartOrder, status: CallStatus) => void }) {
+  const { tx } = useI18n();
   return (
     <div className="relative">
       <select
@@ -627,7 +681,7 @@ function CallSelect({ order, onCall }: { order: MartOrder; onCall: (order: MartO
         className="h-8 w-full appearance-none rounded-md border border-slate-200 bg-white pl-2.5 pr-7 text-xs font-medium text-slate-700 outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100"
       >
         {CALL_STATUSES.map((status) => (
-          <option key={status} value={status}>{CALL_STATUS_LABEL[status]}</option>
+          <option key={status} value={status}>{tx(CALL_STATUS_LABEL[status])}</option>
         ))}
       </select>
       <ChevronDown className="pointer-events-none absolute right-2 top-1/2 h-3 w-3 -translate-y-1/2 text-slate-400" />

@@ -31,6 +31,7 @@ import {
   adminFieldClass,
 } from "../../../_components/admin-ui";
 import { Card } from "../../footer/_components/footer-editor";
+import { useI18n } from "@/lib/i18n/provider";
 
 const EMPTY: SeoDraft = { title: "", description: "", template: "" };
 
@@ -53,6 +54,7 @@ function LengthBar({
   guide: number;
   max: number;
 }) {
+  const { tx } = useI18n();
   const overGuide = length > guide;
   const pct = Math.min(100, Math.round((length / guide) * 100));
   return (
@@ -69,10 +71,10 @@ function LengthBar({
           )}
         >
           {length === 0
-            ? "Using built-in default"
+            ? tx("Using built-in default")
             : overGuide
               ? `Over ${guide} chars (may truncate in Google)`
-              : "Optimal length for search"}
+              : tx("Optimal length for search")}
         </span>
         <span
           className={cn(
@@ -81,7 +83,7 @@ function LengthBar({
           )}
         >
           {length} / {guide}
-          <span className="font-normal text-neutral-400"> (max {max})</span>
+          <span className="font-normal text-neutral-400"> {tx("(max")} {max})</span>
         </span>
       </div>
       <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-200/80">
@@ -102,6 +104,7 @@ function LengthBar({
 }
 
 export function SeoSettingsEditor() {
+  const { tx } = useI18n();
   const id = useId();
   const [saved, setSaved] = useState<SeoDraft | null>(null);
   const [draft, setDraft] = useState<SeoDraft | null>(null);
@@ -135,7 +138,7 @@ export function SeoSettingsEditor() {
   const header = (
     <AdminPageHeader
       title="SEO"
-      description="Control how your homepage appears in Google search results and how inner pages format their browser & search titles."
+      description={tx("Control how your homepage appears in Google search results and how inner pages format their browser & search titles.")}
       action={
         <a
           href="/"
@@ -143,7 +146,7 @@ export function SeoSettingsEditor() {
           rel="noreferrer"
           className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 text-sm font-medium text-neutral-800 ring-1 ring-neutral-200 transition-colors hover:bg-neutral-50 sm:w-auto"
         >
-          View on site
+          {tx("View on site")}
           <MaterialIcon name="open_in_new" className="text-[18px]" />
         </a>
       }
@@ -228,10 +231,10 @@ export function SeoSettingsEditor() {
             <MaterialIcon name="title" className="text-[20px]" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium text-neutral-500">Homepage title</p>
+            <p className="text-[11px] font-medium text-neutral-500">{tx("Homepage title")}</p>
             <p className="truncate text-sm font-semibold text-neutral-950 tabular-nums">
               {titleLength === 0
-                ? "Built-in default"
+                ? tx("Built-in default")
                 : titleLength > SEO_TITLE_GUIDE
                   ? `${titleLength} chars (Long)`
                   : `${titleLength} chars (Optimal)`}
@@ -251,10 +254,10 @@ export function SeoSettingsEditor() {
             <MaterialIcon name="notes" className="text-[20px]" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium text-neutral-500">Meta description</p>
+            <p className="text-[11px] font-medium text-neutral-500">{tx("Meta description")}</p>
             <p className="truncate text-sm font-semibold text-neutral-950 tabular-nums">
               {descriptionLength === 0
-                ? "Built-in default"
+                ? tx("Built-in default")
                 : descriptionLength > SEO_DESCRIPTION_GUIDE
                   ? `${descriptionLength} chars (Long)`
                   : `${descriptionLength} chars (Optimal)`}
@@ -272,9 +275,9 @@ export function SeoSettingsEditor() {
             <MaterialIcon name="pattern" className="text-[20px]" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium text-neutral-500">Title template</p>
+            <p className="text-[11px] font-medium text-neutral-500">{tx("Title template")}</p>
             <p className="truncate text-sm font-semibold text-neutral-950">
-              {templateError ? "Invalid format" : templateText ? "Custom template" : "Built-in default"}
+              {templateError ? tx("Invalid format") : templateText ? tx("Custom template") : tx("Built-in default")}
             </p>
           </div>
         </div>
@@ -282,14 +285,13 @@ export function SeoSettingsEditor() {
 
       {mocked ? (
         <AdminNotice tone="warning">
-          The SEO settings API is not available, so this form is kept in this browser only. The
-          storefront keeps its built-in title and description.
+          {tx("The SEO settings API is not available, so this form is kept in this browser only. The storefront keeps its built-in title and description.")}
         </AdminNotice>
       ) : null}
 
       {/* Live Google SERP Preview */}
       <section
-        aria-label="Google search preview"
+        aria-label={tx("Google search preview")}
         className="overflow-hidden rounded-2xl bg-gradient-to-br from-[#0b2628] via-[#0d3133] to-[#081718] p-4 text-white shadow-sm ring-1 ring-white/10 sm:p-5"
       >
         <div className="flex flex-wrap items-center justify-between gap-3">
@@ -300,15 +302,15 @@ export function SeoSettingsEditor() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 className="text-sm font-semibold tracking-tight text-white sm:text-base">
-                  Google search preview
+                  {tx("Google search preview")}
                 </h2>
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-200 uppercase ring-1 ring-emerald-300/25">
                   <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden />
-                  Live SERP
+                  {tx("Live SERP")}
                 </span>
               </div>
               <p className="text-xs text-white/65">
-                Approximate snippet shown when shoppers search for Implesia Mart.
+                {tx("Approximate snippet shown when shoppers search for Implesia Mart.")}
               </p>
             </div>
           </div>
@@ -316,7 +318,7 @@ export function SeoSettingsEditor() {
           <div
             className="inline-flex w-full rounded-full bg-white/10 p-1 ring-1 ring-white/15 sm:w-auto"
             role="group"
-            aria-label="Search preview device"
+            aria-label={tx("Search preview device")}
           >
             <button
               type="button"
@@ -329,7 +331,7 @@ export function SeoSettingsEditor() {
               )}
             >
               <MaterialIcon name="desktop_windows" className="text-[16px]" />
-              Desktop
+              {tx("Desktop")}
             </button>
             <button
               type="button"
@@ -342,7 +344,7 @@ export function SeoSettingsEditor() {
               )}
             >
               <MaterialIcon name="smartphone" className="text-[16px]" />
-              Mobile
+              {tx("Mobile")}
             </button>
           </div>
         </div>
@@ -356,10 +358,10 @@ export function SeoSettingsEditor() {
           >
             <div className="flex items-center gap-2.5">
               <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-bold text-primary">
-                IM
+                {tx("IM")}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-xs font-semibold text-neutral-900">Implesia Mart</p>
+                <p className="truncate text-xs font-semibold text-neutral-900">{tx("Implesia Mart")}</p>
                 <p className="truncate text-[11px] text-neutral-500">https://{host}</p>
               </div>
             </div>
@@ -374,7 +376,7 @@ export function SeoSettingsEditor() {
 
         {/* Subpage template preview strip */}
         <div className="mt-3.5 flex flex-wrap items-center gap-2 border-t border-white/10 pt-3">
-          <span className="text-[11px] font-medium text-white/60">Inner page tabs:</span>
+          <span className="text-[11px] font-medium text-white/60">{tx("Inner page tabs:")}</span>
           {["Products", "About Us", "Contact"].map((sample) => (
             <span
               key={sample}
@@ -389,13 +391,13 @@ export function SeoSettingsEditor() {
 
       <form onSubmit={onSubmit} className="grid min-w-0 gap-4 sm:gap-5" aria-busy={busy} noValidate>
         <Card
-          title="Homepage metadata"
+          title={tx("Homepage metadata")}
           icon="search"
-          hint="Leave any field blank to fall back to the built-in Implesia Mart copy."
+          hint={tx("Leave any field blank to fall back to the built-in Implesia Mart copy.")}
         >
           <div className="space-y-5">
             <div className="space-y-2 rounded-2xl bg-neutral-50/70 p-3.5 ring-1 ring-neutral-200/80 sm:p-4">
-              <FieldLabel htmlFor={`${id}-title`}>SEO title</FieldLabel>
+              <FieldLabel htmlFor={`${id}-title`}>{tx("SEO title")}</FieldLabel>
               <input
                 id={`${id}-title`}
                 name="seo_title"
@@ -408,12 +410,12 @@ export function SeoSettingsEditor() {
               />
               <LengthBar length={titleLength} guide={SEO_TITLE_GUIDE} max={SEO_TITLE_MAX} />
               <p id={`${id}-title-hint`} className="text-xs text-neutral-500">
-                Shown as the homepage browser tab and primary Google search headline.
+                {tx("Shown as the homepage browser tab and primary Google search headline.")}
               </p>
             </div>
 
             <div className="space-y-2 rounded-2xl bg-neutral-50/70 p-3.5 ring-1 ring-neutral-200/80 sm:p-4">
-              <FieldLabel htmlFor={`${id}-description`}>Meta description</FieldLabel>
+              <FieldLabel htmlFor={`${id}-description`}>{tx("Meta description")}</FieldLabel>
               <textarea
                 id={`${id}-description`}
                 name="seo_description"
@@ -431,16 +433,16 @@ export function SeoSettingsEditor() {
                 max={SEO_DESCRIPTION_MAX}
               />
               <p id={`${id}-description-hint`} className="text-xs text-neutral-500">
-                Short summary shown below the title in search results and link previews.
+                {tx("Short summary shown below the title in search results and link previews.")}
               </p>
             </div>
           </div>
         </Card>
 
         <Card
-          title="Inner page title template"
+          title={tx("Inner page title template")}
           icon="pattern"
-          hint="Applied to all non-home pages (products, blogs, about, contact, policies). Include %s once where the page title should appear."
+          hint={tx("Applied to all non-home pages (products, blogs, about, contact, policies). Include %s once where the page title should appear.")}
           badge={
             <span className="rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-700 tabular-nums">
               {templateLength} / {SEO_TEMPLATE_MAX}
@@ -449,7 +451,7 @@ export function SeoSettingsEditor() {
         >
           <div className="space-y-3">
             <div>
-              <FieldLabel htmlFor={`${id}-template`}>Title template</FieldLabel>
+              <FieldLabel htmlFor={`${id}-template`}>{tx("Title template")}</FieldLabel>
               <input
                 id={`${id}-template`}
                 name="seo_title_template"
@@ -457,7 +459,7 @@ export function SeoSettingsEditor() {
                 maxLength={SEO_TEMPLATE_MAX}
                 spellCheck={false}
                 onChange={(event) => change({ template: event.target.value })}
-                placeholder="%s | Implesia Mart"
+                placeholder={tx("%s | Implesia Mart")}
                 aria-invalid={templateError ? true : undefined}
                 aria-describedby={templateError ? `${id}-template-error` : `${id}-template-hint`}
                 className={cn(
@@ -474,7 +476,7 @@ export function SeoSettingsEditor() {
                 </p>
               ) : (
                 <p id={`${id}-template-hint`} className="mt-1.5 text-xs text-neutral-500">
-                  Example for “About”:{" "}
+                  {tx("Example for “About”:")}{" "}
                   <span className="font-medium text-neutral-800">
                     {applyTitleTemplate("About", preview.titleTemplate)}
                   </span>
@@ -483,7 +485,7 @@ export function SeoSettingsEditor() {
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-xs font-medium text-neutral-500">Quick presets:</span>
+              <span className="text-xs font-medium text-neutral-500">{tx("Quick presets:")}</span>
               {TEMPLATE_PRESETS.map((preset) => {
                 const active = draft.template.trim() === preset;
                 return (
@@ -526,12 +528,12 @@ export function SeoSettingsEditor() {
             ) : dirty ? (
               <p className="flex items-center gap-2 text-neutral-700">
                 <span className="size-2 shrink-0 rounded-full bg-amber-500" aria-hidden />
-                <span>You have unsaved changes.</span>
+                <span>{tx("You have unsaved changes.")}</span>
               </p>
             ) : (
               <p className="flex items-center gap-2 text-neutral-500">
                 <span className="size-2 shrink-0 rounded-full bg-emerald-500" aria-hidden />
-                <span>All SEO settings are saved.</span>
+                <span>{tx("All SEO settings are saved.")}</span>
               </p>
             )}
           </div>
@@ -542,14 +544,14 @@ export function SeoSettingsEditor() {
               disabled={blank || busy}
               onClick={() => change(EMPTY)}
             >
-              Clear
+              {tx("Clear")}
             </button>
             <button
               type="submit"
               className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               disabled={!dirty || busy || !update.ok}
             >
-              {busy ? "Saving…" : "Save SEO"}
+              {busy ? tx("Saving…") : tx("Save SEO")}
             </button>
           </div>
         </div>

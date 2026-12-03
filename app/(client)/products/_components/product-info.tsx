@@ -9,6 +9,7 @@ import { buttonVariants } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 
 import { track } from "@/lib/analytics";
+import { DELIVERY_ETA_SHORT_EN } from "@/lib/delivery-copy";
 import { catalogProductId, type StoreDeliveryRates } from "@/lib/mart-api/catalog";
 import { directCheckoutHref } from "@/lib/mart-api/product-page";
 import { maxQuantityText, percentText, tierOffers } from "@/lib/mart-api/pricing";
@@ -38,6 +39,8 @@ import {
 } from "./purchase-selection";
 import { usePurchaseQuantity } from "./use-purchase-quantity";
 import { ProductSupportPanel } from "./product-support-panel";
+import { selectVisibleTierOffers } from "../_lib/tier-display";
+import { useI18n } from "@/lib/i18n/provider";
 
 function formatPrice(value: number) {
   return `৳${value.toLocaleString("en-US")}`;
@@ -45,7 +48,7 @@ function formatPrice(value: number) {
 
 const TRUST_BADGES = [
   { icon: "payments", label: "Cash on Delivery", subtitle: "Pay when you receive" },
-  { icon: "local_shipping", label: "Nationwide Delivery", subtitle: "2-4 days express shipping" },
+  { icon: "local_shipping", label: "Nationwide Delivery", subtitle: DELIVERY_ETA_SHORT_EN },
   { icon: "assignment_return", label: "3-Day Easy Return", subtitle: "Hassle-free replacement" },
   { icon: "verified", label: "100% Quality Checked", subtitle: "Authentic & verified item" },
 ];
@@ -133,6 +136,10 @@ export function ProductInfo({
           : undefined,
       )
     : [];
+  const { tx } = useI18n();
+  const [showAllTiers, setShowAllTiers] = useState(false);
+  const { visible: visibleOffers, hiddenCount: hiddenTierCount } =
+    selectVisibleTierOffers(offers, showAllTiers);
   const [justAdded, setJustAdded] = useState(false);
   const [pending, setPending] = useState<"cart" | "buy" | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -291,13 +298,13 @@ export function ProductInfo({
           </span>
         </div>
 
-        {/* Tier bulk offers */}
-        {offers.length > 0 && !isSoldOut && !isComingSoon ? (
+        {/* Tier bulk offers (best 2 tiers + more toggle; display only) */}
+        {visibleOffers.length > 0 && !isSoldOut && !isComingSoon ? (
           <div
             data-testid="product-tier-offers"
-            className="mt-3 flex flex-wrap gap-2 border-t border-neutral-200/70 pt-2.5 dark:border-white/10"
+            className="mt-3 flex flex-wrap items-center gap-2 border-t border-neutral-200/70 pt-2.5 dark:border-white/10"
           >
-            {offers.map((offer) => (
+            {visibleOffers.map((offer) => (
               <span
                 key={offer.quantity}
                 className={cn(
@@ -310,6 +317,18 @@ export function ProductInfo({
                 {offer.label}
               </span>
             ))}
+            {offers.length > 2 ? (
+              <button
+                type="button"
+                data-testid="product-tier-offers-toggle"
+                onClick={() => setShowAllTiers((prev) => !prev)}
+                className="rounded-lg border border-dashed border-neutral-300 bg-neutral-50 px-2.5 py-1 text-xs font-semibold text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-white/20 dark:bg-white/5 dark:text-neutral-200 dark:hover:bg-white/10"
+              >
+                {showAllTiers
+                  ? tx("কম দেখুন")
+                  : `${tx("আরও")} (+${hiddenTierCount})`}
+              </button>
+            ) : null}
           </div>
         ) : null}
       </div>

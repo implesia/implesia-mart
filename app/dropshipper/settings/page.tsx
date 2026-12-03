@@ -3,14 +3,17 @@
 import { useState } from "react";
 
 import {
+  DropshipperApiError,
   updateDropshipperProfile,
   uploadDropshipperMedia,
   type PayoutMethod,
 } from "@/lib/mart-api/dropshipper";
 
 import { useDropshipperPortal } from "../_components/dropshipper-shell";
+import { useI18n } from "@/lib/i18n/provider";
 
 export default function DropshipperSettingsPage() {
+  const { tx, errorText } = useI18n();
   const { profile, reloadProfile } = useDropshipperPortal();
 
   const [shopName, setShopName] = useState(profile.shopName);
@@ -25,7 +28,9 @@ export default function DropshipperSettingsPage() {
   const [payoutAccountName, setPayoutAccountName] = useState(profile.payoutAccountName);
   const [bankName, setBankName] = useState(profile.bankName ?? "");
   const [bankBranch, setBankBranch] = useState(profile.bankBranch ?? "");
-  const [autoForwardOrders, setAutoForwardOrders] = useState(profile.autoForwardOrders);
+  const [autoForwardOrders, setAutoForwardOrders] = useState(
+    profile.autoForwardLocked ? false : profile.autoForwardOrders,
+  );
 
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -39,7 +44,7 @@ export default function DropshipperSettingsPage() {
     setError("");
     try {
       const res = await uploadDropshipperMedia(file, "shop_logo");
-      setShopLogoUrl(res.url);
+      setShopLogoUrl(res.url ?? undefined);
       setShopLogoPreview(res.previewUrl);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Logo upload failed.");
@@ -65,13 +70,17 @@ export default function DropshipperSettingsPage() {
         payoutAccountName: payoutAccountName.trim(),
         bankName: payoutMethod === "bank" ? bankName.trim() : null,
         bankBranch: payoutMethod === "bank" ? bankBranch.trim() : null,
-        autoForwardOrders,
+        ...(profile.autoForwardLocked ? {} : { autoForwardOrders }),
       });
       reloadProfile();
-      setSavedMsg("Shop branding and payout settings saved.");
+      setSavedMsg(tx("Shop branding and payout settings saved."));
       setTimeout(() => setSavedMsg(""), 3500);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to save settings.");
+      if (err instanceof DropshipperApiError) {
+        setError(errorText(err.code, err.message));
+      } else {
+        setError(err instanceof Error ? err.message : tx("Failed to save settings."));
+      }
     } finally {
       setSaving(false);
     }
@@ -80,10 +89,9 @@ export default function DropshipperSettingsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">Shop &amp; Payout Settings</h1>
+        <h1 className="text-xl font-bold tracking-tight text-slate-900">{tx("Shop &amp; Payout Settings")}</h1>
         <p className="text-xs text-slate-500">
-          Updates here apply to all future white-label invoices, 4×6 courier labels, and payout
-          requests.
+          {tx("Updates here apply to all future white-label invoices, 4×6 courier labels, and payout requests.")}
         </p>
       </div>
 
@@ -100,10 +108,10 @@ export default function DropshipperSettingsPage() {
 
       <form onSubmit={handleSave} className="space-y-5">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-          <h2 className="text-sm font-bold text-slate-900">White-Label Branding</h2>
+          <h2 className="text-sm font-bold text-slate-900">{tx("White-Label Branding")}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Shop Name *</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Shop Name *")}</label>
               <input
                 type="text"
                 required
@@ -115,7 +123,7 @@ export default function DropshipperSettingsPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Shop Helpline Phone *
+                {tx("Shop Helpline Phone *")}
               </label>
               <input
                 type="tel"
@@ -127,7 +135,7 @@ export default function DropshipperSettingsPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-xs font-semibold text-slate-700">Shop Logo</label>
+              <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Shop Logo")}</label>
               <div className="flex items-center gap-3">
                 {shopLogoPreview ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -148,7 +156,7 @@ export default function DropshipperSettingsPage() {
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Facebook Page / Website URL
+                {tx("Facebook Page / Website URL")}
               </label>
               <input
                 type="url"
@@ -159,7 +167,7 @@ export default function DropshipperSettingsPage() {
             </div>
             <div className="sm:col-span-2">
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Shop Address
+                {tx("Shop Address")}
               </label>
               <input
                 type="text"
@@ -172,26 +180,26 @@ export default function DropshipperSettingsPage() {
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
-          <h2 className="text-sm font-bold text-slate-900">Payout Account Details</h2>
+          <h2 className="text-sm font-bold text-slate-900">{tx("Payout Account Details")}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Payout Method *
+                {tx("Payout Method *")}
               </label>
               <select
                 value={payoutMethod}
                 onChange={(e) => setPayoutMethod(e.target.value as PayoutMethod)}
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
               >
-                <option value="bkash">bKash</option>
-                <option value="nagad">Nagad</option>
-                <option value="rocket">Rocket</option>
-                <option value="bank">Bank Transfer</option>
+                <option value="bkash">{tx("bKash")}</option>
+                <option value="nagad">{tx("Nagad")}</option>
+                <option value="rocket">{tx("Rocket")}</option>
+                <option value="bank">{tx("Bank Transfer")}</option>
               </select>
             </div>
             <div>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Account Number *
+                {tx("Account Number *")}
               </label>
               <input
                 type="text"
@@ -204,7 +212,7 @@ export default function DropshipperSettingsPage() {
             </div>
             <div className={payoutMethod === "bank" ? "" : "sm:col-span-2"}>
               <label className="mb-1 block text-xs font-semibold text-slate-700">
-                Account Holder Name
+                {tx("Account Holder Name")}
               </label>
               <input
                 type="text"
@@ -217,7 +225,7 @@ export default function DropshipperSettingsPage() {
               <>
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Bank Name
+                    {tx("Bank Name")}
                   </label>
                   <input
                     type="text"
@@ -228,7 +236,7 @@ export default function DropshipperSettingsPage() {
                 </div>
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Branch Name
+                    {tx("Branch Name")}
                   </label>
                   <input
                     type="text"
@@ -243,22 +251,45 @@ export default function DropshipperSettingsPage() {
         </section>
 
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
-          <h2 className="text-sm font-bold text-slate-900">Order Fulfillment Workflow</h2>
-          <label className="flex items-start gap-3 rounded-xl border border-[#2bc0b5]/40 bg-[#d6f7f5]/35 p-3.5 text-xs">
+          <h2 className="text-sm font-bold text-slate-900">{tx("Order Fulfillment Workflow")}</h2>
+
+          {profile.autoForwardLocked ? (
+            <div className="rounded-xl border border-amber-200 bg-amber-50 p-3.5 text-xs text-amber-900 space-y-1">
+              <p className="font-semibold">
+                {tx("Auto-forward is locked OFF by Admin")}
+              </p>
+              {profile.autoForwardLockReason ? (
+                <p className="text-amber-800">
+                  <span className="font-semibold">{tx("Reason:")}</span>{" "}
+                  {profile.autoForwardLockReason}
+                </p>
+              ) : null}
+            </div>
+          ) : null}
+
+          <label
+            className={`flex items-start gap-3 rounded-xl border p-3.5 text-xs ${
+              profile.autoForwardLocked
+                ? "border-slate-200 bg-slate-50 opacity-75 cursor-not-allowed"
+                : "border-[#2bc0b5]/40 bg-[#d6f7f5]/35"
+            }`}
+          >
             <input
               type="checkbox"
-              checked={autoForwardOrders}
+              checked={profile.autoForwardLocked ? false : autoForwardOrders}
+              disabled={profile.autoForwardLocked}
               onChange={(e) => setAutoForwardOrders(e.target.checked)}
-              className="mt-0.5 h-4 w-4 accent-[#0b5e56]"
+              className="mt-0.5 h-4 w-4 accent-[#0b5e56] disabled:cursor-not-allowed"
             />
-            <span>
-              <strong className="text-[#0b5e56]">
-                Auto-Forward Store Orders to Implesia Warehouse
+            <span className="space-y-1.5">
+              <strong className="block text-[#0b5e56]">
+                {tx("Auto-Forward Store Orders to Implesia Warehouse")}
               </strong>
-              <span className="mt-0.5 block text-slate-600">
-                When disabled (recommended), orders from your live storefront stay in &ldquo;Pending
-                Confirmation&rdquo; so you can call the buyer and run Steadfast Fraud Check before
-                clicking &ldquo;Confirm &amp; Send to Implesia&rdquo;.
+              <span className="block text-slate-700">
+                {tx("ON: Every new storefront order goes to Implesia Warehouse right away (status stays New so Implesia can call and confirm). If your wallet limit, active-order cap, or stock blocks it, the order stays pending and you get an alert with the reason.")}
+              </span>
+              <span className="block text-slate-600">
+                {tx("OFF: New storefront orders stay pending with you first. Implesia receives no alert until you review the order and click Confirm & Send to Implesia.")}
               </span>
             </span>
           </label>
@@ -270,7 +301,7 @@ export default function DropshipperSettingsPage() {
             disabled={saving || uploading}
             className="rounded-xl bg-[#0b5e56] px-6 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-[#094c45] disabled:opacity-50"
           >
-            {saving ? "Saving..." : "Save Settings"}
+            {saving ? tx("Saving...") : tx("Save Settings")}
           </button>
         </div>
       </form>

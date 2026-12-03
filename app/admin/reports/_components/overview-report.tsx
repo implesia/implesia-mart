@@ -33,6 +33,7 @@ import {
   ReportShell,
 } from "./report-shell";
 import { SalesTrendChart } from "./trend-chart";
+import { useI18n } from "@/lib/i18n/provider";
 
 type OverviewBundle = {
   key: string;
@@ -43,6 +44,7 @@ type OverviewBundle = {
 };
 
 export function ReportsOverviewPage() {
+  const { tx } = useI18n();
   const query = useReportQuery();
   const [reload, setReload] = useState(0);
   const [bundle, setBundle] = useState<OverviewBundle>({
@@ -132,14 +134,14 @@ export function ReportsOverviewPage() {
 
   return (
     <ReportShell
-      title="Reports Overview"
-      subtitle="Executive financial summary across realized delivered orders, COGS, channels, and product profitability."
+      title={tx("Reports Overview")}
+      subtitle={tx("Executive financial summary across realized delivered orders, COGS, channels, and product profitability.")}
       query={query}
       exportKind="profit-loss"
       exportLabel="Export P&L Excel"
       extraActions={
         <ExportExcelButton
-          label="Export Sales Excel"
+          label={tx("Export Sales Excel")}
           filename={query.exportFilename("sales")}
           onExport={() => downloadReportExport("sales", query.call, query.now)}
         />
@@ -152,8 +154,8 @@ export function ReportsOverviewPage() {
         <ReportErrorBanner message={error} onRetry={() => setReload((n) => n + 1)} />
       ) : !overview ? (
         <ReportEmptyState
-          title="No report data available"
-          description="Try broadening your date range or clearing filters."
+          title={tx("No report data available")}
+          description={tx("Try broadening your date range or clearing filters.")}
         />
       ) : (
         <div className="space-y-5">
@@ -164,25 +166,24 @@ export function ReportsOverviewPage() {
                 <MaterialIcon name="warning_amber" className="text-[18px] text-amber-700" />
                 <span>
                   <strong>
-                    {formatReportCount(pl?.unknownCostUnits ?? overview.profit.unknownCostUnits)} units
+                    {formatReportCount(pl?.unknownCostUnits ?? overview.profit.unknownCostUnits)} {tx("units")}
                   </strong>{" "}
-                  ({formatReportMoney(pl?.unknownCostRevenue ?? overview.profit.unknownCostRevenue)} revenue)
-                  have no cost price recorded and are excluded from COGS &amp; profit.
+                  ({formatReportMoney(pl?.unknownCostRevenue ?? overview.profit.unknownCostRevenue)} {tx("revenue) have no cost price recorded and are excluded from COGS &amp; profit.")}
                 </span>
               </div>
               <Link
                 href={query.hrefFor("/admin/reports/products", { profit_filter: "unknown_cost" })}
                 className="font-bold text-amber-950 underline underline-offset-2 hover:text-amber-700"
               >
-                Inspect missing-cost products →
+                {tx("Inspect missing-cost products →")}
               </Link>
             </div>
           ) : null}
 
           {/* 8-card Executive KPI Grid */}
-          <section aria-label="Executive financial KPIs" className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <section aria-label={tx("Executive financial KPIs")} className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <ReportKpiCard
-              label="Net Realized Sales"
+              label={tx("Net Realized Sales")}
               value={formatReportMoney(netSales)}
               icon="payments"
               tone="accent"
@@ -190,13 +191,13 @@ export function ReportsOverviewPage() {
               hint={`${formatReportCount(overview.sales.orderCount)} orders · vs prev period`}
             />
             <ReportKpiCard
-              label="Total COGS"
+              label={tx("Total COGS")}
               value={formatReportMoney(totalCost)}
               icon="inventory"
-              hint="Cost of goods sold on known-cost items"
+              hint={tx("Cost of goods sold on known-cost items")}
             />
             <ReportKpiCard
-              label="Net Profit / Loss"
+              label={tx("Net Profit / Loss")}
               value={formatReportMoney(netProfit)}
               icon="trending_up"
               tone={
@@ -210,43 +211,43 @@ export function ReportsOverviewPage() {
               }
             />
             <ReportKpiCard
-              label="Profit Margin"
+              label={tx("Profit Margin")}
               value={formatReportPercent(margin)}
               icon="percent"
               tone={
                 margin == null ? "neutral" : margin < 0 ? "negative" : margin >= 20 ? "positive" : "warning"
               }
-              hint="Net profit ÷ known-cost revenue"
+              hint={tx("Net profit ÷ known-cost revenue")}
             />
             <ReportKpiCard
-              label="Units Sold"
+              label={tx("Units Sold")}
               value={formatReportCount(overview.sales.unitsSold)}
               icon="shopping_bag"
               hint={`Discounts ${formatReportMoney(overview.sales.discount)}`}
             />
             <ReportKpiCard
-              label="Delivered Orders"
+              label={tx("Delivered Orders")}
               value={formatReportCount(overview.delivery.delivered)}
               icon="check_circle"
               tone="positive"
               hint={`Cancelled: ${formatReportCount(overview.delivery.cancelled)}`}
             />
             <ReportKpiCard
-              label="Returned Orders"
+              label={tx("Returned Orders")}
               value={formatReportCount(overview.delivery.returned)}
               icon="assignment_return"
               tone={overview.delivery.returned > 0 ? "negative" : "neutral"}
               badge={
                 overview.delivery.returnRatePercent != null ? (
                   <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[11px] font-semibold text-rose-700">
-                    {formatReportPercent(overview.delivery.returnRatePercent)} rate
+                    {formatReportPercent(overview.delivery.returnRatePercent)} {tx("rate")}
                   </span>
                 ) : null
               }
               hint={`Returned value ${formatReportMoney(overview.delivery.returnedValue ?? pl?.returnedOrderValue ?? 0)}`}
             />
             <ReportKpiCard
-              label="Due Balance"
+              label={tx("Due Balance")}
               value={formatReportMoney(dueBalance)}
               icon="account_balance_wallet"
               tone={dueBalance > 0 ? "warning" : "positive"}
@@ -256,14 +257,14 @@ export function ReportsOverviewPage() {
 
           {/* Revenue vs Cost vs Profit Multi-Series Chart */}
           <ReportSectionCard
-            title="Revenue vs Cost vs Profit"
-            subtitle="Realized net sales, estimated COGS, and profit trajectory across the selected window."
+            title={tx("Revenue vs Cost vs Profit")}
+            subtitle={tx("Realized net sales, estimated COGS, and profit trajectory across the selected window.")}
             action={
               <Link
                 href={query.hrefFor("/admin/reports/sales")}
                 className="text-xs font-semibold text-[#0b3d39] hover:underline"
               >
-                Open Sales &amp; Channels →
+                {tx("Open Sales &amp; Channels →")}
               </Link>
             }
           >
@@ -276,20 +277,20 @@ export function ReportsOverviewPage() {
 
           {/* Online vs Offline Comparison Cards */}
           <ReportSectionCard
-            title="Online vs Offline Channels"
-            subtitle="Side-by-side revenue, profit, margin, and cash collection across storefront and counter/phone sales."
+            title={tx("Online vs Offline Channels")}
+            subtitle={tx("Side-by-side revenue, profit, margin, and cash collection across storefront and counter/phone sales.")}
             action={
               <Link
                 href={query.hrefFor("/admin/reports/sales")}
                 className="text-xs font-semibold text-[#0b3d39] hover:underline"
               >
-                Payment method breakdown →
+                {tx("Payment method breakdown →")}
               </Link>
             }
           >
             <div className="grid gap-4 md:grid-cols-2">
               <ChannelCard
-                title="Online (Website)"
+                title={tx("Online (Website)")}
                 icon="public"
                 accent="teal"
                 row={onlineChannel}
@@ -297,7 +298,7 @@ export function ReportsOverviewPage() {
                 href={query.hrefFor("/admin/reports/sales", { origin: "online" })}
               />
               <ChannelCard
-                title="Offline (Counter / Phone)"
+                title={tx("Offline (Counter / Phone)")}
                 icon="storefront"
                 accent="indigo"
                 row={offlineChannel}
@@ -310,8 +311,8 @@ export function ReportsOverviewPage() {
           {/* Top 5 Most Profitable + Top 5 Loss / Low-Margin Products */}
           <div className="grid gap-5 xl:grid-cols-2">
             <ReportSectionCard
-              title="Top 5 Most Profitable Products"
-              subtitle="Highest net profit contributors in the active period."
+              title={tx("Top 5 Most Profitable Products")}
+              subtitle={tx("Highest net profit contributors in the active period.")}
               padded={false}
               action={
                 <Link
@@ -321,7 +322,7 @@ export function ReportsOverviewPage() {
                   })}
                   className="text-xs font-semibold text-[#0b3d39] hover:underline"
                 >
-                  All profitable →
+                  {tx("All profitable →")}
                 </Link>
               }
             >
@@ -333,8 +334,8 @@ export function ReportsOverviewPage() {
             </ReportSectionCard>
 
             <ReportSectionCard
-              title="Top 5 Loss & Low-Margin Products"
-              subtitle="Products selling below cost or below 25% margin that need pricing review."
+              title={tx("Top 5 Loss & Low-Margin Products")}
+              subtitle={tx("Products selling below cost or below 25% margin that need pricing review.")}
               padded={false}
               action={
                 <Link
@@ -344,7 +345,7 @@ export function ReportsOverviewPage() {
                   })}
                   className="text-xs font-semibold text-rose-700 hover:underline"
                 >
-                  Inspect losses →
+                  {tx("Inspect losses →")}
                 </Link>
               }
             >
@@ -400,6 +401,7 @@ function ChannelCard({
   totalSales: number;
   href: string;
 }) {
+  const { tx } = useI18n();
   const sales = row?.netSales ?? 0;
   const share = totalSales > 0 ? Math.round((sales / totalSales) * 1000) / 10 : 0;
   const barColor = accent === "teal" ? "bg-[#2bc0b5]" : "bg-indigo-500";
@@ -418,24 +420,24 @@ function ChannelCard({
           <div>
             <h3 className="text-sm font-bold text-slate-900">{title}</h3>
             <p className="text-[11px] text-slate-500">
-              {formatReportCount(row?.orderCount ?? 0)} orders · {formatReportCount(row?.units ?? 0)} units
+              {formatReportCount(row?.orderCount ?? 0)} {tx("orders ·")} {formatReportCount(row?.units ?? 0)} {tx("units")}
             </p>
           </div>
         </div>
         <Link href={href} className="text-xs font-semibold text-slate-600 hover:text-slate-950">
-          Filter →
+          {tx("Filter →")}
         </Link>
       </div>
 
       <div className="mt-4 grid grid-cols-3 gap-3 text-xs">
         <div>
-          <p className="text-slate-500">Net Sales</p>
+          <p className="text-slate-500">{tx("Net Sales")}</p>
           <p className="mt-0.5 text-sm font-bold tabular-nums text-slate-950">
             {formatReportMoney(sales)}
           </p>
         </div>
         <div>
-          <p className="text-slate-500">Net Profit</p>
+          <p className="text-slate-500">{tx("Net Profit")}</p>
           <p
             className={cn(
               "mt-0.5 text-sm font-bold tabular-nums",
@@ -446,7 +448,7 @@ function ChannelCard({
           </p>
         </div>
         <div>
-          <p className="text-slate-500">Margin</p>
+          <p className="text-slate-500">{tx("Margin")}</p>
           <p className="mt-0.5 text-sm font-bold tabular-nums text-slate-900">
             {formatReportPercent(row?.marginPercent ?? null)}
           </p>
@@ -455,9 +457,9 @@ function ChannelCard({
 
       <div className="mt-3">
         <div className="mb-1 flex items-center justify-between text-[11px] text-slate-500 tabular-nums">
-          <span>Share of sales: {share}%</span>
+          <span>{tx("Share of sales:")} {share}%</span>
           <span>
-            Collected {formatReportMoney(row?.collected ?? 0)} · Due {formatReportMoney(row?.due ?? 0)}
+            {tx("Collected")} {formatReportMoney(row?.collected ?? 0)} {tx("· Due")} {formatReportMoney(row?.due ?? 0)}
           </span>
         </div>
         <div className="h-2 overflow-hidden rounded-full bg-slate-200/80">
@@ -477,6 +479,7 @@ function ProductHighlightList({
   emptyTitle: string;
   emptyDescription: string;
 }) {
+  const { tx } = useI18n();
   if (rows.length === 0) {
     return <ReportEmptyState icon="inventory_2" title={emptyTitle} description={emptyDescription} />;
   }
@@ -500,7 +503,7 @@ function ProductHighlightList({
               <p className="truncate text-sm font-semibold text-slate-900">{row.title}</p>
             )}
             <p className="mt-0.5 truncate text-xs text-slate-500">
-              {formatReportCount(row.unitsSold)} units · Revenue {formatReportMoney(row.revenue)}
+              {formatReportCount(row.unitsSold)} {tx("units · Revenue")} {formatReportMoney(row.revenue)}
               {row.supplierName ? ` · ${row.supplierName}` : ""}
             </p>
           </div>

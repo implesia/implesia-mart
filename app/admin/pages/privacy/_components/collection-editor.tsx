@@ -28,6 +28,7 @@ import {
   useReturnFocus,
   VisibilitySwitch,
 } from "./privacy-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -53,6 +54,7 @@ function draftFrom(block: PrivacyCollection): Draft {
 }
 
 export function PrivacyCollectionEditor() {
+  const { tx } = useI18n();
   const [collection, setCollection] = useState<PrivacyCollection | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -108,13 +110,13 @@ export function PrivacyCollectionEditor() {
       <div className="min-w-0 space-y-4">
         <PrivacyHeader
           sectionId="collection"
-          title="Collection"
-          description="What information is stored."
+          title={tx("Collection")}
+          description={tx("What information is stored.")}
           editLabel="Edit collection"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the collection…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the collection…")}</p>
       </div>
     );
   }
@@ -126,20 +128,20 @@ export function PrivacyCollectionEditor() {
     <div className="min-w-0 space-y-4">
       <PrivacyHeader
         sectionId="collection"
-        title="Collection"
-        description="What information is stored."
+        title={tx("Collection")}
+        description={tx("What information is stored.")}
         editLabel="Edit collection"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <PrivacyPanel
         headingId="privacy-collection-card"
-        title="Collection"
+        title={tx("Collection")}
         description={
           collection.isActive === false
             ? "Hidden on the privacy page."
@@ -149,13 +151,13 @@ export function PrivacyCollectionEditor() {
       >
         {empty ? (
           <div className="rounded-2xl bg-white px-4 py-12 text-center ring-1 ring-neutral-200/90">
-            <p className="text-sm font-semibold text-neutral-950">No collection copy yet</p>
-            <p className="mt-1 text-sm text-neutral-600">Add a heading, intro, and cards.</p>
+            <p className="text-sm font-semibold text-neutral-950">{tx("No collection copy yet")}</p>
+            <p className="mt-1 text-sm text-neutral-600">{tx("Add a heading, intro, and cards.")}</p>
           </div>
         ) : (
           <>
             <p className="text-sm font-semibold text-neutral-950">
-              {collection.heading.trim() || "Heading"}
+              {collection.heading.trim() || tx("Heading")}
             </p>
             <ul className="mt-3 space-y-2">
               {collection.cards.map((card) => (
@@ -166,7 +168,7 @@ export function PrivacyCollectionEditor() {
                     card.isActive === false && "opacity-50",
                   )}
                 >
-                  {card.title || "Card"}
+                  {card.title || tx("Card")}
                   {card.isActive === false ? " · Hidden" : ""}
                 </li>
               ))}
@@ -190,6 +192,7 @@ function CollectionForm({
   onClose: () => void;
   onSave: (draft: Draft) => Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(block);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -225,8 +228,8 @@ function CollectionForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <PrivacyModal
         titleId="privacy-collection-modal"
-        title="Edit collection"
-        description="The kinds of information that are stored."
+        title={tx("Edit collection")}
+        description={tx("The kinds of information that are stored.")}
         size="lg"
         saving={saving}
         onClose={onClose}
@@ -238,7 +241,7 @@ function CollectionForm({
         />
         <Labeled
           id={`${formId}-nav`}
-          label="Sidebar label"
+          label={tx("Sidebar label")}
           value={draft.navLabel}
           onChange={(navLabel) => setDraft({ ...draft, navLabel })}
         />
@@ -248,7 +251,7 @@ function CollectionForm({
         />
         <Labeled
           id={`${formId}-heading`}
-          label="Heading"
+          label={tx("Heading")}
           required
           value={draft.heading}
           invalid={Boolean(error) && !draft.heading.trim()}
@@ -259,7 +262,7 @@ function CollectionForm({
         />
         <Labeled
           id={`${formId}-intro`}
-          label="Intro"
+          label={tx("Intro")}
           value={draft.intro}
           multiline
           onChange={(intro) => setDraft({ ...draft, intro })}
@@ -297,7 +300,7 @@ function CollectionForm({
               />
               <Labeled
                 id={`${formId}-title-${card.id}`}
-                label="Title"
+                label={tx("Title")}
                 required
                 value={card.title}
                 onChange={(title) => {
@@ -312,7 +315,7 @@ function CollectionForm({
               />
               <Labeled
                 id={`${formId}-body-${card.id}`}
-                label="Description"
+                label={tx("Description")}
                 value={card.description}
                 multiline
                 onChange={(description) =>
@@ -344,7 +347,7 @@ function CollectionForm({
           </div>
         ))}
         <AddButton
-          label="Add card"
+          label={tx("Add card")}
           onClick={() =>
             setDraft((current) => ({
               ...current,

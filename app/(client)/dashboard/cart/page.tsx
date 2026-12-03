@@ -8,8 +8,10 @@ import { MaterialIcon } from "../../_components/common/material-icon";
 import { formatCartMoney } from "../../_lib/cart-shared";
 import { useCart } from "../../_providers/cart-provider";
 import { DashboardCard } from "../_components/dashboard-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 export default function DashboardCartPage() {
+  const { tx } = useI18n();
   const {
     hydrated,
     items,
@@ -28,15 +30,15 @@ export default function DashboardCartPage() {
           <div>
             <div className="flex flex-wrap items-center gap-2.5">
               <h2 className="text-lg font-bold tracking-tight text-neutral-950 sm:text-xl dark:text-white">
-                আমার কার্ট
+                {tx("আমার কার্ট")}
               </h2>
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-bold text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-950/60 dark:text-emerald-300">
                 <MaterialIcon name="cloud_done" className="text-[13px]" />
-                <span>অ্যাকাউন্টের সাথে সিঙ্ক করা</span>
+                <span>{tx("অ্যাকাউন্টের সাথে সিঙ্ক করা")}</span>
               </span>
             </div>
             <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-              যেকোনো ডিভাইস থেকে লগইন করলেই আপনার কার্টের পণ্যগুলো স্বয়ংক্রিয়ভাবে পাবেন
+              {tx("যেকোনো ডিভাইস থেকে লগইন করলেই আপনার কার্টের পণ্যগুলো স্বয়ংক্রিয়ভাবে পাবেন")}
             </p>
           </div>
 
@@ -46,7 +48,7 @@ export default function DashboardCartPage() {
             className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 dark:border-white/10 dark:bg-white/5 dark:text-neutral-200 dark:hover:bg-white/10"
           >
             <MaterialIcon name="refresh" className="text-[16px]" />
-            <span>রিফ্রেশ</span>
+            <span>{tx("রিফ্রেশ")}</span>
           </button>
         </div>
       </DashboardCard>
@@ -54,7 +56,7 @@ export default function DashboardCartPage() {
       {!hydrated ? (
         <DashboardCard className="py-12 text-center text-xs text-neutral-500">
           <div className="mx-auto size-8 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
-          <p className="mt-3">কার্ট লোড হচ্ছে...</p>
+          <p className="mt-3">{tx("কার্ট লোড হচ্ছে...")}</p>
         </DashboardCard>
       ) : items.length === 0 ? (
         <DashboardCard className="py-14 text-center">
@@ -62,17 +64,17 @@ export default function DashboardCartPage() {
             <MaterialIcon name="shopping_cart" className="text-[30px]" />
           </span>
           <h3 className="mt-3 text-base font-bold text-neutral-900 dark:text-white">
-            আপনার কার্টটি বর্তমানে খালি আছে
+            {tx("আপনার কার্টটি বর্তমানে খালি আছে")}
           </h3>
           <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-            পছন্দের গ্যাজেট ও ফ্যাশন পণ্য কার্টে যুক্ত করে সহজেই অর্ডার করুন।
+            {tx("পছন্দের গ্যাজেট ও ফ্যাশন পণ্য কার্টে যুক্ত করে সহজেই অর্ডার করুন।")}
           </p>
           <Link
             href="/products"
             className="mt-5 inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-5 py-2.5 text-xs font-bold text-white shadow-xs transition-colors hover:bg-emerald-800"
           >
             <MaterialIcon name="storefront" className="text-[17px]" />
-            <span>পণ্য ব্রাউজ করুন</span>
+            <span>{tx("পণ্য ব্রাউজ করুন")}</span>
           </Link>
         </DashboardCard>
       ) : (
@@ -80,7 +82,7 @@ export default function DashboardCartPage() {
           {/* Left: Synced Cart Items */}
           <DashboardCard className="p-0 sm:p-0 overflow-hidden">
             <div className="border-b border-neutral-100 bg-neutral-50/70 px-5 py-3 text-xs font-bold text-neutral-700 dark:border-white/10 dark:bg-white/[0.02] dark:text-neutral-300">
-              কার্টে যুক্ত পণ্য ({itemCount} পিস)
+              {tx("কার্টে যুক্ত পণ্য (")}{itemCount} {tx("পিস)")}
             </div>
 
             <div className="divide-y divide-neutral-100 dark:divide-white/5">
@@ -133,7 +135,7 @@ export default function DashboardCartPage() {
                         ) : null}
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-xs">
                           <span className="font-semibold text-neutral-800 dark:text-neutral-200">
-                            {formatCartMoney(item.unitPrice)} / পিস
+                            {formatCartMoney(item.unitPrice)} {tx("/ পিস")}
                           </span>
                           {typeof item.regularPrice === "number" &&
                           item.regularPrice > item.unitPrice ? (
@@ -146,13 +148,13 @@ export default function DashboardCartPage() {
                         item.quantityPercent > 0 &&
                         qtyDiscount > 0 ? (
                           <p className="mt-1 text-[11px] font-semibold text-emerald-700 dark:text-emerald-400">
-                            পরিমাণে {item.quantityPercent}% ছাড়: −
+                            {tx("পরিমাণে")} {item.quantityPercent}{tx("% ছাড়: −")}
                             {formatCartMoney(qtyDiscount)}
                           </p>
                         ) : null}
                         {!item.available ? (
                           <p className="mt-1 text-[11px] font-semibold text-rose-600 dark:text-rose-400">
-                            বর্তমানে স্টকে সীমিত বা অনুপলব্ধ
+                            {tx("বর্তমানে স্টকে সীমিত বা অনুপলব্ধ")}
                           </p>
                         ) : null}
                       </div>
@@ -170,7 +172,7 @@ export default function DashboardCartPage() {
                             type="button"
                             disabled={atMin}
                             onClick={() => adjustQuantity(item.key, -1)}
-                            aria-label="পরিমাণ কমান"
+                            aria-label={tx("পরিমাণ কমান")}
                             className="grid size-7 place-items-center rounded-lg text-neutral-700 transition-colors hover:bg-white disabled:opacity-40 dark:text-neutral-200 dark:hover:bg-white/10"
                           >
                             <MaterialIcon name="remove" className="text-[16px]" />
@@ -182,7 +184,7 @@ export default function DashboardCartPage() {
                             type="button"
                             disabled={atMax}
                             onClick={() => adjustQuantity(item.key, 1)}
-                            aria-label="পরিমাণ বাড়ান"
+                            aria-label={tx("পরিমাণ বাড়ান")}
                             className={cn(
                               "grid size-7 place-items-center rounded-lg text-neutral-700 transition-colors hover:bg-white disabled:opacity-40 dark:text-neutral-200 dark:hover:bg-white/10",
                             )}
@@ -195,7 +197,7 @@ export default function DashboardCartPage() {
                           type="button"
                           onClick={() => removeItem(item.key)}
                           aria-label={`${item.title} কার্ট থেকে সরান`}
-                          title="সরান"
+                          title={tx("সরান")}
                           className="grid size-8 place-items-center rounded-xl border border-neutral-200 text-rose-600 transition-colors hover:border-rose-200 hover:bg-rose-50 dark:border-white/10 dark:text-rose-400 dark:hover:bg-rose-950/40"
                         >
                           <MaterialIcon
@@ -214,50 +216,50 @@ export default function DashboardCartPage() {
           {/* Right: Summary & Checkout CTA */}
           <DashboardCard className="sticky top-[7.5rem]">
             <h3 className="text-sm font-bold text-neutral-950 dark:text-white">
-              অর্ডার সারাংশ
+              {tx("অর্ডার সারাংশ")}
             </h3>
 
             <div className="mt-4 space-y-2.5 text-xs">
               <div className="flex items-center justify-between text-neutral-600 dark:text-neutral-300">
-                <span>মোট আইটেম</span>
-                <span className="font-bold tabular-nums">{itemCount} পিস</span>
+                <span>{tx("মোট আইটেম")}</span>
+                <span className="font-bold tabular-nums">{itemCount} {tx("পিস")}</span>
               </div>
               <div className="flex items-center justify-between text-neutral-600 dark:text-neutral-300">
-                <span>সাবটোটাল</span>
+                <span>{tx("সাবটোটাল")}</span>
                 <span className="font-bold tabular-nums text-neutral-950 dark:text-white">
                   {formatCartMoney(pricing.subtotal)}
                 </span>
               </div>
               <div className="flex items-center justify-between text-neutral-600 dark:text-neutral-300">
-                <span>ডেলিভারি চার্জ</span>
+                <span>{tx("ডেলিভারি চার্জ")}</span>
                 <span className="font-semibold text-neutral-700 dark:text-neutral-300">
                   {pricing.shipping > 0
                     ? formatCartMoney(pricing.shipping)
-                    : "চেকআউটে নির্ধারিত হবে"}
+                    : tx("চেকআউটে নির্ধারিত হবে")}
                 </span>
               </div>
 
               {pricing.ratesConfirmed ? (
                 <div className="rounded-xl border border-neutral-100 bg-neutral-50/70 p-3 text-[11px] text-neutral-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-neutral-400">
                   <p className="font-semibold text-neutral-800 dark:text-neutral-200">
-                    ডেলিভারি রেট:
+                    {tx("ডেলিভারি রেট:")}
                   </p>
                   <div className="mt-1 space-y-0.5">
                     {pricing.insideEnabled ? (
-                      <p>ঢাকার ভেতরে: {formatCartMoney(pricing.insideDhaka)}</p>
+                      <p>{tx("ঢাকার ভেতরে:")} {formatCartMoney(pricing.insideDhaka)}</p>
                     ) : null}
                     {pricing.suburbanEnabled ? (
-                      <p>ঢাকা সাব-আর্বান: {formatCartMoney(pricing.dhakaSuburban)}</p>
+                      <p>{tx("ঢাকা সাব-আর্বান:")} {formatCartMoney(pricing.dhakaSuburban)}</p>
                     ) : null}
                     {pricing.outsideEnabled ? (
-                      <p>ঢাকার বাইরে: {formatCartMoney(pricing.outsideDhaka)}</p>
+                      <p>{tx("ঢাকার বাইরে:")} {formatCartMoney(pricing.outsideDhaka)}</p>
                     ) : null}
                   </div>
                 </div>
               ) : null}
 
               <div className="flex items-center justify-between border-t border-neutral-200 pt-3 text-sm font-extrabold text-neutral-950 dark:border-white/10 dark:text-white">
-                <span>আনুমানিক সর্বমোট</span>
+                <span>{tx("আনুমানিক সর্বমোট")}</span>
                 <span className="tabular-nums text-emerald-700 dark:text-emerald-400">
                   {formatCartMoney(pricing.total)}
                 </span>
@@ -270,14 +272,14 @@ export default function DashboardCartPage() {
                 className="flex w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-5 py-3 text-xs font-bold text-white shadow-xs transition-colors hover:bg-emerald-800"
               >
                 <MaterialIcon name="shopping_cart_checkout" className="text-[18px]" />
-                <span>চেকআউটে যান</span>
+                <span>{tx("চেকআউটে যান")}</span>
               </Link>
               <Link
                 href="/products"
                 className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-4 py-2.5 text-xs font-semibold text-neutral-700 transition-colors hover:bg-neutral-50 dark:border-white/10 dark:bg-white/5 dark:text-neutral-200 dark:hover:bg-white/10"
               >
                 <MaterialIcon name="storefront" className="text-[16px]" />
-                <span>আরও শপিং করুন</span>
+                <span>{tx("আরও শপিং করুন")}</span>
               </Link>
             </div>
           </DashboardCard>

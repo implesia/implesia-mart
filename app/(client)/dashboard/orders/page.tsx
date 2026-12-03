@@ -5,15 +5,22 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 
 import {
+  cancelCustomerOrder,
+  createCustomerReturnRequest,
   getCustomerOrderDetail,
   getCustomerOrders,
+  listCustomerReturnRequests,
+  reorderCustomerOrder,
+  uploadCustomerReturnPhoto,
   type CustomerOrderDetail,
   type CustomerOrderSummary,
+  type CustomerReturnRequestItem,
 } from "@/lib/mart-api/customer";
 import { cn } from "@/lib/utils";
 
 import { MaterialIcon } from "../../_components/common/material-icon";
 import { formatCartMoney } from "../../_lib/cart-shared";
+import { useCart } from "../../_providers/cart-provider";
 import { useCustomerAuth } from "../../_providers/customer-auth-provider";
 import { useSiteContact } from "../../_providers/site-contact-provider";
 import {
@@ -22,6 +29,7 @@ import {
   formatBanglaDate,
 } from "../_components/dashboard-ui";
 import { printCustomerInvoice } from "./_components/customer-invoice";
+import { useI18n } from "@/lib/i18n/provider";
 
 type FilterTab = "all" | "running" | "delivered" | "cancelled";
 
@@ -45,16 +53,39 @@ function paymentMethodLabel(method: string): string {
 }
 
 function OrdersContent() {
+  const { tx } = useI18n();
   const searchParams = useSearchParams();
   const initialOrderQuery = searchParams.get("order")?.trim() ?? "";
   const { customer } = useCustomerAuth();
   const siteContact = useSiteContact();
+  const { addItem, openCart } = useCart();
 
   const [orders, setOrders] = useState<CustomerOrderSummary[]>([]);
+  const [returnsByOrder, setReturnsByOrder] = useState<
+    Record<string, CustomerReturnRequestItem>
+  >({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [actionFeedback, setActionFeedback] = useState<{
+    kind: "success" | "error";
+    text: string;
+  } | null>(null);
   const [activeTab, setActiveTab] = useState<FilterTab>("all");
   const [search, setSearch] = useState("");
+
+  const [cancelOrderNum, setCancelOrderNum] = useState<string | null>(null);
+  const [cancelReason, setCancelReason] = useState("");
+  const [cancelSubmitting, setCancelSubmitting] = useState(false);
+
+  const [returnOrderNum, setReturnOrderNum] = useState<string | null>(null);
+  const [returnType, setReturnType] = useState<"return" | "replacement">("return");
+  const [returnReason, setReturnReason] = useState("");
+  const [returnPhotos, setReturnPhotos] = useState<
+    Array<{ token: string; previewUrl: string }>
+  >([]);
+  const [returnUploading, setReturnUploading] = useState(false);
+  const [returnSubmitting, setReturnSubmitting] = useState(false);
+  const [reorderingNum, setReorderingNum] = useState<string | null>(null);
 
   const [modalOrderNumber, setModalOrderNumber] = useState<string | null>(
     initialOrderQuery || null,
@@ -67,9 +98,17 @@ function OrdersContent() {
     let cancelled = false;
     async function load() {
       try {
-        const data = await getCustomerOrders({ page: 1, pageSize: 50 });
+        const [data, returnsList] = await Promise.all([
+          getCustomerOrders({ page: 1, pageSize: 50 }),
+          listCustomerReturnRequests().catch(() => [] as CustomerReturnRequestItem[]),
+        ]);
         if (cancelled) return;
         setOrders(data.items);
+        const byOrder: Record<string, CustomerReturnRequestItem> = {};
+        for (const r of returnsList) {
+          if (!byOrder[r.orderNumber]) byOrder[r.orderNumber] = r;
+        }
+        setReturnsByOrder(byOrder);
       } catch (e) {
         if (cancelled) return;
         setError(
@@ -84,6 +123,127 @@ function OrdersContent() {
       cancelled = true;
     };
   }, []);
+
+  async function handleSelfCancelSubmit() {
+    if (!cancelOrderNum || cancelReason.trim().length < 3) return;
+    setCancelSubmitting(true);
+    setActionFeedback(null);
+    try {
+      const res = await cancelCustomerOrder(cancelOrderNum, cancelReason.trim());
+      setOrders((prev) =>
+        prev.map((o) =>
+          o.number === cancelOrderNum ? { ...o, status: res.status } : o,
+        ),
+      );
+      setActionFeedback({
+        kind: "success",
+        text: `${tx("অর্ডার বাতিল করা হয়েছে")} (#${cancelOrderNum})`,
+      });
+      setCancelOrderNum(null);
+      setCancelReason("");
+    } catch (e) {
+      setActionFeedback({
+        kind: "error",
+        text: e instanceof Error ? e.message : tx("অর্ডার বাতিল করা যায়নি।"),
+      });
+    } finally {
+      setCancelSubmitting(false);
+    }
+  }
+
+  async function handleReturnPhotoSelect(files: FileList | null) {
+    if (!files || files.length === 0) return;
+    setReturnUploading(true);
+    setActionFeedback(null);
+    try {
+      const next: Array<{ token: string; previewUrl: string }> = [...returnPhotos];
+      for (const file of Array.from(files).slice(0, 4 - next.length)) {
+        const up = await uploadCustomerReturnPhoto(file);
+        next.push({ token: up.uploadToken, previewUrl: up.previewUrl });
+      }
+      setReturnPhotos(next);
+    } catch (e) {
+      setActionFeedback({
+        kind: "error",
+        text: e instanceof Error ? e.message : tx("ছবি আপলোড করা যায়নি।"),
+      });
+    } finally {
+      setReturnUploading(false);
+    }
+  }
+
+  async function handleReturnSubmit() {
+    if (!returnOrderNum || returnReason.trim().length < 5) return;
+    setReturnSubmitting(true);
+    setActionFeedback(null);
+    try {
+      const created = await createCustomerReturnRequest(returnOrderNum, {
+        requestType: returnType,
+        reason: returnReason.trim(),
+        photoTokens: returnPhotos.map((p) => p.token),
+      });
+      setReturnsByOrder((prev) => ({ ...prev, [returnOrderNum]: created }));
+      setActionFeedback({
+        kind: "success",
+        text: `${tx("রিটার্ন/রিপ্লেসমেন্ট অনুরোধ জমা হয়েছে")} (#${returnOrderNum})`,
+      });
+      setReturnOrderNum(null);
+      setReturnReason("");
+      setReturnPhotos([]);
+      setReturnType("return");
+    } catch (e) {
+      setActionFeedback({
+        kind: "error",
+        text: e instanceof Error ? e.message : tx("অনুরোধ জমা দেওয়া যায়নি।"),
+      });
+    } finally {
+      setReturnSubmitting(false);
+    }
+  }
+
+  async function handleReorder(orderNumber: string) {
+    setReorderingNum(orderNumber);
+    setActionFeedback(null);
+    try {
+      const res = await reorderCustomerOrder(orderNumber);
+      let synced = 0;
+      for (const item of res.items) {
+        if (item.added && item.slug) {
+          const ok = await addItem(item.slug, item.quantity, {
+            variantId: item.variantId,
+            openDrawer: false,
+          });
+          if (ok) synced += 1;
+        }
+      }
+      if (synced > 0) {
+        openCart();
+      }
+      if (res.addedCount > 0 && res.skippedCount > 0) {
+        setActionFeedback({
+          kind: "success",
+          text: `${res.addedCount} ${tx("টি পণ্য কার্টে যোগ হয়েছে")}, ${res.skippedCount} ${tx("টি স্টক না থাকায় বাদ পড়েছে")}`,
+        });
+      } else if (res.addedCount > 0) {
+        setActionFeedback({
+          kind: "success",
+          text: `${res.addedCount} ${tx("টি পণ্য বর্তমান দামে কার্টে যোগ হয়েছে")}`,
+        });
+      } else {
+        setActionFeedback({
+          kind: "error",
+          text: tx("এই অর্ডারের কোনো পণ্য বর্তমানে স্টকে নেই।"),
+        });
+      }
+    } catch (e) {
+      setActionFeedback({
+        kind: "error",
+        text: e instanceof Error ? e.message : tx("পুনরায় কার্টে যোগ করা যায়নি।"),
+      });
+    } finally {
+      setReorderingNum(null);
+    }
+  }
 
   const fetchOrderDetail = useCallback(async (orderNumber: string) => {
     setDetailLoading(true);
@@ -165,10 +325,10 @@ function OrdersContent() {
         <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div>
             <h2 className="text-lg font-bold tracking-tight text-neutral-950 sm:text-xl dark:text-white">
-              আমার অর্ডারসমূহ
+              {tx("আমার অর্ডারসমূহ")}
             </h2>
             <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-              আপনার সমস্ত কেনাকাটা, বিস্তারিত রসিদ ও ডেলিভারি স্ট্যাটাস দেখুন
+              {tx("আপনার সমস্ত কেনাকাটা, বিস্তারিত রসিদ ও ডেলিভারি স্ট্যাটাস দেখুন")}
             </p>
           </div>
 
@@ -182,7 +342,7 @@ function OrdersContent() {
                 type="search"
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                placeholder="অর্ডার নং বা পণ্য খুঁজুন..."
+                placeholder={tx("অর্ডার নং বা পণ্য খুঁজুন...")}
                 className="h-9 w-full rounded-xl border border-neutral-200 bg-neutral-50/70 pr-3 pl-9 text-xs text-neutral-900 outline-none transition placeholder:text-neutral-400 focus:border-emerald-500 focus:bg-white sm:w-52 dark:border-white/10 dark:bg-white/5 dark:text-white dark:focus:bg-[#131c1b]"
               />
             </div>
@@ -203,7 +363,7 @@ function OrdersContent() {
                     )}
                   >
                     <MaterialIcon name={tab.icon} className="text-[15px]" />
-                    <span>{tab.label}</span>
+                    <span>{tx(tab.label)}</span>
                   </button>
                 );
               })}
@@ -211,6 +371,20 @@ function OrdersContent() {
           </div>
         </div>
       </DashboardCard>
+
+      {/* Feedback Banner */}
+      {actionFeedback ? (
+        <div
+          className={cn(
+            "rounded-2xl border px-4 py-3 text-xs font-medium",
+            actionFeedback.kind === "success"
+              ? "border-emerald-200 bg-emerald-50 text-emerald-800 dark:border-emerald-900/40 dark:bg-emerald-950/40 dark:text-emerald-200"
+              : "border-rose-200 bg-rose-50 text-rose-800 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-200",
+          )}
+        >
+          {actionFeedback.text}
+        </div>
+      ) : null}
 
       {/* Orders List */}
       {error ? (
@@ -220,30 +394,33 @@ function OrdersContent() {
       ) : loading ? (
         <DashboardCard className="py-12 text-center text-xs text-neutral-500">
           <div className="mx-auto size-8 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
-          <p className="mt-3">অর্ডার লোড হচ্ছে...</p>
+          <p className="mt-3">{tx("অর্ডার লোড হচ্ছে...")}</p>
         </DashboardCard>
       ) : filteredOrders.length === 0 ? (
         <DashboardCard className="py-12 text-center">
           <MaterialIcon name="inbox" className="text-[36px] text-neutral-400" />
           <h3 className="mt-2 text-sm font-bold text-neutral-900 dark:text-white">
-            কোনো অর্ডার পাওয়া যায়নি
+            {tx("কোনো অর্ডার পাওয়া যায়নি")}
           </h3>
           <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
             {activeTab === "all" && !search.trim()
-              ? "আপনি এখনও কোনো অর্ডার করেননি।"
-              : "এই ফিল্টারে বর্তমানে কোনো অর্ডার নেই।"}
+              ? tx("আপনি এখনও কোনো অর্ডার করেননি।")
+              : tx("এই ফিল্টারে বর্তমানে কোনো অর্ডার নেই।")}
           </p>
           <Link
             href="/products"
             className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
           >
             <MaterialIcon name="storefront" className="text-[16px]" />
-            <span>শপিং শুরু করুন</span>
+            <span>{tx("শপিং শুরু করুন")}</span>
           </Link>
         </DashboardCard>
       ) : (
         <div className="space-y-4">
-          {filteredOrders.map((order) => (
+          {filteredOrders.map((order) => {
+            const existingReturn = returnsByOrder[order.number];
+            const st = order.status.toLowerCase();
+            return (
             <div
               key={order.id}
               className="overflow-hidden rounded-2xl border border-neutral-200/90 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.03)] transition-shadow hover:shadow-md dark:border-white/10 dark:bg-[#131c1b]"
@@ -260,7 +437,20 @@ function OrdersContent() {
                   </span>
                 </div>
 
-                <DashboardOrderStatusBadge status={order.status} />
+                <div className="flex flex-wrap items-center gap-2">
+                  {existingReturn ? (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2.5 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-950/50 dark:text-amber-200">
+                      <MaterialIcon name="assignment_return" className="text-[13px]" />
+                      <span>
+                        {existingReturn.requestType === "replacement"
+                          ? tx("রিপ্লেসমেন্ট")
+                          : tx("রিটার্ন")}
+                        : {existingReturn.status}
+                      </span>
+                    </span>
+                  ) : null}
+                  <DashboardOrderStatusBadge status={order.status} />
+                </div>
               </div>
 
               {/* Order Body */}
@@ -285,15 +475,15 @@ function OrdersContent() {
                         {order.firstItemTitle || `অর্ডার #${order.number}`}
                       </p>
                       <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-neutral-500 dark:text-neutral-400">
-                        <span>মোট {order.itemsCount}টি আইটেম</span>
+                        <span>{tx("মোট")} {order.itemsCount}{tx("টি আইটেম")}</span>
                         <span>•</span>
                         <span className="font-medium text-neutral-700 dark:text-neutral-300">
-                          {paymentMethodLabel(order.paymentMethod || "cod")}
+                          {tx(paymentMethodLabel(order.paymentMethod || "cod"))}
                         </span>
                       </div>
                       {order.courierName ? (
                         <p className="mt-1 text-[11px] text-emerald-700 dark:text-emerald-400">
-                          কুরিয়ার: <strong>{order.courierName}</strong>
+                          {tx("কুরিয়ার:")} <strong>{order.courierName}</strong>
                           {order.trackingNumber
                             ? ` (ট্র্যাকিং: ${order.trackingNumber})`
                             : ""}
@@ -303,7 +493,7 @@ function OrdersContent() {
                   </div>
 
                   <div className="flex flex-col items-start gap-0.5 sm:items-end">
-                    <p className="text-[11px] text-neutral-400">সর্বমোট বিল</p>
+                    <p className="text-[11px] text-neutral-400">{tx("সর্বমোট বিল")}</p>
                     <p className="text-lg font-extrabold tabular-nums text-neutral-950 sm:text-xl dark:text-white">
                       {formatCartMoney(order.total)}
                     </p>
@@ -311,7 +501,51 @@ function OrdersContent() {
                 </div>
 
                 {/* Actions */}
-                <div className="mt-4 flex flex-wrap items-center justify-end gap-2.5 border-t border-neutral-100 pt-3.5 dark:border-white/5">
+                <div className="mt-4 flex flex-wrap items-center justify-end gap-2 border-t border-neutral-100 pt-3.5 dark:border-white/5">
+                  <button
+                    type="button"
+                    disabled={reorderingNum === order.number}
+                    onClick={() => void handleReorder(order.number)}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 transition-colors hover:bg-emerald-100 disabled:opacity-50 dark:border-emerald-900/40 dark:bg-emerald-950/30 dark:text-emerald-300"
+                  >
+                    <MaterialIcon name="shopping_cart_checkout" className="text-[15px]" />
+                    <span>
+                      {reorderingNum === order.number
+                        ? tx("যোগ হচ্ছে...")
+                        : tx("আবার কিনুন")}
+                    </span>
+                  </button>
+
+                  {st === "new" ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCancelOrderNum(order.number);
+                        setCancelReason("");
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-semibold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-300"
+                    >
+                      <MaterialIcon name="cancel" className="text-[15px]" />
+                      <span>{tx("অর্ডার বাতিল")}</span>
+                    </button>
+                  ) : null}
+
+                  {st === "delivered" && !existingReturn ? (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReturnOrderNum(order.number);
+                        setReturnType("return");
+                        setReturnReason("");
+                        setReturnPhotos([]);
+                      }}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-200"
+                    >
+                      <MaterialIcon name="assignment_return" className="text-[15px]" />
+                      <span>{tx("রিটার্ন / রিপ্লেসমেন্ট")}</span>
+                    </button>
+                  ) : null}
+
                   <button
                     type="button"
                     onClick={() => setModalOrderNumber(order.number)}
@@ -321,7 +555,7 @@ function OrdersContent() {
                       name="receipt_long"
                       className="text-[16px] text-neutral-500"
                     />
-                    <span>রসিদ / বিবরণ</span>
+                    <span>{tx("রসিদ / বিবরণ")}</span>
                   </button>
 
                   <Link
@@ -329,12 +563,13 @@ function OrdersContent() {
                     className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white shadow-xs transition-colors hover:bg-emerald-800"
                   >
                     <MaterialIcon name="local_shipping" className="text-[16px]" />
-                    <span>ট্র্যাকিং দেখুন</span>
+                    <span>{tx("ট্র্যাকিং দেখুন")}</span>
                   </Link>
                 </div>
               </div>
             </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
@@ -361,7 +596,7 @@ function OrdersContent() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="text-sm font-bold text-neutral-950 sm:text-base dark:text-white">
-                      অর্ডার রসিদ #{modalOrderNumber}
+                      {tx("অর্ডার রসিদ #")}{modalOrderNumber}
                     </h2>
                     {detail ? (
                       <DashboardOrderStatusBadge status={detail.status} />
@@ -369,7 +604,7 @@ function OrdersContent() {
                   </div>
                   {detail ? (
                     <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
-                      অর্ডার তারিখ: {formatBanglaDate(detail.createdAt, true)}
+                      {tx("অর্ডার তারিখ:")} {formatBanglaDate(detail.createdAt, true)}
                     </p>
                   ) : null}
                 </div>
@@ -377,7 +612,7 @@ function OrdersContent() {
               <button
                 type="button"
                 onClick={() => setModalOrderNumber(null)}
-                aria-label="বন্ধ করুন"
+                aria-label={tx("বন্ধ করুন")}
                 className="inline-flex size-8 items-center justify-center rounded-lg text-neutral-400 transition-colors hover:bg-neutral-100 hover:text-neutral-700 dark:hover:bg-white/10 dark:hover:text-white"
               >
                 <MaterialIcon name="close" className="text-[20px]" />
@@ -389,7 +624,7 @@ function OrdersContent() {
               {detailLoading ? (
                 <div className="flex flex-col items-center justify-center py-12 text-xs text-neutral-500">
                   <div className="size-7 animate-spin rounded-full border-2 border-emerald-600 border-t-transparent" />
-                  <p className="mt-3">অর্ডারের বিস্তারিত লোড হচ্ছে...</p>
+                  <p className="mt-3">{tx("অর্ডারের বিস্তারিত লোড হচ্ছে...")}</p>
                 </div>
               ) : detailError ? (
                 <div className="rounded-xl border border-rose-200 bg-rose-50 p-4 text-center text-xs text-rose-800 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-300">
@@ -399,7 +634,7 @@ function OrdersContent() {
                     onClick={() => void fetchOrderDetail(modalOrderNumber)}
                     className="mt-3 rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-rose-700"
                   >
-                    আবার চেষ্টা করুন
+                    {tx("আবার চেষ্টা করুন")}
                   </button>
                 </div>
               ) : detail ? (
@@ -409,7 +644,7 @@ function OrdersContent() {
                     <div className="rounded-xl border border-neutral-100 bg-neutral-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
                       <p className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-500 dark:text-neutral-400">
                         <MaterialIcon name="location_on" className="text-[15px] text-emerald-600" />
-                        <span>ডেলিভারি ঠিকানা</span>
+                        <span>{tx("ডেলিভারি ঠিকানা")}</span>
                       </p>
                       <p className="mt-2 font-bold text-neutral-950 dark:text-white">
                         {detail.customerName}
@@ -427,30 +662,30 @@ function OrdersContent() {
                     <div className="rounded-xl border border-neutral-100 bg-neutral-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
                       <p className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-500 dark:text-neutral-400">
                         <MaterialIcon name="local_shipping" className="text-[15px] text-emerald-600" />
-                        <span>পেমেন্ট ও কুরিয়ার তথ্য</span>
+                        <span>{tx("পেমেন্ট ও কুরিয়ার তথ্য")}</span>
                       </p>
                       <div className="mt-2 space-y-1.5">
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-neutral-500 dark:text-neutral-400">পেমেন্ট:</span>
+                          <span className="text-neutral-500 dark:text-neutral-400">{tx("পেমেন্ট:")}</span>
                           <span className="rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-950/60 dark:text-emerald-300">
-                            {paymentMethodLabel(detail.paymentMethod)}
+                            {tx(paymentMethodLabel(detail.paymentMethod))}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-neutral-500 dark:text-neutral-400">কুরিয়ার:</span>
+                          <span className="text-neutral-500 dark:text-neutral-400">{tx("কুরিয়ার:")}</span>
                           <span className="font-semibold text-neutral-900 dark:text-white">
-                            {detail.courierName || "নির্ধারিত হয়নি"}
+                            {detail.courierName || tx("নির্ধারিত হয়নি")}
                           </span>
                         </div>
                         <div className="flex items-center justify-between gap-2">
-                          <span className="text-neutral-500 dark:text-neutral-400">ট্র্যাকিং কোড:</span>
+                          <span className="text-neutral-500 dark:text-neutral-400">{tx("ট্র্যাকিং কোড:")}</span>
                           <span className="font-mono font-semibold text-neutral-900 dark:text-white">
-                            {detail.trackingNumber || "প্রযোজ্য নয়"}
+                            {detail.trackingNumber || tx("প্রযোজ্য নয়")}
                           </span>
                         </div>
                         {detail.deliveredAt ? (
                           <div className="flex items-center justify-between gap-2">
-                            <span className="text-neutral-500 dark:text-neutral-400">ডেলিভারি:</span>
+                            <span className="text-neutral-500 dark:text-neutral-400">{tx("ডেলিভারি:")}</span>
                             <span className="font-semibold text-emerald-700 dark:text-emerald-400">
                               {formatBanglaDate(detail.deliveredAt)}
                             </span>
@@ -463,7 +698,7 @@ function OrdersContent() {
                   {/* Itemized Product List */}
                   <div className="overflow-hidden rounded-xl border border-neutral-200/80 dark:border-white/10">
                     <div className="border-b border-neutral-100 bg-neutral-50/70 px-4 py-2.5 text-[11px] font-bold text-neutral-600 dark:border-white/10 dark:bg-white/[0.03] dark:text-neutral-300">
-                      অর্ডারকৃত পণ্যসমূহ ({detail.items.length}টি লাইন)
+                      {tx("অর্ডারকৃত পণ্যসমূহ (")}{detail.items.length}{tx("টি লাইন)")}
                     </div>
                     <div className="divide-y divide-neutral-100 dark:divide-white/5">
                       {detail.items.map((item, idx) => (
@@ -492,7 +727,7 @@ function OrdersContent() {
                                 {item.title}
                               </Link>
                               <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
-                                {formatCartMoney(item.unitPrice)} × {item.quantity} পিস
+                                {formatCartMoney(item.unitPrice)} × {item.quantity} {tx("পিস")}
                                 {item.sku ? ` · SKU: ${item.sku}` : ""}
                               </p>
                             </div>
@@ -509,20 +744,20 @@ function OrdersContent() {
                   <div className="rounded-xl border border-neutral-200/80 bg-neutral-50/50 p-4 dark:border-white/10 dark:bg-white/[0.02]">
                     <div className="space-y-2">
                       <div className="flex items-center justify-between text-neutral-600 dark:text-neutral-300">
-                        <span>সাবটোটাল</span>
+                        <span>{tx("সাবটোটাল")}</span>
                         <span className="font-semibold tabular-nums">
                           {formatCartMoney(detail.subtotal)}
                         </span>
                       </div>
                       <div className="flex items-center justify-between text-neutral-600 dark:text-neutral-300">
-                        <span>ডেলিভারি চার্জ</span>
+                        <span>{tx("ডেলিভারি চার্জ")}</span>
                         <span className="font-semibold tabular-nums">
                           {formatCartMoney(detail.shipping)}
                         </span>
                       </div>
                       {detail.couponDiscount > 0 ? (
                         <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400">
-                          <span>কুপন ছাড়</span>
+                          <span>{tx("কুপন ছাড়")}</span>
                           <span className="font-semibold tabular-nums">
                             −{formatCartMoney(detail.couponDiscount)}
                           </span>
@@ -530,14 +765,14 @@ function OrdersContent() {
                       ) : null}
                       {detail.manualDiscount > 0 ? (
                         <div className="flex items-center justify-between text-emerald-700 dark:text-emerald-400">
-                          <span>অতিরিক্ত ছাড়</span>
+                          <span>{tx("অতিরিক্ত ছাড়")}</span>
                           <span className="font-semibold tabular-nums">
                             −{formatCartMoney(detail.manualDiscount)}
                           </span>
                         </div>
                       ) : null}
                       <div className="flex items-center justify-between border-t border-neutral-200 pt-2.5 text-sm font-extrabold text-neutral-950 dark:border-white/10 dark:text-white">
-                        <span>সর্বমোট বিল</span>
+                        <span>{tx("সর্বমোট বিল")}</span>
                         <span className="tabular-nums text-emerald-700 dark:text-emerald-400">
                           {formatCartMoney(detail.total)}
                         </span>
@@ -545,7 +780,7 @@ function OrdersContent() {
                       <div className="grid grid-cols-2 gap-2.5 pt-2">
                         <div className="rounded-lg bg-emerald-50/70 px-3 py-2 dark:bg-emerald-950/30">
                           <p className="text-[10px] font-semibold text-emerald-700 dark:text-emerald-300">
-                            পরিশোধিত
+                            {tx("পরিশোধিত")}
                           </p>
                           <p className="mt-0.5 text-sm font-bold tabular-nums text-emerald-900 dark:text-emerald-200">
                             {formatCartMoney(detail.paidAmount)}
@@ -553,7 +788,7 @@ function OrdersContent() {
                         </div>
                         <div className="rounded-lg bg-amber-50/80 px-3 py-2 dark:bg-amber-950/30">
                           <p className="text-[10px] font-semibold text-amber-800 dark:text-amber-300">
-                            বাকি (Due)
+                            {tx("বাকি (Due)")}
                           </p>
                           <p className="mt-0.5 text-sm font-bold tabular-nums text-amber-950 dark:text-amber-200">
                             {formatCartMoney(detail.dueAmount)}
@@ -582,7 +817,7 @@ function OrdersContent() {
                 className="inline-flex items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-4 py-2 text-xs font-bold text-neutral-900 shadow-2xs transition-colors hover:bg-neutral-100 disabled:opacity-50 dark:border-white/10 dark:bg-white/5 dark:text-white dark:hover:bg-white/10"
               >
                 <MaterialIcon name="print" className="text-[17px]" />
-                <span>Print Invoice</span>
+                <span>{tx("Print Invoice")}</span>
               </button>
 
               <div className="flex items-center gap-2">
@@ -591,7 +826,7 @@ function OrdersContent() {
                   onClick={() => setModalOrderNumber(null)}
                   className="rounded-xl border border-neutral-200 px-3.5 py-2 text-xs font-semibold text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-white/10 dark:text-neutral-300 dark:hover:bg-white/10"
                 >
-                  বন্ধ করুন
+                  {tx("বন্ধ করুন")}
                 </button>
                 <Link
                   href={`/dashboard/tracking?order=${encodeURIComponent(modalOrderNumber)}`}
@@ -599,9 +834,182 @@ function OrdersContent() {
                   className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
                 >
                   <MaterialIcon name="local_shipping" className="text-[16px]" />
-                  <span>ট্র্যাকিং দেখুন</span>
+                  <span>{tx("ট্র্যাকিং দেখুন")}</span>
                 </Link>
               </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Self-Cancel Modal (new orders only) */}
+      {cancelOrderNum ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !cancelSubmitting) {
+              setCancelOrderNum(null);
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-neutral-200 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-[#131c1b]">
+            <h3 className="text-base font-bold text-neutral-950 dark:text-white">
+              {tx("অর্ডার বাতিল করুন")} (#{cancelOrderNum})
+            </h3>
+            <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+              {tx("অর্ডারটি বাতিল করার কারণ লিখুন (কমপক্ষে ৩ অক্ষর)।")}
+            </p>
+            <textarea
+              rows={3}
+              value={cancelReason}
+              onChange={(e) => setCancelReason(e.target.value)}
+              placeholder={tx("যেমন: ভুল পণ্য অর্ডার করেছি / ঠিকানা পরিবর্তন করতে চাই")}
+              className="mt-3 w-full rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-900 outline-none focus:border-rose-500 dark:border-white/10 dark:bg-white/5 dark:text-white"
+            />
+            <div className="mt-4 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={cancelSubmitting}
+                onClick={() => setCancelOrderNum(null)}
+                className="rounded-xl border border-neutral-200 px-3.5 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 dark:border-white/10 dark:text-neutral-300"
+              >
+                {tx("বন্ধ করুন")}
+              </button>
+              <button
+                type="button"
+                disabled={cancelSubmitting || cancelReason.trim().length < 3}
+                onClick={() => void handleSelfCancelSubmit()}
+                className="rounded-xl bg-rose-600 px-4 py-2 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+              >
+                {cancelSubmitting ? tx("বাতিল হচ্ছে...") : tx("নিশ্চিত করুন")}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Return / Replacement Request Modal (delivered orders within window) */}
+      {returnOrderNum ? (
+        <div
+          role="dialog"
+          aria-modal="true"
+          onClick={(e) => {
+            if (e.target === e.currentTarget && !returnSubmitting) {
+              setReturnOrderNum(null);
+            }
+          }}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs"
+        >
+          <div className="w-full max-w-lg rounded-2xl border border-neutral-200 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-[#131c1b]">
+            <h3 className="text-base font-bold text-neutral-950 dark:text-white">
+              {tx("রিটার্ন / রিপ্লেসমেন্ট অনুরোধ")} (#{returnOrderNum})
+            </h3>
+            <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+              {tx(
+                "সমস্যার বিবরণ ও ছবি দিন। আমাদের টিম যাচাই করে যোগাযোগ করবে (কোনো স্বয়ংক্রিয় রিফান্ড ইস্যু হয় না)।",
+              )}
+            </p>
+
+            <div className="mt-3 flex gap-2">
+              <button
+                type="button"
+                onClick={() => setReturnType("return")}
+                className={cn(
+                  "flex-1 rounded-xl border px-3 py-2 text-xs font-semibold transition",
+                  returnType === "return"
+                    ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+                    : "border-neutral-200 text-neutral-600 dark:border-white/10 dark:text-neutral-300",
+                )}
+              >
+                {tx("রিটার্ন")}
+              </button>
+              <button
+                type="button"
+                onClick={() => setReturnType("replacement")}
+                className={cn(
+                  "flex-1 rounded-xl border px-3 py-2 text-xs font-semibold transition",
+                  returnType === "replacement"
+                    ? "border-emerald-600 bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"
+                    : "border-neutral-200 text-neutral-600 dark:border-white/10 dark:text-neutral-300",
+                )}
+              >
+                {tx("রিপ্লেসমেন্ট")}
+              </button>
+            </div>
+
+            <textarea
+              rows={3}
+              value={returnReason}
+              onChange={(e) => setReturnReason(e.target.value)}
+              placeholder={tx("পণ্যটিতে কী সমস্যা হয়েছে তা বিস্তারিত লিখুন (কমপক্ষে ৫ অক্ষর)")}
+              className="mt-3 w-full rounded-xl border border-neutral-200 bg-neutral-50 p-3 text-xs text-neutral-900 outline-none focus:border-emerald-500 dark:border-white/10 dark:bg-white/5 dark:text-white"
+            />
+
+            <div className="mt-3">
+              <label className="block text-xs font-semibold text-neutral-700 dark:text-neutral-300">
+                {tx("প্রমাণ হিসেবে ছবি যোগ করুন (সর্বোচ্চ ৪টি, প্রাইভেট)")}
+              </label>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                multiple
+                disabled={returnUploading || returnPhotos.length >= 4}
+                onChange={(e) => void handleReturnPhotoSelect(e.target.files)}
+                className="mt-1.5 block w-full text-xs text-neutral-600 file:mr-3 file:rounded-lg file:border-0 file:bg-emerald-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-emerald-800 hover:file:bg-emerald-100 dark:text-neutral-300"
+              />
+              {returnPhotos.length > 0 ? (
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {returnPhotos.map((p, idx) => (
+                    <div
+                      key={p.token}
+                      className="relative overflow-hidden rounded-lg border border-neutral-200 dark:border-white/10"
+                    >
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={p.previewUrl}
+                        alt={`Upload ${idx + 1}`}
+                        className="size-14 object-cover"
+                      />
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setReturnPhotos((prev) =>
+                            prev.filter((_, i) => i !== idx),
+                          )
+                        }
+                        className="absolute top-0.5 right-0.5 rounded-full bg-black/70 px-1 text-[10px] text-white"
+                      >
+                        ×
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              ) : null}
+            </div>
+
+            <div className="mt-4 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                disabled={returnSubmitting}
+                onClick={() => setReturnOrderNum(null)}
+                className="rounded-xl border border-neutral-200 px-3.5 py-2 text-xs font-semibold text-neutral-700 hover:bg-neutral-100 dark:border-white/10 dark:text-neutral-300"
+              >
+                {tx("বন্ধ করুন")}
+              </button>
+              <button
+                type="button"
+                disabled={
+                  returnSubmitting ||
+                  returnUploading ||
+                  returnReason.trim().length < 5
+                }
+                onClick={() => void handleReturnSubmit()}
+                className="rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white hover:bg-emerald-800 disabled:opacity-50"
+              >
+                {returnSubmitting ? tx("জমা হচ্ছে...") : tx("অনুরোধ পাঠান")}
+              </button>
             </div>
           </div>
         </div>
@@ -611,11 +1019,12 @@ function OrdersContent() {
 }
 
 export default function DashboardOrdersPage() {
+  const { tx } = useI18n();
   return (
     <Suspense
       fallback={
         <DashboardCard className="py-12 text-center text-xs text-neutral-500">
-          অর্ডার লোড হচ্ছে...
+          {tx("অর্ডার লোড হচ্ছে...")}
         </DashboardCard>
       }
     >

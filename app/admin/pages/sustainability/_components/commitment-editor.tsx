@@ -30,8 +30,10 @@ import {
   useSustainNav,
 } from "./sustain-shared";
 import { useConfirmDelete } from "../../../_components/confirm-delete";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function SustainabilityCommitmentEditor() {
+  const { tx } = useI18n();
   const [commitment, setCommitment] = useState<SustainabilityCommitment | null>(
     null,
   );
@@ -201,11 +203,11 @@ export function SustainabilityCommitmentEditor() {
       <div className="min-w-0 space-y-4">
         <SustainHeader
           sectionId="commitment"
-          title="Commitment"
-          description="Four responsibility cards."
+          title={tx("Commitment")}
+          description={tx("Four responsibility cards.")}
         />
         <p className="text-sm text-neutral-600">
-          {loadError || "Loading the commitment…"}
+          {loadError || tx("Loading the commitment…")}
         </p>
       </div>
     );
@@ -217,9 +219,9 @@ export function SustainabilityCommitmentEditor() {
     <div className="min-w-0 space-y-4">
       <SustainHeader
         sectionId="commitment"
-        title="Commitment"
-        description="Four responsibility cards."
-        extra={<AddButton onClick={() => setEdit("new")}>Add card</AddButton>}
+        title={tx("Commitment")}
+        description={tx("Four responsibility cards.")}
+        extra={<AddButton onClick={() => setEdit("new")}>{tx("Add card")}</AddButton>}
       />
       <SavedLine notice={notice} open={drawerOpen} />
       {actionError ? (
@@ -232,11 +234,10 @@ export function SustainabilityCommitmentEditor() {
       <section className="overflow-hidden rounded-2xl bg-admin-canvas ring-1 ring-neutral-200/90">
         <div className="px-4 pt-4 sm:px-5">
           <h2 className="text-sm font-semibold text-neutral-950">
-            Storefront preview
+            {tx("Storefront preview")}
           </h2>
           <p className="mt-1 text-sm text-neutral-500">
-            Shown on the sustainability page. Hidden cards stay off this
-            preview.
+            {tx("Shown on the sustainability page. Hidden cards stay off this preview.")}
           </p>
         </div>
         <div className="p-4 sm:p-5">

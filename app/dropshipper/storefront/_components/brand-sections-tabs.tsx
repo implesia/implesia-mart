@@ -5,11 +5,13 @@ import { useState } from "react";
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import {
   uploadStoreMedia,
+  validateStoreSlug,
   type StoreBrandConfig,
   type StoreHeroConfig,
   type StoreSectionConfig,
 } from "@/lib/mart-api/dropshipper-store";
 import { mediaUrl } from "@/lib/mart-api/media-url";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function BrandHeroTab({
   slug,
@@ -28,6 +30,7 @@ export function BrandHeroTab({
   onHeroChange: (next: StoreHeroConfig) => void;
   onError: (msg: string) => void;
 }) {
+  const { tx } = useI18n();
   const [uploading, setUploading] = useState<string | null>(null);
 
   async function handleUpload(
@@ -56,15 +59,15 @@ export function BrandHeroTab({
       {/* Brand Identity */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
         <div>
-          <h2 className="text-sm font-bold text-slate-900">Brand Identity &amp; Store URL</h2>
+          <h2 className="text-sm font-bold text-slate-900">{tx("Brand Identity &amp; Store URL")}</h2>
           <p className="text-xs text-slate-500">
-            Configure your public storefront URL, announcement bar, logo, and social links.
+            {tx("Configure your public storefront URL, announcement bar, logo, and social links.")}
           </p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Shop Name</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Shop Name")}</label>
             <input
               type="text"
               value={brand.shopName}
@@ -74,7 +77,7 @@ export function BrandHeroTab({
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Store Slug (Live URL)
+              {tx("Store Slug (Public URL)")}
             </label>
             <input
               type="text"
@@ -82,24 +85,45 @@ export function BrandHeroTab({
               onChange={(e) => onSlugChange(e.target.value.toLowerCase())}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-sm"
             />
-            <p className="mt-1 text-[11px] text-slate-500">
-              Live URL: <span className="font-mono text-indigo-600">/s/{slug || "your-shop"}</span>
-            </p>
+            {(() => {
+              const check = validateStoreSlug(slug);
+              if (check === "reserved") {
+                return (
+                  <p className="mt-1 text-[11px] font-medium text-rose-600">
+                    {tx("This slug is reserved and cannot be used.")}
+                  </p>
+                );
+              }
+              if (check === "invalid") {
+                return (
+                  <p className="mt-1 text-[11px] font-medium text-rose-600">
+                    {tx("Use 3–80 lowercase letters (a–z), numbers (0–9), or hyphens.")}
+                  </p>
+                );
+              }
+              return (
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {tx("Store URL:")}{" "}
+                  <span className="font-mono text-indigo-600">/s/{slug || "your-shop"}</span> ·{" "}
+                  {tx("Old slugs automatically redirect (301).")}
+                </p>
+              );
+            })()}
           </div>
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Tagline</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Tagline")}</label>
             <input
               type="text"
               value={brand.tagline}
               onChange={(e) => onBrandChange({ ...brand, tagline: e.target.value })}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
-              placeholder="e.g. Authentic Fashion Delivered Across Bangladesh"
+              placeholder={tx("e.g. Authentic Fashion Delivered Across Bangladesh")}
             />
           </div>
 
           <div className="sm:col-span-2 rounded-xl border border-slate-200 bg-slate-50/70 p-3.5 space-y-2.5">
             <label className="flex items-center justify-between cursor-pointer">
-              <span className="text-xs font-bold text-slate-800">Top Announcement Bar</span>
+              <span className="text-xs font-bold text-slate-800">{tx("Top Announcement Bar")}</span>
               <input
                 type="checkbox"
                 checked={brand.announcementEnabled}
@@ -114,18 +138,18 @@ export function BrandHeroTab({
               value={brand.announcementText}
               onChange={(e) => onBrandChange({ ...brand, announcementText: e.target.value })}
               className="w-full rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs"
-              placeholder="e.g. Free delivery on orders over ৳2,000!"
+              placeholder={tx("e.g. Free delivery on orders over ৳2,000!")}
             />
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Store Logo</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Store Logo")}</label>
             <div className="flex items-center gap-2.5">
               {brand.logoUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={mediaUrl(brand.logoUrl)}
-                  alt="Logo"
+                  alt={tx("Logo")}
                   className="h-10 w-10 rounded-lg border border-slate-200 object-contain"
                 />
               ) : null}
@@ -140,13 +164,13 @@ export function BrandHeroTab({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Favicon</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Favicon")}</label>
             <div className="flex items-center gap-2.5">
               {brand.faviconUrl ? (
                 // eslint-disable-next-line @next/next/no-img-element
                 <img
                   src={mediaUrl(brand.faviconUrl)}
-                  alt="Favicon"
+                  alt={tx("Favicon")}
                   className="h-8 w-8 rounded border border-slate-200 object-contain"
                 />
               ) : null}
@@ -161,7 +185,7 @@ export function BrandHeroTab({
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Phone</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Phone")}</label>
             <input
               type="tel"
               value={brand.phone}
@@ -170,7 +194,7 @@ export function BrandHeroTab({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">WhatsApp</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("WhatsApp")}</label>
             <input
               type="tel"
               value={brand.whatsapp}
@@ -179,7 +203,7 @@ export function BrandHeroTab({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Facebook URL</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Facebook URL")}</label>
             <input
               type="url"
               value={brand.facebookUrl}
@@ -188,7 +212,7 @@ export function BrandHeroTab({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Instagram URL</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Instagram URL")}</label>
             <input
               type="url"
               value={brand.instagramUrl}
@@ -202,15 +226,15 @@ export function BrandHeroTab({
       {/* Hero Banner */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
         <div>
-          <h2 className="text-sm font-bold text-slate-900">Hero Banner</h2>
+          <h2 className="text-sm font-bold text-slate-900">{tx("Hero Banner")}</h2>
           <p className="text-xs text-slate-500">
-            Headline, call-to-action button, and desktop/mobile hero banners.
+            {tx("Headline, call-to-action button, and desktop/mobile hero banners.")}
           </p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Hero Title</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Hero Title")}</label>
             <input
               type="text"
               value={hero.title}
@@ -219,7 +243,7 @@ export function BrandHeroTab({
             />
           </div>
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Hero Subtitle</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Hero Subtitle")}</label>
             <textarea
               rows={2}
               value={hero.subtitle}
@@ -229,7 +253,7 @@ export function BrandHeroTab({
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              CTA Button Text
+              {tx("CTA Button Text")}
             </label>
             <input
               type="text"
@@ -239,7 +263,7 @@ export function BrandHeroTab({
             />
           </div>
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">CTA Link</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("CTA Link")}</label>
             <input
               type="text"
               value={hero.ctaHref}
@@ -249,7 +273,7 @@ export function BrandHeroTab({
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Desktop Hero Banner
+              {tx("Desktop Hero Banner")}
             </label>
             <input
               type="file"
@@ -262,14 +286,14 @@ export function BrandHeroTab({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={mediaUrl(hero.bannerImageUrl)}
-                alt="Hero Banner"
+                alt={tx("Hero Banner")}
                 className="mt-2 h-24 w-full rounded-lg border border-slate-200 object-cover"
               />
             ) : null}
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Mobile Hero Banner
+              {tx("Mobile Hero Banner")}
             </label>
             <input
               type="file"
@@ -282,7 +306,7 @@ export function BrandHeroTab({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={mediaUrl(hero.mobileBannerUrl)}
-                alt="Mobile Banner"
+                alt={tx("Mobile Banner")}
                 className="mt-2 h-24 w-full rounded-lg border border-slate-200 object-cover"
               />
             ) : null}
@@ -310,6 +334,7 @@ export function HomepageSectionsTab({
   sections: StoreSectionConfig[];
   onChange: (next: StoreSectionConfig[]) => void;
 }) {
+  const { tx } = useI18n();
   function move(index: number, delta: -1 | 1) {
     const target = index + delta;
     if (target < 0 || target >= sections.length) return;
@@ -322,9 +347,9 @@ export function HomepageSectionsTab({
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-base font-bold text-slate-900">Homepage Sections</h2>
+        <h2 className="text-base font-bold text-slate-900">{tx("Homepage Sections")}</h2>
         <p className="text-xs text-slate-500">
-          Toggle visibility, reorder sections, and customize headings on your storefront homepage.
+          {tx("Toggle visibility, reorder sections, and customize headings on your storefront homepage.")}
         </p>
       </div>
 
@@ -341,7 +366,7 @@ export function HomepageSectionsTab({
                   disabled={idx === 0}
                   onClick={() => move(idx, -1)}
                   className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
-                  title="Move up"
+                  title={tx("Move up")}
                 >
                   <MaterialIcon name="keyboard_arrow_up" className="text-[18px]" />
                 </button>
@@ -350,7 +375,7 @@ export function HomepageSectionsTab({
                   disabled={idx === sections.length - 1}
                   onClick={() => move(idx, 1)}
                   className="rounded p-0.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 disabled:opacity-30"
-                  title="Move down"
+                  title={tx("Move down")}
                 >
                   <MaterialIcon name="keyboard_arrow_down" className="text-[18px]" />
                 </button>
@@ -381,7 +406,7 @@ export function HomepageSectionsTab({
                     sections.map((s, i) => (i === idx ? { ...s, title: e.target.value } : s)),
                   )
                 }
-                placeholder="Section title"
+                placeholder={tx("Section title")}
                 className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
               />
               <input
@@ -394,7 +419,7 @@ export function HomepageSectionsTab({
                     ),
                   )
                 }
-                placeholder="Subtitle (optional)"
+                placeholder={tx("Subtitle (optional)")}
                 className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs"
               />
             </div>

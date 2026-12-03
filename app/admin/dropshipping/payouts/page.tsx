@@ -26,6 +26,9 @@ import {
 } from "@/lib/mart-api/admin-dropshipping";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
+
+import { PayoutBatchToolbar } from "./_components/payout-batch-toolbar";
 
 const TABS: { value: PayoutRequestStatus; label: string }[] = [
   { value: "pending", label: "Pending" },
@@ -40,6 +43,7 @@ const STATUS_BADGE: Record<PayoutRequestStatus, string> = {
 };
 
 export default function AdminDropshippingPayoutsPage() {
+  const { tx } = useI18n();
   const { canRead, canWrite } = useAdminPermissions("dropshipping");
   const [statusTab, setStatusTab] = useState<PayoutRequestStatus>("pending");
   const [page, setPage] = useState(1);
@@ -149,7 +153,7 @@ export default function AdminDropshippingPayoutsPage() {
   if (!canRead) {
     return (
       <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-600">
-        You do not have permission to view Payout Requests.
+        {tx("You do not have permission to view Payout Requests.")}
       </div>
     );
   }
@@ -157,8 +161,20 @@ export default function AdminDropshippingPayoutsPage() {
   return (
     <div className="space-y-4">
       <AdminPageHeader
-        title="Payout Requests"
-        description="Process partner withdrawals via bKash, Nagad, Rocket, or Bank and record TrxIDs."
+        title={tx("Payout Requests")}
+        description={tx("Process partner withdrawals via bKash, Nagad, Rocket, or Bank and record TrxIDs.")}
+        action={
+          <PayoutBatchToolbar
+            selectedPayouts={items.filter((i) => selection.selectedIds.has(i.id))}
+            canWrite={canWrite}
+            onCompleted={(msg) => {
+              setToast(msg);
+              selection.clear();
+              reload();
+              setTimeout(() => setToast(""), 4500);
+            }}
+          />
+        }
       />
 
       {toast ? (
@@ -188,7 +204,7 @@ export default function AdminDropshippingPayoutsPage() {
                 : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70",
             )}
           >
-            {tab.label}
+            {tx(tab.label)}
           </button>
         ))}
       </div>
@@ -206,25 +222,25 @@ export default function AdminDropshippingPayoutsPage() {
                     onChange={selection.toggleAll}
                   />
                 </th>
-                <th className="px-3 py-2.5">Dropshipper Shop</th>
-                <th className="px-3 py-2.5 text-right">Amount</th>
-                <th className="px-3 py-2.5">Method &amp; Account</th>
-                <th className="px-3 py-2.5">Requested</th>
-                <th className="px-3 py-2.5">Status / TrxID</th>
-                <th className="px-3 py-2.5 text-right">Actions</th>
+                <th className="px-3 py-2.5">{tx("Dropshipper Shop")}</th>
+                <th className="px-3 py-2.5 text-right">{tx("Amount")}</th>
+                <th className="px-3 py-2.5">{tx("Method &amp; Account")}</th>
+                <th className="px-3 py-2.5">{tx("Requested")}</th>
+                <th className="px-3 py-2.5">{tx("Status / TrxID")}</th>
+                <th className="px-3 py-2.5 text-right">{tx("Actions")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {loading ? (
                 <tr>
                   <td colSpan={8} className="px-4 py-10 text-center text-sm text-neutral-500">
-                    Loading payout requests...
+                    {tx("Loading payout requests...")}
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="px-4 py-10 text-center text-sm text-neutral-500">
-                    No {statusTab} payout requests.
+                    {tx("No")} {statusTab} {tx("payout requests.")}
                   </td>
                 </tr>
               ) : (
@@ -259,7 +275,7 @@ export default function AdminDropshippingPayoutsPage() {
                           type="button"
                           onClick={() => copyAccount(payout.id, payout.payoutAccountNumber)}
                           className="rounded p-1 text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
-                          title="Copy account number"
+                          title={tx("Copy account number")}
                         >
                           <MaterialIcon
                             name={copiedId === payout.id ? "check" : "content_copy"}
@@ -289,7 +305,7 @@ export default function AdminDropshippingPayoutsPage() {
                       </span>
                       {payout.transactionId ? (
                         <p className="mt-0.5 font-mono text-[11px] text-neutral-600">
-                          Trx: {payout.transactionId}
+                          {tx("Trx:")} {payout.transactionId}
                         </p>
                       ) : null}
                       {payout.adminNote ? (
@@ -308,14 +324,14 @@ export default function AdminDropshippingPayoutsPage() {
                             }
                             className={adminButtonClass.primary}
                           >
-                            Mark Paid
+                            {tx("Mark Paid")}
                           </button>
                           <button
                             type="button"
                             onClick={() => setRejectModal({ payout, reason: "" })}
                             className={"inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3.5 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-50"}
                           >
-                            Reject
+                            {tx("Reject")}
                           </button>
                         </div>
                       ) : (
@@ -346,23 +362,23 @@ export default function AdminDropshippingPayoutsPage() {
             onSubmit={handleMarkPaid}
             className="w-full max-w-md space-y-4 rounded-xl bg-white p-5 shadow-xl"
           >
-            <h3 className="text-base font-bold text-neutral-900">Mark Payout as Paid</h3>
+            <h3 className="text-base font-bold text-neutral-900">{tx("Mark Payout as Paid")}</h3>
             <div className="rounded-lg bg-neutral-50 p-3 text-xs text-neutral-700 space-y-1">
               <p>
-                Shop: <span className="font-semibold">{payModal.payout.shopName}</span>
+                {tx("Shop:")} <span className="font-semibold">{payModal.payout.shopName}</span>
               </p>
               <p>
-                Amount:{" "}
+                {tx("Amount:")}{" "}
                 <span className="font-bold text-emerald-700">
                   {formatTaka(payModal.payout.amount)}
                 </span>{" "}
-                via <span className="uppercase">{payModal.payout.payoutMethod}</span> (
+                {tx("via")} <span className="uppercase">{payModal.payout.payoutMethod}</span> (
                 {payModal.payout.payoutAccountNumber})
               </p>
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-neutral-700">
-                Transaction ID (TrxID) *
+                {tx("Transaction ID (TrxID) *")}
               </label>
               <input
                 type="text"
@@ -373,12 +389,12 @@ export default function AdminDropshippingPayoutsPage() {
                   setPayModal({ ...payModal, transactionId: e.target.value })
                 }
                 className={adminFieldClass}
-                placeholder="e.g. BK9X8A7C12"
+                placeholder={tx("e.g. BK9X8A7C12")}
               />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-neutral-700">
-                Note (optional)
+                {tx("Note (optional)")}
               </label>
               <input
                 type="text"
@@ -387,7 +403,7 @@ export default function AdminDropshippingPayoutsPage() {
                   setPayModal({ ...payModal, adminNote: e.target.value })
                 }
                 className={adminFieldClass}
-                placeholder="Optional internal note"
+                placeholder={tx("Optional internal note")}
               />
             </div>
             <div className="flex justify-end gap-2">
@@ -396,14 +412,14 @@ export default function AdminDropshippingPayoutsPage() {
                 onClick={() => setPayModal(null)}
                 className={adminButtonClass.secondary}
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="submit"
                 disabled={busy}
                 className={adminButtonClass.primary}
               >
-                {busy ? "Processing..." : "Confirm Paid"}
+                {busy ? tx("Processing...") : tx("Confirm Paid")}
               </button>
             </div>
           </form>
@@ -417,16 +433,15 @@ export default function AdminDropshippingPayoutsPage() {
             onSubmit={handleReject}
             className="w-full max-w-md space-y-4 rounded-xl bg-white p-5 shadow-xl"
           >
-            <h3 className="text-base font-bold text-neutral-900">Reject Payout Request</h3>
+            <h3 className="text-base font-bold text-neutral-900">{tx("Reject Payout Request")}</h3>
             <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800">
-              Rejecting this request will automatically refund{" "}
-              <span className="font-bold">{formatTaka(rejectModal.payout.amount)}</span> back to{" "}
-              <span className="font-semibold">{rejectModal.payout.shopName}</span>&apos;s available
-              wallet balance.
+              {tx("Rejecting this request will automatically refund")}{" "}
+              <span className="font-bold">{formatTaka(rejectModal.payout.amount)}</span> {tx("back to")}{" "}
+              <span className="font-semibold">{rejectModal.payout.shopName}</span>{tx("&apos;s available wallet balance.")}
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-neutral-700">
-                Rejection Reason *
+                {tx("Rejection Reason *")}
               </label>
               <textarea
                 rows={3}
@@ -437,7 +452,7 @@ export default function AdminDropshippingPayoutsPage() {
                   setRejectModal({ ...rejectModal, reason: e.target.value })
                 }
                 className={adminFieldClass}
-                placeholder="e.g. Invalid bKash number or mismatch"
+                placeholder={tx("e.g. Invalid bKash number or mismatch")}
               />
             </div>
             <div className="flex justify-end gap-2">
@@ -446,14 +461,14 @@ export default function AdminDropshippingPayoutsPage() {
                 onClick={() => setRejectModal(null)}
                 className={adminButtonClass.secondary}
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="submit"
                 disabled={busy}
                 className={"inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3.5 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-50"}
               >
-                {busy ? "Refunding..." : "Reject & Refund"}
+                {busy ? tx("Refunding...") : tx("Reject & Refund")}
               </button>
             </div>
           </form>

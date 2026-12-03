@@ -7,6 +7,7 @@ import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import { cn } from "@/lib/utils";
 
 import { FieldLabel } from "./admin-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif";
 const MAX_BYTES = 5 * 1024 * 1024;
@@ -60,6 +61,7 @@ export function MultiImageUpload({
   onUploaded: (srcs: string[]) => void;
   onBusy?: (busy: boolean) => void;
 }) {
+  const { tx } = useI18n();
   const fallbackId = useId();
   const id = inputId ?? fallbackId;
   const [dragging, setDragging] = useState(false);
@@ -136,8 +138,8 @@ export function MultiImageUpload({
           {uploading
             ? `Uploading ${pending === 1 ? "1 image" : `${pending} images`}…`
             : dragging
-              ? "Drop to upload"
-              : "Drop images here, or pick several at once"}
+              ? tx("Drop to upload")
+              : tx("Drop images here, or pick several at once")}
         </p>
         <label
           htmlFor={id}
@@ -146,7 +148,7 @@ export function MultiImageUpload({
             uploading && "pointer-events-none opacity-50",
           )}
         >
-          Browse images
+          {tx("Browse images")}
           <input
             id={id}
             type="file"
@@ -161,7 +163,7 @@ export function MultiImageUpload({
           />
         </label>
         <p className="text-xs text-neutral-500">
-          JPG, PNG, WEBP, or GIF. Up to 5 MB each.
+          {tx("JPG, PNG, WEBP, or GIF. Up to 5 MB each.")}
         </p>
       </div>
       {error ? <p className="mt-1.5 text-xs text-red-600">{error}</p> : null}
@@ -202,6 +204,7 @@ export function ImageField({
   /** Lets the form focus the file control when this image is the first invalid field. */
   inputId?: string;
 }) {
+  const { tx } = useI18n();
   const fallbackId = useId();
   const inputId = givenId ?? fallbackId;
   const [dragging, setDragging] = useState(false);
@@ -301,7 +304,7 @@ export function ImageField({
               <span className="grid h-full place-items-center text-center text-neutral-500 group-hover:text-primary">
                 <span>
                   <MaterialIcon name="add" className="text-[22px]" />
-                  <span className="block text-xs font-medium">Add image</span>
+                  <span className="block text-xs font-medium">{tx("Add image")}</span>
                 </span>
               </span>
             )}
@@ -323,7 +326,7 @@ export function ImageField({
           {value || onRemove ? (
             <button
               type="button"
-              aria-label="Remove image"
+              aria-label={tx("Remove image")}
               onClick={() => (confirmRemove && value ? setConfirmingRemove(true) : remove())}
               className="absolute top-1.5 right-1.5 grid size-6 place-items-center rounded-full bg-white/95 text-neutral-700 shadow ring-1 ring-neutral-200 transition-opacity hover:text-red-600 focus-visible:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary sm:opacity-0 sm:group-hover:opacity-100"
             >
@@ -337,33 +340,33 @@ export function ImageField({
           ) : null}
           {confirmingRemove ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 bg-white/95 p-2 text-center">
-              <p className="text-xs font-medium text-neutral-800">Remove image?</p>
+              <p className="text-xs font-medium text-neutral-800">{tx("Remove image?")}</p>
               <span className="flex gap-1">
                 <button
                   type="button"
                   onClick={remove}
                   className="h-7 rounded-full px-2.5 text-xs font-semibold text-red-700 hover:bg-red-50"
                 >
-                  Remove
+                  {tx("Remove")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmingRemove(false)}
                   className="h-7 rounded-full px-2.5 text-xs font-medium text-neutral-600 hover:bg-neutral-100"
                 >
-                  Keep
+                  {tx("Keep")}
                 </button>
               </span>
             </div>
           ) : null}
           {dragging ? (
             <div className="pointer-events-none absolute inset-0 grid place-items-center bg-primary/80 text-center text-xs font-semibold text-white">
-              Drop to upload
+              {tx("Drop to upload")}
             </div>
           ) : null}
           {uploading ? (
             <div className="pointer-events-none absolute inset-0 grid place-items-center bg-black/45 text-center text-xs font-semibold text-white">
-              Uploading…
+              {tx("Uploading…")}
             </div>
           ) : null}
         </div>
@@ -435,19 +438,19 @@ export function ImageField({
                   className={thumb ? "text-[20px]" : "text-[28px]"}
                 />
                 {thumb ? null : (
-                  <p className="mt-2 text-sm">Drop an image here</p>
+                  <p className="mt-2 text-sm">{tx("Drop an image here")}</p>
                 )}
               </div>
             </div>
           )}
           {dragging ? (
             <div className="absolute inset-0 grid place-items-center bg-primary/80 text-center text-xs font-semibold text-white">
-              Drop to upload
+              {tx("Drop to upload")}
             </div>
           ) : null}
           {uploading ? (
             <div className="absolute inset-0 grid place-items-center bg-black/45 text-center text-xs font-semibold text-white">
-              Uploading…
+              {tx("Uploading…")}
             </div>
           ) : null}
         </div>
@@ -463,7 +466,7 @@ export function ImageField({
             htmlFor={inputId}
             className="inline-flex h-9 cursor-pointer items-center rounded-full bg-neutral-950 px-3 text-xs font-semibold text-white hover:bg-neutral-800 focus-within:ring-2 focus-within:ring-primary focus-within:ring-offset-2"
           >
-            {value ? "Replace image" : "Browse"}
+            {value ? tx("Replace image") : tx("Browse")}
             <input
               id={inputId}
               type="file"
@@ -490,14 +493,14 @@ export function ImageField({
                   }}
                   className="h-9 rounded-full px-3 text-xs font-semibold text-red-700 hover:bg-red-50"
                 >
-                  Remove image
+                  {tx("Remove image")}
                 </button>
                 <button
                   type="button"
                   onClick={() => setConfirmingRemove(false)}
                   className="h-9 rounded-full px-3 text-xs font-medium text-neutral-600 hover:bg-neutral-100"
                 >
-                  Keep
+                  {tx("Keep")}
                 </button>
               </span>
             ) : (
@@ -513,12 +516,12 @@ export function ImageField({
                 }}
                 className="h-9 rounded-full px-3 text-xs font-medium text-neutral-500 hover:bg-neutral-100 hover:text-red-600"
               >
-                Remove
+                {tx("Remove")}
               </button>
             )
           ) : (
             <p className="text-xs text-neutral-500">
-              JPG, PNG, WEBP, or GIF. Up to 5 MB.
+              {tx("JPG, PNG, WEBP, or GIF. Up to 5 MB.")}
             </p>
           )}
         </div>

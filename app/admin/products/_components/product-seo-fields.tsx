@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils";
 import { brandedTitle, productSeo, SITE_URL } from "@/lib/seo";
 
 import { adminFieldClass, FieldLabel } from "../../_components/admin-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 /** Google shows about this much; longer text is cut off in results. */
 const TITLE_GUIDE = 60;
@@ -38,6 +39,7 @@ type Props = {
 };
 
 function Counter({ length, guide, max }: { length: number; guide: number; max?: number }) {
+  const { tx } = useI18n();
   return (
     <span
       className={cn(
@@ -46,7 +48,7 @@ function Counter({ length, guide, max }: { length: number; guide: number; max?: 
       )}
     >
       {length} / {guide}
-      {max ? <span className="text-neutral-400"> (max {max})</span> : null}
+      {max ? <span className="text-neutral-400"> {tx("(max")} {max})</span> : null}
     </span>
   );
 }
@@ -62,6 +64,7 @@ export function ProductSeoFields({
   serverSeoErrors,
   slugInvalid = false,
 }: Props) {
+  const { tx } = useI18n();
   const keywords = value.seoKeywords
     .split(",")
     .map((word) => word.trim())
@@ -78,23 +81,23 @@ export function ProductSeoFields({
     <div className="grid gap-4">
       <div
         className="rounded-xl bg-neutral-50 px-4 py-3 ring-1 ring-neutral-200"
-        aria-label="Google search preview"
+        aria-label={tx("Google search preview")}
       >
         <p className="mb-2 text-xs font-medium tracking-wide text-neutral-500 uppercase">
-          Google preview
+          {tx("Google preview")}
         </p>
         <p className="truncate text-xs text-neutral-600">
-          {host} › products › {productId ?? "…"}
+          {host} {tx("› products ›")} {productId ?? "…"}
         </p>
         <p className="mt-0.5 line-clamp-1 text-lg leading-snug text-primary">{shownTitle}</p>
         <p className="mt-0.5 line-clamp-2 text-sm leading-relaxed text-neutral-600">
-          {seo.description || "Add a description so search results have a snippet."}
+          {seo.description || tx("Add a description so search results have a snippet.")}
         </p>
       </div>
 
       <div>
         <div className="flex items-baseline justify-between gap-2">
-          <FieldLabel htmlFor={`${formId}-seo-title`}>SEO title</FieldLabel>
+          <FieldLabel htmlFor={`${formId}-seo-title`}>{tx("SEO title")}</FieldLabel>
           <Counter length={shownTitle.length} guide={TITLE_GUIDE} />
         </div>
         <input
@@ -106,13 +109,13 @@ export function ProductSeoFields({
           className={adminFieldClass}
         />
         <p className="mt-1.5 text-xs text-neutral-500">
-          Empty = the product name. “| Implesia Mart” is added for you; the count includes it.
+          {tx("Empty = the product name. “| Implesia Mart” is added for you; the count includes it.")}
         </p>
       </div>
 
       <div>
         <div className="flex items-baseline justify-between gap-2">
-          <FieldLabel htmlFor={`${formId}-seo-description`}>Meta description</FieldLabel>
+          <FieldLabel htmlFor={`${formId}-seo-description`}>{tx("Meta description")}</FieldLabel>
           <Counter length={value.seoDescription.trim().length} guide={DESCRIPTION_GUIDE} />
         </div>
         <textarea
@@ -121,14 +124,14 @@ export function ProductSeoFields({
           maxLength={SEO_DESCRIPTION_MAX}
           rows={3}
           onChange={(event) => onChange("seoDescription", event.target.value)}
-          placeholder="Empty = the product description, cut to about 160 characters"
+          placeholder={tx("Empty = the product description, cut to about 160 characters")}
           className={cn(adminFieldClass, "h-auto py-2.5")}
         />
       </div>
 
       <div>
         <div className="flex items-baseline justify-between gap-2">
-          <FieldLabel htmlFor={`${formId}-seo-keywords`}>Keywords</FieldLabel>
+          <FieldLabel htmlFor={`${formId}-seo-keywords`}>{tx("Keywords")}</FieldLabel>
           <span className="text-xs text-neutral-500 tabular-nums">
             {value.seoKeywords.length} / {SEO_KEYWORDS_MAX}
           </span>
@@ -138,15 +141,15 @@ export function ProductSeoFields({
           value={value.seoKeywords}
           maxLength={SEO_KEYWORDS_MAX}
           onChange={(event) => onChange("seoKeywords", event.target.value)}
-          placeholder="lamp, desk lamp, ল্যাম্প"
+          placeholder={tx("lamp, desk lamp, ল্যাম্প")}
           className={adminFieldClass}
         />
-        <p className="mt-1.5 text-xs text-neutral-500">Separate with commas.</p>
+        <p className="mt-1.5 text-xs text-neutral-500">{tx("Separate with commas.")}</p>
       </div>
       {serverSeoErrors}
 
       <div>
-        <FieldLabel htmlFor={`${formId}-slug`}>Slug</FieldLabel>
+        <FieldLabel htmlFor={`${formId}-slug`}>{tx("Slug")}</FieldLabel>
         {productId ? (
           <>
             <input
@@ -170,12 +173,11 @@ export function ProductSeoFields({
             ) : null}
             {serverSlugErrors}
             <p className="mt-1.5 text-xs text-neutral-500">
-              Lowercase letters, numbers and hyphens. Product pages live at their id, so a new
-              slug never breaks links; old /products/&lt;slug&gt; links keep redirecting here.
+              {tx("Lowercase letters, numbers and hyphens. Product pages live at their id, so a new slug never breaks links; old /products/&lt;slug&gt; links keep redirecting here.")}
             </p>
           </>
         ) : (
-          <p className="text-xs text-neutral-500">Made from the product name when you save.</p>
+          <p className="text-xs text-neutral-500">{tx("Made from the product name when you save.")}</p>
         )}
       </div>
     </div>

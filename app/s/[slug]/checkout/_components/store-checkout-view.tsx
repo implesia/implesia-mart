@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import {
   CheckCircle2,
@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { evaluateIncompleteCapture } from "@/lib/dropshipper-storefront/funnel";
+import { useI18n } from "@/lib/i18n/provider";
 import {
   getAreaSuggestions,
   getDistrictSuggestions,
@@ -27,12 +28,20 @@ import {
   type PublicStoreOrderCreateResponse,
   type PublicStoreOrderQuoteResponse,
 } from "@/lib/mart-api/public-stores";
+import {
+  TURNSTILE_UNAVAILABLE_MESSAGE,
+  TURNSTILE_WAITING_MESSAGE,
+  shouldWaitForTurnstileToken,
+  turnstileRequestFields,
+  waitForTurnstileToken,
+} from "@/lib/turnstile";
 
 import { useStoreCart } from "../../_components/store-cart-context";
 import {
   trackStoreInitiateCheckout,
   trackStorePurchase,
 } from "../../_components/store-tracking";
+import { StoreTurnstile } from "../../_components/store-turnstile";
 
 function makeIdempotencyKey() {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") {
@@ -47,8 +56,14 @@ const ZONE_LABELS: Record<string, string> = {
   outside: "Outside Dhaka",
 };
 
-export function StoreCheckoutView() {
+export function StoreCheckoutView({
+  turnstileSiteKey = "",
+}: {
+  turnstileSiteKey?: string;
+}) {
+  const { tx } = useI18n();
   const { store, items, itemCount, subtotal, hydrated, clearCart } = useStoreCart();
+  const ordersOnHold = Boolean(store.orders_on_hold);
 
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
@@ -67,6 +82,7 @@ export function StoreCheckoutView() {
   const [quoteError, setQuoteError] = useState("");
 
   const [submitting, setSubmitting] = useState(false);
+  const [verifyingTurnstile, setVerifyingTurnstile] = useState(false);
   const [submitError, setSubmitError] = useState("");
   const [confirmed, setConfirmed] = useState<PublicStoreOrderCreateResponse | null>(
     null,
@@ -75,6 +91,21 @@ export function StoreCheckoutView() {
   const initiatedRef = useRef(false);
   const idempotencyRef = useRef<string>(makeIdempotencyKey());
   const lastCaptureKeyRef = useRef("");
+  const turnstileTokenRef = useRef("");
+  const turnstileResetRef = useRef<(() => void) | null>(null);
+  const turnstileWaitersRef = useRef(new Set<(token: string) => void>());
+
+  const rememberTurnstileToken = useCallback((token: string) => {
+    const value = token.trim();
+    turnstileTokenRef.current = value;
+    if (value) {
+      for (const waiter of turnstileWaitersRef.current) waiter(value);
+    }
+  }, []);
+
+  const bindTurnstileReset = useCallback((reset: (() => void) | null) => {
+    turnstileResetRef.current = reset;
+  }, []);
 
   // Load delivery districts/areas once
   useEffect(() => {
@@ -220,6 +251,25 @@ export function StoreCheckoutView() {
 
     setSubmitting(true);
     try {
+      if (shouldWaitForTurnstileToken(turnstileSiteKey, turnstileTokenRef.current)) {
+        setVerifyingTurnstile(true);
+        const token = await waitForTurnstileToken(
+          () => turnstileTokenRef.current,
+          (listener) => {
+            turnstileWaitersRef.current.add(listener);
+            return () => {
+              turnstileWaitersRef.current.delete(listener);
+            };
+          },
+        );
+        setVerifyingTurnstile(false);
+        if (!token) {
+          turnstileResetRef.current?.();
+          setSubmitError(TURNSTILE_UNAVAILABLE_MESSAGE);
+          return;
+        }
+      }
+
       const res = await createPublicStoreOrder(
         store.slug,
         {
@@ -235,6 +285,7 @@ export function StoreCheckoutView() {
           area: area.trim(),
           address: address.trim(),
           note: note.trim(),
+          ...turnstileRequestFields(turnstileTokenRef.current),
         },
         idempotencyRef.current,
       );
@@ -244,10 +295,12 @@ export function StoreCheckoutView() {
       clearCart();
       idempotencyRef.current = makeIdempotencyKey();
     } catch (err: unknown) {
+      turnstileResetRef.current?.();
       setSubmitError(
         err instanceof Error ? err.message : "Could not complete your order.",
       );
     } finally {
+      setVerifyingTurnstile(false);
       setSubmitting(false);
     }
   }
@@ -371,6 +424,21 @@ export function StoreCheckoutView() {
           Complete your shipping details below — pay only when your parcel arrives.
         </p>
       </div>
+
+      {ordersOnHold ? (
+        <div
+          role="alert"
+          className="mb-6 rounded-2xl border border-amber-300 bg-amber-50 px-5 py-4 text-sm text-amber-950"
+        >
+          <p className="font-bold">
+            {tx("This store is temporarily not accepting new online orders.")}
+          </p>
+          <p className="mt-1 text-xs text-amber-900">
+            {tx("Please contact the shop directly for assistance")}
+            {store.brand_config?.phone ? `: ${store.brand_config.phone}` : "."}
+          </p>
+        </div>
+      ) : null}
 
       <form
         onSubmit={handleSubmit}
@@ -590,9 +658,15 @@ export function StoreCheckoutView() {
             </p>
           )}
 
+          <StoreTurnstile
+            siteKey={turnstileSiteKey}
+            onToken={rememberTurnstileToken}
+            bindReset={bindTurnstileReset}
+          />
+
           <button
             type="submit"
-            disabled={submitting || quoteLoading}
+            disabled={ordersOnHold || submitting || quoteLoading}
             className="flex w-full items-center justify-center gap-2 rounded-xl px-5 py-3.5 text-sm font-black shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-50"
             style={{
               backgroundColor: "var(--ds-btn)",
@@ -602,7 +676,7 @@ export function StoreCheckoutView() {
             {submitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                Placing Order...
+                {verifyingTurnstile ? TURNSTILE_WAITING_MESSAGE : "Placing Order..."}
               </>
             ) : (
               <>

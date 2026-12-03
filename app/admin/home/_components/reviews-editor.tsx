@@ -37,10 +37,12 @@ import { FormCloseGuard } from "../../_components/form-close-guard";
 import { ImageField } from "../../_components/image-field";
 import { HomeCmsHeader } from "./home-cms-header";
 import { SectionCopyForm } from "./section-copy-form";
+import { useI18n } from "@/lib/i18n/provider";
 
 const CHANNELS: ReviewChannel[] = ["WhatsApp", "Messenger"];
 
 export function CustomerReviews() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -249,8 +251,8 @@ export function CustomerReviews() {
   return (
     <div className="min-w-0 space-y-4">
       <HomeCmsHeader
-        title="Reviews"
-        description="Manage customer review screenshots shown on the home page and their display order."
+        title={tx("Reviews")}
+        description={tx("Manage customer review screenshots shown on the home page and their display order.")}
         sectionId="reviews"
         extra={
           <button
@@ -259,7 +261,7 @@ export function CustomerReviews() {
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="add" className="text-[18px]" />
-            Add review
+            {tx("Add review")}
           </button>
         }
       />
@@ -272,9 +274,9 @@ export function CustomerReviews() {
 
       {missing ? (
         <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 ring-1 ring-neutral-200/90">
-          This review is no longer here.{" "}
+          {tx("This review is no longer here.")}{" "}
           <button type="button" onClick={() => setEdit(null)} className="font-medium text-primary">
-            Close
+            {tx("Close")}
           </button>
         </p>
       ) : null}
@@ -289,14 +291,14 @@ export function CustomerReviews() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h2 id="reviews-list-heading" className="truncate text-base font-semibold text-neutral-950">
-                  {section.title || "Customer reviews"}
+                  {section.title || tx("Customer reviews")}
                 </h2>
                 <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold tabular-nums text-primary">
-                  {items.length === 1 ? "1 review" : `${items.length} reviews`}
+                  {items.length === 1 ? tx("1 review") : `${items.length} reviews`}
                 </span>
                 {counts.hidden > 0 ? (
                   <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                    {counts.hidden} hidden
+                    {counts.hidden} {tx("hidden")}
                   </span>
                 ) : null}
               </div>
@@ -304,7 +306,7 @@ export function CustomerReviews() {
                 <p className="mt-0.5 truncate text-xs text-neutral-500">{section.subtitle}</p>
               ) : (
                 <p className="mt-0.5 text-xs text-neutral-500">
-                  Drag rows or use arrows to set the order on the home page.
+                  {tx("Drag rows or use arrows to set the order on the home page.")}
                 </p>
               )}
             </div>
@@ -321,7 +323,7 @@ export function CustomerReviews() {
             >
               <span className="inline-flex items-center gap-1.5">
                 <MaterialIcon name="tune" className="text-[16px]" />
-                Section copy
+                {tx("Section copy")}
               </span>
               <MaterialIcon
                 name={copyOpen ? "expand_less" : "expand_more"}
@@ -353,7 +355,7 @@ export function CustomerReviews() {
                 <div
                   className="grid w-full grid-cols-3 rounded-xl bg-neutral-200/60 p-0.5 sm:inline-flex sm:w-auto sm:rounded-full"
                   role="tablist"
-                  aria-label="Filter reviews"
+                  aria-label={tx("Filter reviews")}
                 >
                   {(
                     [
@@ -377,7 +379,7 @@ export function CustomerReviews() {
                             : "text-neutral-600 hover:text-neutral-900",
                         )}
                       >
-                        <span>{tab.label}</span>
+                        <span>{tx(tab.label)}</span>
                         <span
                           className={cn(
                             "text-[11px] tabular-nums",
@@ -401,14 +403,14 @@ export function CustomerReviews() {
                       type="search"
                       value={query}
                       onChange={(event) => setQuery(event.target.value)}
-                      placeholder="Search product…"
-                      aria-label="Search reviews"
+                      placeholder={tx("Search product…")}
+                      aria-label={tx("Search reviews")}
                       className="h-9 w-full rounded-xl border border-neutral-200 bg-white pr-8 pl-8 text-xs text-neutral-900 outline-none placeholder:text-neutral-400 focus:border-primary focus:ring-2 focus:ring-primary/20 sm:h-8 sm:rounded-lg"
                     />
                     {query ? (
                       <button
                         type="button"
-                        aria-label="Clear search"
+                        aria-label={tx("Clear search")}
                         onClick={() => setQuery("")}
                         className="absolute top-1/2 right-2 grid size-5 -translate-y-1/2 place-items-center rounded-full text-neutral-400 hover:bg-neutral-100 hover:text-neutral-700"
                       >
@@ -421,20 +423,20 @@ export function CustomerReviews() {
 
               <div className="flex items-center justify-between gap-2 sm:ml-auto sm:justify-end">
                 {filtering ? (
-                  <span className="text-[11px] text-neutral-500">Clear filter to reorder</span>
+                  <span className="text-[11px] text-neutral-500">{tx("Clear filter to reorder")}</span>
                 ) : (
-                  <span className="text-[11px] text-neutral-400 sm:hidden">Layout</span>
+                  <span className="text-[11px] text-neutral-400 sm:hidden">{tx("Layout")}</span>
                 )}
                 <div
                   className="inline-flex rounded-lg bg-neutral-200/70 p-0.5"
                   role="group"
-                  aria-label="Layout view"
+                  aria-label={tx("Layout view")}
                 >
                   <button
                     type="button"
                     aria-pressed={viewMode === "list"}
                     onClick={() => setViewMode("list")}
-                    title="Compact list view"
+                    title={tx("Compact list view")}
                     className={cn(
                       "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors",
                       viewMode === "list"
@@ -443,13 +445,13 @@ export function CustomerReviews() {
                     )}
                   >
                     <MaterialIcon name="view_list" className="text-[16px]" />
-                    <span className="hidden sm:inline">List</span>
+                    <span className="hidden sm:inline">{tx("List")}</span>
                   </button>
                   <button
                     type="button"
                     aria-pressed={viewMode === "grid"}
                     onClick={() => setViewMode("grid")}
-                    title="Compact grid view"
+                    title={tx("Compact grid view")}
                     className={cn(
                       "inline-flex h-7 items-center gap-1 rounded-md px-2 text-xs font-medium transition-colors",
                       viewMode === "grid"
@@ -458,7 +460,7 @@ export function CustomerReviews() {
                     )}
                   >
                     <MaterialIcon name="grid_view" className="text-[16px]" />
-                    <span className="hidden sm:inline">Grid</span>
+                    <span className="hidden sm:inline">{tx("Grid")}</span>
                   </button>
                 </div>
               </div>
@@ -471,9 +473,9 @@ export function CustomerReviews() {
               <span className="mx-auto grid size-10 place-items-center rounded-xl bg-neutral-100 text-neutral-400">
                 <MaterialIcon name="reviews" className="text-[20px]" />
               </span>
-              <p className="mt-2.5 text-sm font-semibold text-neutral-950">No reviews yet</p>
+              <p className="mt-2.5 text-sm font-semibold text-neutral-950">{tx("No reviews yet")}</p>
               <p className="mx-auto mt-1 max-w-sm text-xs text-neutral-500">
-                Add customer review screenshots so visitors see real feedback on the home page.
+                {tx("Add customer review screenshots so visitors see real feedback on the home page.")}
               </p>
               <button
                 type="button"
@@ -481,12 +483,12 @@ export function CustomerReviews() {
                 className={cn(adminButtonClass.primary, "mt-4 h-9 px-3.5 text-xs")}
               >
                 <MaterialIcon name="add" className="text-[17px]" />
-                Add review
+                {tx("Add review")}
               </button>
             </div>
           ) : shownItems.length === 0 ? (
             <div className="px-4 py-10 text-center">
-              <p className="text-xs font-medium text-neutral-600">No reviews match this filter.</p>
+              <p className="text-xs font-medium text-neutral-600">{tx("No reviews match this filter.")}</p>
               <button
                 type="button"
                 onClick={() => {
@@ -495,7 +497,7 @@ export function CustomerReviews() {
                 }}
                 className={cn(adminButtonClass.secondary, "mt-3 h-8 px-3 text-xs")}
               >
-                Clear filters
+                {tx("Clear filters")}
               </button>
             </div>
           ) : viewMode === "grid" ? (
@@ -530,14 +532,14 @@ export function CustomerReviews() {
                       <ReviewThumb item={item} size="md" />
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-sm font-medium text-neutral-950">
-                          {item.product || "Untitled review"}
+                          {item.product || tx("Untitled review")}
                         </p>
                         <div className="mt-0.5 flex items-center gap-1.5 text-xs text-neutral-500">
                           <ChannelMark channel={item.channel} />
                           <span>{item.channel}</span>
                           {!active ? (
                             <span className="rounded bg-neutral-100 px-1.5 py-0.5 text-[10px] font-medium text-neutral-500">
-                              Hidden
+                              {tx("Hidden")}
                             </span>
                           ) : null}
                         </div>
@@ -566,25 +568,25 @@ export function CustomerReviews() {
                           />
                         </span>
                         <span className={active ? "text-emerald-700" : "text-neutral-500"}>
-                          {active ? "Visible" : "Hidden"}
+                          {active ? tx("Visible") : tx("Hidden")}
                         </span>
                       </button>
                       <div className="flex items-center gap-0.5">
                         <IconButton
-                          label="Move up"
+                          label={tx("Move up")}
                           icon="arrow_upward"
                           disabled={filtering || index === 0}
                           onClick={() => move(item.id, -1)}
                         />
                         <IconButton
-                          label="Move down"
+                          label={tx("Move down")}
                           icon="arrow_downward"
                           disabled={filtering || index === items.length - 1}
                           onClick={() => move(item.id, 1)}
                         />
-                        <IconButton label="Edit review" icon="edit" onClick={() => setEdit(item.id)} />
+                        <IconButton label={tx("Edit review")} icon="edit" onClick={() => setEdit(item.id)} />
                         <IconButton
-                          label="Remove review"
+                          label={tx("Remove review")}
                           icon="delete"
                           danger
                           onClick={() => remove(item.id)}
@@ -655,11 +657,11 @@ export function CustomerReviews() {
                           <span className="min-w-0 flex-1">
                             <span className="flex items-center gap-1.5">
                               <span className="truncate text-sm font-medium text-neutral-950">
-                                {item.product || "Untitled review"}
+                                {item.product || tx("Untitled review")}
                               </span>
                               {!active ? (
                                 <span className="shrink-0 rounded-full bg-neutral-100 px-2 py-0.5 text-[10px] font-semibold text-neutral-500">
-                                  Hidden
+                                  {tx("Hidden")}
                                 </span>
                               ) : null}
                             </span>
@@ -705,19 +707,19 @@ export function CustomerReviews() {
                               active ? "text-emerald-700" : "text-neutral-500",
                             )}
                           >
-                            {active ? "Visible" : "Hidden"}
+                            {active ? tx("Visible") : tx("Hidden")}
                           </span>
                         </button>
 
                         <div className="flex items-center gap-0.5">
                           <IconButton
-                            label="Move up"
+                            label={tx("Move up")}
                             icon="arrow_upward"
                             disabled={filtering || index === 0}
                             onClick={() => move(item.id, -1)}
                           />
                           <IconButton
-                            label="Move down"
+                            label={tx("Move down")}
                             icon="arrow_downward"
                             disabled={filtering || index === items.length - 1}
                             onClick={() => move(item.id, 1)}
@@ -728,7 +730,7 @@ export function CustomerReviews() {
                             onClick={() => setEdit(item.id)}
                           />
                           <IconButton
-                            label="Remove review"
+                            label={tx("Remove review")}
                             icon="delete"
                             danger
                             onClick={() => remove(item.id)}
@@ -778,6 +780,7 @@ function ReviewDrawer({
   onClose: () => void;
   onSave: (draft: ReviewDraft) => Promise<void>;
 }) {
+  const { tx } = useI18n();
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(draft);
   const [productError, setProductError] = useState("");
@@ -809,17 +812,17 @@ function ReviewDrawer({
         <div className="flex shrink-0 items-start justify-between gap-3 border-b border-neutral-100 px-5 py-4">
           <div className="min-w-0">
             <h2 id="reviews-drawer-title" className="text-base font-semibold text-neutral-950">
-              {creating ? "Add review" : "Edit review"}
+              {creating ? tx("Add review") : tx("Edit review")}
             </h2>
             <p className="mt-0.5 text-xs text-neutral-500">
-              {creating ? "Upload a customer review screenshot." : "Update review details."}
+              {creating ? tx("Upload a customer review screenshot.") : tx("Update review details.")}
             </p>
           </div>
           <button
             type="button"
             data-form-dismiss=""
-            aria-label="Close"
-            title="Close"
+            aria-label={tx("Close")}
+            title={tx("Close")}
             onClick={onClose}
             className="grid size-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
@@ -835,13 +838,13 @@ function ReviewDrawer({
 
           <div>
             <FieldLabel htmlFor={productId}>
-              Product <span className="text-red-700">*</span>
+              {tx("Product")} <span className="text-red-700">*</span>
             </FieldLabel>
             <input
               id={productId}
               autoFocus
               value={draft.product}
-              placeholder="Product name"
+              placeholder={tx("Product name")}
               onChange={(event) => {
                 setDraft({ ...draft, product: event.target.value });
                 setProductError("");
@@ -858,8 +861,8 @@ function ReviewDrawer({
           </div>
 
           <div>
-            <FieldLabel>Channel</FieldLabel>
-            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Review channel">
+            <FieldLabel>{tx("Channel")}</FieldLabel>
+            <div className="grid grid-cols-2 gap-2" role="radiogroup" aria-label={tx("Review channel")}>
               {CHANNELS.map((channel) => {
                 const active = draft.channel === channel;
                 return (
@@ -892,11 +895,11 @@ function ReviewDrawer({
           />
 
           <div>
-            <FieldLabel htmlFor={`${productId}-alt`}>Image description (optional)</FieldLabel>
+            <FieldLabel htmlFor={`${productId}-alt`}>{tx("Image description (optional)")}</FieldLabel>
             <input
               id={`${productId}-alt`}
               value={draft.imageAlt}
-              placeholder="What the screenshot shows"
+              placeholder={tx("What the screenshot shows")}
               onChange={(event) => setDraft({ ...draft, imageAlt: event.target.value })}
               className={adminFieldClass}
             />
@@ -912,7 +915,7 @@ function ReviewDrawer({
             onClick={onClose}
             className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
           >
-            Cancel
+            {tx("Cancel")}
           </button>
           <button
             type="button"
@@ -920,7 +923,7 @@ function ReviewDrawer({
             disabled={saving || uploading}
             className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
           >
-            {saving ? "Saving…" : uploading ? "Uploading…" : creating ? "Save review" : "Save changes"}
+            {saving ? tx("Saving…") : uploading ? tx("Uploading…") : creating ? tx("Save review") : tx("Save changes")}
           </button>
         </div>
       </AdminFormModal>

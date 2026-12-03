@@ -24,6 +24,7 @@ import {
 import { FormCloseGuard } from "../../../_components/form-close-guard";
 import { AboutCmsHeader } from "./about-cms-header";
 import { SingleImageField } from "./single-image-field";
+import { useI18n } from "@/lib/i18n/provider";
 
 type HeroDraft = {
   eyebrow: string;
@@ -50,6 +51,7 @@ function draftFromHero(hero: AboutHero): HeroDraft {
 }
 
 export function AboutHeroEditor() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -115,8 +117,8 @@ export function AboutHeroEditor() {
   return (
     <div className="min-w-0 space-y-4">
       <AboutCmsHeader
-        title="Hero"
-        description="The banner at the top of the about page."
+        title={tx("Hero")}
+        description={tx("The banner at the top of the about page.")}
         sectionId="hero"
         extra={
           <button
@@ -126,14 +128,14 @@ export function AboutHeroEditor() {
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="edit" className="text-[18px]" />
-            Edit hero
+            {tx("Edit hero")}
           </button>
         }
       />
 
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} The about page banner is up to date.
+          {notice} {tx("The about page banner is up to date.")}
         </p>
       ) : null}
       {loadError ? (
@@ -142,7 +144,7 @@ export function AboutHeroEditor() {
         </p>
       ) : null}
       {!hero ? (
-        loadError ? null : <p className="text-sm text-neutral-500">Loading the hero…</p>
+        loadError ? null : <p className="text-sm text-neutral-500">{tx("Loading the hero…")}</p>
       ) : (
       <>
       <section
@@ -155,11 +157,10 @@ export function AboutHeroEditor() {
               id="about-hero-card-heading"
               className="text-sm font-semibold text-neutral-950"
             >
-              Hero content
+              {tx("Hero content")}
             </h2>
             <p className="mt-1 text-sm text-neutral-500">
-              Shown at the top of the about page. Words on the left, one
-              photo beside them.
+              {tx("Shown at the top of the about page. Words on the left, one photo beside them.")}
             </p>
           </div>
           <button
@@ -167,7 +168,7 @@ export function AboutHeroEditor() {
             onClick={() => setEditing(true)}
             className={adminButtonClass.secondary}
           >
-            Edit
+            {tx("Edit")}
           </button>
         </div>
         {hero.title.trim() || hero.subtitle.trim() || hero.image?.src ? (
@@ -177,10 +178,10 @@ export function AboutHeroEditor() {
         ) : (
           <div className="px-4 py-12 text-center">
             <p className="text-sm font-semibold text-neutral-950">
-              No hero content yet
+              {tx("No hero content yet")}
             </p>
             <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">
-              Add the heading, buttons, and photo for the about page banner.
+              {tx("Add the heading, buttons, and photo for the about page banner.")}
             </p>
             <button
               type="button"
@@ -188,7 +189,7 @@ export function AboutHeroEditor() {
               className={cn(adminButtonClass.primary, "mt-4")}
             >
               <MaterialIcon name="edit" className="text-[18px]" />
-              Edit hero
+              {tx("Edit hero")}
             </button>
           </div>
         )}
@@ -208,6 +209,7 @@ export function AboutHeroEditor() {
 }
 
 function HeroPreview({ hero }: { hero: AboutHero }) {
+  const { tx } = useI18n();
   const photo = hero.image;
 
   return (
@@ -218,13 +220,13 @@ function HeroPreview({ hero }: { hero: AboutHero }) {
       />
       <div className="relative z-10 px-4 py-5 sm:px-7 sm:py-7">
         <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3 py-1 text-xs font-medium text-primary ring-1 ring-primary/25">
-          {hero.eyebrow.trim() || "Eyebrow"}
+          {hero.eyebrow.trim() || tx("Eyebrow")}
         </p>
         <p className="mt-2.5 text-xl leading-snug font-semibold text-white sm:text-2xl">
-          {hero.title.trim() || "Title"}
+          {hero.title.trim() || tx("Title")}
         </p>
         <p className="mt-2 max-w-xl text-sm leading-relaxed text-white/75">
-          {hero.subtitle.trim() || "Subtitle"}
+          {hero.subtitle.trim() || tx("Subtitle")}
         </p>
         <div className="mt-5 flex flex-col gap-2 sm:flex-row sm:flex-wrap">
           {hero.primaryLabel.trim() ? (
@@ -252,7 +254,7 @@ function HeroPreview({ hero }: { hero: AboutHero }) {
             />
           ) : (
             <span className="grid size-full place-items-center px-2 text-center text-xs text-white/60">
-              Photo
+              {tx("Photo")}
             </span>
           )}
         </div>
@@ -270,6 +272,7 @@ function HeroFormModal({
   onClose: () => void;
   onSave: (draft: HeroDraft) => Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFromHero(hero);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -307,17 +310,17 @@ function HeroFormModal({
               id="about-hero-drawer-title"
               className="text-lg font-semibold text-neutral-950"
             >
-              Edit hero
+              {tx("Edit hero")}
             </h2>
             <p className="mt-1 text-sm text-neutral-500">
-              Update the banner displayed on the about page.
+              {tx("Update the banner displayed on the about page.")}
             </p>
           </div>
           <button
             type="button"
             data-form-dismiss=""
-            aria-label="Close"
-            title="Close"
+            aria-label={tx("Close")}
+            title={tx("Close")}
             onClick={onClose}
             className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
@@ -330,18 +333,18 @@ function HeroFormModal({
               id={`${formId}-content`}
               className="text-sm font-semibold text-neutral-950"
             >
-              Content
+              {tx("Content")}
             </h3>
             <p className="mt-1 text-sm text-neutral-500">
-              The words on the left of the banner.
+              {tx("The words on the left of the banner.")}
             </p>
             <div className="mt-3 grid gap-3">
               <div>
-                <FieldLabel htmlFor={`${formId}-eyebrow`}>Eyebrow</FieldLabel>
+                <FieldLabel htmlFor={`${formId}-eyebrow`}>{tx("Eyebrow")}</FieldLabel>
                 <input
                   id={`${formId}-eyebrow`}
                   value={draft.eyebrow}
-                  placeholder="Short line above the title"
+                  placeholder={tx("Short line above the title")}
                   onChange={(event) =>
                     setDraft({ ...draft, eyebrow: event.target.value })
                   }
@@ -350,13 +353,13 @@ function HeroFormModal({
               </div>
               <div>
                 <FieldLabel htmlFor={`${formId}-title`}>
-                  Title <span className="text-red-700">*</span>
+                  {tx("Title")} <span className="text-red-700">*</span>
                 </FieldLabel>
                 <input
                   id={`${formId}-title`}
                   autoFocus
                   value={draft.title}
-                  placeholder="The main line on the about page"
+                  placeholder={tx("The main line on the about page")}
                   aria-invalid={titleError ? true : undefined}
                   aria-describedby={
                     titleError ? `${formId}-title-error` : undefined
@@ -377,12 +380,12 @@ function HeroFormModal({
                 ) : null}
               </div>
               <div>
-                <FieldLabel htmlFor={`${formId}-subtitle`}>Subtitle</FieldLabel>
+                <FieldLabel htmlFor={`${formId}-subtitle`}>{tx("Subtitle")}</FieldLabel>
                 <textarea
                   id={`${formId}-subtitle`}
                   value={draft.subtitle}
                   rows={4}
-                  placeholder="A short description under the title"
+                  placeholder={tx("A short description under the title")}
                   onChange={(event) =>
                     setDraft({ ...draft, subtitle: event.target.value })
                   }
@@ -400,21 +403,20 @@ function HeroFormModal({
               id={`${formId}-buttons`}
               className="text-sm font-semibold text-neutral-950"
             >
-              Buttons
+              {tx("Buttons")}
             </h3>
             <p className="mt-1 text-sm text-neutral-500">
-              The filled button is first. The outline button is second. Leave a
-              label empty to hide that button.
+              {tx("The filled button is first. The outline button is second. Leave a label empty to hide that button.")}
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <div>
                 <FieldLabel htmlFor={`${formId}-primary-label`}>
-                  Primary button label
+                  {tx("Primary button label")}
                 </FieldLabel>
                 <input
                   id={`${formId}-primary-label`}
                   value={draft.primaryLabel}
-                  placeholder="See all products"
+                  placeholder={tx("See all products")}
                   onChange={(event) =>
                     setDraft({ ...draft, primaryLabel: event.target.value })
                   }
@@ -423,7 +425,7 @@ function HeroFormModal({
               </div>
               <div>
                 <FieldLabel htmlFor={`${formId}-primary-link`}>
-                  Primary button link
+                  {tx("Primary button link")}
                 </FieldLabel>
                 <input
                   id={`${formId}-primary-link`}
@@ -437,12 +439,12 @@ function HeroFormModal({
               </div>
               <div>
                 <FieldLabel htmlFor={`${formId}-secondary-label`}>
-                  Secondary button label
+                  {tx("Secondary button label")}
                 </FieldLabel>
                 <input
                   id={`${formId}-secondary-label`}
                   value={draft.secondaryLabel}
-                  placeholder="Contact"
+                  placeholder={tx("Contact")}
                   onChange={(event) =>
                     setDraft({ ...draft, secondaryLabel: event.target.value })
                   }
@@ -451,7 +453,7 @@ function HeroFormModal({
               </div>
               <div>
                 <FieldLabel htmlFor={`${formId}-secondary-link`}>
-                  Secondary button link
+                  {tx("Secondary button link")}
                 </FieldLabel>
                 <input
                   id={`${formId}-secondary-link`}
@@ -474,10 +476,10 @@ function HeroFormModal({
               id={`${formId}-photos`}
               className="text-sm font-semibold text-neutral-950"
             >
-              Photo
+              {tx("Photo")}
             </h3>
             <p className="mt-1 text-sm text-neutral-500">
-              One photo sits beside the banner text. Use Replace to change it.
+              {tx("One photo sits beside the banner text. Use Replace to change it.")}
             </p>
             <div className="mt-3 max-w-md">
               <SingleImageField
@@ -509,7 +511,7 @@ function HeroFormModal({
             onClick={onClose}
             className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
           >
-            Cancel
+            {tx("Cancel")}
           </button>
           <button
             type="button"
@@ -517,7 +519,7 @@ function HeroFormModal({
             disabled={saving || uploading > 0}
             className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
           >
-            {saving ? "Saving…" : uploading > 0 ? "Uploading…" : "Save changes"}
+            {saving ? tx("Saving…") : uploading > 0 ? tx("Uploading…") : tx("Save changes")}
           </button>
         </div>
       </AdminFormModal>

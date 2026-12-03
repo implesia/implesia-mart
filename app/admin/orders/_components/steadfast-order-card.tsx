@@ -32,6 +32,7 @@ import { formatWeight } from "@/lib/weight";
 
 import { adminFieldClass } from "../../_components/admin-ui";
 import { useAdminPermissions } from "../../_components/use-admin-permissions";
+import { useI18n } from "@/lib/i18n/provider";
 
 const TONE_CLASSES: Record<"emerald" | "amber" | "rose" | "indigo" | "slate", string> = {
   emerald: "bg-emerald-50 text-emerald-700 ring-emerald-200",
@@ -47,6 +48,7 @@ type Props = {
 };
 
 export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
+  const { tx } = useI18n();
   const { canWrite } = useAdminPermissions("orders");
   const [shipment, setShipment] = useState<SteadfastShipment | null>(null);
   const [events, setEvents] = useState<SteadfastTrackingEvent[]>([]);
@@ -187,15 +189,15 @@ export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
       <div className="flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
         <div className="flex items-center gap-2">
           <Truck className="h-4 w-4 text-[#0b3d39]" aria-hidden="true" />
-          <h2 className="text-sm font-semibold text-slate-900">Steadfast Courier</h2>
+          <h2 className="text-sm font-semibold text-slate-900">{tx("Steadfast Courier")}</h2>
         </div>
         {shipment ? (
           <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">
-            Booked
+            {tx("Booked")}
           </span>
         ) : (
           <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
-            Not Booked
+            {tx("Not Booked")}
           </span>
         )}
       </div>
@@ -219,18 +221,18 @@ export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
       {loading ? (
         <div className="mt-3 flex items-center gap-2 text-xs text-slate-500">
           <div className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-slate-300 border-t-[#0b3d39]" />
-          Checking Steadfast shipment…
+          {tx("Checking Steadfast shipment…")}
         </div>
       ) : !shipment ? (
         <div className="mt-3 space-y-3">
           <div className="space-y-1.5 rounded-lg bg-slate-50 px-3 py-2 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <span className="font-medium text-slate-600">COD Amount to Collect</span>
+              <span className="font-medium text-slate-600">{tx("COD Amount to Collect")}</span>
               <span className="font-bold tabular-nums text-slate-900">{formatTaka(order.dueAmount)}</span>
             </div>
             {order.totalWeightGrams != null && order.totalWeightGrams > 0 ? (
               <div className="flex items-center justify-between gap-2 border-t border-slate-200/70 pt-1.5">
-                <span className="font-medium text-slate-600">Parcel Weight</span>
+                <span className="font-medium text-slate-600">{tx("Parcel Weight")}</span>
                 <span className="font-semibold tabular-nums text-slate-900">
                   {formatWeight(order.totalWeightGrams)}
                 </span>
@@ -242,7 +244,7 @@ export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
               <input
                 value={bookNote}
                 onChange={(e) => setBookNote(e.target.value)}
-                placeholder="Optional courier note for rider..."
+                placeholder={tx("Optional courier note for rider...")}
                 maxLength={480}
                 className={cn(adminFieldClass, "h-8 text-xs")}
               />
@@ -253,14 +255,14 @@ export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
                 className="inline-flex h-9 w-full items-center justify-center gap-2 rounded-lg bg-[#0b3d39] px-4 text-xs font-semibold text-white shadow-xs transition hover:bg-[#09322f] disabled:opacity-50"
               >
                 <Truck className="h-3.5 w-3.5" />
-                {booking ? "Booking on Steadfast…" : "Book on Steadfast"}
+                {booking ? tx("Booking on Steadfast…") : tx("Book on Steadfast")}
               </button>
             </>
           ) : (
             <p className="text-xs text-slate-500">
               {order.status === "cancelled" || order.status === "returned"
                 ? `Cannot book a ${order.status} order.`
-                : "Write access on Orders is required to book shipments."}
+                : tx("Write access on Orders is required to book shipments.")}
             </p>
           )}
         </div>
@@ -296,13 +298,13 @@ export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
           {/* Consignment ID & Copyable Tracking Code */}
           <dl className="space-y-1.5 rounded-lg border border-slate-100 bg-slate-50/70 p-2.5 text-xs">
             <div className="flex items-center justify-between gap-2">
-              <dt className="font-medium text-slate-500">Consignment ID</dt>
+              <dt className="font-medium text-slate-500">{tx("Consignment ID")}</dt>
               <dd className="font-mono font-semibold text-slate-900">
                 {shipment.consignmentId || "—"}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <dt className="font-medium text-slate-500">Tracking Code</dt>
+              <dt className="font-medium text-slate-500">{tx("Tracking Code")}</dt>
               <dd className="flex items-center gap-1.5">
                 <span className="font-mono font-semibold text-slate-900">
                   {shipment.trackingCode || "—"}
@@ -312,23 +314,23 @@ export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
                     type="button"
                     onClick={() => void copyTracking(shipment.trackingCode)}
                     className="inline-flex items-center gap-0.5 rounded bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200 transition hover:text-slate-900"
-                    title="Copy tracking code"
+                    title={tx("Copy tracking code")}
                   >
                     {copied ? <Check className="h-3 w-3 text-emerald-600" /> : <Copy className="h-3 w-3" />}
-                    {copied ? "Copied" : "Copy"}
+                    {copied ? tx("Copied") : tx("Copy")}
                   </button>
                 ) : null}
               </dd>
             </div>
             <div className="flex items-center justify-between gap-2">
-              <dt className="font-medium text-slate-500">Booked COD</dt>
+              <dt className="font-medium text-slate-500">{tx("Booked COD")}</dt>
               <dd className="font-semibold tabular-nums text-slate-900">
                 {formatTaka(shipment.codAmount)}
               </dd>
             </div>
             {order.totalWeightGrams != null && order.totalWeightGrams > 0 ? (
               <div className="flex items-center justify-between gap-2">
-                <dt className="font-medium text-slate-500">Parcel Weight</dt>
+                <dt className="font-medium text-slate-500">{tx("Parcel Weight")}</dt>
                 <dd className="font-semibold tabular-nums text-slate-900">
                   {formatWeight(order.totalWeightGrams)}
                 </dd>
@@ -336,7 +338,7 @@ export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
             ) : null}
             {shipment.lastSyncedAt ? (
               <div className="flex items-center justify-between gap-2">
-                <dt className="font-medium text-slate-500">Last Synced</dt>
+                <dt className="font-medium text-slate-500">{tx("Last Synced")}</dt>
                 <dd className="text-[11px] text-slate-600">
                   {formatDhakaDateTime(shipment.lastSyncedAt)}
                 </dd>
@@ -354,7 +356,7 @@ export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
                 className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 disabled:opacity-50"
               >
                 <RefreshCw className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} />
-                {refreshing ? "Refreshing…" : "Refresh Status"}
+                {refreshing ? tx("Refreshing…") : tx("Refresh Status")}
               </button>
               <button
                 type="button"
@@ -362,7 +364,7 @@ export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
                 className="inline-flex h-8 items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50/70 px-2.5 text-xs font-semibold text-rose-700 transition hover:bg-rose-100"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
-                Request Return
+                {tx("Request Return")}
               </button>
             </div>
           ) : null}
@@ -374,20 +376,20 @@ export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
               onClick={() => setTimelineOpen((open) => !open)}
               className="flex w-full items-center justify-between text-xs font-semibold text-slate-700 hover:text-slate-900"
             >
-              <span>Steadfast Tracking Timeline ({events.length})</span>
+              <span>{tx("Steadfast Tracking Timeline (")}{events.length})</span>
               {timelineOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
             </button>
             {timelineOpen ? (
               events.length === 0 ? (
                 <p className="mt-2 text-xs italic text-slate-500">
-                  No courier scan events recorded yet. Click Refresh Status to check live.
+                  {tx("No courier scan events recorded yet. Click Refresh Status to check live.")}
                 </p>
               ) : (
                 <ol className="mt-2.5 space-y-2 border-l-2 border-slate-200 pl-3">
                   {events.map((ev, idx) => (
                     <li key={`${ev.timestamp ?? "ev"}-${idx}`} className="text-xs">
                       <p className="font-semibold text-slate-800">
-                        {ev.message || ev.status || "Courier update"}
+                        {ev.message || ev.status || tx("Courier update")}
                       </p>
                       {ev.timestamp ? (
                         <p className="text-[11px] text-slate-500">{ev.timestamp}</p>
@@ -407,20 +409,20 @@ export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
           className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
           role="dialog"
           aria-modal="true"
-          aria-label="Request Steadfast Return"
+          aria-label={tx("Request Steadfast Return")}
         >
           <div className="w-full max-w-md rounded-2xl border border-slate-200 bg-white p-5 shadow-xl">
-            <h3 className="text-base font-bold text-slate-900">Request Steadfast Return</h3>
+            <h3 className="text-base font-bold text-slate-900">{tx("Request Steadfast Return")}</h3>
             <p className="mt-1 text-xs text-slate-500">
-              Submit a return request for order #{order.number} (CID: {shipment?.consignmentId || "—"}).
+              {tx("Submit a return request for order #")}{order.number} {tx("(CID:")} {shipment?.consignmentId || "—"}).
             </p>
             <label className="mt-3 block text-xs font-semibold text-slate-700">
-              Reason (optional)
+              {tx("Reason (optional)")}
               <textarea
                 rows={3}
                 value={returnReason}
                 onChange={(e) => setReturnReason(e.target.value)}
-                placeholder="e.g. Customer unreachable after 3 attempts"
+                placeholder={tx("e.g. Customer unreachable after 3 attempts")}
                 className={cn(adminFieldClass, "mt-1.5 h-auto py-2 text-xs")}
               />
             </label>
@@ -430,7 +432,7 @@ export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
                 onClick={() => setReturnOpen(false)}
                 className="h-9 rounded-lg border border-slate-200 px-3.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="button"
@@ -438,7 +440,7 @@ export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
                 onClick={() => void handleReturnSubmit()}
                 className="h-9 rounded-lg bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
               >
-                {submittingReturn ? "Submitting…" : "Submit Return Request"}
+                {submittingReturn ? tx("Submitting…") : tx("Submit Return Request")}
               </button>
             </div>
           </div>

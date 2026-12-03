@@ -87,12 +87,37 @@ export type StorePagesConfig = {
   privacyPolicy: string;
 };
 
+export type StorePublishBlockerCode =
+  | "partner_not_approved"
+  | "partner_suspended"
+  | "plan_hold"
+  | "no_products"
+  | "shop_name_missing"
+  | "shop_phone_missing";
+
+export type StorePublishBlocker = {
+  code: StorePublishBlockerCode;
+  message: string;
+  messageBn: string;
+};
+
+export type StorePublishReadiness = {
+  canPublish: boolean;
+  isPublished: boolean;
+  publishedAt: string | null;
+  partnerStatus: string;
+  activeProductsCount: number;
+  blockers: StorePublishBlocker[];
+};
+
 export type DropshipperStore = {
   id: string;
   dropshipperId: string;
   profileId: string;
   slug: string;
   isPublished: boolean;
+  publishedAt: string | null;
+  publishReadiness: StorePublishReadiness | null;
   templateId: StoreTemplateId;
   themeConfig: StoreThemeConfig;
   brandConfig: StoreBrandConfig;
@@ -139,6 +164,49 @@ export type DropshipperStoreProduct = {
   updatedAt: string;
 };
 
+export const RESERVED_STORE_SLUGS: ReadonlySet<string> = new Set([
+  "admin",
+  "api",
+  "assets",
+  "about-us",
+  "blogs",
+  "cart",
+  "checkout",
+  "contact-us",
+  "dashboard",
+  "dropshipper",
+  "dropshipping",
+  "faqs",
+  "health",
+  "implesia",
+  "login",
+  "media",
+  "metrics",
+  "order-status",
+  "preview",
+  "privacy-policy",
+  "products",
+  "register",
+  "s",
+  "search",
+  "seller",
+  "shipping-returns",
+  "static",
+  "store",
+  "stores",
+  "sustainability",
+  "www",
+]);
+
+export const STORE_SLUG_RE = /^[a-z0-9](?:[a-z0-9-]{1,78}[a-z0-9])?$/;
+
+export function validateStoreSlug(raw: string): "ok" | "reserved" | "invalid" {
+  const cleaned = raw.trim().toLowerCase();
+  if (!cleaned || !STORE_SLUG_RE.test(cleaned)) return "invalid";
+  if (RESERVED_STORE_SLUGS.has(cleaned)) return "reserved";
+  return "ok";
+}
+
 export const TRACKING_REGEX = {
   metaPixelId: /^\d{10,20}$/,
   gtmId: /^GTM-[A-Z0-9]{4,16}$/,
@@ -155,22 +223,47 @@ async function storeBff<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!response.ok) {
     let message = "Request failed";
+    let code: string | undefined;
+    let details: unknown;
     try {
       const body = (await response.json()) as {
         detail?: string;
         message?: string;
-        error?: { message?: string };
+        error?: { code?: string; message?: string; details?: unknown };
       };
       message = body.error?.message || body.detail || body.message || message;
+      code = body.error?.code;
+      details = body.error?.details;
     } catch {
       /* ignore */
     }
-    throw new DropshipperApiError(message, response.status);
+    throw new DropshipperApiError(message, response.status, code, details);
   }
   if (response.status === 204) {
     return undefined as T;
   }
   return (await response.json()) as T;
+}
+
+function mapReadiness(raw: unknown): StorePublishReadiness | null {
+  if (!raw || typeof raw !== "object") return null;
+  const r = raw as Record<string, unknown>;
+  const rawBlockers = Array.isArray(r.blockers) ? r.blockers : [];
+  return {
+    canPublish: Boolean(r.can_publish),
+    isPublished: Boolean(r.is_published),
+    publishedAt: typeof r.published_at === "string" ? r.published_at : null,
+    partnerStatus: String(r.partner_status ?? "pending"),
+    activeProductsCount: Number(r.active_products_count ?? 0),
+    blockers: rawBlockers.map((b) => {
+      const br = b as Record<string, unknown>;
+      return {
+        code: String(br.code ?? "partner_not_approved") as StorePublishBlockerCode,
+        message: String(br.message ?? ""),
+        messageBn: String(br.message_bn ?? br.message ?? ""),
+      };
+    }),
+  };
 }
 
 function mapStore(raw: Record<string, unknown>): DropshipperStore {
@@ -184,6 +277,8 @@ function mapStore(raw: Record<string, unknown>): DropshipperStore {
     profileId: String(raw.profile_id ?? ""),
     slug: String(raw.slug ?? ""),
     isPublished: Boolean(raw.is_published),
+    publishedAt: typeof raw.published_at === "string" ? raw.published_at : null,
+    publishReadiness: mapReadiness(raw.publish_readiness),
     templateId: (raw.template_id as StoreTemplateId) ?? "modern_tech",
     themeConfig: {
       primaryColor: String(t.primary_color ?? "#4F46E5"),
@@ -330,6 +425,29 @@ function mapStoreProduct(raw: Record<string, unknown>): DropshipperStoreProduct 
 
 export async function getMyStore(): Promise<DropshipperStore> {
   const raw = await storeBff<Record<string, unknown>>("store");
+  return mapStore(raw);
+}
+
+export async function getStoreReadiness(): Promise<StorePublishReadiness> {
+  const raw = await storeBff<Record<string, unknown>>("store/readiness");
+  const mapped = mapReadiness(raw);
+  if (!mapped) {
+    throw new DropshipperApiError("Invalid readiness response", 500);
+  }
+  return mapped;
+}
+
+export async function publishMyStore(): Promise<DropshipperStore> {
+  const raw = await storeBff<Record<string, unknown>>("store/publish", {
+    method: "POST",
+  });
+  return mapStore(raw);
+}
+
+export async function unpublishMyStore(): Promise<DropshipperStore> {
+  const raw = await storeBff<Record<string, unknown>>("store/unpublish", {
+    method: "POST",
+  });
   return mapStore(raw);
 }
 

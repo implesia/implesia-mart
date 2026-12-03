@@ -1,9 +1,12 @@
+"use client";
+
 import Link from "next/link";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 
 import { cmsApiPath, type CmsPage, type CmsSection } from "../_config/cms";
 import { AdminCard, AdminPageHeader } from "./admin-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function CmsSectionPage({
   page,
@@ -12,19 +15,20 @@ export function CmsSectionPage({
   page: CmsPage;
   section: CmsSection;
 }) {
+  const { tx } = useI18n();
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-1.5 text-sm text-neutral-500">
         <Link href={page.href} className="hover:text-neutral-950">
-          {page.label}
+          {tx(page.label)}
         </Link>
         <MaterialIcon name="chevron_right" className="text-[16px] text-neutral-300" />
-        <span className="text-neutral-950">{section.label}</span>
+        <span className="text-neutral-950">{tx(section.label)}</span>
       </div>
 
       <AdminPageHeader
-        title={section.label}
-        description={section.description}
+        title={tx(section.label)}
+        description={tx(section.description)}
         action={
           <a
             href={page.publicPath}
@@ -32,7 +36,7 @@ export function CmsSectionPage({
             rel="noreferrer"
             className="inline-flex h-10 items-center gap-1.5 rounded-full px-3 text-sm font-medium text-neutral-700 hover:bg-neutral-100"
           >
-            View on site
+            {tx("View on site")}
             <MaterialIcon name="open_in_new" className="text-[18px]" />
           </a>
         }
@@ -41,18 +45,18 @@ export function CmsSectionPage({
       <div className="grid gap-3 sm:grid-cols-2">
         <AdminCard>
           <p className="text-xs font-semibold tracking-[0.14em] text-neutral-500 uppercase">
-            Section API
+            {tx("Section API")}
           </p>
           <p className="mt-2 font-mono text-sm font-semibold text-neutral-950">
             {cmsApiPath(page, section)}
           </p>
           <p className="mt-2 text-sm leading-relaxed text-neutral-500">
-            GET reads this block. PUT saves it. One section, one endpoint, so the home hero never overwrites the about hero.
+            {tx("GET reads this block. PUT saves it. One section, one endpoint, so the home hero never overwrites the about hero.")}
           </p>
         </AdminCard>
         <AdminCard>
           <p className="text-xs font-semibold tracking-[0.14em] text-neutral-500 uppercase">
-            Fields
+            {tx("Fields")}
           </p>
           <div className="mt-3 flex flex-wrap gap-1.5">
             {section.fields.map((field) => (
@@ -65,7 +69,7 @@ export function CmsSectionPage({
             ))}
           </div>
           <p className="mt-3 text-sm text-neutral-500">
-            These fields open here once the editor API is connected. The structure is locked.
+            {tx("These fields open here once the editor API is connected. The structure is locked.")}
           </p>
         </AdminCard>
       </div>
@@ -77,14 +81,14 @@ export function CmsSectionPage({
           </span>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-neutral-950">
-              {page.label} → {section.label}
+              {tx(page.label)} → {tx(section.label)}
             </p>
             <p className="mt-1 text-sm leading-relaxed text-neutral-500">
-              This block is its own storefront component. Content will come from{" "}
+              {tx("This block is its own storefront component. Content will come from")}{" "}
               <span className="font-mono text-[12px] text-neutral-700">
                 {cmsApiPath(page, section)}
               </span>
-              . Mock data still lives on the client.
+              {tx(". Mock data still lives on the client.")}
             </p>
           </div>
         </div>

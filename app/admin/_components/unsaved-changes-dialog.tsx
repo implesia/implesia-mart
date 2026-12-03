@@ -8,6 +8,7 @@ import {
 import { createPortal } from "react-dom";
 
 import { adminButtonClass } from "./admin-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]):not([type="hidden"]), select:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -19,6 +20,7 @@ export function UnsavedChangesDialog({
   onStay: () => void;
   onDiscard: () => void;
 }) {
+  const { tx } = useI18n();
   const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -72,14 +74,13 @@ export function UnsavedChangesDialog({
           id="unsaved-changes-title"
           className="text-base font-semibold text-neutral-950"
         >
-          Unsaved changes
+          {tx("Unsaved changes")}
         </h2>
         <p
           id="unsaved-changes-description"
           className="mt-1 text-sm leading-relaxed text-neutral-600"
         >
-          You have unsaved changes. Are you sure you want to leave? Your changes
-          will be lost if you leave this form.
+          {tx("You have unsaved changes. Are you sure you want to leave? Your changes will be lost if you leave this form.")}
         </p>
         <div className="mt-4 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button
@@ -87,14 +88,14 @@ export function UnsavedChangesDialog({
             className={adminButtonClass.secondary}
             onClick={onStay}
           >
-            Stay & Continue Editing
+            {tx("Stay & Continue Editing")}
           </button>
           <button
             type="button"
             className={adminButtonClass.primary}
             onClick={onDiscard}
           >
-            Discard Changes
+            {tx("Discard Changes")}
           </button>
         </div>
       </div>

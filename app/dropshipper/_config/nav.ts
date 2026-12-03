@@ -10,42 +10,18 @@ export type DropshipperNavGroup = {
   id: string;
   label: string;
   icon: string;
+  collapsible?: boolean;
   items: DropshipperNavItem[];
 };
 
 export const DROPSHIPPER_NAV_GROUPS: readonly DropshipperNavGroup[] = [
   {
-    id: "overview",
-    label: "Overview",
-    icon: "dashboard",
-    items: [{ href: "/dropshipper", label: "Dashboard", icon: "dashboard", exact: true }],
-  },
-  {
-    id: "orders",
-    label: "Order Management",
-    icon: "receipt_long",
+    id: "core",
+    label: "Core",
+    icon: "home",
+    collapsible: false,
     items: [
-      { href: "/dropshipper/orders", label: "All Orders", icon: "receipt_long", exact: true },
-      {
-        href: "/dropshipper/orders/new",
-        label: "Create Offline Order",
-        icon: "add_shopping_cart",
-        exact: true,
-      },
-      {
-        href: "/dropshipper/orders/incomplete",
-        label: "Incomplete Orders",
-        icon: "shopping_cart_checkout",
-        exact: true,
-        badge: "incomplete",
-      },
-    ],
-  },
-  {
-    id: "products",
-    label: "Product Management",
-    icon: "inventory_2",
-    items: [
+      { href: "/dropshipper", label: "Dashboard", icon: "dashboard", exact: true },
       { href: "/dropshipper/catalog", label: "Implesia Catalog", icon: "inventory_2", exact: false },
       {
         href: "/dropshipper/products",
@@ -53,18 +29,21 @@ export const DROPSHIPPER_NAV_GROUPS: readonly DropshipperNavGroup[] = [
         icon: "storefront",
         exact: true,
       },
+      { href: "/dropshipper/orders", label: "All Orders", icon: "receipt_long", exact: true },
       {
-        href: "/dropshipper/products/new",
-        label: "Add External Product",
-        icon: "add_box",
-        exact: true,
+        href: "/dropshipper/wallet",
+        label: "Wallet & Payouts",
+        icon: "account_balance_wallet",
+        exact: false,
       },
+      { href: "/dropshipper/messages", label: "Support Chat", icon: "forum", exact: false },
     ],
   },
   {
-    id: "cms",
-    label: "Website CMS",
-    icon: "web",
+    id: "more",
+    label: "More Tools",
+    icon: "apps",
+    collapsible: true,
     items: [
       {
         href: "/dropshipper/storefront",
@@ -90,24 +69,30 @@ export const DROPSHIPPER_NAV_GROUPS: readonly DropshipperNavGroup[] = [
         icon: "query_stats",
         exact: true,
       },
-    ],
-  },
-  {
-    id: "finance",
-    label: "Finance & Growth",
-    icon: "account_balance_wallet",
-    items: [
-      {
-        href: "/dropshipper/wallet",
-        label: "Wallet & Payouts",
-        icon: "account_balance_wallet",
-        exact: false,
-      },
       {
         href: "/dropshipper/analytics",
         label: "Profit & Ad-ROAS",
         icon: "monitoring",
         exact: false,
+      },
+      {
+        href: "/dropshipper/products/new",
+        label: "Add External Product",
+        icon: "add_box",
+        exact: true,
+      },
+      {
+        href: "/dropshipper/orders/new",
+        label: "Create Offline Order",
+        icon: "add_shopping_cart",
+        exact: true,
+      },
+      {
+        href: "/dropshipper/orders/incomplete",
+        label: "Incomplete Orders",
+        icon: "shopping_cart_checkout",
+        exact: true,
+        badge: "incomplete",
       },
       {
         href: "/dropshipper/billing",
@@ -116,15 +101,13 @@ export const DROPSHIPPER_NAV_GROUPS: readonly DropshipperNavGroup[] = [
         exact: false,
         badge: "plan",
       },
-    ],
-  },
-  {
-    id: "support",
-    label: "Support & Settings",
-    icon: "tune",
-    items: [
-      { href: "/dropshipper/messages", label: "Support Chat", icon: "forum", exact: false },
       { href: "/dropshipper/settings", label: "Shop Settings", icon: "tune", exact: false },
+      {
+        href: "/dropshipper/notifications",
+        label: "Notification Preferences",
+        icon: "notifications_active",
+        exact: false,
+      },
     ],
   },
 ] as const;

@@ -11,15 +11,19 @@ import { useAdminPermissions } from "@/app/admin/_components/use-admin-permissio
 import { formatDhakaDateTime } from "@/lib/admin/order-timestamps";
 import {
   approveAdminPlanPayment,
+  getAdminDropshippingSettings,
   listAdminDropshipperPlans,
   listAdminPlanPayments,
   rejectAdminPlanPayment,
   updateAdminDropshipperPlan,
+  updateAdminDropshippingSettings,
   type AdminDropshipperPlan,
   type AdminPlanPaymentRequest,
+  type DropshippingSettings,
 } from "@/lib/mart-api/admin-dropshipping";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 const FEATURE_FLAGS: Array<{
   key: keyof Pick<
@@ -27,8 +31,10 @@ const FEATURE_FLAGS: Array<{
     | "allow_landing_funnel"
     | "allow_incomplete_recovery"
     | "allow_capi_and_gtm"
+    | "allow_ad_profit_analytics"
     | "allow_custom_domain"
     | "allow_own_courier_api"
+    | "allow_priority_support"
     | "hide_powered_by"
   >;
   label: string;
@@ -36,16 +42,21 @@ const FEATURE_FLAGS: Array<{
   { key: "allow_landing_funnel", label: "1-Page Landing Funnels" },
   { key: "allow_incomplete_recovery", label: "Incomplete Checkout Recovery" },
   { key: "allow_capi_and_gtm", label: "Meta CAPI & GTM" },
+  { key: "allow_ad_profit_analytics", label: "Ad-Spend & True Net Profit Analytics" },
   { key: "allow_custom_domain", label: "Custom Domain" },
   { key: "allow_own_courier_api", label: "Own Courier API" },
+  { key: "allow_priority_support", label: "Priority Support" },
   { key: "hide_powered_by", label: 'Hide "Powered by Implesia"' },
 ];
 
 export default function AdminDropshippingPlansPage() {
+  const { tx } = useI18n();
   const { canRead, canWrite } = useAdminPermissions("dropshipping");
   const [tab, setTab] = useState<"plans" | "payments">("plans");
   const [plans, setPlans] = useState<AdminDropshipperPlan[]>([]);
   const [payments, setPayments] = useState<AdminPlanPaymentRequest[]>([]);
+  const [dsSettings, setDsSettings] = useState<DropshippingSettings | null>(null);
+  const [savingSettings, setSavingSettings] = useState(false);
   const [paymentStatus, setPaymentStatus] = useState<"pending" | "approved" | "rejected" | "all">(
     "pending",
   );
@@ -67,13 +78,15 @@ export default function AdminDropshippingPlansPage() {
       setLoading(true);
       setError("");
       try {
-        const [pList, payList] = await Promise.all([
+        const [pList, payList, settingsObj] = await Promise.all([
           listAdminDropshipperPlans(),
           listAdminPlanPayments(paymentStatus === "all" ? undefined : paymentStatus),
+          getAdminDropshippingSettings().catch(() => null),
         ]);
         if (!active) return;
         setPlans([...pList].sort((a, b) => a.sort_order - b.sort_order));
         setPayments(payList);
+        if (settingsObj) setDsSettings(settingsObj);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Failed to load plans data.");
       } finally {
@@ -95,23 +108,51 @@ export default function AdminDropshippingPlansPage() {
     setPlans((prev) => prev.map((p) => (p.id === id ? { ...p, ...patch } : p)));
   }
 
+  async function handleSaveLaunchSettings() {
+    if (!dsSettings) return;
+    setSavingSettings(true);
+    setError("");
+    try {
+      const updated = await updateAdminDropshippingSettings({
+        launchFreeMode: dsSettings.launchFreeMode,
+        launchNoticeDays: dsSettings.launchNoticeDays,
+        subscriptionGraceDays: dsSettings.subscriptionGraceDays,
+      });
+      setDsSettings(updated);
+      showToast(tx("Saved launch mode & grace period settings!"));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to update launch settings.");
+    } finally {
+      setSavingSettings(false);
+    }
+  }
+
   async function handleSavePlan(plan: AdminDropshipperPlan) {
     setSavingPlanId(plan.id);
     setError("");
     try {
       await updateAdminDropshipperPlan(plan.id, {
         name: plan.name,
+        name_bn: plan.name_bn ?? "",
         description: plan.description,
-        monthly_price: plan.monthly_price,
-        yearly_price: plan.yearly_price,
+        description_bn: plan.description_bn ?? "",
+        monthly_price: plan.monthly_price_tbd ? null : (plan.monthly_price ?? 0),
+        yearly_price: plan.yearly_price_tbd ? null : (plan.yearly_price ?? 0),
+        monthly_price_tbd: Boolean(plan.monthly_price_tbd),
+        yearly_price_tbd: Boolean(plan.yearly_price_tbd),
         max_external_products: plan.max_external_products,
         max_monthly_offline_orders: plan.max_monthly_offline_orders,
+        max_templates: plan.max_templates ?? null,
         allow_landing_funnel: plan.allow_landing_funnel,
         allow_incomplete_recovery: plan.allow_incomplete_recovery,
         allow_capi_and_gtm: plan.allow_capi_and_gtm,
+        allow_ad_profit_analytics: Boolean(plan.allow_ad_profit_analytics),
         allow_custom_domain: plan.allow_custom_domain,
         allow_own_courier_api: plan.allow_own_courier_api,
+        allow_priority_support: Boolean(plan.allow_priority_support),
         hide_powered_by: plan.hide_powered_by,
+        is_public: plan.is_public ?? true,
+        highlight_badge: plan.highlight_badge || null,
         is_active: plan.is_active,
       });
       showToast(`Saved ${plan.name} plan live!`);
@@ -157,7 +198,7 @@ export default function AdminDropshippingPlansPage() {
   if (!canRead) {
     return (
       <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-600">
-        You do not have permission to manage Dropshipping Plans.
+        {tx("You do not have permission to manage Dropshipping Plans.")}
       </div>
     );
   }
@@ -165,8 +206,8 @@ export default function AdminDropshippingPlansPage() {
   return (
     <div className="space-y-4">
       <AdminPageHeader
-        title="Plans & Subscriptions"
-        description="Edit Starter, Growth, and Business pricing & quotas live, and verify manual bKash / Bangla QR upgrade payments."
+        title={tx("Plans & Subscriptions")}
+        description={tx("Edit Starter, Growth, and Business pricing & quotas live, and verify manual bKash / Bangla QR upgrade payments.")}
       />
 
       {toast ? (
@@ -190,7 +231,7 @@ export default function AdminDropshippingPlansPage() {
             tab === "plans" ? "bg-neutral-900 text-white" : "text-neutral-600 hover:text-neutral-900",
           )}
         >
-          Plans Editor ({plans.length})
+          {tx("Plans Editor (")}{plans.length})
         </button>
         <button
           type="button"
@@ -202,143 +243,332 @@ export default function AdminDropshippingPlansPage() {
               : "text-neutral-600 hover:text-neutral-900",
           )}
         >
-          Manual Plan Payments Queue ({payments.length})
+          {tx("Manual Plan Payments Queue (")}{payments.length})
         </button>
       </div>
 
       {loading ? (
         <div className="rounded-xl border border-neutral-200 bg-white p-10 text-center text-sm text-neutral-500">
-          Loading...
+          {tx("Loading...")}
         </div>
       ) : tab === "plans" ? (
-        <div className="grid gap-5 lg:grid-cols-3">
-          {plans.map((plan) => (
-            <section
-              key={plan.id}
-              className="flex flex-col space-y-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs"
-            >
-              <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+        <div className="space-y-5">
+          {/* Launch Mode ("Free for all") & Grace Period Controls */}
+          {dsSettings ? (
+            <section className="rounded-2xl border border-indigo-200 bg-indigo-50/40 p-5 shadow-xs">
+              <div className="flex flex-wrap items-center justify-between gap-4">
                 <div>
-                  <span className="font-mono text-[11px] font-bold uppercase text-indigo-600">
-                    {plan.slug}
-                  </span>
-                  <h2 className="text-base font-extrabold text-neutral-900">{plan.name}</h2>
+                  <h2 className="text-sm font-extrabold text-neutral-900">
+                    {tx("Launch Mode (Free For All) & Grace Period")}
+                  </h2>
+                  <p className="mt-0.5 text-xs text-neutral-600">
+                    {tx("When ON, every approved partner gets all Pro features free and paid plans are hidden from public pricing. Turning OFF starts the notice countdown before soft-downgrade.")}
+                  </p>
+                  {dsSettings.launchFreeEndsAt ? (
+                    <p className="mt-1 text-xs font-semibold text-amber-800">
+                      {tx("Notice countdown active until:")}{" "}
+                      {formatDhakaDateTime(dsSettings.launchFreeEndsAt)}
+                    </p>
+                  ) : null}
                 </div>
-                <label className="flex items-center gap-1.5 text-xs font-semibold text-neutral-600">
-                  <input
-                    type="checkbox"
-                    disabled={!canWrite}
-                    checked={plan.is_active}
-                    onChange={(e) => updatePlanLocal(plan.id, { is_active: e.target.checked })}
-                  />
-                  Active
-                </label>
-              </div>
-
-              <div className="grid grid-cols-2 gap-3 text-xs">
-                <div>
-                  <label className="mb-1 block font-semibold text-neutral-700">
-                    Monthly Price (৳)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    disabled={!canWrite}
-                    value={plan.monthly_price}
-                    onChange={(e) =>
-                      updatePlanLocal(plan.id, { monthly_price: Math.max(0, Number(e.target.value) || 0) })
-                    }
-                    className={adminFieldClass}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-semibold text-neutral-700">
-                    Yearly Price (৳)
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    disabled={!canWrite}
-                    value={plan.yearly_price}
-                    onChange={(e) =>
-                      updatePlanLocal(plan.id, { yearly_price: Math.max(0, Number(e.target.value) || 0) })
-                    }
-                    className={adminFieldClass}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-semibold text-neutral-700">
-                    Max External Products
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    disabled={!canWrite}
-                    placeholder="Unlimited"
-                    value={plan.max_external_products ?? ""}
-                    onChange={(e) =>
-                      updatePlanLocal(plan.id, {
-                        max_external_products:
-                          e.target.value.trim() === "" ? null : Math.max(0, Number(e.target.value)),
-                      })
-                    }
-                    className={adminFieldClass}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-semibold text-neutral-700">
-                    Max Offline Orders/Mo
-                  </label>
-                  <input
-                    type="number"
-                    min={0}
-                    disabled={!canWrite}
-                    placeholder="Unlimited"
-                    value={plan.max_monthly_offline_orders ?? ""}
-                    onChange={(e) =>
-                      updatePlanLocal(plan.id, {
-                        max_monthly_offline_orders:
-                          e.target.value.trim() === "" ? null : Math.max(0, Number(e.target.value)),
-                      })
-                    }
-                    className={adminFieldClass}
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-2 border-t border-neutral-100 pt-3">
-                <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
-                  Feature Gates
-                </p>
-                {FEATURE_FLAGS.map((f) => (
-                  <label
-                    key={f.key}
-                    className="flex items-center justify-between text-xs font-medium text-neutral-700"
-                  >
-                    <span>{f.label}</span>
+                <div className="flex flex-wrap items-end gap-3 text-xs">
+                  <label className="flex items-center gap-2 rounded-xl border border-neutral-200 bg-white px-3 py-2 font-semibold text-neutral-800">
                     <input
                       type="checkbox"
                       disabled={!canWrite}
-                      checked={Boolean(plan[f.key])}
-                      onChange={(e) => updatePlanLocal(plan.id, { [f.key]: e.target.checked })}
+                      checked={dsSettings.launchFreeMode}
+                      onChange={(e) =>
+                        setDsSettings({ ...dsSettings, launchFreeMode: e.target.checked })
+                      }
                       className="h-4 w-4 accent-indigo-600"
                     />
+                    {tx("Launch Free Mode ON")}
                   </label>
-                ))}
+                  <div>
+                    <label className="mb-1 block font-semibold text-neutral-700">
+                      {tx("Notice Days")}
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      max={90}
+                      disabled={!canWrite}
+                      value={dsSettings.launchNoticeDays}
+                      onChange={(e) =>
+                        setDsSettings({
+                          ...dsSettings,
+                          launchNoticeDays: Math.max(1, Number(e.target.value) || 14),
+                        })
+                      }
+                      className={cn(adminFieldClass, "w-24")}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-neutral-700">
+                      {tx("Grace Days")}
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      max={60}
+                      disabled={!canWrite}
+                      value={dsSettings.subscriptionGraceDays}
+                      onChange={(e) =>
+                        setDsSettings({
+                          ...dsSettings,
+                          subscriptionGraceDays: Math.max(0, Number(e.target.value) || 0),
+                        })
+                      }
+                      className={cn(adminFieldClass, "w-24")}
+                    />
+                  </div>
+                  {canWrite ? (
+                    <button
+                      type="button"
+                      disabled={savingSettings}
+                      onClick={() => void handleSaveLaunchSettings()}
+                      className={adminButtonClass.primary}
+                    >
+                      {savingSettings ? tx("Saving...") : tx("Save Launch Settings")}
+                    </button>
+                  ) : null}
+                </div>
               </div>
-
-              {canWrite ? (
-                <button
-                  type="button"
-                  disabled={savingPlanId === plan.id}
-                  onClick={() => void handleSavePlan(plan)}
-                  className={cn(adminButtonClass.primary, "mt-auto w-full")}
-                >
-                  {savingPlanId === plan.id ? "Saving..." : `Save ${plan.name} Plan`}
-                </button>
-              ) : null}
             </section>
-          ))}
+          ) : null}
+
+          <div className="grid gap-5 lg:grid-cols-3">
+            {plans.map((plan) => (
+              <section
+                key={plan.id}
+                className="flex flex-col space-y-4 rounded-2xl border border-neutral-200 bg-white p-5 shadow-xs"
+              >
+                <div className="flex items-center justify-between border-b border-neutral-100 pb-3">
+                  <div>
+                    <span className="font-mono text-[11px] font-bold uppercase text-indigo-600">
+                      {plan.slug}
+                    </span>
+                    <h2 className="text-base font-extrabold text-neutral-900">{plan.name}</h2>
+                  </div>
+                  <div className="flex items-center gap-3">
+                    <label className="flex items-center gap-1 text-xs font-semibold text-neutral-600">
+                      <input
+                        type="checkbox"
+                        disabled={!canWrite}
+                        checked={plan.is_public ?? true}
+                        onChange={(e) => updatePlanLocal(plan.id, { is_public: e.target.checked })}
+                      />
+                      {tx("Public")}
+                    </label>
+                    <label className="flex items-center gap-1 text-xs font-semibold text-neutral-600">
+                      <input
+                        type="checkbox"
+                        disabled={!canWrite}
+                        checked={plan.is_active}
+                        onChange={(e) => updatePlanLocal(plan.id, { is_active: e.target.checked })}
+                      />
+                      {tx("Active")}
+                    </label>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-3 text-xs">
+                  <div>
+                    <label className="mb-1 block font-semibold text-neutral-700">
+                      {tx("Bangla Name")}
+                    </label>
+                    <input
+                      type="text"
+                      disabled={!canWrite}
+                      value={plan.name_bn ?? ""}
+                      onChange={(e) => updatePlanLocal(plan.id, { name_bn: e.target.value })}
+                      className={adminFieldClass}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-neutral-700">
+                      {tx("Highlight Badge")}
+                    </label>
+                    <input
+                      type="text"
+                      disabled={!canWrite}
+                      placeholder={tx("e.g. Popular")}
+                      value={plan.highlight_badge ?? ""}
+                      onChange={(e) =>
+                        updatePlanLocal(plan.id, { highlight_badge: e.target.value || null })
+                      }
+                      className={adminFieldClass}
+                    />
+                  </div>
+                  <div>
+                    <div className="mb-1 flex items-center justify-between">
+                      <label className="font-semibold text-neutral-700">
+                        {tx("Monthly Price (৳)")}
+                      </label>
+                      <label className="flex items-center gap-1 text-[10px] font-semibold text-amber-700">
+                        <input
+                          type="checkbox"
+                          disabled={!canWrite}
+                          checked={Boolean(plan.monthly_price_tbd)}
+                          onChange={(e) =>
+                            updatePlanLocal(plan.id, {
+                              monthly_price_tbd: e.target.checked,
+                              monthly_price: e.target.checked ? null : (plan.monthly_price ?? 0),
+                            })
+                          }
+                        />
+                        {tx("TBD")}
+                      </label>
+                    </div>
+                    <input
+                      type="number"
+                      min={0}
+                      disabled={!canWrite || Boolean(plan.monthly_price_tbd)}
+                      placeholder={plan.monthly_price_tbd ? tx("Coming soon") : "0"}
+                      value={plan.monthly_price_tbd ? "" : (plan.monthly_price ?? 0)}
+                      onChange={(e) =>
+                        updatePlanLocal(plan.id, {
+                          monthly_price: Math.max(0, Number(e.target.value) || 0),
+                          monthly_price_tbd: false,
+                        })
+                      }
+                      className={adminFieldClass}
+                    />
+                  </div>
+                  <div>
+                    <div className="mb-1 flex items-center justify-between">
+                      <label className="font-semibold text-neutral-700">
+                        {tx("Yearly Price (৳)")}
+                      </label>
+                      <label className="flex items-center gap-1 text-[10px] font-semibold text-amber-700">
+                        <input
+                          type="checkbox"
+                          disabled={!canWrite}
+                          checked={Boolean(plan.yearly_price_tbd)}
+                          onChange={(e) =>
+                            updatePlanLocal(plan.id, {
+                              yearly_price_tbd: e.target.checked,
+                              yearly_price: e.target.checked ? null : (plan.yearly_price ?? 0),
+                            })
+                          }
+                        />
+                        {tx("TBD")}
+                      </label>
+                    </div>
+                    <input
+                      type="number"
+                      min={0}
+                      disabled={!canWrite || Boolean(plan.yearly_price_tbd)}
+                      placeholder={plan.yearly_price_tbd ? tx("Coming soon") : "0"}
+                      value={plan.yearly_price_tbd ? "" : (plan.yearly_price ?? 0)}
+                      onChange={(e) =>
+                        updatePlanLocal(plan.id, {
+                          yearly_price: Math.max(0, Number(e.target.value) || 0),
+                          yearly_price_tbd: false,
+                        })
+                      }
+                      className={adminFieldClass}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-neutral-700">
+                      {tx("Max Templates")}
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      disabled={!canWrite}
+                      placeholder={tx("Unlimited")}
+                      value={plan.max_templates ?? ""}
+                      onChange={(e) =>
+                        updatePlanLocal(plan.id, {
+                          max_templates:
+                            e.target.value.trim() === ""
+                              ? null
+                              : Math.max(1, Number(e.target.value)),
+                        })
+                      }
+                      className={adminFieldClass}
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-semibold text-neutral-700">
+                      {tx("Max External Products")}
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      disabled={!canWrite}
+                      placeholder={tx("Unlimited")}
+                      value={plan.max_external_products ?? ""}
+                      onChange={(e) =>
+                        updatePlanLocal(plan.id, {
+                          max_external_products:
+                            e.target.value.trim() === ""
+                              ? null
+                              : Math.max(0, Number(e.target.value)),
+                        })
+                      }
+                      className={adminFieldClass}
+                    />
+                  </div>
+                  <div className="col-span-2">
+                    <label className="mb-1 block font-semibold text-neutral-700">
+                      {tx("Max Offline Orders/Mo")}
+                    </label>
+                    <input
+                      type="number"
+                      min={0}
+                      disabled={!canWrite}
+                      placeholder={tx("Unlimited")}
+                      value={plan.max_monthly_offline_orders ?? ""}
+                      onChange={(e) =>
+                        updatePlanLocal(plan.id, {
+                          max_monthly_offline_orders:
+                            e.target.value.trim() === ""
+                              ? null
+                              : Math.max(0, Number(e.target.value)),
+                        })
+                      }
+                      className={adminFieldClass}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2 border-t border-neutral-100 pt-3">
+                  <p className="text-[11px] font-bold uppercase tracking-wider text-neutral-400">
+                    {tx("Feature Gates")}
+                  </p>
+                  {FEATURE_FLAGS.map((f) => (
+                    <label
+                      key={f.key}
+                      className="flex items-center justify-between text-xs font-medium text-neutral-700"
+                    >
+                      <span>{tx(f.label)}</span>
+                      <input
+                        type="checkbox"
+                        disabled={!canWrite}
+                        checked={Boolean(plan[f.key])}
+                        onChange={(e) => updatePlanLocal(plan.id, { [f.key]: e.target.checked })}
+                        className="h-4 w-4 accent-indigo-600"
+                      />
+                    </label>
+                  ))}
+                </div>
+
+                {canWrite ? (
+                  <button
+                    type="button"
+                    disabled={savingPlanId === plan.id}
+                    onClick={() => void handleSavePlan(plan)}
+                    className={cn(adminButtonClass.primary, "mt-auto w-full")}
+                  >
+                    {savingPlanId === plan.id ? tx("Saving...") : `Save ${plan.name} Plan`}
+                  </button>
+                ) : null}
+              </section>
+            ))}
+          </div>
         </div>
       ) : (
         <div className="space-y-3">
@@ -365,19 +595,19 @@ export default function AdminDropshippingPlansPage() {
               <table className="w-full text-left text-sm">
                 <thead>
                   <tr className="border-b border-neutral-200 bg-neutral-50/80 text-xs font-semibold text-neutral-600">
-                    <th className="px-4 py-2.5">Submitted</th>
-                    <th className="px-4 py-2.5">Plan &amp; Cycle</th>
-                    <th className="px-4 py-2.5">Payment Method / TrxID</th>
-                    <th className="px-4 py-2.5 text-right">Amount</th>
-                    <th className="px-4 py-2.5">Status</th>
-                    <th className="px-4 py-2.5 text-right">Actions</th>
+                    <th className="px-4 py-2.5">{tx("Submitted")}</th>
+                    <th className="px-4 py-2.5">{tx("Plan &amp; Cycle")}</th>
+                    <th className="px-4 py-2.5">{tx("Payment Method / TrxID")}</th>
+                    <th className="px-4 py-2.5 text-right">{tx("Amount")}</th>
+                    <th className="px-4 py-2.5">{tx("Status")}</th>
+                    <th className="px-4 py-2.5 text-right">{tx("Actions")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100">
                   {payments.length === 0 ? (
                     <tr>
                       <td colSpan={6} className="px-4 py-10 text-center text-xs text-neutral-500">
-                        No manual plan payment requests found.
+                        {tx("No manual plan payment requests found.")}
                       </td>
                     </tr>
                   ) : (
@@ -393,7 +623,7 @@ export default function AdminDropshippingPlansPage() {
                         <td className="px-4 py-2.5 font-mono text-xs text-neutral-700">
                           <p className="font-bold uppercase">{p.payment_method}</p>
                           <p>
-                            {p.sender_number} · TrxID: {p.transaction_id}
+                            {p.sender_number} {tx("· TrxID:")} {p.transaction_id}
                           </p>
                         </td>
                         <td className="px-4 py-2.5 text-right text-xs font-bold tabular-nums text-neutral-900">
@@ -422,7 +652,7 @@ export default function AdminDropshippingPlansPage() {
                                 onClick={() => void handleApprovePayment(p)}
                                 className={adminButtonClass.primary}
                               >
-                                Approve
+                                {tx("Approve")}
                               </button>
                               <button
                                 type="button"
@@ -430,7 +660,7 @@ export default function AdminDropshippingPlansPage() {
                                 onClick={() => setRejectModal({ payment: p, reason: "" })}
                                 className="inline-flex h-9 items-center justify-center rounded-lg bg-rose-600 px-3 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
                               >
-                                Reject
+                                {tx("Reject")}
                               </button>
                             </div>
                           ) : (
@@ -454,9 +684,9 @@ export default function AdminDropshippingPlansPage() {
             onSubmit={handleRejectSubmit}
             className="w-full max-w-md space-y-4 rounded-xl bg-white p-5 shadow-xl"
           >
-            <h3 className="text-base font-bold text-neutral-900">Reject Plan Payment</h3>
+            <h3 className="text-base font-bold text-neutral-900">{tx("Reject Plan Payment")}</h3>
             <p className="text-xs text-neutral-600">
-              TrxID: <strong className="font-mono">{rejectModal.payment.transaction_id}</strong>
+              {tx("TrxID:")} <strong className="font-mono">{rejectModal.payment.transaction_id}</strong>
             </p>
             <textarea
               rows={3}
@@ -465,7 +695,7 @@ export default function AdminDropshippingPlansPage() {
               value={rejectModal.reason}
               onChange={(e) => setRejectModal({ ...rejectModal, reason: e.target.value })}
               className={adminFieldClass}
-              placeholder="Explain why the TrxID could not be verified..."
+              placeholder={tx("Explain why the TrxID could not be verified...")}
             />
             <div className="flex justify-end gap-2">
               <button
@@ -473,14 +703,14 @@ export default function AdminDropshippingPlansPage() {
                 onClick={() => setRejectModal(null)}
                 className={adminButtonClass.secondary}
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="submit"
                 disabled={busyPaymentId !== null}
                 className="inline-flex h-9 items-center rounded-lg bg-rose-600 px-4 text-xs font-semibold text-white hover:bg-rose-700"
               >
-                Confirm Reject
+                {tx("Confirm Reject")}
               </button>
             </div>
           </form>

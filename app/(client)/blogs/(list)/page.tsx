@@ -18,7 +18,7 @@ export const dynamic = "force-dynamic";
 
 const TITLE = "Blog";
 const DESCRIPTION =
-  "Implesia Mart blog: gadget guides and dress tips.";
+  "Implesia Mart blog: gadget guides, reviews, and buying tips.";
 
 export const metadata: Metadata = pageMetadata({
   title: TITLE,

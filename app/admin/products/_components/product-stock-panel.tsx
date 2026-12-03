@@ -17,6 +17,7 @@ import { adminButtonClass, adminFieldClass, FieldLabel } from "../../_components
 import { useAdminNotify } from "../../_components/confirm-delete";
 import { InventoryDialog } from "../../inventory/_components/inventory-dialog";
 import { useInventoryWriter } from "../../inventory/_components/use-inventory-role";
+import { useI18n } from "@/lib/i18n/provider";
 
 export type StockOption = {
   id: string;
@@ -41,6 +42,7 @@ export function ProductStockPanel({
   variants?: StockOption[];
   onVariantQuantity?: (variantId: string, quantity: number | null) => void;
 }) {
+  const { tx } = useI18n();
   const canWrite = useInventoryWriter();
   const notify = useAdminNotify();
   const [quantity, setQuantity] = useState<number | null>(catalogQuantity);
@@ -72,12 +74,12 @@ export function ProductStockPanel({
     <div className="mb-4 rounded-xl bg-neutral-50 p-4 ring-1 ring-neutral-200">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <p className="text-sm font-medium text-neutral-700">Current stock</p>
+          <p className="text-sm font-medium text-neutral-700">{tx("Current stock")}</p>
           <p className="mt-1 text-2xl font-semibold tabular-nums text-neutral-950" data-testid="current-stock">
-            {quantity == null ? "Made to order" : quantity}
+            {quantity == null ? tx("Made to order") : quantity}
           </p>
           <p className="mt-1 text-sm text-neutral-600">
-            Cost price{" "}
+            {tx("Cost price")}{" "}
             <span className="font-medium text-neutral-950">
               {costPrice == null ? "—" : formatTakaAmount(costPrice)}
             </span>
@@ -91,7 +93,7 @@ export function ProductStockPanel({
                     {option.sku ? <span className="text-neutral-500"> · {option.sku}</span> : null}
                   </span>
                   <span className="font-medium tabular-nums text-neutral-950">
-                    {option.quantity == null ? "Made to order" : option.quantity}
+                    {option.quantity == null ? tx("Made to order") : option.quantity}
                   </span>
                 </li>
               ))}
@@ -101,13 +103,13 @@ export function ProductStockPanel({
         {canWrite ? (
           <button type="button" className={adminButtonClass.secondary} onClick={() => setOpen(true)}>
             <MaterialIcon name="tune" className="text-[18px]" />
-            Adjust stock
+            {tx("Adjust stock")}
           </button>
         ) : null}
       </div>
       {low ? (
         <p role="status" className="mt-3 rounded-xl bg-warning/10 px-3 py-2 text-sm text-warning ring-1 ring-warning/30">
-          Low stock. On-hand is {quantity}, at or below {LOW_STOCK_THRESHOLD}.
+          {tx("Low stock. On-hand is")} {quantity}{tx(", at or below")} {LOW_STOCK_THRESHOLD}.
         </p>
       ) : null}
       {open ? (
@@ -156,6 +158,7 @@ function AdjustStockDialog({
   ) => void;
   onVariantQuantity?: (variantId: string, quantity: number | null) => void;
 }) {
+  const { tx } = useI18n();
   const titleId = useId();
   const tracksOptions = options.length > 0;
   const [variantId, setVariantId] = useState("");
@@ -206,7 +209,7 @@ function AdjustStockDialog({
 
   return (
     <InventoryDialog
-      title="Adjust stock"
+      title={tx("Adjust stock")}
       titleId={titleId}
       description={
         tracksOptions
@@ -226,7 +229,7 @@ function AdjustStockDialog({
       >
         {tracksOptions ? (
           <div>
-            <FieldLabel htmlFor="adjust-variant">Option</FieldLabel>
+            <FieldLabel htmlFor="adjust-variant">{tx("Option")}</FieldLabel>
             <select
               id="adjust-variant"
               value={variantId}
@@ -235,7 +238,7 @@ function AdjustStockDialog({
               aria-invalid={errors.variant ? true : undefined}
               className={adminFieldClass}
             >
-              <option value="">Choose an option</option>
+              <option value="">{tx("Choose an option")}</option>
               {options.map((option) => (
                 <option key={option.id} value={option.id}>
                   {option.label}
@@ -252,21 +255,21 @@ function AdjustStockDialog({
           </div>
         ) : null}
         <div>
-          <FieldLabel htmlFor="adjust-qty">Quantity change</FieldLabel>
+          <FieldLabel htmlFor="adjust-qty">{tx("Quantity change")}</FieldLabel>
           <input
             id="adjust-qty"
             inputMode="numeric"
             value={delta}
             onChange={(event) => setDelta(event.target.value)}
             autoFocus={!tracksOptions}
-            placeholder="For example 5 or -2"
+            placeholder={tx("For example 5 or -2")}
             aria-invalid={errors.quantity ? true : undefined}
             aria-describedby="adjust-qty-hint"
             className={adminFieldClass}
           />
           <p id="adjust-qty-hint" className="mt-1.5 text-xs text-neutral-500">
             {next == null
-              ? "Use a positive number to add stock and a negative number to remove it."
+              ? tx("Use a positive number to add stock and a negative number to remove it.")
               : `On-hand will become ${next}.`}
           </p>
           {errors.quantity ? (
@@ -276,7 +279,7 @@ function AdjustStockDialog({
           ) : null}
         </div>
         <div>
-          <FieldLabel htmlFor="adjust-reason">Reason</FieldLabel>
+          <FieldLabel htmlFor="adjust-reason">{tx("Reason")}</FieldLabel>
           <input
             id="adjust-reason"
             value={reason}
@@ -297,10 +300,10 @@ function AdjustStockDialog({
         ) : null}
         <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
           <button type="button" className={adminButtonClass.secondary} onClick={onClose} disabled={busy}>
-            Cancel
+            {tx("Cancel")}
           </button>
           <button type="submit" className={adminButtonClass.primary} disabled={busy}>
-            {busy ? "Saving…" : "Save adjustment"}
+            {busy ? tx("Saving…") : tx("Save adjustment")}
           </button>
         </div>
       </form>

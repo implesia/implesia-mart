@@ -33,6 +33,7 @@ import { FormCloseGuard } from "../../../_components/form-close-guard";
 import { SectionCopyForm } from "../../../home/_components/section-copy-form";
 import { useConfirmDelete } from "../../../_components/confirm-delete";
 import { AboutCmsHeader } from "./about-cms-header";
+import { useI18n } from "@/lib/i18n/provider";
 
 const ICONS: { name: string; label: string }[] = [
   { name: "payments", label: "Payments" },
@@ -79,6 +80,7 @@ function iconLabel(name: string) {
 }
 
 export function AboutValuesEditor() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -230,8 +232,8 @@ export function AboutValuesEditor() {
   return (
     <div className="min-w-0 space-y-4">
       <AboutCmsHeader
-        title="Values"
-        description="Quality, COD, delivery, and returns. Hidden values stay off the about page."
+        title={tx("Values")}
+        description={tx("Quality, COD, delivery, and returns. Hidden values stay off the about page.")}
         sectionId="values"
         extra={
           <button
@@ -240,7 +242,7 @@ export function AboutValuesEditor() {
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="add" className="text-[18px]" />
-            Add value
+            {tx("Add value")}
           </button>
         }
       />
@@ -252,18 +254,18 @@ export function AboutValuesEditor() {
       ) : null}
       {notice && !drawerOpen ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice}. The values are up to date.
+          {notice}{tx(". The values are up to date.")}
         </p>
       ) : null}
       {missing ? (
         <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 ring-1 ring-neutral-200/90">
-          This value is no longer here.{" "}
+          {tx("This value is no longer here.")}{" "}
           <button
             type="button"
             onClick={() => setEdit(null)}
             className="font-medium text-primary"
           >
-            Close
+            {tx("Close")}
           </button>
         </p>
       ) : null}
@@ -277,15 +279,15 @@ export function AboutValuesEditor() {
             id="about-values-preview-heading"
             className="text-sm font-semibold text-neutral-950"
           >
-            Storefront preview
+            {tx("Storefront preview")}
           </h2>
           <p className="mt-1 text-sm text-neutral-500">
-            Shown on the about page. Values stay in this order.
+            {tx("Shown on the about page. Values stay in this order.")}
           </p>
         </div>
         <div className="p-4 sm:p-5">
           {section === null ? (
-            <p className="text-sm text-neutral-500">Loading values…</p>
+            <p className="text-sm text-neutral-500">{tx("Loading values…")}</p>
           ) : (
           <div className="rounded-2xl bg-[#f5f6f8] p-4 sm:p-5">
             <div className="mx-auto mb-5 max-w-2xl text-center">
@@ -331,7 +333,7 @@ export function AboutValuesEditor() {
 
       <section className="rounded-2xl bg-white p-4 ring-1 ring-neutral-200/90 sm:p-5">
         {section === null ? (
-          <p className="text-sm text-neutral-500">Loading values…</p>
+          <p className="text-sm text-neutral-500">{tx("Loading values…")}</p>
         ) : (
         <SectionCopyForm
           values={{
@@ -366,19 +368,19 @@ export function AboutValuesEditor() {
             className="text-sm font-semibold text-neutral-950"
           >
             {section === null
-              ? "Loading values…"
+              ? tx("Loading values…")
               : items.length === 1
-                ? "1 value"
+                ? tx("1 value")
                 : `${items.length} values`}
           </h2>
         </div>
         {section === null ? null : items.length === 0 ? (
           <div className="px-4 py-10 text-center">
             <p className="text-sm font-semibold text-neutral-950">
-              No values yet
+              {tx("No values yet")}
             </p>
             <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">
-              Add the points shown under the heading.
+              {tx("Add the points shown under the heading.")}
             </p>
             <button
               type="button"
@@ -386,7 +388,7 @@ export function AboutValuesEditor() {
               className={cn(adminButtonClass.primary, "mt-4")}
             >
               <MaterialIcon name="add" className="text-[18px]" />
-              Add value
+              {tx("Add value")}
             </button>
           </div>
         ) : (
@@ -453,7 +455,7 @@ export function AboutValuesEditor() {
                       <span className="min-w-0">
                         <span className="flex min-w-0 flex-wrap items-center gap-2">
                           <span className="line-clamp-2 text-sm font-semibold text-neutral-950">
-                            {item.title || "Empty value"}
+                            {item.title || tx("Empty value")}
                           </span>
                           <VisibilityBadge active={isContentActive(item)} />
                         </span>
@@ -465,13 +467,13 @@ export function AboutValuesEditor() {
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 border-t border-neutral-100/80 pt-2 sm:border-t-0 sm:pt-0">
                     <IconButton
-                      label="Move earlier"
+                      label={tx("Move earlier")}
                       icon="arrow_upward"
                       disabled={index === 0}
                       onClick={() => move(item.id, -1)}
                     />
                     <IconButton
-                      label="Move later"
+                      label={tx("Move later")}
                       icon="arrow_downward"
                       disabled={index === items.length - 1}
                       onClick={() => move(item.id, 1)}
@@ -481,10 +483,10 @@ export function AboutValuesEditor() {
                       onClick={() => setEdit(item.id)}
                       className={adminButtonClass.quiet}
                     >
-                      Edit
+                      {tx("Edit")}
                     </button>
                     <IconButton
-                      label="Remove value"
+                      label={tx("Remove value")}
                       icon="delete"
                       danger
                       onClick={() => remove(item.id)}
@@ -524,6 +526,7 @@ function ValueDrawer({
   onClose: () => void;
   onSave: (draft: Draft) => Promise<void>;
 }) {
+  const { tx } = useI18n();
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
   const [titleError, setTitleError] = useState("");
@@ -564,19 +567,19 @@ function ValueDrawer({
             id="about-values-drawer-title"
             className="text-lg font-semibold text-neutral-950"
           >
-            {creating ? "Add value" : "Edit value"}
+            {creating ? tx("Add value") : tx("Edit value")}
           </h2>
           <p className="mt-1 text-sm text-neutral-500">
             {creating
-              ? "Add a principle for the about page."
-              : "Update this principle."}
+              ? tx("Add a principle for the about page.")
+              : tx("Update this principle.")}
           </p>
         </div>
         <button
           type="button"
           data-form-dismiss=""
-          aria-label="Close"
-          title="Close"
+          aria-label={tx("Close")}
+          title={tx("Close")}
           onClick={onClose}
           className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
@@ -597,14 +600,14 @@ function ValueDrawer({
             />
           </span>
           <p className="text-sm font-semibold text-neutral-950">
-            {draft.title.trim() || "Title"}
+            {draft.title.trim() || tx("Title")}
           </p>
           <p className="mt-1 text-xs leading-relaxed text-neutral-500">
-            {draft.description.trim() || "Description"}
+            {draft.description.trim() || tx("Description")}
           </p>
         </div>
         <div>
-          <FieldLabel>Icon</FieldLabel>
+          <FieldLabel>{tx("Icon")}</FieldLabel>
           <div className="flex flex-wrap gap-1.5">
             {iconChoices(draft.icon).map((icon) => (
               <button
@@ -627,13 +630,13 @@ function ValueDrawer({
         </div>
         <div>
           <FieldLabel htmlFor={titleId}>
-            Title <span className="text-red-700">*</span>
+            {tx("Title")} <span className="text-red-700">*</span>
           </FieldLabel>
           <input
             id={titleId}
             autoFocus
             value={draft.title}
-            placeholder="Quality checked"
+            placeholder={tx("Quality checked")}
             onChange={(event) => {
               setDraft({ ...draft, title: event.target.value });
               setTitleError("");
@@ -650,13 +653,13 @@ function ValueDrawer({
         </div>
         <div>
           <FieldLabel htmlFor={descriptionId}>
-            Description <span className="text-red-700">*</span>
+            {tx("Description")} <span className="text-red-700">*</span>
           </FieldLabel>
           <textarea
             id={descriptionId}
             value={draft.description}
             rows={4}
-            placeholder="What this principle means for customers"
+            placeholder={tx("What this principle means for customers")}
             onChange={(event) => {
               setDraft({ ...draft, description: event.target.value });
               setDescriptionError("");
@@ -697,7 +700,7 @@ function ValueDrawer({
           onClick={onClose}
           className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
         >
-          Cancel
+          {tx("Cancel")}
         </button>
         <button
           type="button"
@@ -705,7 +708,7 @@ function ValueDrawer({
           disabled={saving}
           className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
         >
-          {saving ? "Saving…" : creating ? "Save value" : "Save changes"}
+          {saving ? tx("Saving…") : creating ? tx("Save value") : tx("Save changes")}
         </button>
       </div>
     </AdminFormModal>

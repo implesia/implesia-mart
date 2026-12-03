@@ -17,6 +17,7 @@ import {
   useFaqNav,
   useReturnFocus,
 } from "./faq-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -45,6 +46,7 @@ function draftFrom(help: FaqHelp): Draft {
 }
 
 export function FaqHelpEditor() {
+  const { tx } = useI18n();
   const [help, setHelp] = useState<FaqHelp | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -97,13 +99,13 @@ export function FaqHelpEditor() {
       <div className="min-w-0 space-y-4">
         <FaqHeader
           sectionId="help"
-          title="Help"
-          description="Closing contact banner."
+          title={tx("Help")}
+          description={tx("Closing contact banner.")}
           editLabel="Edit help"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the help banner…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the help banner…")}</p>
       </div>
     );
   }
@@ -114,20 +116,20 @@ export function FaqHelpEditor() {
     <div className="min-w-0 space-y-4">
       <FaqHeader
         sectionId="help"
-        title="Help"
-        description="Closing contact banner."
+        title={tx("Help")}
+        description={tx("Closing contact banner.")}
         editLabel="Edit help"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <FaqCard
         headingId="faq-help-card"
-        title="Help"
+        title={tx("Help")}
         description={
           help.isActive === false
             ? "Hidden at the bottom of the FAQ page."
@@ -144,7 +146,7 @@ export function FaqHelpEditor() {
             className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_0%,rgba(43,192,181,0.24),transparent_60%)]"
           />
           <div className="relative z-10">
-            <p className="text-lg font-semibold text-white">{help.title.trim() || "Title"}</p>
+            <p className="text-lg font-semibold text-white">{help.title.trim() || tx("Title")}</p>
             <p className="mt-2 max-w-lg text-sm text-white/75">{help.subtitle}</p>
             <p className="mt-3 text-sm text-white/65">
               {[help.email, help.phone].filter(Boolean).join(" · ")}
@@ -178,6 +180,7 @@ function HelpForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(help);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -205,8 +208,8 @@ function HelpForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <FaqModal
         titleId="faq-help-modal-title"
-        title="Edit help"
-        description="The banner under the questions. Leave a button label empty to hide that button."
+        title={tx("Edit help")}
+        description={tx("The banner under the questions. Leave a button label empty to hide that button.")}
         saving={saving}
         onClose={onClose}
         onSave={save}
@@ -217,7 +220,7 @@ function HelpForm({
         />
         <Labeled
           id={`${formId}-title`}
-          label="Title"
+          label={tx("Title")}
           required
           value={draft.title}
           invalid={Boolean(error)}
@@ -228,7 +231,7 @@ function HelpForm({
         />
         <Labeled
           id={`${formId}-subtitle`}
-          label="Subtitle"
+          label={tx("Subtitle")}
           value={draft.subtitle}
           multiline
           onChange={(subtitle) => setDraft({ ...draft, subtitle })}
@@ -236,38 +239,38 @@ function HelpForm({
         <div className="grid gap-3 sm:grid-cols-2">
           <Labeled
             id={`${formId}-email`}
-            label="Email"
+            label={tx("Email")}
             value={draft.email}
             onChange={(email) => setDraft({ ...draft, email })}
           />
           <Labeled
             id={`${formId}-phone`}
-            label="Phone"
+            label={tx("Phone")}
             value={draft.phone}
             onChange={(phone) => setDraft({ ...draft, phone })}
           />
           <Labeled
             id={`${formId}-primary-label`}
-            label="Primary button label"
+            label={tx("Primary button label")}
             value={draft.primaryLabel}
             onChange={(primaryLabel) => setDraft({ ...draft, primaryLabel })}
           />
           <Labeled
             id={`${formId}-primary-href`}
-            label="Primary button link"
+            label={tx("Primary button link")}
             value={draft.primaryHref}
             placeholder="/contact-us"
             onChange={(primaryHref) => setDraft({ ...draft, primaryHref })}
           />
           <Labeled
             id={`${formId}-secondary-label`}
-            label="WhatsApp label"
+            label={tx("WhatsApp label")}
             value={draft.secondaryLabel}
             onChange={(secondaryLabel) => setDraft({ ...draft, secondaryLabel })}
           />
           <Labeled
             id={`${formId}-secondary-href`}
-            label="WhatsApp link"
+            label={tx("WhatsApp link")}
             value={draft.secondaryHref}
             placeholder="https://wa.me/..."
             onChange={(secondaryHref) => setDraft({ ...draft, secondaryHref })}

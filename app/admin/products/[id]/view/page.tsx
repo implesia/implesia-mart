@@ -34,11 +34,13 @@ import {
   RecentMovementsCard,
   VariantsBreakdownTable,
 } from "./_components/product-view-sections";
+import { useI18n } from "@/lib/i18n/provider";
 
 const PRODUCT_ID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function AdminProductViewPage() {
+  const { tx } = useI18n();
   const params = useParams<{ id: string }>();
   const router = useRouter();
   const confirmDelete = useConfirmDelete();
@@ -88,9 +90,9 @@ export default function AdminProductViewPage() {
   if (!product) {
     return (
       <div className="space-y-4">
-        <AdminPageHeader title="Product not found" description={error || undefined} />
+        <AdminPageHeader title={tx("Product not found")} description={error || undefined} />
         <Link href="/admin/products" className={adminButtonClass.secondary}>
-          Back to products
+          {tx("Back to products")}
         </Link>
       </div>
     );
@@ -133,8 +135,7 @@ export default function AdminProductViewPage() {
       title: "Delete this product?",
       description: (
         <>
-          <span className="font-semibold text-neutral-800">“{targetTitle}”</span> will be removed
-          from the catalog and the storefront. This cannot be undone.
+          <span className="font-semibold text-neutral-800">“{targetTitle}”</span> {tx("will be removed from the catalog and the storefront. This cannot be undone.")}
         </>
       ),
       successMessage: "Product deleted",
@@ -185,7 +186,7 @@ export default function AdminProductViewPage() {
                     : "bg-slate-100 text-slate-600 ring-1 ring-slate-200/70",
                 )}
               >
-                {product.published ? "Published" : "Draft"}
+                {product.published ? tx("Published") : tx("Draft")}
               </span>
               <StockStatusBadge status={product.status} />
             </div>
@@ -203,7 +204,7 @@ export default function AdminProductViewPage() {
               ) : (
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-50 px-2 py-0.5 font-semibold text-amber-700 ring-1 ring-amber-200/70">
                   <MaterialIcon name="scale" className="text-[13px]" />
-                  Weight Missing
+                  {tx("Weight Missing")}
                 </span>
               )}
               {supplierName ? (
@@ -226,7 +227,7 @@ export default function AdminProductViewPage() {
         <div className="flex flex-wrap items-center gap-2">
           <Link href={`/admin/products/${product.id}`} className={adminButtonClass.primary}>
             <MaterialIcon name="edit" className="text-[18px]" />
-            Edit Product
+            {tx("Edit Product")}
           </Link>
           <button
             type="button"
@@ -235,7 +236,7 @@ export default function AdminProductViewPage() {
             className={adminButtonClass.secondary}
           >
             <MaterialIcon name="content_copy" className="text-[17px]" />
-            {duplicating ? "Duplicating…" : "Duplicate"}
+            {duplicating ? tx("Duplicating…") : tx("Duplicate")}
           </button>
           <a
             href={storefrontHref}
@@ -244,7 +245,7 @@ export default function AdminProductViewPage() {
             className={adminButtonClass.secondary}
           >
             <MaterialIcon name="open_in_new" className="text-[18px]" />
-            View on Storefront
+            {tx("View on Storefront")}
           </a>
           <button
             type="button"
@@ -256,7 +257,7 @@ export default function AdminProductViewPage() {
             )}
           >
             <MaterialIcon name="delete" className="text-[18px]" />
-            Delete
+            {tx("Delete")}
           </button>
         </div>
       </header>

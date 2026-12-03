@@ -26,6 +26,7 @@ import {
   adminFieldClass,
 } from "../../../_components/admin-ui";
 import { Card } from "../../footer/_components/footer-editor";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = { phone: string; whatsapp: string; email: string };
 
@@ -48,6 +49,7 @@ const SYNCED_TOUCHPOINTS = [
 ] as const;
 
 export function ContactSettingsEditor() {
+  const { tx } = useI18n();
   const id = useId();
   const [saved, setSaved] = useState<SiteContactAdmin | null>(null);
   const [draft, setDraft] = useState<Draft | null>(null);
@@ -76,8 +78,8 @@ export function ContactSettingsEditor() {
 
   const header = (
     <AdminPageHeader
-      title="Contact settings"
-      description="Central phone number, WhatsApp number, and support email synced across the header, footer, WhatsApp buttons, Contact page, and policy call-outs."
+      title={tx("Contact settings")}
+      description={tx("Central phone number, WhatsApp number, and support email synced across the header, footer, WhatsApp buttons, Contact page, and policy call-outs.")}
       action={
         <a
           href="/contact-us"
@@ -85,7 +87,7 @@ export function ContactSettingsEditor() {
           rel="noreferrer"
           className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 text-sm font-medium text-neutral-800 ring-1 ring-neutral-200 transition-colors hover:bg-neutral-50 sm:w-auto"
         >
-          View on site
+          {tx("View on site")}
           <MaterialIcon name="open_in_new" className="text-[18px]" />
         </a>
       }
@@ -156,9 +158,9 @@ export function ContactSettingsEditor() {
             <MaterialIcon name="call" className="text-[20px]" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium text-neutral-500">Hotline phone</p>
+            <p className="text-[11px] font-medium text-neutral-500">{tx("Hotline phone")}</p>
             <p className="truncate text-sm font-semibold text-neutral-950 tabular-nums">
-              {normalizedPhone || draft.phone.trim() || "Not set"}
+              {normalizedPhone || draft.phone.trim() || tx("Not set")}
             </p>
           </div>
           <span
@@ -175,9 +177,9 @@ export function ContactSettingsEditor() {
             <MaterialIcon name="chat" className="text-[20px]" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium text-neutral-500">WhatsApp line</p>
+            <p className="text-[11px] font-medium text-neutral-500">{tx("WhatsApp line")}</p>
             <p className="truncate text-sm font-semibold text-neutral-950 tabular-nums">
-              {normalizedWhatsapp || draft.whatsapp.trim() || "Not set"}
+              {normalizedWhatsapp || draft.whatsapp.trim() || tx("Not set")}
             </p>
           </div>
           <span
@@ -194,9 +196,9 @@ export function ContactSettingsEditor() {
             <MaterialIcon name="mail" className="text-[20px]" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium text-neutral-500">Support email</p>
+            <p className="text-[11px] font-medium text-neutral-500">{tx("Support email")}</p>
             <p className="truncate text-sm font-semibold text-neutral-950">
-              {emailTrimmed || "Not set"}
+              {emailTrimmed || tx("Not set")}
             </p>
           </div>
           <span
@@ -211,7 +213,7 @@ export function ContactSettingsEditor() {
 
       {saved.isDefault ? (
         <AdminNotice tone="success">
-          Showing the official defaults. Change a value and save to manage the contact details here.
+          {tx("Showing the official defaults. Change a value and save to manage the contact details here.")}
         </AdminNotice>
       ) : null}
 
@@ -224,56 +226,56 @@ export function ContactSettingsEditor() {
             </span>
             <div>
               <h2 className="text-sm font-semibold tracking-tight text-white sm:text-base">
-                Live storefront touchpoints
+                {tx("Live storefront touchpoints")}
               </h2>
               <p className="text-xs text-white/65">
-                One update here refreshes every call, WhatsApp, and email link across the site.
+                {tx("One update here refreshes every call, WhatsApp, and email link across the site.")}
               </p>
             </div>
           </div>
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/15 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 ring-1 ring-emerald-300/25">
             <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden />
-            {dirty ? "Previewing draft" : "Synced live"}
+            {dirty ? tx("Previewing draft") : tx("Synced live")}
           </span>
         </div>
 
         <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
           <div className="rounded-xl bg-white/[0.08] p-3 ring-1 ring-white/12">
             <p className="text-[10px] font-semibold tracking-wider text-white/60 uppercase">
-              Header &amp; Call CTA
+              {tx("Header &amp; Call CTA")}
             </p>
             <div className="mt-2 inline-flex max-w-full items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-neutral-900">
               <MaterialIcon name="call" className="text-[16px] text-primary" />
               <span className="truncate tabular-nums">{normalizedPhone || draft.phone || "—"}</span>
             </div>
             <p className="mt-1.5 truncate font-mono text-[11px] text-white/60">
-              {phoneIntl ? `tel:+${phoneIntl}` : "Enter a valid 01XXXXXXXXX number"}
+              {phoneIntl ? `tel:+${phoneIntl}` : tx("Enter a valid 01XXXXXXXXX number")}
             </p>
           </div>
 
           <div className="rounded-xl bg-white/[0.08] p-3 ring-1 ring-white/12">
             <p className="text-[10px] font-semibold tracking-wider text-white/60 uppercase">
-              WhatsApp Chat CTA
+              {tx("WhatsApp Chat CTA")}
             </p>
             <div className="mt-2 inline-flex max-w-full items-center gap-2 rounded-full bg-emerald-500 px-3 py-1.5 text-xs font-semibold text-white">
               <MaterialIcon name="chat" className="text-[16px]" />
               <span className="truncate tabular-nums">{normalizedWhatsapp || draft.whatsapp || "—"}</span>
             </div>
             <p className="mt-1.5 truncate font-mono text-[11px] text-white/60">
-              {whatsappIntl ? `https://wa.me/${whatsappIntl}` : "Enter a valid 01XXXXXXXXX number"}
+              {whatsappIntl ? `https://wa.me/${whatsappIntl}` : tx("Enter a valid 01XXXXXXXXX number")}
             </p>
           </div>
 
           <div className="rounded-xl bg-white/[0.08] p-3 ring-1 ring-white/12">
             <p className="text-[10px] font-semibold tracking-wider text-white/60 uppercase">
-              Support Email Link
+              {tx("Support Email Link")}
             </p>
             <div className="mt-2 inline-flex max-w-full items-center gap-2 rounded-full bg-white/15 px-3 py-1.5 text-xs font-semibold text-white ring-1 ring-white/20">
               <MaterialIcon name="mail" className="text-[16px] text-emerald-300" />
               <span className="truncate">{emailTrimmed || "—"}</span>
             </div>
             <p className="mt-1.5 truncate font-mono text-[11px] text-white/60">
-              {emailValid ? `mailto:${emailTrimmed}` : "Enter a valid email address"}
+              {emailValid ? `mailto:${emailTrimmed}` : tx("Enter a valid email address")}
             </p>
           </div>
         </div>
@@ -285,7 +287,7 @@ export function ContactSettingsEditor() {
               className="inline-flex items-center gap-1 rounded-full bg-white/10 px-2.5 py-0.5 text-[11px] font-medium text-white/80"
             >
               <MaterialIcon name={item.icon} className="text-[13px] text-emerald-300" />
-              {item.label}
+              {tx(item.label)}
             </span>
           ))}
         </div>
@@ -293,9 +295,9 @@ export function ContactSettingsEditor() {
 
       <form onSubmit={onSubmit} className="grid min-w-0 gap-4 sm:gap-5" aria-busy={busy} noValidate>
         <Card
-          title="Contact channels"
+          title={tx("Contact channels")}
           icon="contact_phone"
-          hint="Bangladesh mobile numbers accept 01XXXXXXXXX or +880 format and are normalized automatically."
+          hint={tx("Bangladesh mobile numbers accept 01XXXXXXXXX or +880 format and are normalized automatically.")}
           badge={
             <span
               className={cn(
@@ -306,14 +308,14 @@ export function ContactSettingsEditor() {
               )}
             >
               <MaterialIcon name={!problem ? "check_circle" : "warning"} className="text-[14px]" />
-              {!problem ? "Ready to publish" : "Check fields"}
+              {!problem ? tx("Ready to publish") : tx("Check fields")}
             </span>
           }
         >
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="min-w-0 rounded-2xl bg-neutral-50/70 p-3.5 ring-1 ring-neutral-200/80 sm:p-4">
               <div className="flex items-center justify-between gap-2">
-                <FieldLabel htmlFor={`${id}-phone`}>Phone number</FieldLabel>
+                <FieldLabel htmlFor={`${id}-phone`}>{tx("Phone number")}</FieldLabel>
                 <span
                   className={cn(
                     "rounded-full px-2 py-0.5 text-[10px] font-semibold",
@@ -322,7 +324,7 @@ export function ContactSettingsEditor() {
                       : "bg-amber-50 text-amber-800",
                   )}
                 >
-                  {normalizedPhone ? "Valid" : "Required"}
+                  {normalizedPhone ? tx("Valid") : tx("Required")}
                 </span>
               </div>
               <input
@@ -337,13 +339,13 @@ export function ContactSettingsEditor() {
                 maxLength={20}
               />
               <p className="mt-1.5 text-xs text-neutral-500">
-                Used for the call links (<code className="text-[11px]">tel:</code>) and the top header hotline.
+                {tx("Used for the call links (")}<code className="text-[11px]">{tx("tel:")}</code>{tx(") and the top header hotline.")}
               </p>
             </div>
 
             <div className="min-w-0 rounded-2xl bg-neutral-50/70 p-3.5 ring-1 ring-neutral-200/80 sm:p-4">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <FieldLabel htmlFor={`${id}-whatsapp`}>WhatsApp number</FieldLabel>
+                <FieldLabel htmlFor={`${id}-whatsapp`}>{tx("WhatsApp number")}</FieldLabel>
                 <div className="flex items-center gap-1.5">
                   {draft.phone.trim() && draft.phone.trim() !== draft.whatsapp.trim() ? (
                     <button
@@ -351,7 +353,7 @@ export function ContactSettingsEditor() {
                       onClick={() => change({ whatsapp: draft.phone })}
                       className="rounded-full bg-white px-2 py-0.5 text-[11px] font-medium text-primary ring-1 ring-primary/25 transition-colors hover:bg-primary/5"
                     >
-                      Same as phone
+                      {tx("Same as phone")}
                     </button>
                   ) : null}
                   <span
@@ -362,7 +364,7 @@ export function ContactSettingsEditor() {
                         : "bg-amber-50 text-amber-800",
                     )}
                   >
-                    {normalizedWhatsapp ? "Valid" : "Required"}
+                    {normalizedWhatsapp ? tx("Valid") : tx("Required")}
                   </span>
                 </div>
               </div>
@@ -378,13 +380,13 @@ export function ContactSettingsEditor() {
                 maxLength={20}
               />
               <p className="mt-1.5 text-xs text-neutral-500">
-                Used for every WhatsApp button. Bangladesh mobile such as 01580569129 (+880 and spaces are fine).
+                {tx("Used for every WhatsApp button. Bangladesh mobile such as 01580569129 (+880 and spaces are fine).")}
               </p>
             </div>
 
             <div className="min-w-0 rounded-2xl bg-neutral-50/70 p-3.5 ring-1 ring-neutral-200/80 sm:col-span-2 sm:p-4">
               <div className="flex items-center justify-between gap-2">
-                <FieldLabel htmlFor={`${id}-email`}>Support email</FieldLabel>
+                <FieldLabel htmlFor={`${id}-email`}>{tx("Support email")}</FieldLabel>
                 <span
                   className={cn(
                     "rounded-full px-2 py-0.5 text-[10px] font-semibold",
@@ -393,7 +395,7 @@ export function ContactSettingsEditor() {
                       : "bg-amber-50 text-amber-800",
                   )}
                 >
-                  {emailValid ? "Valid" : "Required"}
+                  {emailValid ? tx("Valid") : tx("Required")}
                 </span>
               </div>
               <input
@@ -404,11 +406,11 @@ export function ContactSettingsEditor() {
                 autoComplete="off"
                 value={draft.email}
                 onChange={(e) => change({ email: e.target.value })}
-                placeholder="implesiamart@gmail.com"
+                placeholder={tx("implesiamart@gmail.com")}
                 maxLength={254}
               />
               <p className="mt-1.5 text-xs text-neutral-500">
-                Used for all <code className="text-[11px]">mailto:</code> support links across footer, contact, and policy pages.
+                {tx("Used for all")} <code className="text-[11px]">{tx("mailto:")}</code> {tx("support links across footer, contact, and policy pages.")}
               </p>
             </div>
           </div>
@@ -425,9 +427,9 @@ export function ContactSettingsEditor() {
                 <MaterialIcon name="contact_page" className="text-[20px]" />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-neutral-950">Contact Us page content</p>
+                <p className="text-sm font-semibold text-neutral-950">{tx("Contact Us page content")}</p>
                 <p className="truncate text-xs text-neutral-500">
-                  Edit hero, inquiry form copy, map &amp; social links
+                  {tx("Edit hero, inquiry form copy, map &amp; social links")}
                 </p>
               </div>
             </div>
@@ -446,9 +448,9 @@ export function ContactSettingsEditor() {
                 <MaterialIcon name="view_agenda" className="text-[20px]" />
               </span>
               <div className="min-w-0">
-                <p className="text-sm font-semibold text-neutral-950">Footer visibility toggles</p>
+                <p className="text-sm font-semibold text-neutral-950">{tx("Footer visibility toggles")}</p>
                 <p className="truncate text-xs text-neutral-500">
-                  Choose whether phone, email &amp; WhatsApp CTA appear
+                  {tx("Choose whether phone, email &amp; WhatsApp CTA appear")}
                 </p>
               </div>
             </div>
@@ -479,12 +481,12 @@ export function ContactSettingsEditor() {
             ) : dirty ? (
               <p className="flex items-center gap-2 text-neutral-700">
                 <span className="size-2 shrink-0 rounded-full bg-amber-500" aria-hidden />
-                <span>You have unsaved changes.</span>
+                <span>{tx("You have unsaved changes.")}</span>
               </p>
             ) : (
               <p className="flex items-center gap-2 text-neutral-500">
                 <span className="size-2 shrink-0 rounded-full bg-emerald-500" aria-hidden />
-                <span>All contact settings are saved.</span>
+                <span>{tx("All contact settings are saved.")}</span>
               </p>
             )}
           </div>
@@ -500,7 +502,7 @@ export function ContactSettingsEditor() {
                   setNotice("");
                 }}
               >
-                Discard
+                {tx("Discard")}
               </button>
             ) : null}
             <button
@@ -508,7 +510,7 @@ export function ContactSettingsEditor() {
               className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               disabled={!dirty || busy}
             >
-              {busy ? "Saving…" : "Save contact settings"}
+              {busy ? tx("Saving…") : tx("Save contact settings")}
             </button>
           </div>
         </div>

@@ -20,6 +20,7 @@ import {
 } from "../../../_components/admin-ui";
 import { FormCloseGuard } from "../../../_components/form-close-guard";
 import { replaceSearch, SustainHeader, useSustainNav } from "./sustain-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   title: string;
@@ -42,6 +43,7 @@ function draftFrom(cta: SustainabilityCta): Draft {
 }
 
 export function SustainabilityCtaEditor() {
+  const { tx } = useI18n();
   const [cta, setCta] = useState<SustainabilityCta | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -116,10 +118,10 @@ export function SustainabilityCtaEditor() {
         <SustainHeader
           sectionId="cta"
           title="CTA"
-          description="Closing call to action."
+          description={tx("Closing call to action.")}
         />
         <p className="text-sm text-neutral-600">
-          {loadError || "Loading the call to action…"}
+          {loadError || tx("Loading the call to action…")}
         </p>
       </div>
     );
@@ -130,7 +132,7 @@ export function SustainabilityCtaEditor() {
       <SustainHeader
         sectionId="cta"
         title="CTA"
-        description="Closing call to action."
+        description={tx("Closing call to action.")}
         extra={
           <button
             ref={focusEdit}
@@ -139,14 +141,14 @@ export function SustainabilityCtaEditor() {
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="edit" className="text-[18px]" />
-            Edit CTA
+            {tx("Edit CTA")}
           </button>
         }
       />
 
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
 
@@ -159,19 +161,19 @@ export function SustainabilityCtaEditor() {
             id="sustain-cta-card-heading"
             className="text-sm font-semibold text-neutral-950"
           >
-            CTA content
+            {tx("CTA content")}
           </h2>
           <p className="mt-1 text-sm text-neutral-500">
-            Shown at the bottom of the sustainability page.
+            {tx("Shown at the bottom of the sustainability page.")}
           </p>
         </div>
         {empty ? (
           <div className="px-4 py-12 text-center">
             <p className="text-sm font-semibold text-neutral-950">
-              No CTA content yet
+              {tx("No CTA content yet")}
             </p>
             <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">
-              Add the heading and buttons for the closing block.
+              {tx("Add the heading and buttons for the closing block.")}
             </p>
           </div>
         ) : (
@@ -193,6 +195,7 @@ export function SustainabilityCtaEditor() {
 }
 
 function CtaPreview({ cta }: { cta: SustainabilityCta }) {
+  const { tx } = useI18n();
   return (
     <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(125deg,#072422_0%,#061018_52%,#05070c_100%)] px-4 py-8 text-center sm:px-8">
       <div
@@ -204,10 +207,10 @@ function CtaPreview({ cta }: { cta: SustainabilityCta }) {
           <MaterialIcon name="eco" className="text-[22px]" />
         </span>
         <p className="text-xl font-semibold tracking-tight text-white">
-          {cta.title.trim() || "Title"}
+          {cta.title.trim() || tx("Title")}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-white/75">
-          {cta.subtitle.trim() || "Subtitle"}
+          {cta.subtitle.trim() || tx("Subtitle")}
         </p>
         <div className="mt-6 flex w-full flex-col gap-2 sm:flex-row sm:justify-center sm:gap-3">
           {cta.primaryCta.label.trim() ? (
@@ -236,6 +239,7 @@ function CtaFormModal({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(cta);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -272,17 +276,17 @@ function CtaFormModal({
               id="sustain-cta-drawer-title"
               className="text-lg font-semibold text-neutral-950"
             >
-              Edit CTA
+              {tx("Edit CTA")}
             </h2>
             <p className="mt-1 text-sm text-neutral-500">
-              Update the closing block displayed on the sustainability page.
+              {tx("Update the closing block displayed on the sustainability page.")}
             </p>
           </div>
           <button
             type="button"
             data-form-dismiss=""
-            aria-label="Close"
-            title="Close"
+            aria-label={tx("Close")}
+            title={tx("Close")}
             onClick={onClose}
             className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
@@ -295,21 +299,21 @@ function CtaFormModal({
               id={`${formId}-content`}
               className="text-sm font-semibold text-neutral-950"
             >
-              Content
+              {tx("Content")}
             </h3>
             <p className="mt-1 text-sm text-neutral-500">
-              The heading and short line inside the dark block.
+              {tx("The heading and short line inside the dark block.")}
             </p>
             <div className="mt-3 grid gap-3">
               <div>
                 <FieldLabel htmlFor={`${formId}-title`}>
-                  Title <span className="text-red-700">*</span>
+                  {tx("Title")} <span className="text-red-700">*</span>
                 </FieldLabel>
                 <input
                   id={`${formId}-title`}
                   autoFocus
                   value={draft.title}
-                  placeholder="The line customers should read first"
+                  placeholder={tx("The line customers should read first")}
                   aria-invalid={titleError ? true : undefined}
                   aria-describedby={
                     titleError ? `${formId}-title-error` : undefined
@@ -330,12 +334,12 @@ function CtaFormModal({
                 ) : null}
               </div>
               <div>
-                <FieldLabel htmlFor={`${formId}-subtitle`}>Subtitle</FieldLabel>
+                <FieldLabel htmlFor={`${formId}-subtitle`}>{tx("Subtitle")}</FieldLabel>
                 <textarea
                   id={`${formId}-subtitle`}
                   value={draft.subtitle}
                   rows={3}
-                  placeholder="A short line under the title"
+                  placeholder={tx("A short line under the title")}
                   onChange={(event) =>
                     setDraft({ ...draft, subtitle: event.target.value })
                   }
@@ -352,21 +356,20 @@ function CtaFormModal({
               id={`${formId}-buttons`}
               className="text-sm font-semibold text-neutral-950"
             >
-              Buttons
+              {tx("Buttons")}
             </h3>
             <p className="mt-1 text-sm text-neutral-500">
-              The filled button is first. The outline button is second. Leave a
-              label empty to hide that button.
+              {tx("The filled button is first. The outline button is second. Leave a label empty to hide that button.")}
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <div>
                 <FieldLabel htmlFor={`${formId}-primary-label`}>
-                  Primary button label
+                  {tx("Primary button label")}
                 </FieldLabel>
                 <input
                   id={`${formId}-primary-label`}
                   value={draft.primaryLabel}
-                  placeholder="See all products"
+                  placeholder={tx("See all products")}
                   onChange={(event) =>
                     setDraft({ ...draft, primaryLabel: event.target.value })
                   }
@@ -375,7 +378,7 @@ function CtaFormModal({
               </div>
               <div>
                 <FieldLabel htmlFor={`${formId}-primary-link`}>
-                  Primary button link
+                  {tx("Primary button link")}
                 </FieldLabel>
                 <input
                   id={`${formId}-primary-link`}
@@ -389,12 +392,12 @@ function CtaFormModal({
               </div>
               <div>
                 <FieldLabel htmlFor={`${formId}-secondary-label`}>
-                  Secondary button label
+                  {tx("Secondary button label")}
                 </FieldLabel>
                 <input
                   id={`${formId}-secondary-label`}
                   value={draft.secondaryLabel}
-                  placeholder="Contact"
+                  placeholder={tx("Contact")}
                   onChange={(event) =>
                     setDraft({ ...draft, secondaryLabel: event.target.value })
                   }
@@ -403,7 +406,7 @@ function CtaFormModal({
               </div>
               <div>
                 <FieldLabel htmlFor={`${formId}-secondary-link`}>
-                  Secondary button link
+                  {tx("Secondary button link")}
                 </FieldLabel>
                 <input
                   id={`${formId}-secondary-link`}
@@ -428,7 +431,7 @@ function CtaFormModal({
             onClick={onClose}
             className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
           >
-            Cancel
+            {tx("Cancel")}
           </button>
           <button
             type="button"
@@ -436,7 +439,7 @@ function CtaFormModal({
             disabled={saving}
             className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
           >
-            {saving ? "Saving…" : "Save changes"}
+            {saving ? tx("Saving…") : tx("Save changes")}
           </button>
         </div>
       </AdminFormModal>

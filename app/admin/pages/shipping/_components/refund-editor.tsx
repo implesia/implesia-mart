@@ -23,6 +23,7 @@ import {
   useShippingNav,
   VisibilitySwitch,
 } from "./shipping-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -45,6 +46,7 @@ function draftFrom(block: ShippingRefund): Draft {
 }
 
 export function ShippingRefundEditor() {
+  const { tx } = useI18n();
   const [refund, setRefund] = useState<ShippingRefund | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -99,13 +101,13 @@ export function ShippingRefundEditor() {
       <div className="min-w-0 space-y-4">
         <ShippingHeader
           sectionId="refund"
-          title="Refund"
-          description="Refund steps and the note."
+          title={tx("Refund")}
+          description={tx("Refund steps and the note.")}
           editLabel="Edit refund"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the refund section…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the refund section…")}</p>
       </div>
     );
   }
@@ -116,20 +118,20 @@ export function ShippingRefundEditor() {
     <div className="min-w-0 space-y-4">
       <ShippingHeader
         sectionId="refund"
-        title="Refund"
-        description="Refund steps and the note."
+        title={tx("Refund")}
+        description={tx("Refund steps and the note.")}
         editLabel="Edit refund"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <ShippingPanel
         headingId="shipping-refund-card"
-        title="Refund"
+        title={tx("Refund")}
         description={
           refund.isActive === false ? "Hidden on the shipping page." : "Numbered steps follow this order."
         }
@@ -137,13 +139,13 @@ export function ShippingRefundEditor() {
       >
         {empty ? (
           <div className="rounded-2xl bg-white px-4 py-12 text-center ring-1 ring-neutral-200/90">
-            <p className="text-sm font-semibold text-neutral-950">No refund copy yet</p>
-            <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">Add steps and a note.</p>
+            <p className="text-sm font-semibold text-neutral-950">{tx("No refund copy yet")}</p>
+            <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">{tx("Add steps and a note.")}</p>
           </div>
         ) : (
           <>
             <p className="text-sm font-semibold text-neutral-950">
-              {refund.heading.trim() || "Heading"}
+              {refund.heading.trim() || tx("Heading")}
             </p>
             <ol className="mt-3 space-y-2">
               {refund.steps.map((step, index) => (
@@ -154,7 +156,7 @@ export function ShippingRefundEditor() {
                     step.isActive === false && "opacity-50",
                   )}
                 >
-                  {index + 1}. {step.title || "Step"}
+                  {index + 1}. {step.title || tx("Step")}
                   {step.isActive === false ? " · Hidden" : ""}
                 </li>
               ))}
@@ -176,6 +178,7 @@ function RefundForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(block);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -205,23 +208,23 @@ function RefundForm({
 
   return (
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
-      <ShippingModal titleId="shipping-refund-modal" title="Edit refund" description="Numbers follow the order of the steps." size="lg" saving={saving} onClose={onClose} onSave={save}>
+      <ShippingModal titleId="shipping-refund-modal" title={tx("Edit refund")} description={tx("Numbers follow the order of the steps.")} size="lg" saving={saving} onClose={onClose} onSave={save}>
         <ActiveStatusField checked={draft.isActive} onChange={(isActive) => setDraft({ ...draft, isActive })} />
-        <Labeled id={`${formId}-nav`} label="Sidebar label" value={draft.navLabel} onChange={(navLabel) => setDraft({ ...draft, navLabel })} />
+        <Labeled id={`${formId}-nav`} label={tx("Sidebar label")} value={draft.navLabel} onChange={(navLabel) => setDraft({ ...draft, navLabel })} />
         <ShippingIconPicker value={draft.icon} onChange={(icon) => setDraft({ ...draft, icon })} />
-        <Labeled id={`${formId}-heading`} label="Heading" required value={draft.heading} invalid={Boolean(error) && !draft.heading.trim()} onChange={(heading) => { setDraft({ ...draft, heading }); setError(""); }} />
+        <Labeled id={`${formId}-heading`} label={tx("Heading")} required value={draft.heading} invalid={Boolean(error) && !draft.heading.trim()} onChange={(heading) => { setDraft({ ...draft, heading }); setError(""); }} />
         {draft.steps.map((step, index) => (
           <div key={step.id} className="rounded-2xl bg-admin-canvas p-3">
             <ItemToolbar index={index} total={draft.steps.length} noun="Step" onMove={(direction) => setDraft((current) => ({ ...current, steps: moveList(current.steps, index, direction) }))} onRemove={() => setDraft((current) => ({ ...current, steps: current.steps.filter((row) => row.id !== step.id) }))} />
             <div className="space-y-3">
-              <Labeled id={`${formId}-title-${step.id}`} label="Title" required value={step.title} onChange={(title) => { setDraft((current) => ({ ...current, steps: current.steps.map((row) => row.id === step.id ? { ...row, title } : row) })); setError(""); }} />
-              <Labeled id={`${formId}-body-${step.id}`} label="Body" value={step.body} multiline onChange={(body) => setDraft((current) => ({ ...current, steps: current.steps.map((row) => row.id === step.id ? { ...row, body } : row) }))} />
+              <Labeled id={`${formId}-title-${step.id}`} label={tx("Title")} required value={step.title} onChange={(title) => { setDraft((current) => ({ ...current, steps: current.steps.map((row) => row.id === step.id ? { ...row, title } : row) })); setError(""); }} />
+              <Labeled id={`${formId}-body-${step.id}`} label={tx("Body")} value={step.body} multiline onChange={(body) => setDraft((current) => ({ ...current, steps: current.steps.map((row) => row.id === step.id ? { ...row, body } : row) }))} />
             </div>
             <VisibilitySwitch checked={step.isActive !== false} label={step.isActive !== false ? `Hide step ${index + 1}` : `Show step ${index + 1}`} onChange={(isActive) => setDraft((current) => ({ ...current, steps: current.steps.map((row) => row.id === step.id ? { ...row, isActive } : row) }))} />
           </div>
         ))}
-        <AddButton label="Add step" onClick={() => setDraft((current) => ({ ...current, steps: [...current.steps, blankStep()] }))} />
-        <Labeled id={`${formId}-note`} label="Note" value={draft.note} multiline onChange={(note) => setDraft({ ...draft, note })} />
+        <AddButton label={tx("Add step")} onClick={() => setDraft((current) => ({ ...current, steps: [...current.steps, blankStep()] }))} />
+        <Labeled id={`${formId}-note`} label={tx("Note")} value={draft.note} multiline onChange={(note) => setDraft({ ...draft, note })} />
         <FormError message={error} />
       </ShippingModal>
     </FormCloseGuard>

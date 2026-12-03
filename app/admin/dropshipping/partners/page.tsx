@@ -16,6 +16,7 @@ import {
   useTableSelection,
 } from "@/app/admin/_components/table-selection";
 import { useAdminPermissions } from "@/app/admin/_components/use-admin-permissions";
+import { AdminNidViewer } from "@/app/admin/dropshipping/partners/_components/admin-nid-viewer";
 import { InventoryPager } from "@/app/admin/inventory/_components/pager";
 import { formatDhakaDateTime } from "@/lib/admin/order-timestamps";
 import {
@@ -24,6 +25,7 @@ import {
   listAdminDropshippingPartners,
   reactivateAdminDropshippingPartner,
   rejectAdminDropshippingPartner,
+  setAdminPartnerAutoForwardLock,
   suspendAdminDropshippingPartner,
   type AdminDropshipperPartner,
   type DropshipperStatus,
@@ -31,6 +33,9 @@ import {
 } from "@/lib/mart-api/admin-dropshipping";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
+
+import { StorefrontDiagnosticCard } from "./_components/storefront-diagnostic-card";
 
 const STATUS_TABS: { value: DropshipperStatus | "all"; label: string }[] = [
   { value: "all", label: "All" },
@@ -54,6 +59,7 @@ const TIER_BADGE: Record<DropshipperTier, string> = {
 };
 
 export default function AdminDropshippingPartnersPage() {
+  const { tx } = useI18n();
   const { canRead, canWrite, isSuperadmin } = useAdminPermissions("dropshipping");
   const [statusFilter, setStatusFilter] = useState<DropshipperStatus | "all">("all");
   const [search, setSearch] = useState("");
@@ -72,7 +78,7 @@ export default function AdminDropshippingPartnersPage() {
   const [actionBusy, setActionBusy] = useState(false);
 
   const [reasonModal, setReasonModal] = useState<{
-    mode: "reject" | "suspend";
+    mode: "reject" | "suspend" | "lock_auto_forward";
     partner: AdminDropshipperPartner;
     reason: string;
   } | null>(null);
@@ -158,6 +164,24 @@ export default function AdminDropshippingPartnersPage() {
     }
   }
 
+  async function handleUnlockAutoForward(partner: AdminDropshipperPartner) {
+    setActionBusy(true);
+    setError("");
+    try {
+      const updated = await setAdminPartnerAutoForwardLock(partner.id, {
+        locked: false,
+        reason: "",
+      });
+      setSelected(updated);
+      showToast(`Unlocked auto-forward for ${updated.shopName}.`);
+      reload();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to unlock auto-forward.");
+    } finally {
+      setActionBusy(false);
+    }
+  }
+
   async function handleReasonSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (!reasonModal) return;
@@ -167,16 +191,23 @@ export default function AdminDropshippingPartnersPage() {
       const updated =
         reasonModal.mode === "reject"
           ? await rejectAdminDropshippingPartner(reasonModal.partner.id, reasonModal.reason.trim())
-          : await suspendAdminDropshippingPartner(
-              reasonModal.partner.id,
-              reasonModal.reason.trim(),
-            );
+          : reasonModal.mode === "lock_auto_forward"
+            ? await setAdminPartnerAutoForwardLock(reasonModal.partner.id, {
+                locked: true,
+                reason: reasonModal.reason.trim(),
+              })
+            : await suspendAdminDropshippingPartner(
+                reasonModal.partner.id,
+                reasonModal.reason.trim(),
+              );
       setSelected(updated);
       setReasonModal(null);
       showToast(
         reasonModal.mode === "reject"
           ? `Rejected ${updated.shopName}.`
-          : `Suspended ${updated.shopName}.`,
+          : reasonModal.mode === "lock_auto_forward"
+            ? `Locked auto-forward OFF for ${updated.shopName}.`
+            : `Suspended ${updated.shopName}.`,
       );
       reload();
     } catch (err) {
@@ -215,7 +246,7 @@ export default function AdminDropshippingPartnersPage() {
   if (!canRead) {
     return (
       <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-600">
-        You do not have permission to view Dropshipping Partners.
+        {tx("You do not have permission to view Dropshipping Partners.")}
       </div>
     );
   }
@@ -223,8 +254,8 @@ export default function AdminDropshippingPartnersPage() {
   return (
     <div className="space-y-4">
       <AdminPageHeader
-        title="Partners & KYC Applications"
-        description="Review dropshipper KYC documents, manage partner tiers, and monitor wallet & RTO health."
+        title={tx("Partners & KYC Applications")}
+        description={tx("Review dropshipper KYC documents, manage partner tiers, and monitor wallet & RTO health.")}
       />
 
       {toast ? (
@@ -237,6 +268,8 @@ export default function AdminDropshippingPartnersPage() {
           {error}
         </div>
       ) : null}
+
+      <StorefrontDiagnosticCard />
 
       {/* Filter Tabs & Search */}
       <div className="flex flex-col gap-3 rounded-xl border border-neutral-200/90 bg-white p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
@@ -256,7 +289,7 @@ export default function AdminDropshippingPartnersPage() {
                   : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70",
               )}
             >
-              {tab.label}
+              {tx(tab.label)}
             </button>
           ))}
         </div>
@@ -272,11 +305,11 @@ export default function AdminDropshippingPartnersPage() {
             type="search"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search shop, phone, slug..."
+            placeholder={tx("Search shop, phone, slug...")}
             className={cn(adminFieldClass, "w-56 py-1.5 text-xs")}
           />
           <button type="submit" className={adminButtonClass.secondary}>
-            Search
+            {tx("Search")}
           </button>
         </form>
       </div>
@@ -295,26 +328,27 @@ export default function AdminDropshippingPartnersPage() {
                     onChange={selection.toggleAll}
                   />
                 </th>
-                <th className="px-3 py-2.5">Shop &amp; Owner</th>
-                <th className="px-3 py-2.5">Phone</th>
-                <th className="px-3 py-2.5">Tier</th>
-                <th className="px-3 py-2.5 text-right">Del / Ret / RTO</th>
-                <th className="px-3 py-2.5 text-right">Wallet (Avail / Pend)</th>
-                <th className="px-3 py-2.5">Status</th>
-                <th className="px-3 py-2.5 text-right">Action</th>
+                <th className="px-3 py-2.5">{tx("Shop &amp; Owner")}</th>
+                <th className="px-3 py-2.5">{tx("Storefront")}</th>
+                <th className="px-3 py-2.5">{tx("Phone")}</th>
+                <th className="px-3 py-2.5">{tx("Tier")}</th>
+                <th className="px-3 py-2.5 text-right">{tx("Del / Ret / RTO")}</th>
+                <th className="px-3 py-2.5 text-right">{tx("Wallet (Avail / Pend)")}</th>
+                <th className="px-3 py-2.5">{tx("Status")}</th>
+                <th className="px-3 py-2.5 text-right">{tx("Action")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-neutral-100">
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-10 text-center text-sm text-neutral-500">
-                    Loading partners...
+                  <td colSpan={10} className="px-4 py-10 text-center text-sm text-neutral-500">
+                    {tx("Loading partners...")}
                   </td>
                 </tr>
               ) : items.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="px-4 py-10 text-center text-sm text-neutral-500">
-                    No dropshipper partners found.
+                  <td colSpan={10} className="px-4 py-10 text-center text-sm text-neutral-500">
+                    {tx("No dropshipper partners found.")}
                   </td>
                 </tr>
               ) : (
@@ -353,10 +387,44 @@ export default function AdminDropshippingPartnersPage() {
                             {partner.shopName}
                           </Link>
                           <p className="truncate text-xs text-neutral-500">
-                            {partner.userFullName} · /{partner.shopSlug}
+                            {partner.userFullName}
                           </p>
                         </div>
                       </div>
+                    </td>
+                    <td className="px-3 py-2.5 text-xs">
+                      {partner.storeSlug ? (
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-1.5">
+                            <span
+                              className={cn(
+                                "inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold",
+                                partner.storePublished
+                                  ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                                  : "border-amber-200 bg-amber-50 text-amber-800",
+                              )}
+                            >
+                              {partner.storePublished ? tx("Live") : tx("Draft")}
+                            </span>
+                            <Link
+                              href={`/s/${partner.storeSlug}`}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-0.5 font-mono font-semibold text-indigo-600 hover:underline"
+                            >
+                              /s/{partner.storeSlug}
+                              <MaterialIcon name="open_in_new" className="text-[12px]" />
+                            </Link>
+                          </div>
+                          {partner.storePublishedAt ? (
+                            <p className="text-[10px] text-neutral-500">
+                              {formatDhakaDateTime(partner.storePublishedAt)}
+                            </p>
+                          ) : null}
+                        </div>
+                      ) : (
+                        <span className="text-neutral-400">{tx("No store")}</span>
+                      )}
                     </td>
                     <td className="px-3 py-2.5 font-mono text-xs text-neutral-700">
                       {partner.shopPhone}
@@ -386,8 +454,23 @@ export default function AdminDropshippingPartnersPage() {
                           partner.rtoRate >= 25 ? "text-rose-600" : "text-neutral-600",
                         )}
                       >
-                        {partner.rtoRate.toFixed(1)}%
+                        RTO {partner.rtoRate.toFixed(1)}%
                       </span>
+                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px]">
+                        <span
+                          className={cn(
+                            "font-medium",
+                            partner.cancelRate >= 20 ? "text-rose-600" : "text-neutral-500",
+                          )}
+                        >
+                          Cancel {partner.cancelRate.toFixed(1)}%
+                        </span>
+                        {partner.autoForwardEligible ? (
+                          <span className="rounded-full bg-emerald-50 px-1.5 py-0.5 font-bold text-emerald-700 ring-1 ring-emerald-200/80">
+                            {tx("Auto-Transfer Eligible")}
+                          </span>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="px-3 py-2.5 text-right text-xs tabular-nums">
                       <p
@@ -401,7 +484,7 @@ export default function AdminDropshippingPartnersPage() {
                         {formatTaka(partner.availableBalance)}
                       </p>
                       <p className="text-[11px] text-neutral-500">
-                        Pend: {formatTaka(partner.pendingBalance)}
+                        {tx("Pend:")} {formatTaka(partner.pendingBalance)}
                       </p>
                     </td>
                     <td className="px-3 py-2.5">
@@ -420,14 +503,14 @@ export default function AdminDropshippingPartnersPage() {
                           href={`/admin/dropshipping/partners/${encodeURIComponent(partner.id)}`}
                           className={adminButtonClass.primary}
                         >
-                          360° View
+                          {tx("360° View")}
                         </Link>
                         <button
                           type="button"
                           onClick={() => setSelected(partner)}
                           className={adminButtonClass.secondary}
                         >
-                          Quick Drawer
+                          {tx("Quick Drawer")}
                         </button>
                       </div>
                     </td>
@@ -464,7 +547,7 @@ export default function AdminDropshippingPartnersPage() {
                   {selected.shopName}
                 </h2>
                 <p className="text-xs text-neutral-500">
-                  {selected.userFullName} · Applied{" "}
+                  {selected.userFullName} {tx("· Applied")}{" "}
                   {selected.createdAt ? formatDhakaDateTime(selected.createdAt) : "—"}
                 </p>
               </div>
@@ -481,7 +564,7 @@ export default function AdminDropshippingPartnersPage() {
               {/* Status & Wallet Cards */}
               <div className="grid grid-cols-3 gap-2.5">
                 <div className="rounded-lg border border-neutral-200 p-3">
-                  <p className="text-[11px] text-neutral-500">Available</p>
+                  <p className="text-[11px] text-neutral-500">{tx("Available")}</p>
                   <p
                     className={cn(
                       "mt-0.5 text-base font-bold tabular-nums",
@@ -492,13 +575,13 @@ export default function AdminDropshippingPartnersPage() {
                   </p>
                 </div>
                 <div className="rounded-lg border border-neutral-200 p-3">
-                  <p className="text-[11px] text-neutral-500">Pending (T+3)</p>
+                  <p className="text-[11px] text-neutral-500">{tx("Pending (T+3)")}</p>
                   <p className="mt-0.5 text-base font-bold text-amber-700 tabular-nums">
                     {formatTaka(selected.pendingBalance)}
                   </p>
                 </div>
                 <div className="rounded-lg border border-neutral-200 p-3">
-                  <p className="text-[11px] text-neutral-500">Locked Payout</p>
+                  <p className="text-[11px] text-neutral-500">{tx("Locked Payout")}</p>
                   <p className="mt-0.5 text-base font-bold text-indigo-700 tabular-nums">
                     {formatTaka(selected.lockedWithdrawalBalance)}
                   </p>
@@ -507,22 +590,22 @@ export default function AdminDropshippingPartnersPage() {
 
               {/* Shop & Payout Info */}
               <div className="rounded-xl border border-neutral-200 p-4 space-y-2 text-xs">
-                <p className="font-semibold text-neutral-900">Business &amp; Payout Details</p>
+                <p className="font-semibold text-neutral-900">{tx("Business &amp; Payout Details")}</p>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
-                    <span className="text-neutral-500">Shop Phone:</span>{" "}
+                    <span className="text-neutral-500">{tx("Shop Phone:")}</span>{" "}
                     <span className="font-medium text-neutral-900">{selected.shopPhone}</span>
                   </div>
                   <div>
-                    <span className="text-neutral-500">Slug:</span>{" "}
+                    <span className="text-neutral-500">{tx("Slug:")}</span>{" "}
                     <span className="font-mono text-neutral-900">/{selected.shopSlug}</span>
                   </div>
                   <div className="col-span-2">
-                    <span className="text-neutral-500">Address:</span>{" "}
+                    <span className="text-neutral-500">{tx("Address:")}</span>{" "}
                     <span className="text-neutral-900">{selected.shopAddress || "—"}</span>
                   </div>
                   <div className="col-span-2">
-                    <span className="text-neutral-500">Business Link:</span>{" "}
+                    <span className="text-neutral-500">{tx("Business Link:")}</span>{" "}
                     {selected.businessUrl ? (
                       <a
                         href={selected.businessUrl}
@@ -537,77 +620,97 @@ export default function AdminDropshippingPartnersPage() {
                     )}
                   </div>
                   <div>
-                    <span className="text-neutral-500">Payout Method:</span>{" "}
+                    <span className="text-neutral-500">{tx("Payout Method:")}</span>{" "}
                     <span className="font-semibold uppercase text-neutral-900">
                       {selected.payoutMethod}
                     </span>
                   </div>
                   <div>
-                    <span className="text-neutral-500">Account No:</span>{" "}
+                    <span className="text-neutral-500">{tx("Account No:")}</span>{" "}
                     <span className="font-mono font-semibold text-neutral-900">
                       {selected.payoutAccountNumber}
                     </span>
                   </div>
                   {selected.bankName ? (
                     <div className="col-span-2">
-                      <span className="text-neutral-500">Bank:</span>{" "}
+                      <span className="text-neutral-500">{tx("Bank:")}</span>{" "}
                       <span className="text-neutral-900">
-                        {selected.bankName} ({selected.bankBranch || "Main"})
+                        {selected.bankName} ({selected.bankBranch || tx("Main")})
                       </span>
                     </div>
                   ) : null}
                 </div>
               </div>
 
-              {/* NID Documents */}
-              <div className="rounded-xl border border-neutral-200 p-4 space-y-3">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-semibold text-neutral-900">KYC / NID Verification</span>
-                  <span className="font-mono text-neutral-600">
-                    NID: {selected.nidNumber || "Not provided"}
+              {/* NID Documents (private short-lived signed URLs) */}
+              <AdminNidViewer
+                profileId={selected.id}
+                nidNumber={selected.nidNumber}
+                hasNidFront={selected.hasNidFront}
+                hasNidBack={selected.hasNidBack}
+                hasLegacyUnmigratedNid={selected.hasLegacyUnmigratedNid}
+              />
+
+              {/* Auto-Forward Order Routing Control */}
+              <div className="rounded-xl border border-neutral-200 p-4 space-y-2.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="font-semibold text-neutral-900">
+                    {tx("Auto-Forward Order Routing")}
                   </span>
+                  {selected.autoForwardLocked ? (
+                    <span className="inline-flex items-center rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800">
+                      {tx("Locked OFF by Admin")}
+                    </span>
+                  ) : selected.autoForwardOrders ? (
+                    <span className="inline-flex items-center rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-semibold text-emerald-800">
+                      {tx("Auto-Forward ON")}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center rounded-full bg-neutral-100 px-2 py-0.5 text-[11px] font-semibold text-neutral-700">
+                      {tx("Auto-Forward OFF")}
+                    </span>
+                  )}
                 </div>
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <p className="mb-1 text-[11px] text-neutral-500">NID Front</p>
-                    {selected.nidFrontUrl ? (
-                      <a href={selected.nidFrontUrl} target="_blank" rel="noreferrer">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={selected.nidFrontUrl}
-                          alt="NID Front"
-                          className="h-32 w-full rounded-lg border border-neutral-200 object-cover"
-                        />
-                      </a>
+                {selected.autoForwardLocked && selected.autoForwardLockReason ? (
+                  <p className="rounded-lg bg-amber-50 px-2.5 py-1.5 text-amber-800">
+                    <span className="font-semibold">{tx("Lock Reason:")}</span>{" "}
+                    {selected.autoForwardLockReason}
+                  </p>
+                ) : null}
+                {canWrite ? (
+                  <div className="pt-1">
+                    {selected.autoForwardLocked ? (
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={() => void handleUnlockAutoForward(selected)}
+                        className={adminButtonClass.secondary}
+                      >
+                        {tx("Unlock Auto-Forward")}
+                      </button>
                     ) : (
-                      <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-neutral-200 text-xs text-neutral-400">
-                        Not uploaded
-                      </div>
+                      <button
+                        type="button"
+                        disabled={actionBusy}
+                        onClick={() =>
+                          setReasonModal({
+                            mode: "lock_auto_forward",
+                            partner: selected,
+                            reason: "",
+                          })
+                        }
+                        className="inline-flex h-8 items-center justify-center rounded-lg border border-amber-300 bg-amber-50 px-3 text-xs font-semibold text-amber-900 hover:bg-amber-100 disabled:opacity-50"
+                      >
+                        {tx("Lock Auto-Forward OFF")}
+                      </button>
                     )}
                   </div>
-                  <div>
-                    <p className="mb-1 text-[11px] text-neutral-500">NID Back</p>
-                    {selected.nidBackUrl ? (
-                      <a href={selected.nidBackUrl} target="_blank" rel="noreferrer">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={selected.nidBackUrl}
-                          alt="NID Back"
-                          className="h-32 w-full rounded-lg border border-neutral-200 object-cover"
-                        />
-                      </a>
-                    ) : (
-                      <div className="flex h-32 items-center justify-center rounded-lg border border-dashed border-neutral-200 text-xs text-neutral-400">
-                        Not uploaded
-                      </div>
-                    )}
-                  </div>
-                </div>
+                ) : null}
               </div>
 
               {selected.rejectionReason ? (
                 <div className="rounded-lg border border-rose-200 bg-rose-50 p-3 text-xs text-rose-700">
-                  <span className="font-semibold">Note / Reason:</span> {selected.rejectionReason}
+                  <span className="font-semibold">{tx("Note / Reason:")}</span> {selected.rejectionReason}
                 </div>
               ) : null}
 
@@ -621,7 +724,7 @@ export default function AdminDropshippingPartnersPage() {
                       onClick={() => void handleApprove(selected)}
                       className={adminButtonClass.primary}
                     >
-                      Approve Partner
+                      {tx("Approve Partner")}
                     </button>
                     <button
                       type="button"
@@ -631,7 +734,7 @@ export default function AdminDropshippingPartnersPage() {
                       }
                       className={"inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3.5 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-50"}
                     >
-                      Reject
+                      {tx("Reject")}
                     </button>
                   </>
                 ) : null}
@@ -644,7 +747,7 @@ export default function AdminDropshippingPartnersPage() {
                     }
                     className={"inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3.5 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-50"}
                   >
-                    Suspend Partner
+                    {tx("Suspend Partner")}
                   </button>
                 ) : null}
                 {canWrite &&
@@ -655,7 +758,7 @@ export default function AdminDropshippingPartnersPage() {
                     onClick={() => void handleReactivate(selected)}
                     className={adminButtonClass.primary}
                   >
-                    Reactivate Partner
+                    {tx("Reactivate Partner")}
                   </button>
                 ) : null}
                 {isSuperadmin ? (
@@ -668,7 +771,7 @@ export default function AdminDropshippingPartnersPage() {
                     className={adminButtonClass.secondary}
                   >
                     <MaterialIcon name="account_balance_wallet" className="text-[16px]" />
-                    Adjust Wallet
+                    {tx("Adjust Wallet")}
                   </button>
                 ) : null}
               </div>
@@ -677,7 +780,7 @@ export default function AdminDropshippingPartnersPage() {
         </div>
       ) : null}
 
-      {/* Reject / Suspend Modal */}
+      {/* Reject / Suspend / Auto-Forward Lock Modal */}
       {reasonModal ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
           <form
@@ -685,25 +788,36 @@ export default function AdminDropshippingPartnersPage() {
             className="w-full max-w-md space-y-4 rounded-xl bg-white p-5 shadow-xl"
           >
             <h3 className="text-base font-bold text-neutral-900">
-              {reasonModal.mode === "reject" ? "Reject KYC Application" : "Suspend Partner"}
+              {reasonModal.mode === "reject"
+                ? tx("Reject KYC Application")
+                : reasonModal.mode === "lock_auto_forward"
+                  ? tx("Lock Auto-Forward OFF")
+                  : tx("Suspend Partner")}
             </h3>
             <p className="text-xs text-neutral-600">
-              Shop: <span className="font-semibold">{reasonModal.partner.shopName}</span>
+              {tx("Shop:")} <span className="font-semibold">{reasonModal.partner.shopName}</span>
             </p>
             <div>
               <label className="mb-1 block text-xs font-medium text-neutral-700">
-                Reason {reasonModal.mode === "reject" ? "*" : "(optional)"}
+                {tx("Reason")}{" "}
+                {reasonModal.mode === "reject" || reasonModal.mode === "lock_auto_forward"
+                  ? "*"
+                  : tx("(optional)")}
               </label>
               <textarea
                 rows={3}
-                required={reasonModal.mode === "reject"}
-                minLength={reasonModal.mode === "reject" ? 3 : 0}
+                required={
+                  reasonModal.mode === "reject" || reasonModal.mode === "lock_auto_forward"
+                }
+                minLength={
+                  reasonModal.mode === "reject" || reasonModal.mode === "lock_auto_forward" ? 3 : 0
+                }
                 value={reasonModal.reason}
                 onChange={(e) =>
                   setReasonModal({ ...reasonModal, reason: e.target.value })
                 }
                 className={adminFieldClass}
-                placeholder="Explain the reason clearly..."
+                placeholder={tx("Explain the reason clearly...")}
               />
             </div>
             <div className="flex justify-end gap-2">
@@ -712,14 +826,14 @@ export default function AdminDropshippingPartnersPage() {
                 onClick={() => setReasonModal(null)}
                 className={adminButtonClass.secondary}
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="submit"
                 disabled={actionBusy}
                 className={"inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-rose-600 px-3.5 text-sm font-semibold text-white shadow-xs transition hover:bg-rose-700 disabled:opacity-50"}
               >
-                {actionBusy ? "Saving..." : "Confirm"}
+                {actionBusy ? tx("Saving...") : tx("Confirm")}
               </button>
             </div>
           </form>
@@ -734,18 +848,17 @@ export default function AdminDropshippingPartnersPage() {
             className="w-full max-w-md space-y-4 rounded-xl bg-white p-5 shadow-xl"
           >
             <h3 className="text-base font-bold text-neutral-900">
-              Superadmin Wallet Adjustment
+              {tx("Superadmin Wallet Adjustment")}
             </h3>
             <p className="text-xs text-neutral-600">
-              Partner: <span className="font-semibold">{adjustModal.partner.shopName}</span> ·
-              Current Available:{" "}
+              {tx("Partner:")} <span className="font-semibold">{adjustModal.partner.shopName}</span> {tx("· Current Available:")}{" "}
               <span className="font-semibold">
                 {formatTaka(adjustModal.partner.availableBalance)}
               </span>
             </p>
             <div>
               <label className="mb-1 block text-xs font-medium text-neutral-700">
-                Amount in BDT (positive to credit, negative to debit) *
+                {tx("Amount in BDT (positive to credit, negative to debit) *")}
               </label>
               <input
                 type="number"
@@ -755,12 +868,12 @@ export default function AdminDropshippingPartnersPage() {
                   setAdjustModal({ ...adjustModal, amount: e.target.value })
                 }
                 className={adminFieldClass}
-                placeholder="e.g. 500 or -200"
+                placeholder={tx("e.g. 500 or -200")}
               />
             </div>
             <div>
               <label className="mb-1 block text-xs font-medium text-neutral-700">
-                Audit Reason *
+                {tx("Audit Reason *")}
               </label>
               <input
                 type="text"
@@ -771,7 +884,7 @@ export default function AdminDropshippingPartnersPage() {
                   setAdjustModal({ ...adjustModal, reason: e.target.value })
                 }
                 className={adminFieldClass}
-                placeholder="e.g. Manual compensation for courier error"
+                placeholder={tx("e.g. Manual compensation for courier error")}
               />
             </div>
             <div className="flex justify-end gap-2">
@@ -780,14 +893,14 @@ export default function AdminDropshippingPartnersPage() {
                 onClick={() => setAdjustModal(null)}
                 className={adminButtonClass.secondary}
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="submit"
                 disabled={actionBusy}
                 className={adminButtonClass.primary}
               >
-                {actionBusy ? "Applying..." : "Apply Adjustment"}
+                {actionBusy ? tx("Applying...") : tx("Apply Adjustment")}
               </button>
             </div>
           </form>

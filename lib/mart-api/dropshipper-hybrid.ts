@@ -51,19 +51,38 @@ export type DropshipperPlan = {
   id: string;
   slug: string;
   name: string;
+  name_bn?: string;
   description: string;
-  monthly_price: number;
-  yearly_price: number;
+  description_bn?: string;
+  monthly_price: number | null;
+  yearly_price: number | null;
+  monthly_price_tbd?: boolean;
+  yearly_price_tbd?: boolean;
   max_external_products: number | null;
   max_monthly_offline_orders: number | null;
+  max_templates?: number | null;
   allow_landing_funnel: boolean;
   allow_incomplete_recovery: boolean;
   allow_capi_and_gtm: boolean;
+  allow_ad_profit_analytics?: boolean;
   allow_custom_domain: boolean;
   allow_own_courier_api: boolean;
+  allow_priority_support?: boolean;
   hide_powered_by: boolean;
+  is_public?: boolean;
+  highlight_badge?: string | null;
   is_active: boolean;
+  is_price_tbd?: boolean;
   sort_order: number;
+};
+
+export type DropshipperPlanListMeta = {
+  items: DropshipperPlan[];
+  launch_free_mode: boolean;
+  launch_free_active: boolean;
+  launch_free_ends_at: string | null;
+  launch_notice_days: number;
+  subscription_grace_days: number;
 };
 
 export type DropshipperSubscription = {
@@ -80,6 +99,10 @@ export type DropshipperSubscription = {
   warned_7d_at: string | null;
   warned_3d_at: string | null;
   warned_1d_at: string | null;
+  warned_expired_at?: string | null;
+  warned_grace_last_day_at?: string | null;
+  order_hold_active?: boolean;
+  order_hold_started_at?: string | null;
 };
 
 export type EffectivePlan = {
@@ -87,10 +110,61 @@ export type EffectivePlan = {
   subscription: DropshipperSubscription | null;
   in_grace_period: boolean;
   days_remaining: number | null;
+  order_hold_active?: boolean;
+  order_hold_started_at?: string | null;
+  subscription_expiry_policy?: string;
+  subscription_grace_days?: number;
   usage: {
     external_products_count: number;
     monthly_offline_orders_count: number;
   };
+  launch_free_mode?: boolean;
+  launch_free_active?: boolean;
+  launch_free_ends_at?: string | null;
+};
+
+export type DropshipperSubscriptionPeriod = {
+  id: string;
+  dropshipper_id: string;
+  plan_id: string;
+  plan_slug: string;
+  plan_name: string;
+  plan_name_bn: string;
+  billing_cycle: string;
+  period_start: string;
+  period_end: string | null;
+  amount: number;
+  payment_method: string;
+  payment_reference: string | null;
+  status: string;
+  approved_by: string | null;
+  approved_by_name: string | null;
+  reason: string | null;
+  created_at: string;
+};
+
+export type DropshipperAccountEvent = {
+  id: string;
+  dropshipper_id: string;
+  event_type: string;
+  actor_type: string;
+  actor_user_id: string | null;
+  actor_name: string | null;
+  occurred_at: string;
+  plan_id: string | null;
+  plan_slug: string | null;
+  plan_name: string | null;
+  amount: number | null;
+  method: string | null;
+  reference: string | null;
+  status: string | null;
+  reason: string | null;
+  metadata: Record<string, unknown>;
+};
+
+export type PartnerHistoryResponse = {
+  periods: DropshipperSubscriptionPeriod[];
+  events: DropshipperAccountEvent[];
 };
 
 export type PlanPaymentRequest = {
@@ -126,13 +200,149 @@ export async function getPublicDropshippingPlans(): Promise<DropshipperPlan[]> {
   }
 }
 
+export type PublicDropshippingSettings = {
+  enabled: boolean;
+  registration_fee: number;
+  payout_unlock_days: number;
+  min_withdrawal_amount: number;
+  require_cod_reconciled: boolean;
+  launch_free_mode?: boolean;
+  launch_free_ends_at?: string | null;
+  rto_charge_mode?: "order_shipping" | "fixed";
+  rto_fixed_fee?: number;
+  approval_review_time_bn?: string;
+  approval_review_time_en?: string;
+  launch_mode_enabled?: boolean;
+  launch_mode_note_bn?: string;
+  launch_mode_note_en?: string;
+  calc_example_title_bn?: string;
+  calc_example_title_en?: string;
+  calc_example_retail_price?: number;
+  calc_example_profit_min?: number;
+  calc_example_profit_max?: number;
+  active_catalog_count?: number;
+  active_partners_count?: number | null;
+  show_home_dual_strip?: boolean;
+  payout_methods: string[];
+};
+
+export const DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS: PublicDropshippingSettings = {
+  enabled: true,
+  registration_fee: 0,
+  payout_unlock_days: 3,
+  min_withdrawal_amount: 500,
+  require_cod_reconciled: true,
+  launch_free_mode: false,
+  launch_free_ends_at: null,
+  rto_charge_mode: "order_shipping",
+  rto_fixed_fee: 130,
+  approval_review_time_bn: "২৪–৪৮ ঘণ্টার মধ্যে অ্যাডমিন যাচাই",
+  approval_review_time_en: "Admin review within 24–48 hours",
+  launch_mode_enabled: false,
+  launch_mode_note_bn: "",
+  launch_mode_note_en: "",
+  calc_example_title_bn: "ওয়্যারলেস ইয়ারবাডস / স্মার্টওয়াচ",
+  calc_example_title_en: "Wireless Earbuds / Smartwatch",
+  calc_example_retail_price: 1290,
+  calc_example_profit_min: 220,
+  calc_example_profit_max: 350,
+  active_catalog_count: 0,
+  active_partners_count: null,
+  show_home_dual_strip: true,
+  payout_methods: ["bkash", "nagad", "bank"],
+};
+
+export type PublicCatalogPreviewItem = {
+  id: string;
+  title: string;
+  image: string | null;
+  retail_price: number;
+  estimated_profit_min: number;
+  estimated_profit_max: number;
+};
+
+/** SSR-safe public settings fetcher for `/dropshipping` honest copy. */
+export async function getPublicDropshippingSettings(): Promise<PublicDropshippingSettings> {
+  try {
+    const res = await fetch(`${API_BASE_URL}/api/v1/public/dropshipping/settings`, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      signal: AbortSignal.timeout(6_000),
+    });
+    if (!res.ok) return DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS;
+    const data = (await res.json()) as Partial<PublicDropshippingSettings>;
+    return {
+      ...DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS,
+      ...data,
+      enabled: data.enabled ?? DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.enabled,
+      registration_fee:
+        typeof data.registration_fee === "number"
+          ? data.registration_fee
+          : DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.registration_fee,
+      payout_unlock_days:
+        typeof data.payout_unlock_days === "number"
+          ? data.payout_unlock_days
+          : DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.payout_unlock_days,
+      min_withdrawal_amount:
+        typeof data.min_withdrawal_amount === "number"
+          ? data.min_withdrawal_amount
+          : DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.min_withdrawal_amount,
+      require_cod_reconciled:
+        data.require_cod_reconciled ??
+        DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.require_cod_reconciled,
+      launch_free_mode: Boolean(data.launch_free_mode ?? false),
+      launch_free_ends_at:
+        typeof data.launch_free_ends_at === "string" ? data.launch_free_ends_at : null,
+      payout_methods:
+        Array.isArray(data.payout_methods) && data.payout_methods.length > 0
+          ? data.payout_methods
+          : DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS.payout_methods,
+    };
+  } catch {
+    return DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS;
+  }
+}
+
+/** SSR-safe public catalog preview fetcher (safe fields only: title, image, retail price, profit range). */
+export async function getPublicDropshippingCatalogPreview(
+  limit = 6,
+): Promise<PublicCatalogPreviewItem[]> {
+  try {
+    const res = await fetch(
+      `${API_BASE_URL}/api/v1/public/dropshipping/catalog-preview?limit=${encodeURIComponent(String(limit))}`,
+      {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+        signal: AbortSignal.timeout(6_000),
+      },
+    );
+    if (!res.ok) return [];
+    const data = (await res.json()) as { items?: PublicCatalogPreviewItem[] };
+    return (data.items ?? []).map((item) => ({
+      ...item,
+      image: item.image ? mediaUrl(item.image) : null,
+    }));
+  } catch {
+    return [];
+  }
+}
+
 export async function listPartnerBillingPlans(): Promise<DropshipperPlan[]> {
-  const data = await bffJson<{ items: DropshipperPlan[] }>("billing/plans");
+  const data = await bffJson<DropshipperPlanListMeta>("billing/plans");
   return data.items ?? [];
+}
+
+export async function listPartnerBillingPlansWithMeta(): Promise<DropshipperPlanListMeta> {
+  return bffJson<DropshipperPlanListMeta>("billing/plans");
 }
 
 export async function getMySubscription(): Promise<EffectivePlan> {
   return bffJson<EffectivePlan>("billing/subscription");
+}
+
+export async function getMyBillingHistory(eventType?: string): Promise<PartnerHistoryResponse> {
+  const qs = eventType ? `?event_type=${encodeURIComponent(eventType)}` : "";
+  return bffJson<PartnerHistoryResponse>(`billing/history${qs}`);
 }
 
 export async function subscribePlanWithWallet(input: {

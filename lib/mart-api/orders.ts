@@ -192,6 +192,12 @@ export type MartOrder = {
   nextStatuses: OrderStatus[] | null;
   /** Dropshipping partner attribution & white-label branding (null on retail orders). */
   dropshipperId?: string | null;
+  channel?: string | null;
+  fulfillmentOwner?: string | null;
+  partnerFulfillmentStatus?: string | null;
+  callToConfirmFlag?: boolean;
+  sentToImplesiaAt?: string | null;
+  forwardedSource?: string | null;
   dropshipWholesaleTotal?: number | null;
   dropshipProfitAmount?: number | null;
   dropshipPlatformFee?: number | null;
@@ -342,6 +348,12 @@ type ApiOrder = {
   /** Present on order create once the API emits the CAPI event id. */
   analytics_event_id?: string | null;
   dropshipper_id?: string | null;
+  channel?: string | null;
+  fulfillment_owner?: string | null;
+  partner_fulfillment_status?: string | null;
+  call_to_confirm_flag?: boolean;
+  sent_to_implesia_at?: string | null;
+  forwarded_source?: string | null;
   dropship_wholesale_total?: number | null;
   dropship_profit_amount?: number | null;
   dropship_platform_fee?: number | null;
@@ -507,6 +519,18 @@ export function mapOrder(body: ApiOrder): MartOrder {
     returnedAt: readOrderTimestamp(body.returned_at),
     analyticsEventId: readAnalyticsEventId(body.analytics_event_id),
     dropshipperId: typeof body.dropshipper_id === "string" ? body.dropshipper_id : null,
+    channel: typeof body.channel === "string" ? body.channel : null,
+    fulfillmentOwner:
+      typeof body.fulfillment_owner === "string" ? body.fulfillment_owner : null,
+    partnerFulfillmentStatus:
+      typeof body.partner_fulfillment_status === "string"
+        ? body.partner_fulfillment_status
+        : null,
+    callToConfirmFlag: Boolean(body.call_to_confirm_flag),
+    sentToImplesiaAt:
+      typeof body.sent_to_implesia_at === "string" ? body.sent_to_implesia_at : null,
+    forwardedSource:
+      typeof body.forwarded_source === "string" ? body.forwarded_source : null,
     dropshipWholesaleTotal:
       typeof body.dropship_wholesale_total === "number" ? body.dropship_wholesale_total : null,
     dropshipProfitAmount:
@@ -1167,4 +1191,96 @@ export async function patchOrder(
       await readError(response, "Could not update this order."),
     );
   return mapOrder((await response.json()) as ApiOrder);
+}
+
+export type AdminReturnRequestItem = {
+  id: string;
+  orderId: string;
+  orderNumber: string;
+  customerName: string;
+  customerPhone: string;
+  requestType: "return" | "replacement";
+  reason: string;
+  status: "pending" | "approved" | "rejected" | "completed";
+  adminNote: string;
+  photoCount: number;
+  photoUrls: string[];
+  createdAt: string;
+  reviewedAt: string | null;
+};
+
+type ApiAdminReturn = {
+  id: string;
+  order_id: string;
+  order_number: string;
+  customer_name?: string;
+  customer_phone?: string;
+  request_type: "return" | "replacement";
+  reason: string;
+  status: "pending" | "approved" | "rejected" | "completed";
+  admin_note: string;
+  photo_count: number;
+  photo_urls?: string[];
+  created_at: string;
+  reviewed_at?: string | null;
+};
+
+function mapAdminReturn(raw: ApiAdminReturn): AdminReturnRequestItem {
+  return {
+    id: raw.id,
+    orderId: raw.order_id,
+    orderNumber: raw.order_number,
+    customerName: raw.customer_name ?? "",
+    customerPhone: raw.customer_phone ?? "",
+    requestType: raw.request_type,
+    reason: raw.reason,
+    status: raw.status,
+    adminNote: raw.admin_note ?? "",
+    photoCount: raw.photo_count ?? 0,
+    photoUrls: raw.photo_urls ?? [],
+    createdAt: raw.created_at,
+    reviewedAt: raw.reviewed_at ?? null,
+  };
+}
+
+export async function listAdminReturnRequests(
+  status?: string,
+): Promise<AdminReturnRequestItem[]> {
+  const qs = status && status !== "all" ? `?status=${encodeURIComponent(status)}` : "";
+  const response = await authorizedFetch(`/api/v1/admin/orders/returns${qs}`, {
+    method: "GET",
+  });
+  if (!response.ok) {
+    throw new MartApiError(
+      await readError(response, "Could not load return requests."),
+    );
+  }
+  const data = (await response.json()) as { items: ApiAdminReturn[] };
+  return (data.items ?? []).map(mapAdminReturn);
+}
+
+export async function reviewAdminReturnRequest(
+  returnId: string,
+  payload: {
+    status: "approved" | "rejected" | "completed";
+    adminNote: string;
+  },
+): Promise<AdminReturnRequestItem> {
+  const response = await authorizedFetch(
+    `/api/v1/admin/orders/returns/${encodeURIComponent(returnId)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        status: payload.status,
+        admin_note: payload.adminNote,
+      }),
+    },
+  );
+  if (!response.ok) {
+    throw new MartApiError(
+      await readError(response, "Could not update return request."),
+    );
+  }
+  return mapAdminReturn((await response.json()) as ApiAdminReturn);
 }

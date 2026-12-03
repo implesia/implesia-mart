@@ -14,8 +14,10 @@ import {
 import { mediaUrl } from "@/lib/mart-api/media-url";
 
 import { useDropshipperPortal } from "../../_components/dropshipper-shell";
+import { useI18n } from "@/lib/i18n/provider";
 
 function ExternalProductFormContent() {
+  const { tx } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const editId = searchParams.get("edit");
@@ -123,7 +125,7 @@ function ExternalProductFormContent() {
   }
 
   if (loadingEdit) {
-    return <div className="p-8 text-center text-xs text-slate-500">Loading product...</div>;
+    return <div className="p-8 text-center text-xs text-slate-500">{tx("Loading product...")}</div>;
   }
 
   return (
@@ -131,18 +133,17 @@ function ExternalProductFormContent() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            {editId ? "Edit External Product" : "Add External Product"}
+            {editId ? tx("Edit External Product") : tx("Add External Product")}
           </h1>
           <p className="text-xs text-slate-500">
-            Sell your own sourced inventory directly on your branded storefront &amp; 1-page landing
-            funnels.
+            {tx("Sell your own sourced inventory directly on your branded storefront &amp; 1-page landing funnels.")}
           </p>
         </div>
 
         {/* Plan Quota Meter */}
         <div className="rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs">
           <p className="font-semibold text-slate-500">
-            Plan Quota ({subscription?.plan.name ?? "Starter"})
+            {tx("Plan Quota (")}{subscription?.plan.name ?? "Starter"})
           </p>
           <p className="font-bold text-[#0b5e56] tabular-nums">
             {maxExternal === null ? `${usedExternal} / Unlimited` : `${usedExternal} / ${maxExternal} used`}
@@ -153,17 +154,16 @@ function ExternalProductFormContent() {
       {atQuotaLimit ? (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-900">
           <div>
-            <p className="font-bold">External Product Limit Reached ({usedExternal}/{maxExternal})</p>
+            <p className="font-bold">{tx("External Product Limit Reached (")}{usedExternal}/{maxExternal})</p>
             <p className="mt-0.5">
-              Upgrade to Growth (100 external products) or Business (Unlimited) to add more own
-              products.
+              {tx("Upgrade to Growth (100 external products) or Business (Unlimited) to add more own products.")}
             </p>
           </div>
           <Link
             href="/dropshipper/billing"
             className="rounded-xl bg-[#0b5e56] px-4 py-2 font-bold text-white hover:bg-[#094c45]"
           >
-            Upgrade Plan
+            {tx("Upgrade Plan")}
           </Link>
         </div>
       ) : null}
@@ -181,7 +181,7 @@ function ExternalProductFormContent() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Product Title *
+              {tx("Product Title *")}
             </label>
             <input
               type="text"
@@ -190,24 +190,24 @@ function ExternalProductFormContent() {
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
-              placeholder="e.g. Premium Leather Wallet"
+              placeholder={tx("e.g. Premium Leather Wallet")}
             />
           </div>
 
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-semibold text-slate-700">Description</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Description")}</label>
             <textarea
               rows={3}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
-              placeholder="Highlights, specs, sizing, and warranty details..."
+              placeholder={tx("Highlights, specs, sizing, and warranty details...")}
             />
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Selling Price (BDT) *
+              {tx("Selling Price (BDT) *")}
             </label>
             <input
               type="number"
@@ -222,7 +222,7 @@ function ExternalProductFormContent() {
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Compare-At / Regular Price (BDT)
+              {tx("Compare-At / Regular Price (BDT)")}
             </label>
             <input
               type="number"
@@ -236,7 +236,7 @@ function ExternalProductFormContent() {
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Your Buying Cost (BDT, Private)
+              {tx("Your Buying Cost (BDT, Private)")}
             </label>
             <input
               type="number"
@@ -250,7 +250,7 @@ function ExternalProductFormContent() {
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Available Stock *
+              {tx("Available Stock *")}
             </label>
             <input
               type="number"
@@ -263,19 +263,19 @@ function ExternalProductFormContent() {
           </div>
 
           <div>
-            <label className="mb-1 block text-xs font-semibold text-slate-700">SKU (Optional)</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("SKU (Optional)")}</label>
             <input
               type="text"
               value={sku}
               onChange={(e) => setSku(e.target.value)}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
-              placeholder="EXT-001"
+              placeholder={tx("EXT-001")}
             />
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Weight (grams)
+              {tx("Weight (grams)")}
             </label>
             <input
               type="number"
@@ -288,7 +288,7 @@ function ExternalProductFormContent() {
 
           {/* Product Images */}
           <div className="sm:col-span-2 space-y-2">
-            <label className="block text-xs font-semibold text-slate-700">Product Photos</label>
+            <label className="block text-xs font-semibold text-slate-700">{tx("Product Photos")}</label>
             <input
               type="file"
               accept="image/*"
@@ -329,7 +329,7 @@ function ExternalProductFormContent() {
                 onChange={(e) => setIsFeatured(e.target.checked)}
                 className="h-4 w-4 accent-[#0b5e56]"
               />
-              Feature on storefront homepage
+              {tx("Feature on storefront homepage")}
             </label>
             <label className="flex items-center gap-2 text-xs font-semibold text-slate-700">
               <input
@@ -338,7 +338,7 @@ function ExternalProductFormContent() {
                 onChange={(e) => setIsActive(e.target.checked)}
                 className="h-4 w-4 accent-[#0b5e56]"
               />
-              Active &amp; visible to shoppers
+              {tx("Active &amp; visible to shoppers")}
             </label>
           </div>
         </div>
@@ -348,14 +348,14 @@ function ExternalProductFormContent() {
             href="/dropshipper/products"
             className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
-            Cancel
+            {tx("Cancel")}
           </Link>
           <button
             type="submit"
             disabled={saving || uploading || atQuotaLimit}
             className="rounded-xl bg-[#0b5e56] px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#094c45] disabled:opacity-50"
           >
-            {saving ? "Saving..." : editId ? "Save Changes" : "Create External Product"}
+            {saving ? tx("Saving...") : editId ? tx("Save Changes") : tx("Create External Product")}
           </button>
         </div>
       </form>
@@ -364,9 +364,10 @@ function ExternalProductFormContent() {
 }
 
 export default function DropshipperNewExternalProductPage() {
+  const { tx } = useI18n();
   return (
     <Suspense
-      fallback={<div className="p-8 text-center text-xs text-slate-500">Loading editor...</div>}
+      fallback={<div className="p-8 text-center text-xs text-slate-500">{tx("Loading editor...")}</div>}
     >
       <ExternalProductFormContent />
     </Suspense>

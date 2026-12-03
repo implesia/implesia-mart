@@ -168,6 +168,7 @@ type ChannelMessage =
   | { type: "resign"; tabId: string };
 
   export function OrderAlertsProvider({ children }: { children: ReactNode }) {
+  const { tx } = useI18n();
     const [snapshot, setSnapshot] = useState<AlertSnapshot>(() =>
       typeof window === "undefined" ? { cursor: null, recent: [], unreadIds: [], alertedIds: [] } : loadAlertSnapshot(window.localStorage),
     );
@@ -510,7 +511,7 @@ type ChannelMessage =
               
               <div className="min-w-0 flex-1 pt-0.5">
                 <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                  New Order
+                  {tx("New Order")}
                 </p>
                 <p className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-slate-900">
                   #{toast.order.number}
@@ -521,7 +522,7 @@ type ChannelMessage =
                   href={orderAlertHref(toast.order.id)}
                   className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 transition hover:text-indigo-800 hover:underline"
                 >
-                  View Order
+                  {tx("View Order")}
                   <MaterialIcon name="arrow_forward" className="text-[14px]" />
                 </Link>
               </div>
@@ -542,8 +543,10 @@ type ChannelMessage =
   }
 
   import { Bell, X, Volume2 } from "lucide-react";
+import { useI18n } from "@/lib/i18n/provider";
 
   export function OrderAlertHint() {
+  const { tx } = useI18n();
     const { audioBlocked, settings, unlockAudio } = useOrderAlerts();
     
     if (!audioBlocked || !settings.soundEnabled) return null;
@@ -558,7 +561,7 @@ type ChannelMessage =
               <Bell className="h-4 w-4" />
             </div>
             <p className="text-xs font-medium text-amber-900 sm:text-sm">
-              New order alerts are muted. Enable sound to hear notifications.
+              {tx("New order alerts are muted. Enable sound to hear notifications.")}
             </p>
           </div>
   
@@ -570,7 +573,7 @@ type ChannelMessage =
               className="inline-flex items-center gap-1 rounded-lg bg-amber-600 px-2.5 py-1 text-[11px] font-semibold text-white shadow-sm transition hover:bg-amber-700 sm:px-3 sm:py-1.5 sm:text-xs"
             >
               <Volume2 className="h-3 w-3" />
-              Enable
+              {tx("Enable")}
             </button>
             <button
               type="button"
@@ -579,7 +582,7 @@ type ChannelMessage =
                 // Since the component is driven by parent state, we can hide it by unlocking audio with volume 0 or asking for a dismiss prop.
                 unlockAudio();
               }}
-              aria-label="Dismiss"
+              aria-label={tx("Dismiss")}
               className="grid h-6 w-6 place-items-center rounded-md text-amber-600 transition hover:bg-amber-100 hover:text-amber-800"
             >
               <X className="h-3.5 w-3.5" />

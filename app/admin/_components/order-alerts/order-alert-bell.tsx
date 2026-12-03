@@ -18,6 +18,7 @@ import {
 import { cn } from "@/lib/utils";
 
 import { useOrderAlerts } from "./order-alerts-provider";
+import { useI18n } from "@/lib/i18n/provider";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -49,6 +50,7 @@ export function OrderAlertBadge({ collapsed }: { collapsed: boolean }) {
 }
 
 export function OrderAlertBell() {
+  const { tx } = useI18n();
   const {
     unread,
     unreadIds,
@@ -163,10 +165,10 @@ export function OrderAlertBell() {
           {/* Header */}
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-white px-4 py-3">
             <h2 id={titleId} className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              New Orders
+              {tx("New Orders")}
               {unread > 0 && (
                 <span className="rounded-full bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-600">
-                  {unread} new
+                  {unread} {tx("new")}
                 </span>
               )}
             </h2>
@@ -177,7 +179,7 @@ export function OrderAlertBell() {
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <CheckCheck className="h-3 w-3" />
-              Mark all read
+              {tx("Mark all read")}
             </button>
           </div>
 
@@ -188,7 +190,7 @@ export function OrderAlertBell() {
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 text-slate-400 ring-1 ring-inset ring-slate-100">
                   <Bell className="h-5 w-5" />
                 </div>
-                <p className="mt-3 text-xs font-medium text-slate-500">No new orders yet.</p>
+                <p className="mt-3 text-xs font-medium text-slate-500">{tx("No new orders yet.")}</p>
               </li>
             ) : (
               visibleRecent.map((order) => {
@@ -230,7 +232,7 @@ export function OrderAlertBell() {
                           </span>
                           {unreadOrder ? (
                             <span className="shrink-0 rounded-full bg-emerald-600 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-white uppercase">
-                              New
+                              {tx("New")}
                             </span>
                           ) : null}
                         </span>
@@ -266,7 +268,7 @@ export function OrderAlertBell() {
                           {paymentLabel(order.paymentMethod)}
                         </span>
                       </div>
-                      {unreadOrder ? <span className="sr-only">Unread.</span> : <span className="sr-only">Read.</span>}
+                      {unreadOrder ? <span className="sr-only">{tx("Unread.")}</span> : <span className="sr-only">{tx("Read.")}</span>}
                     </Link>
                   </li>
                 );
@@ -277,7 +279,7 @@ export function OrderAlertBell() {
           {recent.length > 0 ? (
             <div className="flex items-center justify-between border-t border-slate-100 bg-white px-3 py-2 text-[11px]">
               <span className="text-slate-400">
-                Showing latest {visibleRecent.length}
+                {tx("Showing latest")} {visibleRecent.length}
                 {recent.length > MAX_VISIBLE_NOTIFICATIONS ? ` of ${recent.length}` : ""}
               </span>
               <Link
@@ -285,7 +287,7 @@ export function OrderAlertBell() {
                 onClick={() => setOpen(false)}
                 className="font-semibold text-indigo-600 hover:text-indigo-700 hover:underline"
               >
-                View all orders →
+                {tx("View all orders →")}
               </Link>
             </div>
           ) : null}
@@ -297,7 +299,7 @@ export function OrderAlertBell() {
               <div className="flex items-center justify-between gap-3">
                 <span id={`${panelId}-sound`} className="flex items-center gap-1.5 text-xs font-semibold text-slate-700">
                   <Volume2 className="h-3.5 w-3.5 text-slate-400" />
-                  Sound
+                  {tx("Sound")}
                 </span>
                 <button
                   type="button"
@@ -322,7 +324,7 @@ export function OrderAlertBell() {
               {/* Volume */}
               <label className="block text-xs">
                 <span className="mb-1.5 flex items-center justify-between text-slate-600">
-                  <span className="font-medium">Volume</span>
+                  <span className="font-medium">{tx("Volume")}</span>
                   <span className="tabular-nums font-semibold text-slate-900">{Math.round(settings.volume * 100)}%</span>
                 </span>
                 <input
@@ -335,7 +337,7 @@ export function OrderAlertBell() {
                   aria-valuemin={0}
                   aria-valuemax={100}
                   aria-valuenow={Math.round(settings.volume * 100)}
-                  aria-label="Notification volume"
+                  aria-label={tx("Notification volume")}
                   onChange={(event) => setVolume(clampVolume(Number(event.target.value) / 100))}
                   className="h-1.5 w-full cursor-pointer appearance-none rounded-full bg-slate-200 accent-indigo-600 disabled:opacity-40"
                 />
@@ -344,7 +346,7 @@ export function OrderAlertBell() {
               {/* Browser Notifications */}
               <div className="rounded-lg border border-slate-200 bg-white p-2.5">
                 <p className="flex items-center justify-between text-[11px] font-medium text-slate-700">
-                  <span>Browser Notifications</span>
+                  <span>{tx("Browser Notifications")}</span>
                   <span className={cn(
                     "font-semibold",
                     permission === "granted" ? "text-emerald-600" : permission === "denied" ? "text-rose-600" : "text-slate-500",
@@ -361,7 +363,7 @@ export function OrderAlertBell() {
                     onClick={requestPermission}
                     className="mt-2 inline-flex h-7 w-full items-center justify-center rounded-md bg-slate-900 px-2 text-[10px] font-semibold text-white transition hover:bg-slate-800"
                   >
-                    Allow Notifications
+                    {tx("Allow Notifications")}
                   </button>
                 )}
               </div>

@@ -32,6 +32,7 @@ import {
   useTableSelection,
 } from "../../_components/table-selection";
 import { useInventoryWriter } from "../../inventory/_components/use-inventory-role";
+import { useI18n } from "@/lib/i18n/provider";
 
 const PAGE_SIZE = 20;
 
@@ -66,6 +67,7 @@ const STATUS_CONFIG: Record<
 };
 
 export function CouponsList() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
@@ -161,8 +163,8 @@ export function CouponsList() {
     <div className="space-y-5">
       {/* Page Header */}
       <AdminPageHeader
-        title="Coupons & Discounts"
-        description="Manage promotional codes, discount limits, and checkout voucher rules."
+        title={tx("Coupons & Discounts")}
+        description={tx("Manage promotional codes, discount limits, and checkout voucher rules.")}
         action={
           canWrite ? (
             <Link
@@ -173,11 +175,11 @@ export function CouponsList() {
               )}
             >
               <MaterialIcon name="add" className="text-[18px]" />
-              <span>New coupon</span>
+              <span>{tx("New coupon")}</span>
             </Link>
           ) : (
             <p className="text-xs sm:text-sm text-neutral-500">
-              View only. An editor can create coupons.
+              {tx("View only. An editor can create coupons.")}
             </p>
           )
         }
@@ -190,13 +192,13 @@ export function CouponsList() {
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <MaterialIcon name="confirmation_number" className="text-[18px]" />
             </span>
-            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">Total Codes</span>
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">{tx("Total Codes")}</span>
           </div>
           <div className="mt-2.5 flex items-baseline gap-1.5">
             <span className="text-xl font-bold tracking-tight text-neutral-900 dark:text-white sm:text-2xl">
               {state.total}
             </span>
-            <span className="text-xs text-neutral-400">coupons</span>
+            <span className="text-xs text-neutral-400">{tx("coupons")}</span>
           </div>
         </div>
 
@@ -205,13 +207,13 @@ export function CouponsList() {
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50">
               <MaterialIcon name="check_circle" className="text-[18px]" />
             </span>
-            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">Active Now</span>
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">{tx("Active Now")}</span>
           </div>
           <div className="mt-2.5 flex items-baseline gap-1.5">
             <span className="text-xl font-bold tracking-tight text-emerald-600 sm:text-2xl">
               {loading ? "—" : activeCount}
             </span>
-            <span className="text-xs text-neutral-400">on this page</span>
+            <span className="text-xs text-neutral-400">{tx("on this page")}</span>
           </div>
         </div>
 
@@ -220,13 +222,13 @@ export function CouponsList() {
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-indigo-50 text-indigo-600 dark:bg-indigo-950/50">
               <MaterialIcon name="redeem" className="text-[18px]" />
             </span>
-            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">Total Uses</span>
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">{tx("Total Uses")}</span>
           </div>
           <div className="mt-2.5 flex items-baseline gap-1.5">
             <span className="text-xl font-bold tracking-tight text-neutral-900 dark:text-white sm:text-2xl">
               {loading ? "—" : totalUses.toLocaleString("en-US")}
             </span>
-            <span className="text-xs text-neutral-400">redemptions</span>
+            <span className="text-xs text-neutral-400">{tx("redemptions")}</span>
           </div>
         </div>
 
@@ -235,13 +237,13 @@ export function CouponsList() {
             <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-amber-50 text-amber-600 dark:bg-amber-950/50">
               <MaterialIcon name="tune" className="text-[18px]" />
             </span>
-            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">Page Info</span>
+            <span className="text-xs font-medium text-neutral-500 dark:text-neutral-400">{tx("Page Info")}</span>
           </div>
           <div className="mt-2.5 flex items-baseline gap-1.5">
             <span className="text-xl font-bold tracking-tight text-neutral-900 dark:text-white sm:text-2xl">
               {page} / {state.pages || 1}
             </span>
-            <span className="text-xs text-neutral-400">pages</span>
+            <span className="text-xs text-neutral-400">{tx("pages")}</span>
           </div>
         </div>
       </div>
@@ -258,7 +260,7 @@ export function CouponsList() {
             <input
               value={q}
               onChange={(event) => replace({ q: event.target.value || null, page: null })}
-              placeholder="Search by coupon code (e.g. SUMMER20)..."
+              placeholder={tx("Search by coupon code (e.g. SUMMER20)...")}
               className={cn(
                 adminFieldClass,
                 "pl-9 pr-8 text-sm focus:border-primary focus:ring-primary/20"
@@ -269,7 +271,7 @@ export function CouponsList() {
                 type="button"
                 onClick={() => replace({ q: null, page: null })}
                 className="absolute right-2.5 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-600"
-                aria-label="Clear search"
+                aria-label={tx("Clear search")}
               >
                 <MaterialIcon name="close" className="text-[16px]" />
               </button>
@@ -288,7 +290,7 @@ export function CouponsList() {
                   : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70 dark:bg-neutral-800 dark:text-neutral-300"
               )}
             >
-              All
+              {tx("All")}
             </button>
             {(Object.keys(COUPON_STATUS_LABEL) as CouponStatus[]).map((item) => {
               const active = status === item;
@@ -345,11 +347,11 @@ export function CouponsList() {
           <div className="mx-auto mb-3 flex size-12 items-center justify-center rounded-full bg-primary/10 text-primary">
             <MaterialIcon name="sell" className="text-[24px]" />
           </div>
-          <h3 className="text-base font-semibold text-neutral-900 dark:text-white">No coupons found</h3>
+          <h3 className="text-base font-semibold text-neutral-900 dark:text-white">{tx("No coupons found")}</h3>
           <p className="mt-1 text-sm text-neutral-500">
             {q || status
-              ? "No voucher codes match your current search and filter criteria."
-              : "You haven't created any coupon codes yet."}
+              ? tx("No voucher codes match your current search and filter criteria.")
+              : tx("You haven't created any coupon codes yet.")}
           </p>
           {canWrite ? (
             <Link
@@ -357,7 +359,7 @@ export function CouponsList() {
               className={cn(adminButtonClass.primary, "mt-4 gap-2 bg-primary hover:bg-primary/90 text-white")}
             >
               <MaterialIcon name="add" className="text-[18px]" />
-              <span>Create first coupon</span>
+              <span>{tx("Create first coupon")}</span>
             </Link>
           ) : null}
         </div>
@@ -374,16 +376,16 @@ export function CouponsList() {
                       checked={selection.allSelected}
                       indeterminate={selection.someSelected}
                       onChange={selection.toggleAll}
-                      label="Select all coupons"
+                      label={tx("Select all coupons")}
                     />
                   </th>
                   <th className="w-11 px-2 py-3.5 text-center">#</th>
-                  <th className="px-5 py-3.5">Code & Type</th>
-                  <th className="px-4 py-3.5">Discount Details</th>
-                  <th className="px-4 py-3.5">Usage / Limits</th>
-                  <th className="px-4 py-3.5">Schedule</th>
-                  <th className="px-4 py-3.5 text-center">Status</th>
-                  <th className="px-5 py-3.5 text-right">Actions</th>
+                  <th className="px-5 py-3.5">{tx("Code & Type")}</th>
+                  <th className="px-4 py-3.5">{tx("Discount Details")}</th>
+                  <th className="px-4 py-3.5">{tx("Usage / Limits")}</th>
+                  <th className="px-4 py-3.5">{tx("Schedule")}</th>
+                  <th className="px-4 py-3.5 text-center">{tx("Status")}</th>
+                  <th className="px-5 py-3.5 text-right">{tx("Actions")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-neutral-100 dark:divide-white/5">
@@ -428,7 +430,7 @@ export function CouponsList() {
                           <button
                             type="button"
                             onClick={() => handleCopy(coupon.code)}
-                            title="Copy code"
+                            title={tx("Copy code")}
                             className="text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200 cursor-pointer"
                           >
                             <MaterialIcon
@@ -447,7 +449,7 @@ export function CouponsList() {
                           {coupon.freeDelivery ? (
                             <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
                               <MaterialIcon name="local_shipping" className="text-[12px]" />
-                              Free Ship
+                              {tx("Free Ship")}
                             </span>
                           ) : null}
                         </div>
@@ -457,17 +459,17 @@ export function CouponsList() {
                       <td className="px-4 py-4 align-top text-xs leading-relaxed text-neutral-600 dark:text-neutral-300">
                         {coupon.minOrderAmount > 0 ? (
                           <div className="flex items-center gap-1">
-                            <span className="text-neutral-400 font-medium">Min Order:</span>
+                            <span className="text-neutral-400 font-medium">{tx("Min Order:")}</span>
                             <span className="font-semibold text-neutral-800 dark:text-neutral-200">
                               ৳{coupon.minOrderAmount.toLocaleString("en-US")}
                             </span>
                           </div>
                         ) : (
-                          <span className="text-neutral-400">No minimum order</span>
+                          <span className="text-neutral-400">{tx("No minimum order")}</span>
                         )}
                         {coupon.maxDiscount != null ? (
                           <div className="mt-0.5 flex items-center gap-1">
-                            <span className="text-neutral-400 font-medium">Max Cap:</span>
+                            <span className="text-neutral-400 font-medium">{tx("Max Cap:")}</span>
                             <span className="font-semibold text-neutral-800 dark:text-neutral-200">
                               ৳{coupon.maxDiscount.toLocaleString("en-US")}
                             </span>
@@ -475,7 +477,7 @@ export function CouponsList() {
                         ) : null}
                         {coupon.firstOrderOnly ? (
                           <span className="mt-1 inline-block rounded bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700">
-                            1st order only
+                            {tx("1st order only")}
                           </span>
                         ) : null}
                       </td>
@@ -483,7 +485,7 @@ export function CouponsList() {
                       {/* Usage & Limits */}
                       <td className="px-4 py-4 align-top">
                         <div className="text-xs font-semibold text-neutral-800 dark:text-neutral-200">
-                          {formatCouponLimit(coupon)} uses
+                          {formatCouponLimit(coupon)} {tx("uses")}
                         </div>
                         {hasUsageLimit ? (
                           <div className="mt-1.5 w-24 overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
@@ -500,22 +502,22 @@ export function CouponsList() {
                             />
                           </div>
                         ) : (
-                          <span className="mt-0.5 block text-[11px] text-neutral-400">Unlimited quota</span>
+                          <span className="mt-0.5 block text-[11px] text-neutral-400">{tx("Unlimited quota")}</span>
                         )}
                       </td>
 
                       {/* Schedule */}
                       <td className="px-4 py-4 align-top text-xs text-neutral-500 dark:text-neutral-400">
                         <div>
-                          <span className="text-neutral-400">From: </span>
+                          <span className="text-neutral-400">{tx("From:")} </span>
                           <span className="font-medium text-neutral-700 dark:text-neutral-300">
-                            {coupon.startsAt ? formatDhakaDateTime(coupon.startsAt) : "Immediate"}
+                            {coupon.startsAt ? formatDhakaDateTime(coupon.startsAt) : tx("Immediate")}
                           </span>
                         </div>
                         <div className="mt-0.5">
-                          <span className="text-neutral-400">To: </span>
+                          <span className="text-neutral-400">{tx("To:")} </span>
                           <span className="font-medium text-neutral-700 dark:text-neutral-300">
-                            {coupon.endsAt ? formatDhakaDateTime(coupon.endsAt) : "No expiry"}
+                            {coupon.endsAt ? formatDhakaDateTime(coupon.endsAt) : tx("No expiry")}
                           </span>
                         </div>
                       </td>
@@ -539,10 +541,10 @@ export function CouponsList() {
                           <Link
                             href={`/admin/coupons/${coupon.id}#redemptions`}
                             className={cn(adminButtonClass.secondary, "h-8 px-2.5 text-xs")}
-                            title="View redemptions"
+                            title={tx("View redemptions")}
                           >
                             <MaterialIcon name="history" className="text-[16px]" />
-                            <span>History</span>
+                            <span>{tx("History")}</span>
                           </Link>
                           {canWrite ? (
                             <button
@@ -560,9 +562,9 @@ export function CouponsList() {
                               {busyId === coupon.id ? (
                                 <span className="inline-block size-3.5 animate-spin rounded-full border-2 border-neutral-400 border-t-transparent" />
                               ) : coupon.isActive ? (
-                                "Deactivate"
+                                tx("Deactivate")
                               ) : (
-                                "Activate"
+                                tx("Activate")
                               )}
                             </button>
                           ) : null}
@@ -572,7 +574,7 @@ export function CouponsList() {
                               adminButtonClass.secondary,
                               "h-8 px-2.5 text-xs text-neutral-500 hover:text-neutral-900"
                             )}
-                            title="Edit settings"
+                            title={tx("Edit settings")}
                           >
                             <MaterialIcon name="edit" className="text-[16px]" />
                           </Link>
@@ -608,7 +610,7 @@ export function CouponsList() {
                         <button
                           type="button"
                           onClick={() => handleCopy(coupon.code)}
-                          title="Copy code"
+                          title={tx("Copy code")}
                           className="text-neutral-400 hover:text-neutral-700"
                         >
                           <MaterialIcon
@@ -627,7 +629,7 @@ export function CouponsList() {
                         {coupon.freeDelivery ? (
                           <span className="inline-flex items-center gap-1 rounded-md bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-700">
                             <MaterialIcon name="local_shipping" className="text-[12px]" />
-                            Free Delivery
+                            {tx("Free Delivery")}
                           </span>
                         ) : null}
                       </div>
@@ -646,14 +648,14 @@ export function CouponsList() {
 
                   <div className="grid grid-cols-2 gap-2 text-xs text-neutral-600 dark:text-neutral-400 rounded-lg bg-neutral-50 p-2.5 dark:bg-neutral-800/40">
                     <div>
-                      <span className="text-neutral-400 block">Min Order / Cap</span>
+                      <span className="text-neutral-400 block">{tx("Min Order / Cap")}</span>
                       <span className="font-medium text-neutral-800 dark:text-neutral-200">
-                        {coupon.minOrderAmount > 0 ? `৳${coupon.minOrderAmount.toLocaleString("en-US")}` : "No min"}
+                        {coupon.minOrderAmount > 0 ? `৳${coupon.minOrderAmount.toLocaleString("en-US")}` : tx("No min")}
                         {coupon.maxDiscount != null ? ` · Max ৳${coupon.maxDiscount.toLocaleString("en-US")}` : ""}
                       </span>
                     </div>
                     <div>
-                      <span className="text-neutral-400 block">Used Count</span>
+                      <span className="text-neutral-400 block">{tx("Used Count")}</span>
                       <span className="font-medium text-neutral-800 dark:text-neutral-200">
                         {formatCouponLimit(coupon)}
                       </span>
@@ -663,7 +665,7 @@ export function CouponsList() {
                   {hasUsageLimit ? (
                     <div className="space-y-1">
                       <div className="flex justify-between text-[11px] text-neutral-400">
-                        <span>Usage limit</span>
+                        <span>{tx("Usage limit")}</span>
                         <span>{usagePercent}%</span>
                       </div>
                       <div className="h-1.5 w-full overflow-hidden rounded-full bg-neutral-100 dark:bg-neutral-800">
@@ -677,15 +679,15 @@ export function CouponsList() {
 
                   <div className="flex items-center justify-between gap-2 pt-1 border-t border-neutral-100 dark:border-white/5">
                     <span className="text-[11px] text-neutral-400 truncate">
-                      {coupon.startsAt ? formatDhakaDateTime(coupon.startsAt).split(" ")[0] : "Now"} –{" "}
-                      {coupon.endsAt ? formatDhakaDateTime(coupon.endsAt).split(" ")[0] : "No end"}
+                      {coupon.startsAt ? formatDhakaDateTime(coupon.startsAt).split(" ")[0] : tx("Now")} –{" "}
+                      {coupon.endsAt ? formatDhakaDateTime(coupon.endsAt).split(" ")[0] : tx("No end")}
                     </span>
                     <div className="flex items-center gap-1.5 shrink-0">
                       <Link
                         href={`/admin/coupons/${coupon.id}#redemptions`}
                         className={cn(adminButtonClass.secondary, "h-7 px-2 text-xs")}
                       >
-                        History
+                        {tx("History")}
                       </Link>
                       {canWrite ? (
                         <button
@@ -698,14 +700,14 @@ export function CouponsList() {
                             coupon.isActive ? "text-neutral-700" : "text-emerald-700"
                           )}
                         >
-                          {busyId === coupon.id ? "..." : coupon.isActive ? "Deactivate" : "Activate"}
+                          {busyId === coupon.id ? "..." : coupon.isActive ? tx("Deactivate") : tx("Activate")}
                         </button>
                       ) : null}
                       <Link
                         href={`/admin/coupons/${coupon.id}`}
                         className={cn(adminButtonClass.secondary, "h-7 px-2 text-xs")}
                       >
-                        Edit
+                        {tx("Edit")}
                       </Link>
                     </div>
                   </div>

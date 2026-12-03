@@ -21,6 +21,7 @@ import {
   useBlogNav,
   useReturnFocus,
 } from "./blog-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -51,6 +52,7 @@ function draftFrom(related: BlogRelated): Draft {
 }
 
 export function BlogRelatedEditor() {
+  const { tx } = useI18n();
   const [related, setRelated] = useState<BlogRelated | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -104,13 +106,13 @@ export function BlogRelatedEditor() {
       <div className="min-w-0 space-y-4">
         <BlogHeader
           sectionId="related"
-          title="Related"
-          description="Contents, mentioned products, and more to read."
+          title={tx("Related")}
+          description={tx("Contents, mentioned products, and more to read.")}
           editLabel="Edit related"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the related labels…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the related labels…")}</p>
       </div>
     );
   }
@@ -121,20 +123,20 @@ export function BlogRelatedEditor() {
     <div className="min-w-0 space-y-4">
       <BlogHeader
         sectionId="related"
-        title="Related"
-        description="Contents, mentioned products, and more to read."
+        title={tx("Related")}
+        description={tx("Contents, mentioned products, and more to read.")}
         editLabel="Edit related"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <BlogCard
         headingId="blog-related-card"
-        title="Related"
+        title={tx("Related")}
         description={
           related.isActive === false
             ? "Hidden on the article page."
@@ -145,9 +147,9 @@ export function BlogRelatedEditor() {
         active={related.isActive !== false}
       >
         <div className="space-y-4 rounded-2xl bg-white p-4 ring-1 ring-neutral-200">
-          <Block label="Contents" title={related.tocTitle} />
+          <Block label={tx("Contents")} title={related.tocTitle} />
           <Block
-            label="Products"
+            label={tx("Products")}
             title={related.productsTitle}
             subtitle={related.productsSubtitle}
             extra={[
@@ -159,7 +161,7 @@ export function BlogRelatedEditor() {
               .join(" · ")}
           />
           <Block
-            label="More to read"
+            label={tx("More to read")}
             title={related.postsTitle}
             subtitle={related.postsSubtitle}
             extra={related.postsLinkLabel}
@@ -213,6 +215,7 @@ function RelatedForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(related);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -236,8 +239,8 @@ function RelatedForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <BlogModal
         titleId="blog-related-modal-title"
-        title="Edit related"
-        description="Labels around an article. The products and articles themselves come from each post."
+        title={tx("Edit related")}
+        description={tx("Labels around an article. The products and articles themselves come from each post.")}
         size="lg"
         saving={saving}
         onClose={onClose}
@@ -249,28 +252,27 @@ function RelatedForm({
           onChange={(isActive) => setDraft({ ...draft, isActive })}
         />
         <p className="text-sm text-neutral-500">
-          Turning this off hides the contents list, the mentioned products, and
-          more articles.
+          {tx("Turning this off hides the contents list, the mentioned products, and more articles.")}
         </p>
         <Labeled
           id={`${formId}-toc`}
-          label="Contents title"
+          label={tx("Contents title")}
           value={draft.tocTitle}
           onChange={(tocTitle) => setDraft({ ...draft, tocTitle })}
         />
         <section className="space-y-3 border-t border-neutral-100 pt-5">
           <h3 className="text-sm font-semibold text-neutral-950">
-            Mentioned products
+            {tx("Mentioned products")}
           </h3>
           <Labeled
             id={`${formId}-products-title`}
-            label="Title"
+            label={tx("Title")}
             value={draft.productsTitle}
             onChange={(productsTitle) => setDraft({ ...draft, productsTitle })}
           />
           <Labeled
             id={`${formId}-products-subtitle`}
-            label="Subtitle"
+            label={tx("Subtitle")}
             value={draft.productsSubtitle}
             multiline
             onChange={(productsSubtitle) =>
@@ -280,7 +282,7 @@ function RelatedForm({
           <div className="grid gap-3 sm:grid-cols-3">
             <Labeled
               id={`${formId}-soon`}
-              label="Coming soon"
+              label={tx("Coming soon")}
               value={draft.comingSoonLabel}
               onChange={(comingSoonLabel) =>
                 setDraft({ ...draft, comingSoonLabel })
@@ -288,13 +290,13 @@ function RelatedForm({
             />
             <Labeled
               id={`${formId}-view`}
-              label="In stock"
+              label={tx("In stock")}
               value={draft.viewLabel}
               onChange={(viewLabel) => setDraft({ ...draft, viewLabel })}
             />
             <Labeled
               id={`${formId}-details`}
-              label="Coming soon button"
+              label={tx("Coming soon button")}
               value={draft.detailsLabel}
               onChange={(detailsLabel) => setDraft({ ...draft, detailsLabel })}
             />
@@ -302,18 +304,18 @@ function RelatedForm({
         </section>
         <section className="space-y-3 border-t border-neutral-100 pt-5">
           <h3 className="text-sm font-semibold text-neutral-950">
-            More to read
+            {tx("More to read")}
           </h3>
           <Labeled
             id={`${formId}-posts-title`}
-            label="Title"
+            label={tx("Title")}
             value={draft.postsTitle}
             onChange={(postsTitle) => setDraft({ ...draft, postsTitle })}
           />
           <div className="grid gap-3 sm:grid-cols-2">
             <Labeled
               id={`${formId}-posts-subtitle`}
-              label="Subtitle"
+              label={tx("Subtitle")}
               value={draft.postsSubtitle}
               onChange={(postsSubtitle) =>
                 setDraft({ ...draft, postsSubtitle })
@@ -321,7 +323,7 @@ function RelatedForm({
             />
             <Labeled
               id={`${formId}-posts-link`}
-              label="All articles link"
+              label={tx("All articles link")}
               value={draft.postsLinkLabel}
               onChange={(postsLinkLabel) =>
                 setDraft({ ...draft, postsLinkLabel })

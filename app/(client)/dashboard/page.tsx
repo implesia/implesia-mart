@@ -8,6 +8,7 @@ import {
   getCustomerNotifications,
   getCustomerOrders,
   markCustomerNotificationRead,
+  sendCustomerEmailVerification,
   type CustomerDashboardStats,
   type CustomerNotificationItem,
   type CustomerOrderSummary,
@@ -27,8 +28,10 @@ import {
   DashboardOrderStatusBadge,
   formatBanglaDate,
 } from "./_components/dashboard-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 export default function DashboardOverviewPage() {
+  const { tx } = useI18n();
   const { customer } = useCustomerAuth();
   const [stats, setStats] = useState<CustomerDashboardStats | null>(null);
   const [recentOrders, setRecentOrders] = useState<CustomerOrderSummary[]>([]);
@@ -37,6 +40,8 @@ export default function DashboardOverviewPage() {
   );
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [verifyBusy, setVerifyBusy] = useState(false);
+  const [verifyNotice, setVerifyNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -95,47 +100,129 @@ export default function DashboardOverviewPage() {
     }
   }
 
+  async function handleSendVerification() {
+    setVerifyBusy(true);
+    setVerifyNotice(null);
+    try {
+      const res = await sendCustomerEmailVerification();
+      setVerifyNotice(
+        res.alreadyVerified
+          ? tx("আপনার ইমেইল ইতিমধ্যে যাচাই করা আছে।")
+          : tx("আপনার ইমেইলে ভেরিফিকেশন লিংক পাঠানো হয়েছে। ইনবক্স চেক করুন।"),
+      );
+    } catch {
+      setVerifyNotice(tx("ভেরিফিকেশন লিংক পাঠানো যায়নি। কিছুক্ষণ পর চেষ্টা করুন।"));
+    } finally {
+      setVerifyBusy(false);
+    }
+  }
+
+  const hasEmail = Boolean(customer?.email);
+  const emailVerified = Boolean(customer?.emailVerifiedAt);
+
   return (
     <div className="space-y-6">
+      {/* Email-on-file / verification security banner */}
+      {customer && !hasEmail ? (
+        <div
+          role="region"
+          aria-label={tx("ইমেইল যুক্ত করুন")}
+          className="flex flex-col justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 p-4 sm:flex-row sm:items-center dark:border-amber-800/50 dark:bg-amber-950/30"
+        >
+          <div className="flex items-start gap-3">
+            <MaterialIcon
+              name="mail"
+              className="mt-0.5 shrink-0 text-[22px] text-amber-700 dark:text-amber-400"
+            />
+            <div className="text-xs leading-relaxed text-amber-950 dark:text-amber-100">
+              <p className="font-bold">
+                {tx("অ্যাকাউন্টে ইমেইল যুক্ত করুন")}
+              </p>
+              <p className="mt-0.5 text-amber-900/90 dark:text-amber-200/90">
+                {tx(
+                  "ইমেইল যুক্ত না থাকলে পাসওয়ার্ড ভুলে গেলে নিজে রিসেট করা যাবে না (হোয়াটসঅ্যাপ বা ফোনে সাপোর্টে যোগাযোগ করতে হবে)।",
+                )}
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/dashboard/profile"
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-amber-900 px-3.5 text-xs font-semibold text-white transition hover:bg-amber-800 dark:bg-amber-500 dark:text-neutral-950 dark:hover:bg-amber-400"
+          >
+            {tx("ইমেইল যুক্ত করুন")}
+          </Link>
+        </div>
+      ) : customer && hasEmail && !emailVerified ? (
+        <div
+          role="region"
+          aria-label={tx("ইমেইল যাচাই করুন")}
+          className="flex flex-col justify-between gap-3 rounded-2xl border border-sky-200 bg-sky-50/90 p-4 sm:flex-row sm:items-center dark:border-sky-800/50 dark:bg-sky-950/30"
+        >
+          <div className="flex items-start gap-3">
+            <MaterialIcon
+              name="mark_email_unread"
+              className="mt-0.5 shrink-0 text-[22px] text-sky-700 dark:text-sky-400"
+            />
+            <div className="text-xs leading-relaxed text-sky-950 dark:text-sky-100">
+              <p className="font-bold">
+                {tx("আপনার ইমেইল যাচাই করা বাকি আছে")} ({customer.email})
+              </p>
+              <p className="mt-0.5 text-sky-900/90 dark:text-sky-200/90">
+                {verifyNotice ??
+                  tx("ইমেইল যাচাই করে নিলে পাসওয়ার্ড রিকভারি ও গুরুত্বপূর্ণ বিজ্ঞপ্তি নিশ্চিত থাকবে।")}
+              </p>
+            </div>
+          </div>
+          <button
+            type="button"
+            disabled={verifyBusy}
+            onClick={() => void handleSendVerification()}
+            className="inline-flex h-9 shrink-0 items-center justify-center rounded-xl bg-sky-900 px-3.5 text-xs font-semibold text-white transition hover:bg-sky-800 disabled:opacity-60 dark:bg-sky-500 dark:text-neutral-950"
+          >
+            {verifyBusy ? tx("পাঠানো হচ্ছে...") : tx("ভেরিফিকেশন লিংক পাঠান")}
+          </button>
+        </div>
+      ) : null}
+
       {/* 5 Crisp Admin-Style KPI Cards */}
       <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 xl:grid-cols-5">
         <DashboardKpiCard
-          label="মোট অর্ডার"
+          label={tx("মোট অর্ডার")}
           value={totalOrdersCount}
-          hint="সর্বমোট অর্ডার সংখ্যা"
+          hint={tx("সর্বমোট অর্ডার সংখ্যা")}
           icon="receipt_long"
           tone="neutral"
           loading={loading}
         />
         <DashboardKpiCard
-          label="চলতি / প্রসেসিং"
+          label={tx("চলতি / প্রসেসিং")}
           value={activeOrdersCount}
-          hint="প্যাকিং বা ডেলিভারির পথে"
+          hint={tx("প্যাকিং বা ডেলিভারির পথে")}
           icon="local_shipping"
           tone="sky"
           loading={loading}
         />
         <DashboardKpiCard
-          label="সফল ডেলিভারি"
+          label={tx("সফল ডেলিভারি")}
           value={deliveredOrdersCount}
-          hint="হাতে পৌঁছেছে"
+          hint={tx("হাতে পৌঁছেছে")}
           icon="check_circle"
           tone="emerald"
           loading={loading}
         />
         <DashboardKpiCard
-          label="কেনা প্রোডাক্ট"
+          label={tx("কেনা প্রোডাক্ট")}
           value={totalProductsPurchased}
-          hint="মোট কেনা পিস"
+          hint={tx("মোট কেনা পিস")}
           icon="shopping_bag"
           tone="amber"
           loading={loading}
         />
         <div className="col-span-2 sm:col-span-1">
           <DashboardKpiCard
-            label="সর্বমোট খরচ"
+            label={tx("সর্বমোট খরচ")}
             value={formatCartMoney(totalSpent)}
-            hint="মোট সফল ও চলতি ক্রয়"
+            hint={tx("মোট সফল ও চলতি ক্রয়")}
             icon="payments"
             tone="teal"
             loading={loading}
@@ -154,10 +241,10 @@ export default function DashboardOverviewPage() {
               </span>
               <div>
                 <h2 className="text-sm font-bold text-neutral-950 dark:text-white">
-                  সাম্প্রতিক অর্ডারসমূহ
+                  {tx("সাম্প্রতিক অর্ডারসমূহ")}
                 </h2>
                 <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                  আপনার সর্বশেষ ৫টি অর্ডারের অবস্থা ও ট্র্যাকিং
+                  {tx("আপনার সর্বশেষ ৫টি অর্ডারের অবস্থা ও ট্র্যাকিং")}
                 </p>
               </div>
             </div>
@@ -166,7 +253,7 @@ export default function DashboardOverviewPage() {
               href="/dashboard/orders"
               className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
             >
-              <span>সব দেখুন</span>
+              <span>{tx("সব দেখুন")}</span>
               <MaterialIcon name="arrow_forward" className="text-[15px]" />
             </Link>
           </div>
@@ -190,17 +277,17 @@ export default function DashboardOverviewPage() {
                 <MaterialIcon name="shopping_bag" className="text-[26px]" />
               </span>
               <p className="mt-3 text-sm font-bold text-neutral-800 dark:text-neutral-200">
-                এখনও কোনো অর্ডার করেননি
+                {tx("এখনও কোনো অর্ডার করেননি")}
               </p>
               <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                আমাদের সেরা অফার ও পণ্যগুলো দেখতে শপিং শুরু করুন।
+                {tx("আমাদের সেরা অফার ও পণ্যগুলো দেখতে শপিং শুরু করুন।")}
               </p>
               <Link
                 href="/products"
                 className="mt-4 inline-flex items-center gap-1.5 rounded-xl bg-emerald-700 px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-emerald-800"
               >
                 <MaterialIcon name="storefront" className="text-[16px]" />
-                <span>পণ্য দেখুন</span>
+                <span>{tx("পণ্য দেখুন")}</span>
               </Link>
             </div>
           ) : (
@@ -208,11 +295,11 @@ export default function DashboardOverviewPage() {
               <table className="w-full text-left text-xs">
                 <thead>
                   <tr className="border-b border-neutral-100 text-[11px] font-semibold text-neutral-400 dark:border-white/10 dark:text-neutral-500">
-                    <th className="py-2.5 pr-3">অর্ডার</th>
-                    <th className="py-2.5 pr-3">আইটেম</th>
-                    <th className="py-2.5 pr-3">মোট</th>
-                    <th className="py-2.5 pr-3">স্ট্যাটাস</th>
-                    <th className="py-2.5 text-right">অ্যাকশন</th>
+                    <th className="py-2.5 pr-3">{tx("অর্ডার")}</th>
+                    <th className="py-2.5 pr-3">{tx("আইটেম")}</th>
+                    <th className="py-2.5 pr-3">{tx("মোট")}</th>
+                    <th className="py-2.5 pr-3">{tx("স্ট্যাটাস")}</th>
+                    <th className="py-2.5 text-right">{tx("অ্যাকশন")}</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-neutral-100 dark:divide-white/5">
@@ -250,7 +337,7 @@ export default function DashboardOverviewPage() {
                               {order.firstItemTitle || `${order.itemsCount}টি আইটেম`}
                             </p>
                             <p className="text-[10px] text-neutral-400 uppercase">
-                              {order.paymentMethod || "COD"} · {order.itemsCount} পিস
+                              {order.paymentMethod || "COD"} · {order.itemsCount} {tx("পিস")}
                             </p>
                           </div>
                         </div>
@@ -271,14 +358,14 @@ export default function DashboardOverviewPage() {
                               name="local_shipping"
                               className="text-[13px]"
                             />
-                            <span>ট্র্যাক</span>
+                            <span>{tx("ট্র্যাক")}</span>
                           </Link>
                           <Link
                             href={`/dashboard/orders?order=${encodeURIComponent(order.number)}`}
                             className="inline-flex items-center gap-0.5 text-[11px] font-semibold text-neutral-500 hover:text-neutral-900 dark:text-neutral-400 dark:hover:text-white"
-                            title="অর্ডারের বিস্তারিত"
+                            title={tx("অর্ডারের বিস্তারিত")}
                           >
-                            <span>বিস্তারিত</span>
+                            <span>{tx("বিস্তারিত")}</span>
                             <MaterialIcon
                               name="chevron_right"
                               className="text-[14px]"
@@ -306,7 +393,7 @@ export default function DashboardOverviewPage() {
                 <div>
                   <div className="flex items-center gap-2">
                     <h2 className="text-sm font-bold text-neutral-950 dark:text-white">
-                      অপঠিত নোটিফিকেশন
+                      {tx("অপঠিত নোটিফিকেশন")}
                     </h2>
                     {unreadNotifications.length > 0 ? (
                       <span className="rounded-full bg-rose-100 px-2 py-0.5 text-[10px] font-bold text-rose-700 tabular-nums dark:bg-rose-950/60 dark:text-rose-300">
@@ -315,7 +402,7 @@ export default function DashboardOverviewPage() {
                     ) : null}
                   </div>
                   <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                    অর্ডার ও ডেলিভারি সংক্রান্ত সর্বশেষ আপডেট
+                    {tx("অর্ডার ও ডেলিভারি সংক্রান্ত সর্বশেষ আপডেট")}
                   </p>
                 </div>
               </div>
@@ -323,7 +410,7 @@ export default function DashboardOverviewPage() {
                 href="/dashboard/notifications"
                 className="inline-flex shrink-0 items-center gap-1 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
               >
-                <span>সব দেখুন</span>
+                <span>{tx("সব দেখুন")}</span>
               </Link>
             </div>
 
@@ -339,10 +426,10 @@ export default function DashboardOverviewPage() {
                   className="text-[24px] text-emerald-600/80 dark:text-emerald-400"
                 />
                 <p className="mt-1.5 text-xs font-semibold text-neutral-700 dark:text-neutral-200">
-                  কোনো নতুন নোটিফিকেশন নেই
+                  {tx("কোনো নতুন নোটিফিকেশন নেই")}
                 </p>
                 <p className="mt-0.5 text-[11px] text-neutral-500 dark:text-neutral-400">
-                  অর্ডার আপডেট এলেই এখানে দেখা যাবে।
+                  {tx("অর্ডার আপডেট এলেই এখানে দেখা যাবে।")}
                 </p>
               </div>
             ) : (
@@ -395,10 +482,10 @@ export default function DashboardOverviewPage() {
                 </span>
                 <div>
                   <h2 className="text-sm font-bold text-neutral-950 dark:text-white">
-                    ডিফল্ট ডেলিভারি ঠিকানা
+                    {tx("ডিফল্ট ডেলিভারি ঠিকানা")}
                   </h2>
                   <p className="text-[11px] text-neutral-500 dark:text-neutral-400">
-                    চেকআউটে স্বয়ংক্রিয় ব্যবহারের জন্য
+                    {tx("চেকআউটে স্বয়ংক্রিয় ব্যবহারের জন্য")}
                   </p>
                 </div>
               </div>
@@ -407,7 +494,7 @@ export default function DashboardOverviewPage() {
                 className="inline-flex shrink-0 items-center gap-1 rounded-lg border border-neutral-200 px-2.5 py-1.5 text-[11px] font-semibold text-neutral-800 transition-colors hover:bg-neutral-50 dark:border-white/10 dark:text-neutral-200 dark:hover:bg-white/10"
               >
                 <MaterialIcon name="edit" className="text-[14px]" />
-                <span>এডিট</span>
+                <span>{tx("এডিট")}</span>
               </Link>
             </div>
 
@@ -434,14 +521,14 @@ export default function DashboardOverviewPage() {
               ) : (
                 <div className="py-3 text-center">
                   <p className="text-neutral-500 dark:text-neutral-400">
-                    এখনও কোনো ডেলিভারি ঠিকানা সংরক্ষণ করা হয়নি।
+                    {tx("এখনও কোনো ডেলিভারি ঠিকানা সংরক্ষণ করা হয়নি।")}
                   </p>
                   <Link
                     href="/dashboard/address"
                     className="mt-2 inline-flex items-center gap-1 text-xs font-bold text-emerald-700 hover:underline dark:text-emerald-400"
                   >
                     <MaterialIcon name="add_location_alt" className="text-[15px]" />
-                    <span>এখনই ঠিকানা যোগ করুন</span>
+                    <span>{tx("এখনই ঠিকানা যোগ করুন")}</span>
                   </Link>
                 </div>
               )}

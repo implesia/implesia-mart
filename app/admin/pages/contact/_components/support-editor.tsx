@@ -26,6 +26,7 @@ import {
   VisibilitySwitch,
   useReturnFocus,
 } from "./contact-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = ContactSupport;
 
@@ -65,6 +66,7 @@ function draftFrom(support: ContactSupport): Draft {
 }
 
 export function ContactSupportEditor() {
+  const { tx } = useI18n();
   const [support, setSupport] = useState<ContactSupport | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -130,14 +132,14 @@ export function ContactSupportEditor() {
       <div className="min-w-0 space-y-4">
         <ContactHeader
           sectionId="support"
-          title="Support"
-          description="Support hours and quick links."
+          title={tx("Support")}
+          description={tx("Support hours and quick links.")}
           editLabel="Edit support"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
         <p className="text-sm text-neutral-600">
-          {loadError || "Loading support…"}
+          {loadError || tx("Loading support…")}
         </p>
       </div>
     );
@@ -147,20 +149,20 @@ export function ContactSupportEditor() {
     <div className="min-w-0 space-y-4">
       <ContactHeader
         sectionId="support"
-        title="Support"
-        description="Support hours and quick links."
+        title={tx("Support")}
+        description={tx("Support hours and quick links.")}
         editLabel="Edit support"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <ContactCard
         headingId="contact-support-card"
-        title="Support"
+        title={tx("Support")}
         description={
           support.isActive === false
             ? "Hidden on the contact page."
@@ -185,6 +187,7 @@ export function ContactSupportEditor() {
 }
 
 function SupportPreview({ support }: { support: ContactSupport }) {
+  const { tx } = useI18n();
   return (
     <div className="grid gap-4 lg:grid-cols-2">
       <div>
@@ -194,15 +197,15 @@ function SupportPreview({ support }: { support: ContactSupport }) {
           </span>
           <div className="min-w-0">
             <p className="text-sm font-semibold text-neutral-950">
-              {support.title.trim() || "Title"}
+              {support.title.trim() || tx("Title")}
             </p>
             <p className="text-xs text-neutral-500">
-              {support.subtitle.trim() || "Subtitle"}
+              {support.subtitle.trim() || tx("Subtitle")}
             </p>
           </div>
         </div>
         {support.hours.length === 0 ? (
-          <p className="mt-3 text-sm text-neutral-500">No hours yet</p>
+          <p className="mt-3 text-sm text-neutral-500">{tx("No hours yet")}</p>
         ) : (
           <ul className="mt-3 space-y-2">
             {support.hours.map((hour) => (
@@ -214,11 +217,11 @@ function SupportPreview({ support }: { support: ContactSupport }) {
                 )}
               >
                 <span className="font-medium text-neutral-950">
-                  {hour.label || "Day"}
+                  {hour.label || tx("Day")}
                   {hour.isActive === false ? " · Hidden" : ""}
                 </span>
                 <span className="text-right text-neutral-600">
-                  {hour.value || "Hours"}
+                  {hour.value || tx("Hours")}
                 </span>
               </li>
             ))}
@@ -226,7 +229,7 @@ function SupportPreview({ support }: { support: ContactSupport }) {
         )}
       </div>
       {support.quickLinks.length === 0 ? (
-        <p className="text-sm text-neutral-500">No links yet</p>
+        <p className="text-sm text-neutral-500">{tx("No links yet")}</p>
       ) : (
         <ul className="space-y-2">
           {support.quickLinks.map((link) => (
@@ -241,7 +244,7 @@ function SupportPreview({ support }: { support: ContactSupport }) {
                 <MaterialIcon name={link.icon || "help"} className="text-[16px]" />
               </span>
               <span className="text-sm font-medium text-neutral-950">
-                {link.label || "Link"}
+                {link.label || tx("Link")}
                 {link.isActive === false ? " · Hidden" : ""}
               </span>
             </li>
@@ -261,6 +264,7 @@ function SupportForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(support);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -313,8 +317,8 @@ function SupportForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <ContactModal
         titleId="contact-support-drawer-title"
-        title="Edit support"
-        description="Update the hours and the links under the contact form."
+        title={tx("Edit support")}
+        description={tx("Update the hours and the links under the contact form.")}
         size="lg"
         saving={saving}
         onClose={onClose}
@@ -326,12 +330,12 @@ function SupportForm({
         />
         <section aria-labelledby={`${formId}-content`}>
           <h3 id={`${formId}-content`} className="text-sm font-semibold text-neutral-950">
-            Content
+            {tx("Content")}
           </h3>
           <div className="mt-3 grid gap-3">
             <div>
               <FieldLabel htmlFor={`${formId}-title`}>
-                Title <span className="text-red-700">*</span>
+                {tx("Title")} <span className="text-red-700">*</span>
               </FieldLabel>
               <input
                 id={`${formId}-title`}
@@ -346,7 +350,7 @@ function SupportForm({
               {titleError ? <FieldError message={titleError} /> : null}
             </div>
             <div>
-              <FieldLabel htmlFor={`${formId}-subtitle`}>Subtitle</FieldLabel>
+              <FieldLabel htmlFor={`${formId}-subtitle`}>{tx("Subtitle")}</FieldLabel>
               <input
                 id={`${formId}-subtitle`}
                 value={draft.subtitle}
@@ -360,7 +364,7 @@ function SupportForm({
         </section>
         <ListSection
           id={`${formId}-hours`}
-          title="Hours"
+          title={tx("Hours")}
           body="One row for each part of the week."
           action="Add hours"
           error={hourError}
@@ -391,10 +395,10 @@ function SupportForm({
               <div className="grid gap-3 sm:grid-cols-2">
                 <Labeled
                   id={`${formId}-${hour.id}-label`}
-                  label="Day"
+                  label={tx("Day")}
                   required
                   value={hour.label}
-                  placeholder="Saturday – Thursday"
+                  placeholder={tx("Saturday – Thursday")}
                   invalid={Boolean(hourError && !hour.label.trim())}
                   onChange={(label) => {
                     setDraft((current) => ({
@@ -406,7 +410,7 @@ function SupportForm({
                 />
                 <Labeled
                   id={`${formId}-${hour.id}-value`}
-                  label="Hours"
+                  label={tx("Hours")}
                   required
                   value={hour.value}
                   placeholder="9:00 – 22:00"
@@ -439,7 +443,7 @@ function SupportForm({
         </ListSection>
         <ListSection
           id={`${formId}-links`}
-          title="Quick links"
+          title={tx("Quick links")}
           body="Shortcuts shown beside the hours."
           action="Add link"
           error={linkError}
@@ -481,7 +485,7 @@ function SupportForm({
               <div className="mt-3 grid gap-3">
                 <Labeled
                   id={`${formId}-${link.id}-label`}
-                  label="Label"
+                  label={tx("Label")}
                   required
                   value={link.label}
                   invalid={Boolean(linkError && !link.label.trim())}
@@ -495,7 +499,7 @@ function SupportForm({
                 />
                 <Labeled
                   id={`${formId}-${link.id}-href`}
-                  label="Link"
+                  label={tx("Link")}
                   required
                   value={link.href}
                   placeholder="/faqs"

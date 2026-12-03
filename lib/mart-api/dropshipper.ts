@@ -30,6 +30,9 @@ export type DropshippingSettingsSummary = {
   rtoFixedFee: number;
   platformFeePercent: number;
   packagingFeeFlat: number;
+  showHomeDualStrip?: boolean;
+  approvalReviewTimeBn?: string;
+  approvalReviewTimeEn?: string;
 };
 
 export type DropshipperProfile = {
@@ -44,8 +47,9 @@ export type DropshipperProfile = {
   shopAddress: string;
   businessUrl: string;
   nidNumber: string;
-  nidFrontUrl: string | null;
-  nidBackUrl: string | null;
+  hasNidFront: boolean;
+  hasNidBack: boolean;
+  hasLegacyUnmigratedNid: boolean;
   payoutMethod: PayoutMethod;
   payoutAccountNumber: string;
   payoutAccountName: string;
@@ -62,8 +66,27 @@ export type DropshipperProfile = {
   rejectionReason: string | null;
   approvedAt: string | null;
   autoForwardOrders: boolean;
+  autoForwardLocked: boolean;
+  autoForwardLockReason: string | null;
+  autoForwardLockedAt: string | null;
   createdAt: string;
   updatedAt: string;
+};
+
+export type DropshipperNidSignedUrls = {
+  nidFrontUrl: string | null;
+  nidBackUrl: string | null;
+  expiresAt: string;
+  expiresInSeconds: number;
+  hasLegacyUnmigratedNid: boolean;
+};
+
+export type DropshipperUploadResult = {
+  field: string;
+  url: string | null;
+  uploadToken: string | null;
+  previewUrl: string;
+  expiresAt: string | null;
 };
 
 export type DropshipperMeResponse = {
@@ -74,13 +97,14 @@ export type DropshipperMeResponse = {
 export type DropshipperApplyInput = {
   shopName: string;
   shopPhone: string;
+  email?: string;
   shopSlug?: string;
   shopLogoUrl?: string | null;
   shopAddress?: string;
   businessUrl?: string;
   nidNumber?: string;
-  nidFrontUrl?: string | null;
-  nidBackUrl?: string | null;
+  nidFrontToken?: string | null;
+  nidBackToken?: string | null;
   payoutMethod: PayoutMethod;
   payoutAccountNumber: string;
   payoutAccountName?: string;
@@ -89,7 +113,7 @@ export type DropshipperApplyInput = {
 };
 
 export type DropshipperProfileUpdateInput = Partial<
-  Omit<DropshipperApplyInput, "shopSlug" | "nidNumber" | "nidFrontUrl" | "nidBackUrl">
+  Omit<DropshipperApplyInput, "shopSlug" | "nidNumber" | "nidFrontToken" | "nidBackToken">
 > & {
   autoForwardOrders?: boolean;
 };
@@ -332,10 +356,14 @@ export type DropshipperTopup = {
 
 export class DropshipperApiError extends Error {
   readonly status: number;
-  constructor(message: string, status: number) {
+  readonly code?: string;
+  readonly details?: unknown;
+  constructor(message: string, status: number, code?: string, details?: unknown) {
     super(message);
     this.name = "DropshipperApiError";
     this.status = status;
+    this.code = code;
+    this.details = details;
   }
 }
 
@@ -346,22 +374,24 @@ async function bffJson<T>(path: string, init?: RequestInit): Promise<T> {
   });
   if (!response.ok) {
     let message = "Request failed";
+    let code: string | undefined;
     try {
       const body = (await response.json()) as {
         detail?: string;
         message?: string;
-        error?: { message?: string };
+        error?: { message?: string; code?: string };
       };
       message = body.error?.message || body.detail || body.message || message;
+      code = typeof body.error?.code === "string" ? body.error.code : undefined;
     } catch {
       /* non-JSON body */
     }
-    throw new DropshipperApiError(message, response.status);
+    throw new DropshipperApiError(message, response.status, code);
   }
   return (await response.json()) as T;
 }
 
-function mapProfile(raw: Record<string, unknown>): DropshipperProfile {
+export function mapDropshipperProfile(raw: Record<string, unknown>): DropshipperProfile {
   return {
     id: String(raw.id ?? ""),
     userId: String(raw.user_id ?? ""),
@@ -377,14 +407,9 @@ function mapProfile(raw: Record<string, unknown>): DropshipperProfile {
     shopAddress: String(raw.shop_address ?? ""),
     businessUrl: String(raw.business_url ?? ""),
     nidNumber: String(raw.nid_number ?? ""),
-    nidFrontUrl:
-      typeof raw.nid_front_url === "string" && raw.nid_front_url
-        ? mediaUrl(raw.nid_front_url)
-        : null,
-    nidBackUrl:
-      typeof raw.nid_back_url === "string" && raw.nid_back_url
-        ? mediaUrl(raw.nid_back_url)
-        : null,
+    hasNidFront: Boolean(raw.has_nid_front),
+    hasNidBack: Boolean(raw.has_nid_back),
+    hasLegacyUnmigratedNid: Boolean(raw.has_legacy_unmigrated_nid),
     payoutMethod: (raw.payout_method as PayoutMethod) ?? "bkash",
     payoutAccountNumber: String(raw.payout_account_number ?? ""),
     payoutAccountName: String(raw.payout_account_name ?? ""),
@@ -401,6 +426,11 @@ function mapProfile(raw: Record<string, unknown>): DropshipperProfile {
     rejectionReason: typeof raw.rejection_reason === "string" ? raw.rejection_reason : null,
     approvedAt: typeof raw.approved_at === "string" ? raw.approved_at : null,
     autoForwardOrders: Boolean(raw.auto_forward_orders ?? false),
+    autoForwardLocked: Boolean(raw.auto_forward_locked ?? false),
+    autoForwardLockReason:
+      typeof raw.auto_forward_lock_reason === "string" ? raw.auto_forward_lock_reason : null,
+    autoForwardLockedAt:
+      typeof raw.auto_forward_locked_at === "string" ? raw.auto_forward_locked_at : null,
     createdAt: String(raw.created_at ?? ""),
     updatedAt: String(raw.updated_at ?? ""),
   };
@@ -477,7 +507,7 @@ export async function getDropshipperMe(): Promise<DropshipperMeResponse> {
   const raw = await bffJson<Record<string, unknown>>("me");
   const s = (raw.settings ?? {}) as Record<string, unknown>;
   return {
-    profile: raw.profile ? mapProfile(raw.profile as Record<string, unknown>) : null,
+    profile: raw.profile ? mapDropshipperProfile(raw.profile as Record<string, unknown>) : null,
     settings: {
       enabled: Boolean(s.enabled ?? true),
       registrationFee: Number(s.registration_fee ?? 0),
@@ -489,7 +519,38 @@ export async function getDropshipperMe(): Promise<DropshipperMeResponse> {
       rtoFixedFee: Number(s.rto_fixed_fee ?? 130),
       platformFeePercent: Number(s.platform_fee_percent ?? 0),
       packagingFeeFlat: Number(s.packaging_fee_flat ?? 0),
+      showHomeDualStrip: s.show_home_dual_strip !== false,
+      approvalReviewTimeBn:
+        typeof s.approval_review_time_bn === "string"
+          ? s.approval_review_time_bn
+          : "২৪–৪৮ ঘণ্টার মধ্যে অ্যাডমিন যাচাই",
+      approvalReviewTimeEn:
+        typeof s.approval_review_time_en === "string"
+          ? s.approval_review_time_en
+          : "Admin review within 24–48 hours",
     },
+  };
+}
+
+export function buildDropshipperApplyPayload(
+  input: DropshipperApplyInput,
+): Record<string, unknown> {
+  return {
+    shop_name: input.shopName,
+    shop_phone: input.shopPhone,
+    ...(input.email?.trim() ? { email: input.email.trim().toLowerCase() } : {}),
+    ...(input.shopSlug ? { shop_slug: input.shopSlug } : {}),
+    shop_logo_url: input.shopLogoUrl ?? null,
+    shop_address: input.shopAddress ?? "",
+    business_url: input.businessUrl ?? "",
+    nid_number: input.nidNumber ?? "",
+    nid_front_token: input.nidFrontToken ?? null,
+    nid_back_token: input.nidBackToken ?? null,
+    payout_method: input.payoutMethod,
+    payout_account_number: input.payoutAccountNumber,
+    payout_account_name: input.payoutAccountName ?? "",
+    bank_name: input.bankName ?? null,
+    bank_branch: input.bankBranch ?? null,
   };
 }
 
@@ -497,24 +558,9 @@ export async function applyDropshipper(input: DropshipperApplyInput): Promise<Dr
   const raw = await bffJson<Record<string, unknown>>("apply", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      shop_name: input.shopName,
-      shop_phone: input.shopPhone,
-      ...(input.shopSlug ? { shop_slug: input.shopSlug } : {}),
-      shop_logo_url: input.shopLogoUrl ?? null,
-      shop_address: input.shopAddress ?? "",
-      business_url: input.businessUrl ?? "",
-      nid_number: input.nidNumber ?? "",
-      nid_front_url: input.nidFrontUrl ?? null,
-      nid_back_url: input.nidBackUrl ?? null,
-      payout_method: input.payoutMethod,
-      payout_account_number: input.payoutAccountNumber,
-      payout_account_name: input.payoutAccountName ?? "",
-      bank_name: input.bankName ?? null,
-      bank_branch: input.bankBranch ?? null,
-    }),
+    body: JSON.stringify(buildDropshipperApplyPayload(input)),
   });
-  return mapProfile(raw);
+  return mapDropshipperProfile(raw);
 }
 
 export async function updateDropshipperProfile(
@@ -538,24 +584,57 @@ export async function updateDropshipperProfile(
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(body),
   });
-  return mapProfile(raw);
+  return mapDropshipperProfile(raw);
+}
+
+export function mapDropshipperUploadResponse(raw: Record<string, unknown>): DropshipperUploadResult {
+  const field = String(raw.field ?? "");
+  const url = typeof raw.url === "string" && raw.url ? raw.url : null;
+  const uploadToken =
+    typeof raw.upload_token === "string" && raw.upload_token ? raw.upload_token : null;
+  const rawPreview =
+    typeof raw.preview_url === "string" && raw.preview_url ? raw.preview_url : "";
+  const isPrivateNid = field === "nid_front" || field === "nid_back";
+  const previewUrl = isPrivateNid
+    ? rawPreview
+    : rawPreview
+      ? mediaUrl(rawPreview)
+      : url
+        ? mediaUrl(url)
+        : "";
+  return {
+    field,
+    url,
+    uploadToken,
+    previewUrl,
+    expiresAt: typeof raw.expires_at === "string" ? raw.expires_at : null,
+  };
 }
 
 export async function uploadDropshipperMedia(
   file: File,
   field: "shop_logo" | "nid_front" | "nid_back",
-): Promise<{ url: string; previewUrl: string; field: string }> {
+): Promise<DropshipperUploadResult> {
   const formData = new FormData();
   formData.append("file", file);
   formData.append("field", field);
-  const raw = await bffJson<{ url: string; field: string }>("profile/upload", {
+  const raw = await bffJson<Record<string, unknown>>("profile/upload", {
     method: "POST",
     body: formData,
   });
+  return mapDropshipperUploadResponse(raw);
+}
+
+export async function getMyNidSignedUrls(): Promise<DropshipperNidSignedUrls> {
+  const raw = await bffJson<Record<string, unknown>>("me/nid-urls");
   return {
-    url: raw.url,
-    previewUrl: mediaUrl(raw.url),
-    field: raw.field,
+    nidFrontUrl:
+      typeof raw.nid_front_url === "string" && raw.nid_front_url ? raw.nid_front_url : null,
+    nidBackUrl:
+      typeof raw.nid_back_url === "string" && raw.nid_back_url ? raw.nid_back_url : null,
+    expiresAt: String(raw.expires_at ?? ""),
+    expiresInSeconds: Number(raw.expires_in_seconds ?? 0),
+    hasLegacyUnmigratedNid: Boolean(raw.has_legacy_unmigrated_nid),
   };
 }
 
@@ -973,4 +1052,63 @@ export async function listDropshipperTopups(page = 1): Promise<{
     page: Number(raw.page ?? 1),
     pages: Number(raw.pages ?? 1),
   };
+}
+
+export type PartnerNotificationCategory =
+  | "order_updates"
+  | "incomplete_checkouts"
+  | "store_updates"
+  | "money_payouts"
+  | "account_security";
+
+export type PartnerNotificationPrefItem = {
+  category: PartnerNotificationCategory;
+  inApp: boolean;
+  push: boolean;
+  email: boolean;
+  locked: boolean;
+};
+
+export function mapPartnerNotificationPrefs(
+  raw: Record<string, unknown>,
+): PartnerNotificationPrefItem[] {
+  const rows = Array.isArray(raw.items) ? raw.items : [];
+  return rows.map((entry) => {
+    const r = entry as Record<string, unknown>;
+    return {
+      category: String(r.category ?? "order_updates") as PartnerNotificationCategory,
+      inApp: Boolean(r.in_app),
+      push: Boolean(r.push),
+      email: Boolean(r.email),
+      locked: Boolean(r.locked),
+    };
+  });
+}
+
+export async function getPartnerNotificationPreferences(): Promise<
+  PartnerNotificationPrefItem[]
+> {
+  const raw = await bffJson<Record<string, unknown>>("notification-preferences");
+  return mapPartnerNotificationPrefs(raw);
+}
+
+export async function updatePartnerNotificationPreferences(
+  items: Array<{
+    category: PartnerNotificationCategory;
+    inApp?: boolean;
+    push?: boolean;
+  }>,
+): Promise<PartnerNotificationPrefItem[]> {
+  const raw = await bffJson<Record<string, unknown>>("notification-preferences", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      items: items.map((item) => ({
+        category: item.category,
+        ...(item.inApp !== undefined ? { in_app: item.inApp } : {}),
+        ...(item.push !== undefined ? { push: item.push } : {}),
+      })),
+    }),
+  });
+  return mapPartnerNotificationPrefs(raw);
 }

@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 import { OG_LOGO_DATA_URL } from "@/lib/og-assets";
 
-export const alt = "Implesia Mart — Trending Gadgets & Handmade Custom Dresses";
+export const alt = "Implesia Mart — Original Gadgets & Electronics";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/png";
 
@@ -33,7 +33,7 @@ export default function OpengraphImage() {
             fontFamily: "sans-serif",
           }}
         >
-          Trending Gadgets &amp; Handmade Custom Dresses
+          Original Gadgets &amp; Electronics — Cash on Delivery
         </div>
       </div>
     ),

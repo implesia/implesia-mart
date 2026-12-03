@@ -7,7 +7,88 @@ How the UI applies the API's rules. The API is the source of truth (see the back
 - Storefront data always comes from the API. A failed catalog response shows no stand-in products.
 - Public calls use `publicRequestInit` (`lib/mart-api/public-request.ts`): `cache: "no-store"`, no credentials, no Authorization header. Admin changes therefore show on the next storefront request. Home SEO is the exception: `GET /api/v1/site/settings` is reused for about 60 seconds (the same window as the API's `Cache-Control: public, max-age=60`), so a saved title shows on the next home request after that window.
 - Admin pages are behind `proxy.ts`: without the access or refresh cookie, `/admin/*` redirects to `/admin/login`.
-- Admin API calls go through the BFF (`/api/proxy/...`), which only forwards `api/v1/admin/*`, requires same-origin requests and attaches the staff token.
+- Admin API calls go through the BFF (`/api/proxy/...`), which only forwards allowlisted admin paths, requires same-origin requests and attaches the staff token. Language preference uses `api/v1/auth/preferences`.
+
+## Language
+
+- Customer dashboard and dropshipper portal open in Bangla. Admin opens in English. Login and register follow the last language cookie, and Bangla when that cookie is missing.
+- The switch writes `im_lang_portal` or `im_lang_admin`, and always writes `im_lang` so the next auth page matches. A signed-in switch also saves `preferred_language` (portal) or `admin_preferred_language` (admin).
+- Shown API errors use `error.code` and `lib/i18n/messages.ts`. The English message from the API is the fallback.
+- Dates and money helpers in `lib/i18n/locale.ts` keep Western digits. Currency stays ৳.
+
+## Password Reset & Email on File
+
+Code: `app/(client)/login/page.tsx`, `app/(client)/forgot-password/page.tsx`, `app/(client)/reset-password/page.tsx`, `app/(client)/verify-email/page.tsx`, `app/(client)/dashboard/page.tsx`, `app/(client)/dashboard/profile/page.tsx`, `app/dropshipper/apply/page.tsx`.
+
+- Customer `/login` links to `/forgot-password` ("পাসওয়ার্ড ভুলে গেছেন?"). Staff `/admin/login` is out of scope.
+- `/forgot-password` mounts Turnstile (`NEXT_PUBLIC_TURNSTILE_SITE_KEY`), always displays a generic confirmation message (no user enumeration), and shows WhatsApp/phone support guidance (`/contact-us`) for accounts without an email on file.
+- `/reset-password` validates `?token=...` on load, enforces ≥6-char passwords, clears local customer cookies on success, and prompts sign-in with the new password.
+- `/dashboard` shows a banner for users without an email on file (linking to `/dashboard/profile`) or with an unverified email (one-click "Send Verification Link").
+- `/register` recommends adding an email for self-service password recovery; `/dropshipper/apply` requires a valid email address before submitting.
+
+## Dropshipping Sidebar Badges & Partner Notification Preferences (Phase 3A)
+
+Code: `app/admin/_components/dropshipping-badges-provider.tsx`, `app/admin/_config/nav.ts`, `app/dropshipper/notifications/page.tsx`.
+
+- Staff with `dropshipping:read` permission see live pending queue badges on Dropshipping (total), Partners & KYC (applications + account changes), Plans & Subscriptions (plan payments), Payout Requests, and Wallet Top-Ups. Counts refresh every 60s and immediately on realtime `dropshipping.alert` events.
+- Partners manage per-category In-App and Web Push channels at `/dropshipper/notifications`. Money/Payouts and Account/Security alerts are locked ON (`locked: true`) and cannot be disabled. See backend `docs/BUSINESS_LOGIC.md` for the full notification matrix.
+- The dropshipper catch-all BFF forwards `notification-preferences` and `onboarding` (including dismiss and mark-shared). A prefix that is not on that allowlist is 404 and never reaches the Mart API.
+## Scheduler, Plan Expiry Hold & Nightly Summary (Phase 3B)
+
+Code: `app/admin/dropshipping/scheduler/page.tsx`, `app/dropshipper/_components/dropshipper-shell.tsx`, `app/s/[slug]/checkout/_components/store-checkout-view.tsx`, `lib/mart-api/admin-dropshipping.ts`.
+
+- Admin `/admin/dropshipping/scheduler` (RBAC `dropshipping:read`/`write`) controls `subscriptionExpiryPolicy` (`downgrade_to_free` vs `hold_new_orders`), `subscriptionGraceDays`, `expiryReminderDays`, `pendingPartnerRemindHours`, `pendingPartnerAutocancelHours`, `launchFreeMode`, and per-job enable/schedule/manual run (timestamps displayed in `Asia/Dhaka`).
+- When a partner's `EffectivePlan.order_hold_active` is true, `DropshipperShell` renders an order-hold banner with a Renew CTA (`/dropshipper/billing`) while noting that in-flight orders, settlements, and withdrawals continue normally.
+- When `PublicStorefront.orders_on_hold` is true, `/s/[slug]/checkout` shows a polite bilingual hold banner with the shop's phone contact and disables order submission.
+## Admin Dropshipper Management Console (`feat/admin-dropshipper-console`)
+
+Code: `app/admin/_config/nav.ts`, `lib/mart-api/admin-dropshipper-console.ts`, `app/admin/dropshipping/`.
+
+- Sidebar organizes dropshipping management under `"Dropshipper"` (RBAC module `dropshipping`) with nested links while preserving every legacy `/admin/dropshipping/*` URL.
+- Partner detail (`/admin/dropshipping/partners/[id]`) uses deep-linkable `?tab=summary|orders|subscription|wallet|kyc|store|activity|notes` tabs.
+- Subscriptions overview (`/admin/dropshipping/subscriptions`) displays MRR estimate, monthly revenue, and a sortable/filterable expiring directory (7/14/30 days) with `.xlsx` export.
+- All list and report views (partners, orders, subscriptions, activity log, wallet adjustments, partner performance, inventory demand) support server-side pagination, filtering, and `.xlsx` export with Asia/Dhaka timestamps and `৳` Western digits.
+## Dropship Inventory Reports & Catalog Excel Import (`feat/dropship-inventory-reports`)
+
+Code: `app/admin/dropshipping/inventory/page.tsx`, `lib/mart-api/admin-dropship-inventory.ts`.
+
+- Admin `/admin/dropshipping/inventory` (RBAC `dropshipping:read`/`write`) provides 4 tabs: Demand vs Stock (with configurable lead days, days of cover, and reorder qty), Partner Products, Stock Held by Awaiting-Partner Orders (linking directly to orders), and Catalog Excel Import (blank `.xlsx` template → row-by-row validation preview → confirm → one-click undo).
+- Every report tab supports `.xlsx` download. Out-of-stock errors on partner storefronts map via `out_of_stock` in `lib/i18n/messages.ts`.
+## Dropshipper Portal UX (Phase 4B)
+
+Code: `app/dropshipper/_config/nav.ts`, `app/dropshipper/_components/dropshipper-shell.tsx`, `app/dropshipper/_components/onboarding-checklist-card.tsx`, `app/dropshipper/_components/wallet-timeline-and-payout-card.tsx`, `app/dropshipper/_components/billing-history-card.tsx`, `app/dropshipper/_components/catalog-share-kit-modal.tsx`, `app/dropshipper/catalog/page.tsx`, `app/dropshipper/orders/page.tsx`, `app/dropshipper/billing/page.tsx`, `app/dropshipper/wallet/page.tsx`.
+
+- Sidebar navigation is organized into two groups: non-collapsible **Core** (`মূল`: Dashboard, Catalog, Orders, Wallet, Help) always open, and collapsible **More Tools** (`আরও টুলস`) collapsed by default unless the current route belongs to it. Every existing portal route remains reachable.
+- Dashboard mounts a 7-step Quick Start Checklist backed by `GET /api/dropshipper/onboarding` (dismissible, with optional admin-configured Help Video URL).
+- Wholesale Catalog supports single **Add to my store**, multi-select **Add Selected to Store**, suggested profit preview, and **Share Kit** (image download, Bangla Facebook caption, WhatsApp share text with `৳` Western-digit price & store link).
+- Orders page displays a live **Auto Order Transfer ON/OFF** indicator (with lock reason if admin-locked), clear status badges, and checkboxes + **Bulk Confirm & Send** for `pending_partner` orders.
+- Billing page shows hold status/reason when suspended and mounts unified **Payment & Renewal History** matching admin records.
+- Wallet page displays the live profit-unlock timeline (`Delivered -> Pending N days -> Available -> Withdraw`) and a read-only Verified Payout Account with **Request Change** workflow.
+## Public Dropshipping Landing (Phase 5A)
+
+Code: `app/(client)/dropshipping/page.tsx`, `app/(client)/dropshipping/_components/dropshipping-landing-client.tsx`, `lib/dropshipper-storefront/p5a-landing-content.ts`, `app/(client)/dropshipping/opengraph-image.tsx`, `app/sitemap.ts`.
+
+- Opens in Bangla by default with a one-click `বাংলা / EN` switch backed by Phase 1 `useI18n()`, and supports `?lang=en` with per-language metadata and `hreflang` alternates (`bn-BD`, `en`, `x-default`).
+- Earnings calculator uses safe public catalog preview items (`GET /api/v1/public/dropshipping/catalog-preview`) or admin-configured defaults — never displays or computes exact wholesale cost — and explicitly discloses that customers pay delivery and RTO parcels incur a courier charge.
+- Plans display respects live `launch_mode_enabled` banners and `is_price_tbd` ("শীঘ্রই ঘোষণা" / "Price TBD") while keeping the Starter plan free.
+- Trust section displays only real business details, live phone/WhatsApp from `getPublicSiteContact()`, live `active_catalog_count`, and `active_partners_count` only when `>= 10` (no fake testimonials).
+## Storefront Dropshipping Navigation, Home Strip & Apply Wizard (Phase 5B)
+
+Code: `lib/dropshipper-storefront/nav-injection.ts`, `lib/mart-api/header.ts`, `lib/mart-api/footer.ts`, `app/(client)/_components/home/home-dual-strip.tsx`, `app/(client)/page.tsx`, `app/(client)/register/page.tsx`, `app/(client)/login/page.tsx`, `app/dropshipper/apply/page.tsx`.
+
+- `listPublicHeader` and `listPublicFooter` append a built-in `"ড্রপশিপিং"` (`/dropshipping`) item (and `"আমাদের সাথে ব্যবসা করুন"` footer section) ONLY when no enabled CMS item already points to `/dropshipping`. Saved CMS menus are never overwritten.
+- Home page renders `<HomeDualStrip />` below `<HeroSection />` when `dropshipping_settings.enabled && show_home_dual_strip !== false`.
+- `/register` offers two paths (`"আমি কিনতে চাই"` / `"আমি ড্রপশিপার হতে চাই"`); choosing dropshipper requires email and routes to `/dropshipper/apply` after signup. `/login?next=/dropshipper/apply` displays a short context banner.
+- `/dropshipper/apply` guides partners through 3 short steps with a progress bar, explains why NID is needed and that photos are stored privately, auto-saves non-sensitive draft text locally, and shows admin-configured review time + next steps on the pending screen.
+## Admin Dropshipping Automation & Risk UI (Phase 6A)
+
+Code: `lib/mart-api/admin-dropship-automation.ts`, `app/admin/dropshipping/pricing/page.tsx`, `app/admin/dropshipping/payouts/_components/payout-batch-toolbar.tsx`, `app/admin/dropshipping/partners/page.tsx`, `app/admin/dropshipping/settings/page.tsx`, `app/admin/orders/_components/orders-list.tsx`.
+
+- `/admin/dropshipping/pricing` previews wholesale (`Cost + X%` or `Retail - Y%`) and min-sell diffs with missing-cost warnings before applying, and supports one-click undo of any recorded batch plus bulk enable/disable dropshipping.
+- `/admin/dropshipping/payouts` exports pending payouts to `.xlsx` (bKash/Nagad/Rocket/Bank + blank `trx_id`) and supports Bulk Mark Paid via manual per-row TrxID entry or `.xlsx` upload with row-by-row validation preview.
+- `/admin/dropshipping/partners` shows `RTO %`, `Cancel %`, and an advisory `Auto-Transfer Eligible` pill (never auto-enables auto-forward).
+- `/admin/orders` Order Desk shows an amber `Call to Confirm` flag on the first N orders of new partners.
+- `/admin/dropshipping/settings` provides bilingual (EN/BN) helper text (`DROPSHIPPING_SETTING_HELPERS`) for every setting and an optional Auto-Suspend threshold (default OFF, with Dry-Run Risk Check).
 
 ## Badges
 
@@ -169,7 +250,7 @@ Code: `lib/analytics/`. The storefront calls `track` / `trackPurchase` only. `/a
 - A guest stores only the cart token (`implesia.cart.guest.v1`) in the browser; the API holds lines, prices and delivery rates and identifies the cart by the `X-Cart-Token` header.
 - When a customer signs in or registers (or restores a session while holding a guest token), `CustomerAuthProvider` automatically calls `POST /api/customer/cart/merge` with `{ guest_token }`, clears `implesia.cart.guest.v1`, and triggers `CartProvider` to reload the merged account cart. While signed in, `lib/mart-api/cart.ts` routes shop cart requests through `/api/customer/cart` (same-origin BFF with customer cookies) so cart changes persist to the account across devices; signing out switches back to guest cart mode and reloads cleanly.
 - Checkout sends product ids, quantities, a delivery-zone hint, and, when the customer applied one, `coupon_code`. The API sets price, stock, shipping, the discount, and the total. The browser never sends a discount amount.
-- Storefront checkout is the only Turnstile surface. `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is read on the server per request. Empty (local/dev) renders no widget, does not load the Turnstile script, and `POST /api/v1/orders` omits `turnstile_token`. When the key is set, one widget loads lazily (`api.js?render=explicit`, once) in managed mode with appearance `interaction-only`, theme `light`, and action `checkout`. A slot narrower than 300px uses the compact size so the widget stays inside the card. The token is sent as `turnstile_token`. A failed create or an expired token clears it and calls `turnstile.reset` on that widget. The place-order button shows the API message for a 4xx, including a 400 such as "নিরাপত্তা যাচাই ব্যর্থ হয়েছে, আবার চেষ্টা করুন". The same `Idempotency-Key` is kept for the retry. Admin create-order and offline orders do not mount the widget and do not send the field.
+- Storefront checkout is the only Turnstile surface. `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is read on the server per request. Empty (local/dev) renders no widget, does not load the Turnstile script, and `POST /api/v1/orders` omits `turnstile_token`. When the key is set, one widget loads lazily (`api.js?render=explicit`, once, script `afterInteractive`) in managed mode with appearance `interaction-only`, theme `light`, and action `checkout`. A slot narrower than 300px uses the compact size so the widget stays inside the card. Place-order waits up to 8 seconds for a token, keeps the form if none arrives, and shows the widget again after an error, expiry, or `turnstile_failed` so a retry can get a fresh token. The token is sent as `turnstile_token`. A failed create or an expired token clears it and calls `turnstile.reset` on that widget. The place-order button shows the API message for a 4xx, including a 400 such as "নিরাপত্তা যাচাই ব্যর্থ হয়েছে, আবার চেষ্টা করুন". The same `Idempotency-Key` is kept for the retry. Admin create-order and offline orders do not mount the widget and do not send the field.
 - **Coupon code আছে?** Apply asks for a new quote and shows the server's discount line, free delivery, and the new total. A free-delivery coupon with discount 0 is labelled ফ্রি ডেলিভারি. Remove asks again without the code. An invalid code stays a successful quote and shows the Bangla `message`; it does not change the merchandise total. Once the mobile number is valid, the quote also sends `phone`, and a change to that number re-quotes while a coupon is applied (per-phone limit and first order). `?coupon=CODE` on any storefront page is stored in `sessionStorage` (`implesia.coupon.v1`) and filled in at checkout (cart and buy now). The same code is sent when the order is created. If it is no longer valid then, the create error (Bangla, HTTP 422) stays on the form and the order is not placed. A code is 3–32 letters, numbers, hyphens, or underscores.
 - Before a zone is chosen, the checkout total is the server subtotal minus the server discount (delivery is still hidden). After a zone is chosen it is the server `total`. Bangla QR advance and due are the quote's `bangla_qr_options`, which the server builds from that discounted total. A live quote that omits `coupon` while a code was sent does not get a client-side discount; the form says the code could not be checked.
 - Admin › Coupons (editor and above can write; a viewer is read-only): code (3–32 letters, numbers, hyphens, or underscores), percent or fixed value, a maximum discount for percent, minimum order (merchandise after the quantity discount, before the coupon and delivery), start and end in Asia/Dhaka, a total use limit, a per-phone limit, first order only, optional product and category limits (a category includes its subcategories), free delivery, and active. Status is active, inactive, expired, or scheduled. Reports › Coupons uses the same preset or from/to window as the other reports, lists uses, discount given, and sales, and exports that table to Excel. Product, category, and channel filters are hidden on that tab.
@@ -206,3 +287,64 @@ Code: `lib/admin/reports.ts`, `lib/mart-api/reports.ts`, `lib/mart-mock/reports.
 - The trend grain defaults the way the API does: day up to 31 days, week up to 92, otherwise month. An empty day has profit 0. A day whose only sales have no cost has profit blank.
 - The dashboard headline (the same seven figures and the trend chart) uses this API. Order activity, best sellers, recent orders, and areas still come from `GET /api/v1/admin/dashboard`, which remains editor-only. Its delivered count is orders whose `delivered_at` is in the window, including an order that was later returned.
 - Customers never see these reports, the cost, or the margin.
+
+## Dropship order routing & admin orders list
+
+Code: `app/dropshipper/settings/page.tsx`, `app/admin/dropshipping/partners/page.tsx`, `app/admin/orders/_components/orders-list.tsx`, `lib/admin/orders-desk.ts`, `lib/mart-api/orders.ts`.
+
+- Partner Shop Settings explains ON vs OFF in plain Bangla and English. When an admin has locked auto-forward OFF (`autoForwardLocked=true`), the checkbox is disabled and the admin's lock reason is displayed clearly.
+- Admin › Dropshipping › Partners drawer shows the partner's auto-forward state (`ON` / `OFF` / `Locked OFF by Admin`) and lets `dropshipping:write` staff lock auto-forward OFF (reason required) or unlock it.
+- Admin › Orders › Order List includes **Channel** (`Retail` / `Dropship`), **Partner Status** (`Awaiting partner` / `Sent to Implesia` / `Self-fulfilled`), and **Partner Shop** filters, and renders a red **`DO NOT PACK`** badge on every `pending_partner` order.
+
+## Dropshipper private KYC / NID documents (Phase 0B)
+
+Code: `lib/mart-api/dropshipper.ts`, `lib/mart-api/admin-dropshipping.ts`, `app/dropshipper/apply/page.tsx`, `app/admin/dropshipping/partners/_components/admin-nid-viewer.tsx`.
+
+- Neither `DropshipperProfile` nor `AdminDropshipperPartner` ever stores or displays public `/media/...` NID URLs; they expose only boolean presence flags (`hasNidFront`, `hasNidBack`, `hasLegacyUnmigratedNid`).
+- During `/dropshipper/apply`, uploading `nid_front` or `nid_back` returns an opaque `upload_token` (submitted in `POST /api/dropshipper/apply`) plus a temporary signed `preview_url` (never passed through `mediaUrl()`). Rejected applicants returning to `/dropshipper/apply` load fresh owner-only previews via `GET /api/dropshipper/me/nid-urls`.
+- Admin KYC drawers (`/admin/dropshipping/partners`) and 360 partner inspector (`/admin/dropshipping/partners/[id]`) render `<AdminNidViewer>`, which fetches short-lived signed URLs on demand (`<= 10 minutes`), displays the expiry time in Asia/Dhaka with a one-click **Refresh links** button, and flags unmigrated legacy records without exposing public URLs.
+
+## Partner storefront Turnstile, delivery copy & public dropshipping copy (Phase 0A-2)
+
+Code: `app/s/[slug]/_components/store-turnstile.tsx`, `app/s/[slug]/checkout/`, `app/s/[slug]/lp/[productSlug]/`, `lib/delivery-copy.ts`, `lib/dropshipper-storefront/dropshipping-copy.ts`, `app/(client)/dropshipping/`.
+
+- **Turnstile on partner storefronts:** Both `/s/[slug]/checkout` and `/s/[slug]/lp/[productSlug]` read `NEXT_PUBLIC_TURNSTILE_SITE_KEY` per request (`connection()` + `readTurnstileSiteKey()`), mount `StoreTurnstile`, wait up to 8s for a token, send `turnstile_token` to `POST /api/v1/public/stores/{slug}/orders`, and reset the widget after a failed submit or expiry. When the site key is empty outside production, no widget renders and `turnstile_token` is omitted.
+- **Single-source delivery ETA:** `lib/delivery-copy.ts` is the single source for delivery-time estimates matching the FAQ: inside Dhaka `24–48h` (`২৪–৪৮ ঘণ্টা`), outside Dhaka `24–72h` (`২৪–৭২ ঘণ্টা`). Product info, checkout, FAQ, shipping/returns, home FAQ, and partner storefront FAQ all import from this module.
+- **Touch vs hover zoom prompt:** `ProductGallery` displays `"Hover to zoom"` only on devices matching `(hover: hover) and (pointer: fine)` and displays `"Tap to zoom"` on touch devices (where tapping the image opens the zoom lightbox).
+- **Honest `/dropshipping` copy:** `/dropshipping` uses `pageMetadata()` (no duplicate `"| Implesia Mart"` suffix) and fetches `GET /api/v1/public/dropshipping/settings` dynamically to populate `buildDropshippingCopy(settings)` with live unlock days, minimum withdrawal, registration fee, manual bKash/Nagad/Bank payouts, KYC + admin approval, and shop name on invoice & shipping label.
+- **No hardcoded custom-dress fallbacks:** `FALLBACK_ABOUT_DRESSES` is empty `[]`, and bundled SEO/about/sustainability/shipping/FAQ fallbacks describe electronics & gadgets only. Existing CMS/DB rows remain controlled solely through Admin.
+
+## Partner storefronts: publish flow, draft preview & error handling (Step 1)
+
+Code: `lib/mart-api/public-stores.ts`, `lib/mart-api/dropshipper-store.ts`, `lib/dropshipper-storefront/studio-state.ts`, `app/s/[slug]/*`, `app/preview/store/[slug]/page.tsx`, `app/dropshipper/storefront/page.tsx`, `app/dropshipper/_components/dropshipper-shell.tsx`, `app/admin/dropshipping/partners/*`.
+
+- **Single source of truth for storefront URL:** Every link to a partner store uses `store.slug` from the API (`GET /api/dropshipper/store` or admin partner `storeSlug`). Never fall back to `profile.shopSlug`.
+- **Server-state badge & explicit publish:** Storefront Studio displays `Live` (with Asia/Dhaka `publishedAt`) or `Draft` strictly from `savedStore.isPublished`, never from local edits. Unsaved edits show a warning banner and `beforeunload` prompt. Going live or unpublishing requires an explicit confirmation dialog calling `POST /api/dropshipper/store/publish` or `/unpublish`.
+- **Owner-only draft preview:** While a store is in Draft, all Open / View Store / Live Store buttons display **Preview (draft)** and open `/preview/store/{slug}` (authenticated server-side to `/api/v1/dropshipper/store/preview*`, `robots: noindex, nofollow`, no tracking pixels, 404 to non-owners). Public `/s/{slug}` stays 404 until published.
+- **Public loader error separation:** `getPublicStorefrontResult` returns `not_found` only on HTTP `404`. Historical slugs (`301`) redirect permanently to `/s/{targetSlug}` preserving subpaths. Upstream `5xx` and timeouts log to `console.error` (no secrets) and render the retryable bilingual `StoreErrorView` — never "Not Found".
+- **Admin diagnostic & partner overview:** `/admin/dropshipping/partners` and `/admin/dropshipping/partners/[id]` display the read-only `StorefrontDiagnosticCard`, `store.slug`, `Draft`/`Live`, Asia/Dhaka `published_at`, and `/s/{store.slug}` link.
+
+## Phase 4A — Dynamic Plans, Launch Free Mode, History & Visible Feature Locks
+
+- **Zero hard-coded prices:** `/dropshipping` and `/dropshipper/billing` render prices, quotas, and feature gates dynamically from the backend plans API. When a billing cycle is marked TBD (`monthly_price === null` or `yearly_price === null`), the UI displays `"শীঘ্রই"` (Bangla) / `"Coming soon"` (English) and disables purchase actions.
+- **Launch Mode ("Free for all"):** Controlled from Admin › Dropshipping › Plans (`launch_free_mode`, `launch_notice_days`, `subscription_grace_days`). While ON, public pricing hides paid tiers and displays a Launch Offer banner; turning OFF shows the Asia/Dhaka notice countdown on `/dropshipper/billing` before soft-downgrading to Starter without data loss.
+- **Visible locks, never hidden:** Storefront extra templates and ad-spend analytics remain visible on Starter with lock badges, value previews, and `"আপগ্রেড করুন"` CTAs to `/dropshipper/billing`.
+- **Auditable partner history & admin grant:** `/admin/dropshipping/partners/[id]` displays Subscription Period History, Account Event Timeline, and an audited Grant/Extend/Change Plan modal (reason required ≥3 chars).
+## Consolidated Dropshipping Rules Reference (Phases 0–6)
+
+Single-place reference for all active dropshipping rules (mirroring backend `docs/BUSINESS_LOGIC.md`):
+
+- **Order Routing & Auto Order Transfer:** When `auto_forward_orders` is ON and shared guards pass, storefront orders route to Implesia immediately (`sent_to_implesia`, `auto-forwarded`, single DROPSHIP alert). When OFF or admin-locked OFF (`auto_forward_locked`), orders stay `pending_partner` (marked `DO NOT PACK` in Admin Orders List, 0 Implesia alerts) until the partner clicks Confirm & Send (`partner-confirmed`).
+- **Plans, History, Reminders & Hold:** Partners manage Free/Paid plans and view billing history in the portal. Scheduled bilingual expiry reminders warn before expiration; expired paid plans enter `hold` (blocking storefront publish and auto-forward until renewed).
+- **Wallet, Payouts & Reports:** Profits unlock after `payout_unlock_days` (and `require_cod_reconciled` when enabled). Manual payouts (bKash/Nagad/Bank) enforce `min_withdrawal_amount`. Partner & admin reports show delivered revenue, wholesale cost, net profit, RTO rate, ad spend ROI, and live stock without exposing retail cost prices.
+
+## Customer Self-Service, Product Feed & Quantity-Tier Display (Phase 6B)
+
+Code: `app/api/customer/orders/[number]/{cancel,reorder,return}/route.ts`, `app/api/customer/returns/{route.ts,upload-photo/route.ts}`, `lib/mart-api/customer.ts`, `lib/mart-api/orders.ts`, `app/(client)/dashboard/orders/page.tsx`, `app/admin/orders/returns/page.tsx`, `app/(client)/products/_lib/tier-display.ts`, `app/(client)/products/_components/product-info.tsx`.
+
+- **Self-Cancel:** Customers can cancel their own `"new"` orders from `/dashboard/orders` with a required reason; backend routes through canonical `order_service.update_order`.
+- **Return / Replacement Requests:** Delivered orders within `RETURN_WINDOW_DAYS` (default 3) show a Return / Replacement modal with type selector, reason, and private evidence photo upload (never public URLs). Submitted requests appear in Admin → Orders → **Returns Queue** (`/admin/orders/returns`) and trigger an admin Telegram alert. **No automatic refunds are issued.**
+- **Reorder ("আবার কিনুন"):** Adds published, in-stock items from past orders into the cart at current live prices and reports any out-of-stock/unavailable skipped items.
+- **Quantity-Discount Display:** Product pages (`product-info.tsx`) display the **best 2 tiers** initially plus an `"আরও"` / `"more"` toggle when more than 2 tiers exist. Display only; pricing calculation logic in `lib/mart-api/pricing.ts` is unchanged.
+- **Product XML Feed:** Backend exposes `GET /api/v1/feeds/products.xml` (published, in-stock, clean titles, BDT + `sale_price`, 60s cached) for Meta Commerce Manager and Google Merchant Center.
+

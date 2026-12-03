@@ -21,6 +21,7 @@ import {
 import { mediaUrl } from "@/lib/mart-api/media-url";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function StoreProductsTab({
   products,
@@ -33,6 +34,7 @@ export function StoreProductsTab({
   onToast: (msg: string) => void;
   onError: (msg: string) => void;
 }) {
+  const { tx } = useI18n();
   const [importOpen, setImportOpen] = useState(false);
   const [catalog, setCatalog] = useState<DropshipperCatalogProduct[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(false);
@@ -141,10 +143,10 @@ export function StoreProductsTab({
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-base font-bold text-slate-900">
-            My Store Products ({products.length})
+            {tx("My Store Products (")}{products.length})
           </h2>
           <p className="text-xs text-slate-500">
-            Import dropship products from Implesia Mart and set your own retail selling prices.
+            {tx("Import dropship products from Implesia Mart and set your own retail selling prices.")}
           </p>
         </div>
         <button
@@ -153,7 +155,7 @@ export function StoreProductsTab({
           className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white shadow-xs hover:bg-indigo-700"
         >
           <MaterialIcon name="add" className="text-[16px]" />
-          Import from Catalog
+          {tx("Import from Catalog")}
         </button>
       </div>
 
@@ -162,22 +164,21 @@ export function StoreProductsTab({
           <table className="w-full text-left text-xs">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/80 font-semibold text-slate-500">
-                <th className="px-4 py-2.5">Product</th>
-                <th className="px-3 py-2.5 text-right">Wholesale</th>
-                <th className="px-3 py-2.5">Your Selling Price</th>
-                <th className="px-3 py-2.5 text-right">Est. Profit</th>
-                <th className="px-3 py-2.5">Live Stock</th>
-                <th className="px-3 py-2.5 text-center">Featured</th>
-                <th className="px-3 py-2.5 text-center">Active</th>
-                <th className="px-4 py-2.5 text-right">Action</th>
+                <th className="px-4 py-2.5">{tx("Product")}</th>
+                <th className="px-3 py-2.5 text-right">{tx("Wholesale")}</th>
+                <th className="px-3 py-2.5">{tx("Your Selling Price")}</th>
+                <th className="px-3 py-2.5 text-right">{tx("Est. Profit")}</th>
+                <th className="px-3 py-2.5">{tx("Live Stock")}</th>
+                <th className="px-3 py-2.5 text-center">{tx("Featured")}</th>
+                <th className="px-3 py-2.5 text-center">{tx("Active")}</th>
+                <th className="px-4 py-2.5 text-right">{tx("Action")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {products.length === 0 ? (
                 <tr>
                   <td colSpan={8} className="px-4 py-10 text-center text-slate-500">
-                    No products imported yet. Click &ldquo;Import from Catalog&rdquo; to populate
-                    your storefront!
+                    {tx("No products imported yet. Click &ldquo;Import from Catalog&rdquo; to populate your storefront!")}
                   </td>
                 </tr>
               ) : (
@@ -234,9 +235,9 @@ export function StoreProductsTab({
                         )}
                       >
                         {!item.upstreamAvailable
-                          ? "Paused Upstream"
+                          ? tx("Paused Upstream")
                           : item.stockQuantity == null
-                            ? "In Stock"
+                            ? tx("In Stock")
                             : `${item.stockQuantity} left`}
                       </span>
                     </td>
@@ -268,7 +269,7 @@ export function StoreProductsTab({
                         disabled={busyId === item.id}
                         onClick={() => void handleRemove(item.id)}
                         className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                        title="Remove from storefront"
+                        title={tx("Remove from storefront")}
                       >
                         <MaterialIcon name="delete" className="text-[17px]" />
                       </button>
@@ -293,10 +294,9 @@ export function StoreProductsTab({
           >
             <div className="flex items-center justify-between border-b border-slate-100 px-5 py-4">
               <div>
-                <h3 className="text-sm font-bold text-slate-900">Import from Wholesale Catalog</h3>
+                <h3 className="text-sm font-bold text-slate-900">{tx("Import from Wholesale Catalog")}</h3>
                 <p className="text-xs text-slate-500">
-                  Select products and set your selling price (validated against wholesale &amp;
-                  min/max limits).
+                  {tx("Select products and set your selling price (validated against wholesale &amp; min/max limits).")}
                 </p>
               </div>
               <button
@@ -310,7 +310,7 @@ export function StoreProductsTab({
 
             <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
               {loadingCatalog ? (
-                <p className="py-10 text-center text-xs text-slate-400">Loading catalog...</p>
+                <p className="py-10 text-center text-xs text-slate-400">{tx("Loading catalog...")}</p>
               ) : (
                 catalog.map((p) => {
                   const chosen = selectedMap[p.id];
@@ -348,7 +348,7 @@ export function StoreProductsTab({
                         <div className="min-w-0 flex-1">
                           <p className="truncate text-xs font-bold text-slate-900">{p.title}</p>
                           <p className="text-[11px] text-slate-500">
-                            Wholesale: {formatTaka(p.dropshipPrice)} · Suggested:{" "}
+                            {tx("Wholesale:")} {formatTaka(p.dropshipPrice)} {tx("· Suggested:")}{" "}
                             {formatTaka(p.suggestedRetailPrice)}
                           </p>
                         </div>
@@ -358,7 +358,7 @@ export function StoreProductsTab({
                         <div className="mt-3 grid gap-2.5 pl-7 sm:grid-cols-3">
                           <div>
                             <label className="mb-0.5 block text-[10px] font-semibold text-slate-600">
-                              Your Selling Price *
+                              {tx("Your Selling Price *")}
                             </label>
                             <input
                               type="number"
@@ -377,7 +377,7 @@ export function StoreProductsTab({
                           </div>
                           <div>
                             <label className="mb-0.5 block text-[10px] font-semibold text-slate-600">
-                              Compare-at Price (Optional)
+                              {tx("Compare-at Price (Optional)")}
                             </label>
                             <input
                               type="number"
@@ -389,7 +389,7 @@ export function StoreProductsTab({
                                 }))
                               }
                               className="w-full rounded-lg border border-slate-300 bg-white px-2.5 py-1 text-xs"
-                              placeholder="Strikethrough"
+                              placeholder={tx("Strikethrough")}
                             />
                           </div>
                           <div className="flex flex-col justify-end">
@@ -399,7 +399,7 @@ export function StoreProductsTab({
                               </span>
                             ) : (
                               <span className="text-xs font-bold text-emerald-700">
-                                Net Profit: +{formatTaka(chosen.sellingPrice - p.dropshipPrice)}
+                                {tx("Net Profit: +")}{formatTaka(chosen.sellingPrice - p.dropshipPrice)}
                               </span>
                             )}
                           </div>
@@ -413,7 +413,7 @@ export function StoreProductsTab({
 
             <div className="flex items-center justify-between border-t border-slate-100 px-5 py-3.5">
               <span className="text-xs font-semibold text-slate-600">
-                {Object.keys(selectedMap).length} selected
+                {Object.keys(selectedMap).length} {tx("selected")}
               </span>
               <div className="flex gap-2">
                 <button
@@ -421,7 +421,7 @@ export function StoreProductsTab({
                   onClick={() => setImportOpen(false)}
                   className="rounded-xl border border-slate-200 px-4 py-2 text-xs font-semibold text-slate-700"
                 >
-                  Cancel
+                  {tx("Cancel")}
                 </button>
                 <button
                   type="button"
@@ -429,7 +429,7 @@ export function StoreProductsTab({
                   onClick={() => void handleImportSubmit()}
                   className="rounded-xl bg-indigo-600 px-4 py-2 text-xs font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
                 >
-                  {importing ? "Importing..." : "Import Selected"}
+                  {importing ? tx("Importing...") : tx("Import Selected")}
                 </button>
               </div>
             </div>
@@ -451,6 +451,7 @@ export function SeoTrackingTab({
   onToast: (msg: string) => void;
   onError: (msg: string) => void;
 }) {
+  const { tx } = useI18n();
   const [seoTitle, setSeoTitle] = useState(store.seoTitle);
   const [seoDescription, setSeoDescription] = useState(store.seoDescription);
   const [seoOgImageUrl, setSeoOgImageUrl] = useState<string | null>(store.seoOgImageUrl);
@@ -534,16 +535,16 @@ export function SeoTrackingTab({
       {/* SEO Card */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
         <div>
-          <h2 className="text-sm font-bold text-slate-900">Search Engine Optimization (SEO)</h2>
+          <h2 className="text-sm font-bold text-slate-900">{tx("Search Engine Optimization (SEO)")}</h2>
           <p className="text-xs text-slate-500">
-            Controls how your storefront appears on Google, Facebook, and WhatsApp shares.
+            {tx("Controls how your storefront appears on Google, Facebook, and WhatsApp shares.")}
           </p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <div className="mb-1 flex justify-between text-xs">
-              <label className="font-semibold text-slate-700">Meta Site Title</label>
+              <label className="font-semibold text-slate-700">{tx("Meta Site Title")}</label>
               <span className="text-slate-400">{seoTitle.length}/120</span>
             </div>
             <input
@@ -557,7 +558,7 @@ export function SeoTrackingTab({
 
           <div className="sm:col-span-2">
             <div className="mb-1 flex justify-between text-xs">
-              <label className="font-semibold text-slate-700">Meta Description</label>
+              <label className="font-semibold text-slate-700">{tx("Meta Description")}</label>
               <span className="text-slate-400">{seoDescription.length}/320</span>
             </div>
             <textarea
@@ -571,7 +572,7 @@ export function SeoTrackingTab({
 
           <div className="sm:col-span-2">
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Social Share OG Image (1200×630)
+              {tx("Social Share OG Image (1200×630)")}
             </label>
             <input
               type="file"
@@ -584,7 +585,7 @@ export function SeoTrackingTab({
               // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={mediaUrl(seoOgImageUrl)}
-                alt="OG Preview"
+                alt={tx("OG Preview")}
                 className="mt-2 h-24 rounded-lg border border-slate-200 object-cover"
               />
             ) : null}
@@ -592,26 +593,26 @@ export function SeoTrackingTab({
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Google Search Console Verification
+              {tx("Google Search Console Verification")}
             </label>
             <input
               type="text"
               value={googleVerif}
               onChange={(e) => setGoogleVerif(e.target.value)}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs"
-              placeholder="Verification content code only"
+              placeholder={tx("Verification content code only")}
             />
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Bing Webmaster Verification
+              {tx("Bing Webmaster Verification")}
             </label>
             <input
               type="text"
               value={bingVerif}
               onChange={(e) => setBingVerif(e.target.value)}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs"
-              placeholder="Verification content code only"
+              placeholder={tx("Verification content code only")}
             />
           </div>
         </div>
@@ -620,23 +621,23 @@ export function SeoTrackingTab({
       {/* Marketing & Analytics Tracking Card */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
         <div>
-          <h2 className="text-sm font-bold text-slate-900">Marketing &amp; Analytics Tracking</h2>
+          <h2 className="text-sm font-bold text-slate-900">{tx("Marketing &amp; Analytics Tracking")}</h2>
           <p className="text-xs text-slate-500">
-            Enter only IDs — scripts are safely injected by the platform (raw HTML is blocked).
+            {tx("Enter only IDs — scripts are safely injected by the platform (raw HTML is blocked).")}
           </p>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Meta Pixel ID
+              {tx("Meta Pixel ID")}
             </label>
             <input
               type="text"
               value={metaPixelId}
               onChange={(e) => setMetaPixelId(e.target.value)}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs"
-              placeholder="e.g. 1149497531150111"
+              placeholder={tx("e.g. 1149497531150111")}
             />
             {metaErr ? <p className="mt-1 text-[11px] font-semibold text-rose-600">{metaErr}</p> : null}
           </div>
@@ -644,11 +645,11 @@ export function SeoTrackingTab({
           <div>
             <div className="mb-1 flex items-center justify-between text-xs">
               <label className="font-semibold text-slate-700">
-                Meta Conversions API (CAPI) Token
+                {tx("Meta Conversions API (CAPI) Token")}
               </label>
               {store.hasMetaCapiToken ? (
                 <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
-                  Configured ✓
+                  {tx("Configured ✓")}
                 </span>
               ) : null}
             </div>
@@ -665,55 +666,55 @@ export function SeoTrackingTab({
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Meta Test Event Code (Optional)
+              {tx("Meta Test Event Code (Optional)")}
             </label>
             <input
               type="text"
               value={metaTestCode}
               onChange={(e) => setMetaTestCode(e.target.value)}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs"
-              placeholder="e.g. TEST12345"
+              placeholder={tx("e.g. TEST12345")}
             />
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Google Tag Manager ID
+              {tx("Google Tag Manager ID")}
             </label>
             <input
               type="text"
               value={gtmId}
               onChange={(e) => setGtmId(e.target.value)}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs"
-              placeholder="GTM-XXXXXXX"
+              placeholder={tx("GTM-XXXXXXX")}
             />
             {gtmErr ? <p className="mt-1 text-[11px] font-semibold text-rose-600">{gtmErr}</p> : null}
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Google Analytics 4 Measurement ID
+              {tx("Google Analytics 4 Measurement ID")}
             </label>
             <input
               type="text"
               value={ga4Id}
               onChange={(e) => setGa4Id(e.target.value)}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs"
-              placeholder="G-XXXXXXXXXX"
+              placeholder={tx("G-XXXXXXXXXX")}
             />
             {ga4Err ? <p className="mt-1 text-[11px] font-semibold text-rose-600">{ga4Err}</p> : null}
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              TikTok Pixel ID
+              {tx("TikTok Pixel ID")}
             </label>
             <input
               type="text"
               value={tiktokId}
               onChange={(e) => setTiktokId(e.target.value)}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs"
-              placeholder="e.g. C9ABCD1234EFGH"
+              placeholder={tx("e.g. C9ABCD1234EFGH")}
             />
             {tiktokErr ? (
               <p className="mt-1 text-[11px] font-semibold text-rose-600">{tiktokErr}</p>
@@ -728,7 +729,7 @@ export function SeoTrackingTab({
           disabled={saving || hasValidationErr}
           className="rounded-xl bg-indigo-600 px-6 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-indigo-700 disabled:opacity-50"
         >
-          {saving ? "Saving SEO & Tracking..." : "Save SEO & Tracking"}
+          {saving ? tx("Saving SEO & Tracking...") : tx("Save SEO & Tracking")}
         </button>
       </div>
     </form>

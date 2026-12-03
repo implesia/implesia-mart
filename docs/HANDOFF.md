@@ -1,4 +1,123 @@
+# Phase 3A — Admin Dropshipping Sidebar Badges & Partner Notification Preferences (`feat/p3a-notifications`, 2026-12-02)
+
+- Added `DropshippingBadgesProvider` + `DropshippingBadge` in admin shell (`GET /api/v1/admin/dropshipping/badges`, live refresh on `dropshipping.alert`).
+- Added `/dropshipper/notifications` partner notification preferences page (`GET`/`PATCH /api/dropshipper/notification-preferences`, money & security locked ON) + sidebar nav link.
+- All new strings translated in `en` and `bn`.
+- Cross-repo: ship with backend `feat/p3a-notifications`.
+# Phase 3B — Admin Scheduler, Expiry Hold & Storefront Hold UI (`feat/p3b-scheduler-expiry`, 2026-12-02)
+
+- Added `/admin/dropshipping/scheduler` (linked in Dropshipping sidebar) to manage `downgrade_to_free` vs `hold_new_orders`, grace/reminder/auto-cancel settings, per-job enable & Asia/Dhaka schedule, manual **Run Now**, and recent run history.
+- Added partner order-hold banner (`DropshipperShell`) with Renew CTA and storefront checkout hold banner (`StoreCheckoutView`) with shop phone contact + disabled submit.
+- Added bilingual `partner_orders_on_hold` error copy and all new UI phrases in `en` + `bn`.
+- Cross-repo: ship with backend `feat/p3b-scheduler-expiry` (migration `0128`).
+# Phase 4A — Subscription History, Dynamic Plans & Launch Free Mode UI (`feat/p4a-plans-history`, 2026-12-02)
+
+- Public `/dropshipping` pricing and `/dropshipper/billing` render dynamic plans from API, show Launch Mode ("Free for all") banner & countdown, display `"শীঘ্রই"` / `"Coming soon"` for TBD prices, and show partner Subscription Period History.
+- Gated features (`TemplatesTab` extra templates, `DropshipperAnalyticsPage` ad-spend logging) stay visible with lock icons, short value preview, and `"আপগ্রেড করুন"` CTA to `/dropshipper/billing`.
+- Admin `/admin/dropshipping/plans` adds Launch Mode + Notice Days + Grace Days controls and full plan editor fields (Bangla name, highlight badge, public toggle, max templates, TBD toggles, ad-profit analytics, priority support).
+- Admin `/admin/dropshipping/partners/[id]` shows Subscription Period History, Account Event Timeline, and an audited **Grant / Extend / Change Plan** modal.
+- Cross-repo: ship with backend `feat/p4a-plans-history` (migration `0128`).
+# Admin Dropshipper Management Console (`feat/admin-dropshipper-console`, 2026-12-02)
+
+- Reorganized `"Dropshipper"` sidebar with nested items (Overview, Partners, Subscriptions, Dropship Orders, Money & Wallets, Dropship Reports, Activity Log, Dropship Settings) keeping all legacy URLs working.
+- Upgraded `/admin/dropshipping` Overview KPIs, added `/admin/dropshipping/subscriptions`, upgraded `/admin/dropshipping/partners/[id]` to 8 deep-linkable tabs, and added `/activity`, `/wallet-adjustments`, `/reports/performance`, and `/reports/inventory-demand` with `.xlsx` exports.
+- Cross-repo: ship with backend `feat/admin-dropshipper-console` (migration `0128`).
+# Dropship Inventory Reports & Catalog Excel Import (`feat/dropship-inventory-reports`, 2026-12-02)
+
+- Added `/admin/dropshipping/inventory` (linked under Dropshipping in sidebar) with Demand vs Stock, Partner Products, Stock Held by Awaiting-Partner Orders, and validated Catalog Excel Import (blank `.xlsx` template, preview, confirm, one-click undo), plus `.xlsx` exports.
+- Added bilingual `out_of_stock` error copy and UI phrases in `en` + `bn`.
+- Cross-repo: ship with backend `feat/dropship-inventory-reports` (migration `0128`).
+# Phase 4B — Dropshipper Portal UX (`feat/p4b-portal-ux`, 2026-12-02)
+
+- Reorganized sidebar into non-collapsible **Core** (`মূল`) and collapsible **More Tools** (`আরও টুলস`) while keeping all existing routes reachable.
+- Added 7-step onboarding checklist on `/dropshipper` with progress, dismiss, and optional admin help-video link.
+- Enhanced `/dropshipper/catalog` (single/bulk Add to Store + Share Kit modal), `/dropshipper/orders` (Auto Order Transfer ON/OFF indicator + bulk Confirm & Send + status pills), `/dropshipper/billing` (unified Payment & Renewal History + hold banner), and `/dropshipper/wallet` (live profit unlock timeline + read-only payout account with Request Change modal).
+- Cross-repo: ship with backend `feat/p4b-portal-ux` (migration `0128`).
+# Phase 5A — Bangla-First Public Dropshipping Landing (`feat/p5a-landing`, 2026-12-02)
+
+- Rebuilt `/dropshipping` with Bangla-first copy + `বাংলা / EN` switch (`useI18n()`), honest 6-step flow, Auto Order Transfer explainer, Earnings Calculator with safe public catalog preview, Free/Paid features, Launch Mode / TBD plans, live payout timeline, real-only Trust section, and FAQ accordion.
+- Added per-language `generateMetadata`, `hreflang` (`bn-BD`/`en`/`x-default`), `FAQPage` JSON-LD, dedicated `/dropshipping/opengraph-image`, and `/dropshipping` in `app/sitemap.ts`.
+- Cross-repo: ship with backend `feat/p5a-landing` (migration `0128`).
+# Phase 5B — Storefront Dropshipping Nav, Home Strip & 3-Step Apply (`feat/p5b-nav-signup`, 2026-12-02)
+
+- Built-in `"ড্রপশিপিং"` link rendered in desktop/mobile header and `"আমাদের সাথে ব্যবসা করুন"` footer section whenever CMS lacks a `/dropshipping` link (zero duplicates, CMS data never mutated).
+- Admin-toggleable `<HomeDualStrip />` mounted below `<HeroSection />` on `/`.
+- Dual-path `/register` (`"আমি কিনতে চাই"` / `"আমি ড্রপশিপার হতে চাই"`), `/login?next=/dropshipper/apply` context banner, and 3-step `/dropshipper/apply` wizard with draft auto-save, NID privacy callout, and pending review-time + next steps screen.
+- Cross-repo: ship with backend `feat/p5b-nav-signup` (migration `0128`).
+# Phase 6A — Admin Dropshipping Automation (`feat/p6a-admin-automation`, 2026-12-02)
+
+- Added `/admin/dropshipping/pricing` for bulk dropship pricing rules (`Cost + X%` / `Retail - Y%`, min sell %, rounding, missing-cost warnings, diff preview, and one-click undo).
+- Added `<PayoutBatchToolbar>` on `/admin/dropshipping/payouts` for pending `.xlsx` export and bulk mark-paid (manual TrxIDs or `.xlsx` upload with preview).
+- Added `Cancel %` + advisory `Auto-Transfer Eligible` pill on `/admin/dropshipping/partners`, `Call to Confirm` flag on `/admin/orders`, and bilingual helper text + risk controls on `/admin/dropshipping/settings`.
+- Cross-repo: ship with backend `feat/p6a-admin-automation` (migration `0128`).
+# Phase 6B — Customer Self-Service, Returns Queue & Tier Display (`feat/p6b-customer-feed`, 2026-12-02)
+
+- Customer `/dashboard/orders`: self-cancel modal on `"new"` orders, return/replacement modal with private photo upload on `"delivered"` orders (status badge, no automatic refunds), and `"আবার কিনুন"` reorder syncing live-priced items into cart.
+- Admin `/admin/orders/returns`: Returns Queue with status filters, signed evidence photo previews, admin note, and Approve/Complete/Reject controls (no automatic refunds).
+- Product pages: display best 2 quantity-discount tiers initially + `"আরও"`/`"more"` toggle (display only; pricing logic unchanged).
+- Consolidated dropshipping rules added to `docs/BUSINESS_LOGIC.md`.
+- Cross-repo: ship with backend `feat/p6b-customer-feed` (migration `0128`, `GET /api/v1/feeds/products.xml`).
+
+---
+
+# Phase 2 — Email Password Reset & Verification UI (`feat/p2-email-password-reset`, 2026-12-02)
+
+- Added `/forgot-password`, `/reset-password`, and `/verify-email` backed by same-origin `/api/customer/*` BFF proxy routes.
+- Added `"পাসওয়ার্ড ভুলে গেছেন?"` on `/login`, recommended email hint on `/register`, email-missing / email-unverified security banner on `/dashboard`, Verified/Unverified status + send-verification button on `/dashboard/profile`, and required Account Email input on `/dropshipper/apply`.
+- All new strings & error codes (`invalid_or_expired_token`, `email_required`, `email_required_for_dropshipper`) translated in `en` and `bn`.
+- Cross-repo: ship with backend `feat/p2-email-password-reset` (migration `0127`).
+
+---
+
+# Dropship Order Routing UI (`feat/dropship-order-routing`, 2026-12-01)
+
+- Partner Settings (`/dropshipper/settings`) explains ON vs OFF in plain Bangla/English and locks the toggle with admin reason when `autoForwardLocked` is true.
+- Admin Partners drawer (`/admin/dropshipping/partners`) lets `dropshipping:write` staff lock auto-forward OFF (reason required) or unlock it.
+- Admin Orders List (`/admin/orders/list`) adds Channel (`retail`/`dropship`), Partner Status (`pending_partner`/`sent_to_implesia`/`self_fulfilled`), and Partner Shop filters, plus `DO NOT PACK` markers for awaiting-partner orders.
+- Cross-repo: ship with backend `feat/dropship-order-routing` (migration `0126`).
+
+---
+
+# Phase 0B — Private NID / KYC UI (`feat/p0b-private-kyc`, 2026-12-01)
+
+- Removed public `nidFrontUrl`/`nidBackUrl` from `DropshipperProfile` and `AdminDropshipperPartner`; UI now reads `hasNidFront`/`hasNidBack`/`hasLegacyUnmigratedNid`.
+- `/dropshipper/apply` sends `nid_front_token`/`nid_back_token`, uses signed previews from upload and `GET /api/dropshipper/me/nid-urls`, and translates KYC error codes in both `en` and `bn`.
+- `/admin/dropshipping/partners` and `/admin/dropshipping/partners/[id]` render `<AdminNidViewer>` backed by `GET /api/v1/admin/dropshipping/partners/{id}/nid-urls` (TTL `<= 10m`, Asia/Dhaka expiry time, **Refresh links** button).
+- Cross-repo: must ship together with backend `feat/p0b-private-kyc` (migration `0125`).
+
+---
+
+# Phase 0A-2: Partner checkout Turnstile, white-label & honest copy (2026-12-01)
+
+- Branch `feat/p0a-checkout-copy` (pair with backend `feat/p0a-checkout-copy`).
+- Partner storefront checkout (`/s/[slug]/checkout`) and 1-page landing funnel (`/s/[slug]/lp/[productSlug]`) now mount `StoreTurnstile` using the existing `NEXT_PUBLIC_TURNSTILE_SITE_KEY` and `lib/turnstile.ts` helpers.
+- `/dropshipping` uses `pageMetadata()` (no duplicate `"| Implesia Mart"` suffix) and builds honest copy from live `GET /api/v1/public/dropshipping/settings`.
+- All hardcoded delivery ETAs import from `lib/delivery-copy.ts` (Dhaka 24–48h, outside Dhaka 24–72h); `ProductGallery` shows `"Tap to zoom"` on touch devices; hardcoded custom-dress fallbacks were removed in code without touching CMS/DB rows.
+
+---
+
+# Step 1 Handoff — Storefront Publish, Draft Preview & Error Handling (2026-12-01)
+
+Branch: `fix/storefront-publish-404` (from `testing`). Paired with backend `fix/storefront-publish-404` (migration `0124`).
+
+- Studio uses explicit **Go live** / **Unpublish** confirmation actions; status badge strictly reflects `savedStore.isPublished` (`Live` + Asia/Dhaka `publishedAt` or `Draft`).
+- Draft store links open owner-only `/preview/store/[slug]` (`noindex`, never public); all `profile.shopSlug` link fallbacks are removed.
+- Public `/s/[slug]` loader distinguishes `404` (calls `notFound()`), `301` (permanent redirect preserving subpath), and `5xx`/timeout (logs and renders retryable `StoreErrorView`).
+- Admin partner pages include `StorefrontDiagnosticCard` and storefront slug / Draft-Live / `published_at` status.
+
+---
+
+# How to add a translated string (2026-11-30)
+
+UI copy for the customer dashboard, dropshipper portal, admin chrome, and auth pages lives in `lib/i18n/messages.ts` (short labels and errors) and `lib/i18n/phrases.ts` (whole sentences, keyed by the original source string). Add the same key in both languages. Read a short key with `t("group.key")` and a sentence with `tx("The original sentence")` from `useI18n()`. A missing Bangla key falls back to English and logs a warning when `NODE_ENV` is not `production`. Do not hardcode a new sentence in these surfaces. Do not translate text that is saved into the CMS or comes back from the API.
+
+Auth errors shown to the user should use the API `error.code` and `errorText(code, fallback)`. New codes need an `errors.<code>` entry in both dictionaries. The backend stores the choice on `users.preferred_language` and `users.admin_preferred_language` (migration `0123`).
+
+---
+
 # Daily Handoff & Cross-Device Sync — 2026-11-25
+
+> **Status update (2026-11-24):** This handoff was written on 2026-11-22. Production is no longer waiting on migrations `0100`–`0107`. As of 24 Nov 2026 the production API is on `main` `87b65c2` at Alembic `0109`, and the storefront is on `main` `f9373d06` (Cloudflare version `bdc65f69`). For current planning and release facts, start at `docs/README.md`, then `docs/planning/` and `docs/ops/RELEASE_LOG.md`.
 
 > **Purpose:** Single source of truth for resuming work seamlessly between **Home Laptop** and **Office PC** via Git without copying local AI chat databases.
 > **Language Preference (Tushar):** Communicate with Tushar in **Bengali (বাংলা)** in chat sessions. Storefront & Customer Dashboard UI text is in **English**.

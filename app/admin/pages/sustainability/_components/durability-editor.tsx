@@ -30,6 +30,7 @@ import {
   SustainHeader,
   useSustainNav,
 } from "./sustain-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type DurabilityDraft = {
   title: string;
@@ -55,6 +56,7 @@ function uniqueId(id: string) {
 }
 
 export function SustainabilityDurabilityEditor() {
+  const { tx } = useI18n();
   const [durability, setDurability] = useState<SustainabilityDurability | null>(
     null,
   );
@@ -131,11 +133,11 @@ export function SustainabilityDurabilityEditor() {
       <div className="min-w-0 space-y-4">
         <SustainHeader
           sectionId="durability"
-          title="Built to last"
-          description="Less waste, products that last."
+          title={tx("Built to last")}
+          description={tx("Less waste, products that last.")}
         />
         <p className="text-sm text-neutral-600">
-          {loadError || "Loading the durability section…"}
+          {loadError || tx("Loading the durability section…")}
         </p>
       </div>
     );
@@ -145,8 +147,8 @@ export function SustainabilityDurabilityEditor() {
     <div className="min-w-0 space-y-4">
       <SustainHeader
         sectionId="durability"
-        title="Built to last"
-        description="Less waste, products that last."
+        title={tx("Built to last")}
+        description={tx("Less waste, products that last.")}
         extra={
           <button
             ref={focusEdit}
@@ -155,14 +157,14 @@ export function SustainabilityDurabilityEditor() {
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="edit" className="text-[18px]" />
-            Edit built to last
+            {tx("Edit built to last")}
           </button>
         }
       />
 
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
 
@@ -175,20 +177,19 @@ export function SustainabilityDurabilityEditor() {
             id="sustain-durability-card-heading"
             className="text-sm font-semibold text-neutral-950"
           >
-            Built to last
+            {tx("Built to last")}
           </h2>
           <p className="mt-1 text-sm text-neutral-500">
-            Shown on the sustainability page. The words are on the left and the
-            photo is on the right.
+            {tx("Shown on the sustainability page. The words are on the left and the photo is on the right.")}
           </p>
         </div>
         {empty ? (
           <div className="px-4 py-12 text-center">
             <p className="text-sm font-semibold text-neutral-950">
-              No content yet
+              {tx("No content yet")}
             </p>
             <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">
-              Add the heading, the points, and the photo.
+              {tx("Add the heading, the points, and the photo.")}
             </p>
           </div>
         ) : (
@@ -214,6 +215,7 @@ function DurabilityPreview({
 }: {
   durability: SustainabilityDurability;
 }) {
+  const { tx } = useI18n();
   return (
     <div className="flex flex-col gap-4 sm:flex-row sm:items-start">
       <div className="relative aspect-4/3 w-full max-w-[14rem] shrink-0 overflow-hidden rounded-xl bg-white ring-1 ring-neutral-200 sm:w-28">
@@ -227,19 +229,19 @@ function DurabilityPreview({
           />
         ) : (
           <span className="grid size-full place-items-center px-2 text-center text-xs text-neutral-500">
-            No photo
+            {tx("No photo")}
           </span>
         )}
       </div>
       <div className="min-w-0 flex-1">
         <p className="text-xl font-semibold text-neutral-950">
-          {durability.title.trim() || "Title"}
+          {durability.title.trim() || tx("Title")}
         </p>
         <p className="mt-2 text-sm leading-relaxed text-neutral-600">
-          {durability.body.trim() || "Body"}
+          {durability.body.trim() || tx("Body")}
         </p>
         {durability.bullets.length === 0 ? (
-          <p className="mt-4 text-sm text-neutral-500">No points yet</p>
+          <p className="mt-4 text-sm text-neutral-500">{tx("No points yet")}</p>
         ) : (
           <ul className="mt-4 space-y-2">
             {durability.bullets.map((bullet) => {
@@ -257,10 +259,10 @@ function DurabilityPreview({
                     className="mt-0.5 shrink-0 text-[18px] text-primary"
                   />
                   <span>
-                    {bullet.text || "Empty point"}
+                    {bullet.text || tx("Empty point")}
                     {hidden ? (
                       <span className="ml-2 rounded-full bg-neutral-950/80 px-2 py-0.5 text-[11px] font-semibold text-white">
-                        Hidden
+                        {tx("Hidden")}
                       </span>
                     ) : null}
                   </span>
@@ -283,6 +285,7 @@ function DurabilityFormModal({
   onClose: () => void;
   onSave: (draft: DurabilityDraft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(durability);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -346,17 +349,17 @@ function DurabilityFormModal({
               id="sustain-durability-drawer-title"
               className="text-lg font-semibold text-neutral-950"
             >
-              Edit built to last
+              {tx("Edit built to last")}
             </h2>
             <p className="mt-1 text-sm text-neutral-500">
-              Update the heading, points, and photo for this section.
+              {tx("Update the heading, points, and photo for this section.")}
             </p>
           </div>
           <button
             type="button"
             data-form-dismiss=""
-            aria-label="Close"
-            title="Close"
+            aria-label={tx("Close")}
+            title={tx("Close")}
             onClick={onClose}
             className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
@@ -369,21 +372,21 @@ function DurabilityFormModal({
               id={`${formId}-content`}
               className="text-sm font-semibold text-neutral-950"
             >
-              Content
+              {tx("Content")}
             </h3>
             <p className="mt-1 text-sm text-neutral-500">
-              The words on the left of this section.
+              {tx("The words on the left of this section.")}
             </p>
             <div className="mt-3 grid gap-3">
               <div>
                 <FieldLabel htmlFor={`${formId}-title`}>
-                  Title <span className="text-red-700">*</span>
+                  {tx("Title")} <span className="text-red-700">*</span>
                 </FieldLabel>
                 <input
                   id={`${formId}-title`}
                   autoFocus
                   value={draft.title}
-                  placeholder="The main line of this section"
+                  placeholder={tx("The main line of this section")}
                   aria-invalid={titleError ? true : undefined}
                   aria-describedby={
                     titleError ? `${formId}-title-error` : undefined
@@ -404,12 +407,12 @@ function DurabilityFormModal({
                 ) : null}
               </div>
               <div>
-                <FieldLabel htmlFor={`${formId}-body`}>Body</FieldLabel>
+                <FieldLabel htmlFor={`${formId}-body`}>{tx("Body")}</FieldLabel>
                 <textarea
                   id={`${formId}-body`}
                   value={draft.body}
                   rows={4}
-                  placeholder="The paragraph under the title"
+                  placeholder={tx("The paragraph under the title")}
                   onChange={(event) =>
                     setDraft({ ...draft, body: event.target.value })
                   }
@@ -427,11 +430,10 @@ function DurabilityFormModal({
               id={`${formId}-photo`}
               className="text-sm font-semibold text-neutral-950"
             >
-              Photo
+              {tx("Photo")}
             </h3>
             <p className="mt-1 text-sm text-neutral-500">
-              Optional. Shown on the right of the section; without a photo the
-              section uses a text-only layout.
+              {tx("Optional. Shown on the right of the section; without a photo the section uses a text-only layout.")}
             </p>
             <div className="mt-3">
               <SingleImageField
@@ -468,11 +470,10 @@ function DurabilityFormModal({
                   id={`${formId}-points`}
                   className="text-sm font-semibold text-neutral-950"
                 >
-                  Points
+                  {tx("Points")}
                 </h3>
                 <p className="mt-1 text-sm text-neutral-500">
-                  The checked lines under the paragraph. Hidden points stay here
-                  but do not appear on the website.
+                  {tx("The checked lines under the paragraph. Hidden points stay here but do not appear on the website.")}
                 </p>
               </div>
               <button
@@ -491,7 +492,7 @@ function DurabilityFormModal({
                 className={adminButtonClass.secondary}
               >
                 <MaterialIcon name="add" className="text-[18px]" />
-                Add point
+                {tx("Add point")}
               </button>
             </div>
             {bulletError ? (
@@ -500,7 +501,7 @@ function DurabilityFormModal({
               </div>
             ) : null}
             {draft.bullets.length === 0 ? (
-              <p className="mt-3 text-sm text-neutral-500">No points yet.</p>
+              <p className="mt-3 text-sm text-neutral-500">{tx("No points yet.")}</p>
             ) : (
               <ul className="mt-3 space-y-3">
                 {draft.bullets.map((bullet, index) => (
@@ -510,7 +511,7 @@ function DurabilityFormModal({
                   >
                     <div className="mb-3 flex items-center justify-between gap-2">
                       <p className="text-sm font-medium text-neutral-950">
-                        Point {index + 1}
+                        {tx("Point")} {index + 1}
                       </p>
                       <div className="flex items-center">
                         <IconButton
@@ -543,12 +544,12 @@ function DurabilityFormModal({
                     </div>
                     <label className="block">
                       <span className="mb-1.5 block text-sm font-medium text-neutral-700">
-                        Point <span className="text-red-700">*</span>
+                        {tx("Point")} <span className="text-red-700">*</span>
                       </span>
                       <textarea
                         value={bullet.text}
                         rows={2}
-                        placeholder="A short point under the heading"
+                        placeholder={tx("A short point under the heading")}
                         aria-label={`Point ${index + 1}`}
                         onChange={(event) => {
                           const text = event.target.value;
@@ -597,7 +598,7 @@ function DurabilityFormModal({
             onClick={onClose}
             className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
           >
-            Cancel
+            {tx("Cancel")}
           </button>
           <button
             type="button"
@@ -605,7 +606,7 @@ function DurabilityFormModal({
             disabled={saving || uploading > 0}
             className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
           >
-            {saving ? "Saving…" : uploading > 0 ? "Uploading…" : "Save changes"}
+            {saving ? tx("Saving…") : uploading > 0 ? tx("Uploading…") : tx("Save changes")}
           </button>
         </div>
       </AdminFormModal>
@@ -624,10 +625,11 @@ function VisibilitySwitch({
   hideLabel: string;
   onChange: (active: boolean) => void;
 }) {
+  const { tx } = useI18n();
   return (
     <div className="mt-3 flex items-center justify-between gap-3">
       <span className="text-sm text-neutral-600">
-        {checked ? "Visible on the website" : "Hidden from the website"}
+        {checked ? tx("Visible on the website") : tx("Hidden from the website")}
       </span>
       <button
         type="button"

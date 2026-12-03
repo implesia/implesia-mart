@@ -3,61 +3,41 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import { AdminPageHeader, adminButtonClass } from "@/app/admin/_components/admin-ui";
 import { useAdminPermissions } from "@/app/admin/_components/use-admin-permissions";
+import { useI18n } from "@/lib/i18n/provider";
 import {
-  getAdminDropshippingOverview,
-  listAdminDropshippingPartners,
-  listAdminDropshippingPayouts,
-  listAdminDropshippingTopups,
-  type AdminDropshippingOverview,
-} from "@/lib/mart-api/admin-dropshipping";
-import { formatTaka } from "@/lib/mart-mock/store";
-import { cn } from "@/lib/utils";
+  downloadConsoleXlsx,
+  getConsoleOverview,
+  type AdminConsoleOverview,
+} from "@/lib/mart-api/admin-dropshipper-console";
+
+function taka(n: number): string {
+  return `৳${Number(n || 0).toLocaleString("en-US")}`;
+}
 
 export default function AdminDropshippingOverviewPage() {
+  const { tx } = useI18n();
   const { canRead } = useAdminPermissions("dropshipping");
+  const [data, setData] = useState<AdminConsoleOverview | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [overview, setOverview] = useState<AdminDropshippingOverview | null>(null);
-  const [pendingPayoutsTotal, setPendingPayoutsTotal] = useState(0);
-  const [pendingPayoutsCount, setPendingPayoutsCount] = useState(0);
-  const [pendingTopupsCount, setPendingTopupsCount] = useState(0);
-  const [dropshipOrdersCount, setDropshipOrdersCount] = useState(0);
-  const [avgRtoRate, setAvgRtoRate] = useState(0);
+  const [exporting, setExporting] = useState(false);
 
   useEffect(() => {
     if (!canRead) return;
     let active = true;
     async function load() {
-      setLoading(true);
-      setError("");
       try {
-        const [ov, partnersRes, payoutsRes, topupsRes] = await Promise.all([
-          getAdminDropshippingOverview(),
-          listAdminDropshippingPartners({ page: 1, pageSize: 100 }),
-          listAdminDropshippingPayouts({ status: "pending", page: 1, pageSize: 100 }),
-          listAdminDropshippingTopups({ status: "pending", page: 1, pageSize: 50 }),
-        ]);
-        if (!active) return;
-        setOverview(ov);
-        setPendingPayoutsCount(payoutsRes.total);
-        setPendingPayoutsTotal(
-          payoutsRes.items.reduce((sum, p) => sum + p.amount, 0),
-        );
-        setPendingTopupsCount(topupsRes.total);
-
-        const delivered = partnersRes.items.reduce((s, p) => s + p.deliveredCount, 0);
-        const returned = partnersRes.items.reduce((s, p) => s + p.returnedCount, 0);
-        const totalCompleted = delivered + returned;
-        setDropshipOrdersCount(totalCompleted);
-        setAvgRtoRate(
-          totalCompleted > 0 ? Math.round((returned / totalCompleted) * 1000) / 10 : 0,
-        );
+        const res = await getConsoleOverview();
+        if (active) {
+          setData(res);
+          setError("");
+        }
       } catch (err) {
-        if (!active) return;
-        setError(err instanceof Error ? err.message : "Failed to load dropshipping overview.");
+        if (active) {
+          setError(err instanceof Error ? err.message : "Failed to load dropshipper overview.");
+        }
       } finally {
         if (active) setLoading(false);
       }
@@ -68,97 +48,47 @@ export default function AdminDropshippingOverviewPage() {
     };
   }, [canRead]);
 
+  async function handleExportPartners() {
+    setExporting(true);
+    try {
+      await downloadConsoleXlsx(
+        "/api/v1/admin/dropshipping/console/partners/export.xlsx",
+        "dropshipper-partners.xlsx",
+      );
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to export Excel.");
+    } finally {
+      setExporting(false);
+    }
+  }
+
   if (!canRead) {
     return (
-      <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-600">
-        You do not have permission to view Dropshipping &amp; Partners.
+      <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+        {tx("You do not have permission to view dropshipper operations.")}
       </div>
     );
   }
 
-  const kpis = [
-    {
-      label: "Active Dropshippers",
-      value: overview ? String(overview.approvedCount) : "—",
-      sub: overview ? `${overview.totalPartners} total partners` : "",
-      icon: "storefront",
-      tone: "bg-indigo-50 text-indigo-700 border-indigo-200/70",
-      href: "/admin/dropshipping/partners?status=approved",
-    },
-    {
-      label: "Pending KYC Applications",
-      value: overview ? String(overview.pendingCount) : "—",
-      sub: overview && overview.pendingCount > 0 ? "Action needed" : "All reviewed",
-      icon: "verified_user",
-      tone:
-        overview && overview.pendingCount > 0
-          ? "bg-amber-50 text-amber-800 border-amber-200/80"
-          : "bg-emerald-50 text-emerald-700 border-emerald-200/70",
-      href: "/admin/dropshipping/partners?status=pending",
-    },
-    {
-      label: "Completed Dropship Orders",
-      value: loading ? "—" : String(dropshipOrdersCount),
-      sub: overview ? `${overview.catalogProductsCount} catalog products` : "",
-      icon: "local_shipping",
-      tone: "bg-sky-50 text-sky-700 border-sky-200/70",
-      href: "/admin/orders/list",
-    },
-    {
-      label: "Pending Payouts",
-      value: loading ? "—" : formatTaka(pendingPayoutsTotal),
-      sub: `${pendingPayoutsCount} request${pendingPayoutsCount === 1 ? "" : "s"} awaiting payment`,
-      icon: "payments",
-      tone:
-        pendingPayoutsCount > 0
-          ? "bg-rose-50 text-rose-700 border-rose-200/80"
-          : "bg-neutral-50 text-neutral-700 border-neutral-200",
-      href: "/admin/dropshipping/payouts",
-    },
-    {
-      label: "Avg RTO Rate",
-      value: loading ? "—" : `${avgRtoRate.toFixed(1)}%`,
-      sub: dropshipOrdersCount > 0 ? "Across all partners" : "No completed orders yet",
-      icon: "assignment_return",
-      tone:
-        avgRtoRate >= 20
-          ? "bg-rose-50 text-rose-700 border-rose-200/80"
-          : "bg-emerald-50 text-emerald-700 border-emerald-200/70",
-      href: "/admin/dropshipping/partners",
-    },
-  ];
-
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <AdminPageHeader
-        title="Dropshipping Hub"
-        description="Monitor partner onboarding, white-label orders, wallet liabilities, payouts, and RTO health."
+        title={tx("Dropshipper Overview")}
+        description={tx(
+          "Live KPIs across partners, pending approval queues, awaiting-partner orders, RTO, wallet liabilities, and expiring subscriptions.",
+        )}
         action={
-          <div className="flex flex-wrap items-center gap-2">
-            {overview ? (
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold",
-                  overview.enabled
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-700"
-                    : "border-rose-200 bg-rose-50 text-rose-700",
-                )}
-              >
-                <span
-                  className={cn(
-                    "h-2 w-2 rounded-full",
-                    overview.enabled ? "bg-emerald-500" : "bg-rose-500",
-                  )}
-                />
-                {overview.enabled ? "Program Active" : "Program Paused"}
-              </span>
-            ) : null}
-            <Link
-              href="/admin/dropshipping/settings"
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              disabled={exporting}
+              onClick={() => void handleExportPartners()}
               className={adminButtonClass.secondary}
             >
-              <MaterialIcon name="tune" className="text-[16px]" />
-              Settings
+              {exporting ? tx("Exporting...") : tx("Export Partners .xlsx")}
+            </button>
+            <Link href="/admin/dropshipping/subscriptions" className={adminButtonClass.primary}>
+              {tx("Subscriptions")}
             </Link>
           </div>
         }
@@ -170,128 +100,181 @@ export default function AdminDropshippingOverviewPage() {
         </div>
       ) : null}
 
-      {/* 5 KPI Cards */}
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-        {kpis.map((kpi) => (
-          <Link
-            key={kpi.label}
-            href={kpi.href}
-            className="group flex flex-col justify-between rounded-xl border border-neutral-200/90 bg-white p-4 shadow-xs transition hover:border-indigo-300 hover:shadow-sm"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <p className="text-xs font-medium text-neutral-500">{kpi.label}</p>
-              <span
-                className={cn(
-                  "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border",
-                  kpi.tone,
-                )}
-              >
-                <MaterialIcon name={kpi.icon} className="text-[18px]" />
-              </span>
-            </div>
-            <div className="mt-3">
-              <p className="text-2xl font-bold tracking-tight text-neutral-900 tabular-nums">
-                {kpi.value}
-              </p>
-              <p className="mt-0.5 text-xs text-neutral-500">{kpi.sub}</p>
-            </div>
-          </Link>
-        ))}
-      </div>
+      {loading && !data ? (
+        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
+          {tx("Loading dropshipper KPIs...")}
+        </div>
+      ) : null}
 
-      {/* Wallet Liability Breakdown & Quick Action Queues */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <section className="rounded-xl border border-neutral-200/90 bg-white p-5 shadow-xs">
-          <div className="flex items-center justify-between gap-2">
-            <div>
-              <h2 className="text-sm font-semibold text-neutral-900">
-                Partner Wallet Liabilities
-              </h2>
-              <p className="text-xs text-neutral-500">
-                Real-time double-entry ledger balances across all dropshippers
-              </p>
-            </div>
-            <MaterialIcon
-              name="account_balance"
-              className="text-[20px] text-neutral-400"
-            />
-          </div>
-          <div className="mt-4 grid grid-cols-3 gap-3">
-            <div className="rounded-lg border border-neutral-100 bg-neutral-50/80 p-3">
-              <p className="text-[11px] font-medium text-neutral-500">
-                Pending (T+3 Lock)
-              </p>
-              <p className="mt-1 text-lg font-bold text-amber-700 tabular-nums">
-                {overview ? formatTaka(overview.totalPendingBalance) : "—"}
-              </p>
-            </div>
-            <div className="rounded-lg border border-neutral-100 bg-neutral-50/80 p-3">
-              <p className="text-[11px] font-medium text-neutral-500">
-                Available Balance
-              </p>
-              <p className="mt-1 text-lg font-bold text-emerald-700 tabular-nums">
-                {overview ? formatTaka(overview.totalAvailableBalance) : "—"}
-              </p>
-            </div>
-            <div className="rounded-lg border border-neutral-100 bg-neutral-50/80 p-3">
-              <p className="text-[11px] font-medium text-neutral-500">
-                Locked Withdrawals
-              </p>
-              <p className="mt-1 text-lg font-bold text-indigo-700 tabular-nums">
-                {overview ? formatTaka(overview.totalLockedBalance) : "—"}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="rounded-xl border border-neutral-200/90 bg-white p-5 shadow-xs">
-          <h2 className="text-sm font-semibold text-neutral-900">Quick Action Queues</h2>
-          <p className="text-xs text-neutral-500">
-            Jump directly to pending approvals and financial verifications
-          </p>
-          <div className="mt-3 divide-y divide-neutral-100">
+      {data ? (
+        <>
+          {/* Row 1: Urgent Queues & Alerts */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             <Link
               href="/admin/dropshipping/partners?status=pending"
-              className="flex items-center justify-between py-2.5 text-sm transition hover:text-indigo-600"
+              className="rounded-2xl border border-amber-200 bg-amber-50/60 p-4 transition hover:border-amber-300"
             >
-              <span className="flex items-center gap-2 font-medium text-neutral-800">
-                <MaterialIcon name="verified_user" className="text-[18px] text-amber-600" />
-                Review Pending KYC Applications
-              </span>
-              <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-semibold text-amber-800 tabular-nums">
-                {overview?.pendingCount ?? 0}
-              </span>
+              <p className="text-xs font-semibold text-amber-800">
+                {tx("Pending Partner Applications")}
+              </p>
+              <p className="mt-1 text-2xl font-black text-amber-950">{data.pending_count}</p>
+              <p className="mt-1 text-[11px] text-amber-700">{tx("Review KYC & approve")}</p>
             </Link>
+
             <Link
-              href="/admin/dropshipping/payouts"
-              className="flex items-center justify-between py-2.5 text-sm transition hover:text-indigo-600"
+              href="/admin/orders/list?channel=dropship&partner_status=pending_partner"
+              className="rounded-2xl border border-sky-200 bg-sky-50/60 p-4 transition hover:border-sky-300"
             >
-              <span className="flex items-center gap-2 font-medium text-neutral-800">
-                <MaterialIcon name="payments" className="text-[18px] text-indigo-600" />
-                Process Pending Payout Requests
-              </span>
-              <span className="rounded-full bg-indigo-100 px-2.5 py-0.5 text-xs font-semibold text-indigo-800 tabular-nums">
-                {pendingPayoutsCount}
-              </span>
+              <p className="text-xs font-semibold text-sky-800">{tx("Orders Awaiting Partner")}</p>
+              <p className="mt-1 text-2xl font-black text-sky-950">
+                {data.orders_awaiting_partner}
+              </p>
+              <p className="mt-1 text-[11px] text-sky-700">{tx("Not yet sent to Implesia")}</p>
             </Link>
+
             <Link
-              href="/admin/dropshipping/topups"
-              className="flex items-center justify-between py-2.5 text-sm transition hover:text-indigo-600"
+              href="/admin/dropshipping/subscriptions?expiring=7"
+              className="rounded-2xl border border-indigo-200 bg-indigo-50/60 p-4 transition hover:border-indigo-300"
             >
-              <span className="flex items-center gap-2 font-medium text-neutral-800">
-                <MaterialIcon
-                  name="account_balance_wallet"
-                  className="text-[18px] text-emerald-600"
-                />
-                Verify Wallet Top-Up Requests
-              </span>
-              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 tabular-nums">
-                {pendingTopupsCount}
-              </span>
+              <p className="text-xs font-semibold text-indigo-800">
+                {tx("Subscriptions Expiring (7d)")}
+              </p>
+              <p className="mt-1 text-2xl font-black text-indigo-950">
+                {data.subscriptions_expiring_7d}
+              </p>
+              <p className="mt-1 text-[11px] text-indigo-700">{tx("View expiring directory")}</p>
+            </Link>
+
+            <Link
+              href="/admin/dropshipping/subscriptions?status=hold"
+              className="rounded-2xl border border-rose-200 bg-rose-50/60 p-4 transition hover:border-rose-300"
+            >
+              <p className="text-xs font-semibold text-rose-800">{tx("Partners on Hold")}</p>
+              <p className="mt-1 text-2xl font-black text-rose-950">{data.partners_on_hold}</p>
+              <p className="mt-1 text-[11px] text-rose-700">
+                {tx("Suspended:")} {data.suspended_count}
+              </p>
             </Link>
           </div>
-        </section>
-      </div>
+
+          {/* Row 2: Partners, Today's Orders, RTO, Pending Queues */}
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <p className="text-xs font-semibold text-slate-500">{tx("Partners by Status")}</p>
+              <p className="mt-1 text-2xl font-black text-slate-900">{data.total_partners}</p>
+              <p className="mt-1 text-xs text-slate-600">
+                {tx("Approved")} {data.approved_count} · {tx("Pending")} {data.pending_count} ·{" "}
+                {tx("Rejected")} {data.rejected_count}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <p className="text-xs font-semibold text-slate-500">
+                {tx("Today's Dropship Orders (Dhaka)")}
+              </p>
+              <p className="mt-1 text-2xl font-black text-slate-900">
+                {data.today_dropship_orders}
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                {tx("Revenue:")} {taka(data.today_dropship_revenue)}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <p className="text-xs font-semibold text-slate-500">{tx("Returns & RTO")}</p>
+              <p className="mt-1 text-2xl font-black text-slate-900">
+                {data.rto_rate.toFixed(1)}%
+              </p>
+              <p className="mt-1 text-xs text-slate-600">
+                {data.rto_orders_count} / {data.total_dropship_orders} {tx("orders")}
+              </p>
+            </div>
+
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <p className="text-xs font-semibold text-slate-500">{tx("Pending Finance Queues")}</p>
+              <div className="mt-1.5 space-y-1 text-xs">
+                <Link
+                  href="/admin/dropshipping/payouts"
+                  className="flex justify-between text-slate-700 hover:underline"
+                >
+                  <span>{tx("Payout Requests")}</span>
+                  <strong className="text-slate-900">{data.pending_payouts_count}</strong>
+                </Link>
+                <Link
+                  href="/admin/dropshipping/topups"
+                  className="flex justify-between text-slate-700 hover:underline"
+                >
+                  <span>{tx("Wallet Top-Ups")}</span>
+                  <strong className="text-slate-900">{data.pending_topups_count}</strong>
+                </Link>
+                <Link
+                  href="/admin/dropshipping/plans?tab=payments"
+                  className="flex justify-between text-slate-700 hover:underline"
+                >
+                  <span>{tx("Plan Payments")}</span>
+                  <strong className="text-slate-900">{data.pending_plan_payments_count}</strong>
+                </Link>
+              </div>
+            </div>
+          </div>
+
+          {/* Row 3: Wallet Liabilities */}
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <p className="text-xs font-semibold text-slate-500">
+                {tx("Pending Wallet Liability")}
+              </p>
+              <p className="mt-1 text-xl font-black text-slate-900">
+                {taka(data.total_pending_balance)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <p className="text-xs font-semibold text-slate-500">
+                {tx("Available Wallet Liability")}
+              </p>
+              <p className="mt-1 text-xl font-black text-emerald-700">
+                {taka(data.total_available_balance)}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
+              <p className="text-xs font-semibold text-slate-500">
+                {tx("Locked for Withdrawal")}
+              </p>
+              <p className="mt-1 text-xl font-black text-amber-700">
+                {taka(data.total_locked_balance)}
+              </p>
+            </div>
+          </div>
+
+          {/* Quick Navigation */}
+          <div className="flex flex-wrap gap-2">
+            <Link href="/admin/dropshipping/partners" className={adminButtonClass.secondary}>
+              {tx("All Partners")}
+            </Link>
+            <Link
+              href="/admin/dropshipping/reports/performance"
+              className={adminButtonClass.secondary}
+            >
+              {tx("Partner Performance")}
+            </Link>
+            <Link
+              href="/admin/dropshipping/reports/inventory-demand"
+              className={adminButtonClass.secondary}
+            >
+              {tx("Inventory & Demand")}
+            </Link>
+            <Link
+              href="/admin/dropshipping/wallet-adjustments"
+              className={adminButtonClass.secondary}
+            >
+              {tx("Wallet Adjustments")}
+            </Link>
+            <Link href="/admin/dropshipping/activity" className={adminButtonClass.secondary}>
+              {tx("Activity Log")}
+            </Link>
+          </div>
+        </>
+      ) : null}
     </div>
   );
 }

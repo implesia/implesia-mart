@@ -17,6 +17,7 @@ import {
   VisibilityBadge,
 } from "../../../_components/admin-ui";
 import { findCmsPage } from "../../../_config/cms";
+import { useI18n } from "@/lib/i18n/provider";
 
 export const SHIPPING_ICONS: { name: string; label: string }[] = [
   { name: "local_shipping", label: "Shipping" },
@@ -78,12 +79,13 @@ export function ShippingHeader({
   onEdit: () => void;
   editRef?: RefObject<HTMLButtonElement | null>;
 }) {
+  const { tx } = useI18n();
   const page = findCmsPage("shipping");
   return (
     <div>
-      <nav aria-label="Breadcrumb" className="mb-3 flex flex-wrap items-center gap-1 text-sm text-neutral-500">
+      <nav aria-label={tx("Breadcrumb")} className="mb-3 flex flex-wrap items-center gap-1 text-sm text-neutral-500">
         <Link href="/admin/pages/shipping" className="font-medium hover:text-neutral-950">
-          Shipping & returns
+          {tx("Shipping & returns")}
         </Link>
         <MaterialIcon name="chevron_right" className="text-[16px] text-neutral-300" />
         <span className="font-medium text-neutral-950">{title}</span>
@@ -91,7 +93,7 @@ export function ShippingHeader({
       {page ? (
         <div
           className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          aria-label="Shipping sections"
+          aria-label={tx("Shipping sections")}
         >
           {page.sections.map((section) => {
             const active = section.id === sectionId;
@@ -107,7 +109,7 @@ export function ShippingHeader({
                     : "bg-white text-neutral-600 ring-1 ring-neutral-200 hover:bg-neutral-50 hover:text-neutral-950",
                 )}
               >
-                {section.label}
+                {tx(section.label)}
               </Link>
             );
           })}
@@ -124,7 +126,7 @@ export function ShippingHeader({
               rel="noreferrer"
               className={cn(adminButtonClass.secondary, "flex-1 justify-center sm:flex-none")}
             >
-              View on site
+              {tx("View on site")}
               <MaterialIcon name="open_in_new" className="text-[17px]" />
             </a>
             <button
@@ -205,6 +207,7 @@ export function ShippingModal({
   onSave: () => void;
   children: ReactNode;
 }) {
+  const { tx } = useI18n();
   return (
     <AdminFormModal titleId={titleId} size={size}>
       <div className="flex shrink-0 items-start justify-between gap-3 border-b border-neutral-100 px-4 py-4 sm:px-5">
@@ -215,7 +218,7 @@ export function ShippingModal({
         <button
           type="button"
           data-form-dismiss=""
-          aria-label="Close"
+          aria-label={tx("Close")}
           onClick={onClose}
           className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
         >
@@ -230,7 +233,7 @@ export function ShippingModal({
           onClick={onClose}
           className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
         >
-          Cancel
+          {tx("Cancel")}
         </button>
         <button
           type="button"
@@ -238,7 +241,7 @@ export function ShippingModal({
           disabled={saving}
           className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
         >
-          {saving ? "Saving…" : "Save changes"}
+          {saving ? tx("Saving…") : tx("Save changes")}
         </button>
       </div>
     </AdminFormModal>
@@ -361,10 +364,11 @@ export function VisibilitySwitch({
   label: string;
   onChange: (active: boolean) => void;
 }) {
+  const { tx } = useI18n();
   return (
     <div className="mt-3 flex items-center justify-between gap-3">
       <span className="text-sm text-neutral-600">
-        {checked ? "Visible on the website" : "Hidden from the website"}
+        {checked ? tx("Visible on the website") : tx("Hidden from the website")}
       </span>
       <button
         type="button"
@@ -384,9 +388,10 @@ export function VisibilitySwitch({
 }
 
 export function ShippingIconPicker({ value, onChange }: { value: string; onChange: (name: string) => void }) {
+  const { tx } = useI18n();
   return (
     <div>
-      <FieldLabel>Icon</FieldLabel>
+      <FieldLabel>{tx("Icon")}</FieldLabel>
       <div className="flex flex-wrap gap-1.5">
         {iconChoices(value).map((icon) => (
           <button

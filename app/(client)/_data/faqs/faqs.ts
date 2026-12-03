@@ -9,6 +9,7 @@
  * - order lookup: /order-status (order number + checkout mobile)
  * - contact details and hours: contact copy
  */
+import { DELIVERY_ETA_SENTENCE_BN } from "@/lib/delivery-copy";
 import { SITE_CONTACT_DEFAULTS } from "@/lib/site-contact";
 
 export type FaqCategory = {
@@ -54,7 +55,7 @@ export const faqsCopy = {
   ] satisfies FaqCategory[],
   callout: {
     eyebrow: "জেনে রাখুন",
-    body: "এখন শুধু ক্যাশ অন ডেলিভারি — প্রোডাক্ট হাতে পেয়ে টাকা দিন। ঢাকার ভেতরে সাধারণত ২৪–৪৮ ঘণ্টা, ঢাকার বাইরে ২৪–৭২ ঘণ্টার মধ্যে ডেলিভারি হয়।",
+    body: `এখন শুধু ক্যাশ অন ডেলিভারি — প্রোডাক্ট হাতে পেয়ে টাকা দিন। ${DELIVERY_ETA_SENTENCE_BN}`,
   },
   empty: {
     title: "কোনো উত্তর পাওয়া যায়নি",
@@ -127,8 +128,7 @@ export const faqsCopy = {
       id: "delivery-time",
       categoryId: "delivery",
       question: "ডেলিভারি পেতে কত দিন লাগে?",
-      answer:
-        "ঢাকার ভেতরে সাধারণত ২৪–৪৮ ঘণ্টা আর ঢাকার বাইরে ২৪–৭২ ঘণ্টার মধ্যে ডেলিভারি হয়। কাস্টম ড্রেসে স্টিচিংসহ ৩–৭ কর্মদিবস লাগতে পারে।",
+      answer: DELIVERY_ETA_SENTENCE_BN,
     },
     {
       id: "delivery-delay",
@@ -159,7 +159,7 @@ export const faqsCopy = {
       categoryId: "returns",
       question: "কোন ক্ষেত্রে রিটার্ন হয় না?",
       answer:
-        "ব্যবহৃত, ক্ষতিগ্রস্ত বা নিজের ভুলে অর্ডার করা আইটেম সাধারণত রিটার্নযোগ্য নয়। কাস্টম মেড ড্রেসে শুধু সাইজ বা ডিজাইন পছন্দ না হওয়ার কারণে রিটার্ন সীমিত; তবে সেলাই বা ফেব্রিকে ত্রুটি থাকলে সমাধান করা হয়।",
+        "ব্যবহৃত, শারীরিকভাবে ক্ষতিগ্রস্ত বা নিজের ভুলে অর্ডার করা আইটেম সাধারণত রিটার্নযোগ্য নয়। তবে ম্যানুফ্যাকচারিং ডিফেক্ট বা ভুল প্রোডাক্ট পেলে অবশ্যই রিপ্লেসমেন্ট বা সমাধান করা হয়।",
     },
     {
       id: "refund",

@@ -21,6 +21,7 @@ import {
 import { FormCloseGuard } from "../../../_components/form-close-guard";
 import { ImageField } from "../../../_components/image-field";
 import { findCmsPage } from "../../../_config/cms";
+import { useI18n } from "@/lib/i18n/provider";
 
 export const SUSTAIN_ICONS: { name: string; label: string }[] = [
   { name: "payments", label: "Payments" },
@@ -95,18 +96,19 @@ export function SustainHeader({
   description: string;
   extra?: ReactNode;
 }) {
+  const { tx } = useI18n();
   const page = findCmsPage("sustainability");
   return (
     <div>
       <nav
-        aria-label="Breadcrumb"
+        aria-label={tx("Breadcrumb")}
         className="mb-3 flex flex-wrap items-center gap-1 text-sm text-neutral-500"
       >
         <Link
           href="/admin/pages/sustainability"
           className="font-medium hover:text-neutral-950"
         >
-          Sustainability
+          {tx("Sustainability")}
         </Link>
         <MaterialIcon
           name="chevron_right"
@@ -117,7 +119,7 @@ export function SustainHeader({
       {page ? (
         <div
           className="-mx-1 mb-4 flex gap-1.5 overflow-x-auto px-1 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
-          aria-label="Sustainability sections"
+          aria-label={tx("Sustainability sections")}
         >
           {page.sections.map((section) => {
             const active = section.id === sectionId;
@@ -133,7 +135,7 @@ export function SustainHeader({
                     : "bg-white text-neutral-600 ring-1 ring-neutral-200 hover:bg-neutral-50 hover:text-neutral-950",
                 )}
               >
-                {section.label}
+                {tx(section.label)}
               </Link>
             );
           })}
@@ -150,7 +152,7 @@ export function SustainHeader({
               rel="noreferrer"
               className={cn(adminButtonClass.secondary, "flex-1 justify-center sm:flex-none")}
             >
-              View on site
+              {tx("View on site")}
               <MaterialIcon name="open_in_new" className="text-[17px]" />
             </a>
             {extra}
@@ -162,10 +164,11 @@ export function SustainHeader({
 }
 
 export function SavedLine({ notice, open }: { notice: string; open: boolean }) {
+  const { tx } = useI18n();
   if (!notice || open) return null;
   return (
     <p role="status" className="text-sm font-medium text-emerald-800">
-      {notice}. This section is up to date.
+      {notice}{tx(". This section is up to date.")}
     </p>
   );
 }
@@ -177,16 +180,17 @@ export function MissingLine({
   show: boolean;
   onClose: () => void;
 }) {
+  const { tx } = useI18n();
   if (!show) return null;
   return (
     <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 ring-1 ring-neutral-200/90">
-      This record is no longer here.{" "}
+      {tx("This record is no longer here.")}{" "}
       <button
         type="button"
         onClick={onClose}
         className="font-medium text-primary"
       >
-        Close
+        {tx("Close")}
       </button>
     </p>
   );
@@ -260,6 +264,7 @@ function DrawerFoot({
   editLabel?: string;
   creating: boolean;
 }) {
+  const { tx } = useI18n();
   return (
     <div className="flex shrink-0 flex-col-reverse gap-2 border-t border-neutral-100 px-4 py-3 sm:flex-row sm:items-center sm:justify-end sm:px-5">
       {notice ? (
@@ -276,7 +281,7 @@ function DrawerFoot({
         onClick={onClose}
         className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
       >
-        Cancel
+        {tx("Cancel")}
       </button>
       <button
         type="button"
@@ -285,9 +290,9 @@ function DrawerFoot({
         className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
       >
         {saving
-          ? "Saving…"
+          ? tx("Saving…")
           : uploading
-            ? "Uploading…"
+            ? tx("Uploading…")
             : creating
               ? createLabel
               : editLabel}
@@ -303,9 +308,10 @@ export function IconPicker({
   value: string;
   onChange: (name: string) => void;
 }) {
+  const { tx } = useI18n();
   return (
     <div>
-      <FieldLabel>Icon</FieldLabel>
+      <FieldLabel>{tx("Icon")}</FieldLabel>
       <div className="flex flex-wrap gap-1.5">
         {iconChoices(value).map((icon) => (
           <button
@@ -461,6 +467,7 @@ export function StatPanel({
     isActive: boolean;
   }) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const [draft, setDraft] = useState(() => ({
     ...initial,
     isActive: initial.isActive !== false,
@@ -520,7 +527,7 @@ export function StatPanel({
           />
           <div>
             <FieldLabel htmlFor={valueId}>
-              Value <span className="text-red-700">*</span>
+              {tx("Value")} <span className="text-red-700">*</span>
             </FieldLabel>
             <input
               id={valueId}
@@ -543,12 +550,12 @@ export function StatPanel({
           </div>
           <div>
             <FieldLabel htmlFor={labelId}>
-              Label <span className="text-red-700">*</span>
+              {tx("Label")} <span className="text-red-700">*</span>
             </FieldLabel>
             <input
               id={labelId}
               value={draft.label}
-              placeholder="Districts we deliver to"
+              placeholder={tx("Districts we deliver to")}
               onChange={(event) => {
                 setDraft({ ...draft, label: event.target.value });
                 setLabelError("");
@@ -604,6 +611,7 @@ export function CardPanel({
     isActive: boolean;
   }) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const [draft, setDraft] = useState(() => ({
     ...initial,
     isActive: initial.isActive !== false,
@@ -669,13 +677,13 @@ export function CardPanel({
           />
           <div>
             <FieldLabel htmlFor={titleField}>
-              Title <span className="text-red-700">*</span>
+              {tx("Title")} <span className="text-red-700">*</span>
             </FieldLabel>
             <input
               id={titleField}
               autoFocus
               value={draft.title}
-              placeholder="What this point is called"
+              placeholder={tx("What this point is called")}
               onChange={(event) => {
                 setDraft({ ...draft, title: event.target.value });
                 setTitleError("");
@@ -692,13 +700,13 @@ export function CardPanel({
           </div>
           <div>
             <FieldLabel htmlFor={descriptionId}>
-              Description <span className="text-red-700">*</span>
+              {tx("Description")} <span className="text-red-700">*</span>
             </FieldLabel>
             <textarea
               id={descriptionId}
               value={draft.description}
               rows={4}
-              placeholder="A short explanation"
+              placeholder={tx("A short explanation")}
               onChange={(event) => {
                 setDraft({ ...draft, description: event.target.value });
                 setDescriptionError("");
@@ -752,6 +760,7 @@ export function BadgePanel({
     isActive: boolean;
   }) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const [draft, setDraft] = useState(() => ({
     ...initial,
     isActive: initial.isActive !== false,
@@ -809,13 +818,13 @@ export function BadgePanel({
           />
           <div>
             <FieldLabel htmlFor={fieldId}>
-              Label <span className="text-red-700">*</span>
+              {tx("Label")} <span className="text-red-700">*</span>
             </FieldLabel>
             <input
               id={fieldId}
               autoFocus
               value={draft.label}
-              placeholder="Checked before delivery"
+              placeholder={tx("Checked before delivery")}
               onChange={(event) => {
                 setDraft({ ...draft, label: event.target.value });
                 setError("");
@@ -865,6 +874,7 @@ export function ImagePanel({
     isActive?: boolean;
   }) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const [draft, setDraft] = useState(() => ({
     src: initial.src,
     alt: initial.alt,
@@ -928,7 +938,7 @@ export function ImagePanel({
               />
             ) : (
               <span className="grid size-full place-items-center text-sm text-neutral-500">
-                Photo
+                {tx("Photo")}
               </span>
             )}
           </div>
@@ -947,18 +957,18 @@ export function ImagePanel({
             </div>
           ) : null}
           <div>
-            <FieldLabel htmlFor={altId}>Image description</FieldLabel>
+            <FieldLabel htmlFor={altId}>{tx("Image description")}</FieldLabel>
             <input
               id={altId}
               value={draft.alt}
-              placeholder="What the photo shows"
+              placeholder={tx("What the photo shows")}
               onChange={(event) =>
                 setDraft({ ...draft, alt: event.target.value })
               }
               className={adminFieldClass}
             />
             <p className="mt-1.5 text-xs text-neutral-500">
-              Read by screen readers when the photo is shown.
+              {tx("Read by screen readers when the photo is shown.")}
             </p>
           </div>
         </div>
@@ -1026,6 +1036,7 @@ export function RecordList({
   onRemove: (id: string) => void;
   removeLabel: string;
 }) {
+  const { tx } = useI18n();
   return (
     <section
       className="overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200/90"
@@ -1150,13 +1161,13 @@ export function RecordList({
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 border-t border-neutral-100/80 pt-2 sm:border-t-0 sm:pt-0">
                   <IconButton
-                    label="Move earlier"
+                    label={tx("Move earlier")}
                     icon="arrow_upward"
                     disabled={index === 0}
                     onClick={() => onMove(item.id, -1)}
                   />
                   <IconButton
-                    label="Move later"
+                    label={tx("Move later")}
                     icon="arrow_downward"
                     disabled={index === items.length - 1}
                     onClick={() => onMove(item.id, 1)}
@@ -1166,7 +1177,7 @@ export function RecordList({
                     onClick={() => onOpen(item.id)}
                     className={adminButtonClass.quiet}
                   >
-                    Edit
+                    {tx("Edit")}
                   </button>
                   <IconButton
                     label={removeLabel}

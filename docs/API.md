@@ -8,11 +8,12 @@ Which page uses which backend endpoint. The full endpoint list (methods, access,
 - **Public (storefront)**: modules in `lib/mart-api/` call `${API_BASE_URL}/api/v1/...` directly with `publicRequestInit` (no cache, no credentials). Guest carts send `X-Cart-Token`. `GET /api/v1/site/settings` is the exception: `lib/mart-api/site-settings-public.ts` caches the result for 60 seconds (no credentials), matching `Cache-Control: public, max-age=60`.
 - **Admin**: modules call `/api/proxy/api/v1/admin/...` (`authorizedFetch` / `apiFetch` in `lib/mart-api/products.ts`). The route `app/api/proxy/[...path]/route.ts` hands the request to `proxyAdmin` (`lib/auth/bff.ts`), which:
   - accepts only same-origin requests (otherwise 403),
-  - forwards only paths under `api/v1/admin/`,
+  - forwards only paths under `api/v1/admin/` plus `api/v1/auth/preferences`,
   - attaches the staff access token from the HttpOnly cookie and rotates it with the refresh token when it expires.
 - **Auth routes** (Next.js, not the API): `POST /api/auth/login`, `POST /api/auth/logout`, `GET /api/auth/session`, `POST /api/auth/ws-ticket`. They call the API's `/api/v1/auth/*` endpoints using HttpOnly cookies and set or clear cookies (`POST /api/auth/ws-ticket` returns `{ ticket, expiresIn, scope, channels, wsUrl }` for the `"admin"` WebSocket client).
-- **Customer BFF routes** (Next.js, `app/api/customer/**`): same-origin protected (`isSameOrigin`), `Cache-Control: no-store`, attach customer Bearer token from HttpOnly cookies (`implesia_cust_access` / `implesia_cust_refresh`) and rotate refreshed cookies via `applyCustomerPair`. Includes `POST /api/customer/ws-ticket` → `POST /api/v1/customer/ws-ticket` returning `{ ticket, expiresIn, scope, channels, wsUrl }` for the `"customer"` WebSocket client. Authenticated shop cart calls route through `/api/customer/cart/[[...path]]` (falling back cleanly to guest cart if unauthenticated).
-- **Real-time WebSocket (`lib/realtime/ws-client.ts`)**: connects directly to `wsUrl?ticket=<single-use-ticket>` (`/api/v1/ws`) from the elected leader tab per scope (`"admin"` or `"customer"`) and broadcasts `order.new`, `notification.created`, `notification.unread`, `message.created`, and `typing` events to sibling tabs over `BroadcastChannel`.
+- **Customer BFF routes** (Next.js, `app/api/customer/**`): same-origin protected (`isSameOrigin`), `Cache-Control: no-store`, attach customer Bearer token from HttpOnly cookies (`implesia_cust_access` / `implesia_cust_refresh`) and rotate refreshed cookies via `applyCustomerPair`. Includes `POST /api/customer/ws-ticket` → `POST /api/v1/customer/ws-ticket` returning `{ ticket, expiresIn, scope, channels, wsUrl }` for the `"customer"` WebSocket client. Authenticated shop cart calls route through `/api/customer/cart/[[...path]]` (falling back cleanly to guest cart if unauthenticated). `GET`/`PATCH /api/customer/preferences` proxy `/api/v1/customer/preferences` (`preferred_language`: `bn`, `en`, or `null`). Password reset & email verification routes: `POST /api/customer/forgot-password`, `GET /api/customer/reset-password/validate`, `POST /api/customer/reset-password`, `POST /api/customer/email/send-verification`, and `POST /api/customer/verify-email`.
+- **Staff language:** `GET`/`PATCH /api/proxy/api/v1/auth/preferences` (`admin_preferred_language`). The admin proxy allowlist includes that path.
+- **Real-time WebSocket (`lib/realtime/ws-client.ts`)**: connects directly to `wsUrl?ticket=<single-use-ticket>` (`/api/v1/ws`) from the elected leader tab per scope (`"admin"` or `"customer"`) and broadcasts `order.new`, `dropshipping.alert`, `notification.created`, `notification.unread`, `message.created`, and `typing` events to sibling tabs over `BroadcastChannel`. Admin sidebar badges poll `GET /api/proxy/api/v1/admin/dropshipping/badges` (refreshed on `dropshipping.alert`); partner preferences use `GET`/`PATCH /api/dropshipper/notification-preferences`.
 
 Notes on the tables below:
 
@@ -440,3 +441,40 @@ All routes go through `/api/proxy` via `lib/mart-api/steadfast.ts` (`authorizedF
   - `GET /api/v1/admin/courier/steadfast/payments`
   - `GET /api/v1/admin/courier/steadfast/payments/{payment_id}`
   - `POST /api/v1/admin/courier/steadfast/payments/{payment_id}/reconcile`
+
+## Dropship Order Routing & Admin Orders Filters
+
+- `POST /api/v1/admin/dropshipping/partners/{profile_id}/auto-forward-lock` (`lib/mart-api/admin-dropshipping.ts` → `setAdminPartnerAutoForwardLock`, RBAC `dropshipping:write`): `{ locked: boolean, reason: string }`.
+- `GET /api/v1/admin/orders` (`lib/admin/orders-desk.ts` → `orderListSearchParams`, `lib/mart-api/orders.ts` → `listOrders`): supports additive query params `channel` (`retail` | `dropship`), `shop` (partner shop name or UUID), and `partner_status` (`pending_partner` | `sent_to_implesia` | `self_fulfilled`), and returns `channel`, `fulfillment_owner`, `partner_fulfillment_status`, `sent_to_implesia_at`, and `forwarded_source` on each order.
+
+## Dropshipper Private KYC / NID Routes (Phase 0B)
+
+- **Partner BFF (`/api/dropshipper/*` via `lib/mart-api/dropshipper.ts` and `lib/mart-api/dropshipper-portal-ux.ts`):** the catch-all allowlist (`lib/dropshipper/bff-allowlist.ts`) forwards `notification-preferences` and `onboarding` in addition to the older prefixes (`apply`, `me`, `profile`, `catalog`, `orders`, `fraud-check`, `wallet`, `payouts`, `topups`, `store`, `external-products`, `incomplete-orders`, `analytics`, `billing`). Anything else is 404.
+  - `GET`/`PATCH /api/dropshipper/notification-preferences` → `GET`/`PATCH /api/v1/dropshipper/notification-preferences`.
+  - `GET /api/dropshipper/onboarding`, `POST /api/dropshipper/onboarding/dismiss`, `POST /api/dropshipper/onboarding/mark-shared` → the same paths under `/api/v1/dropshipper/`.
+  - `POST /api/dropshipper/profile/upload` → `POST /api/v1/dropshipper/profile/upload` (returns `{ field, url, upload_token, preview_url, expires_at }`; `url` is `null` for `nid_front`/`nid_back`, `preview_url` is a short-lived signed URL).
+  - `POST /api/dropshipper/apply` → `POST /api/v1/dropshipper/apply` (sends `nid_front_token`, `nid_back_token` — never public NID URLs).
+  - `GET /api/dropshipper/me/nid-urls` → `GET /api/v1/dropshipper/me/nid-urls` (owner-only short-lived signed URLs `<= 600s`).
+- **Admin proxy (`/api/proxy` via `lib/mart-api/admin-dropshipping.ts`, RBAC `dropshipping:read`):**
+  - `GET /api/v1/admin/dropshipping/partners/{profile_id}/nid-urls` (returns `{ nid_front_url, nid_back_url, expires_at, expires_in_seconds, has_legacy_unmigrated_nid }`).
+
+## Public Dropshipping & Partner Storefront Updates (Phase 0A-2)
+
+- `lib/mart-api/dropshipper-hybrid.ts`: `getPublicDropshippingSettings()` calls `GET /api/v1/public/dropshipping/settings` (SSR `no-store` with safe defaults on failure) for `/dropshipping`.
+- `lib/mart-api/public-stores.ts` & `lib/dropshipper-storefront/funnel.ts`: `POST /api/v1/public/stores/{slug}/orders` accepts optional `turnstile_token` (merged via `turnstileRequestFields` when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is configured).
+
+## Partner Storefront Publish, Draft Preview & Admin Diagnostic (Step 1)
+
+- **Storefront Studio (`app/dropshipper/storefront/page.tsx`, `lib/mart-api/dropshipper-store.ts` via `/api/dropshipper/*`):**
+  - `GET /api/v1/dropshipper/store` (returns `published_at` and `publish_readiness`)
+  - `GET /api/v1/dropshipper/store/readiness`
+  - `POST /api/v1/dropshipper/store/publish`
+  - `POST /api/v1/dropshipper/store/unpublish`
+- **Owner-Only Draft Preview (`app/preview/store/[slug]/page.tsx` via server `proxyCustomerRequest`):**
+  - `GET /api/v1/dropshipper/store/preview`
+  - `GET /api/v1/dropshipper/store/preview/products`
+- **Public Storefront (`app/s/[slug]/*`, `lib/mart-api/public-stores.ts`):**
+  - `GET /api/v1/public/stores/{slug}` (`200` ok, `301` old-slug redirect via `X-Store-Redirect-Slug`/`Location`, `404` not found, `5xx`/timeout → retryable `StoreErrorView`)
+- **Admin Partner Pages (`app/admin/dropshipping/partners/*`, `lib/mart-api/admin-dropshipping.ts` via `/api/proxy`):**
+  - `GET /api/v1/admin/dropshipping/store-diagnostic?slug=...&profile_id=...`
+  - `GET /api/v1/admin/dropshipping/partners` & `/partners/{id}` (now consume `store_slug`, `store_published`, `store_published_at`)

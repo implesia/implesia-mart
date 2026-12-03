@@ -9,6 +9,7 @@ import {
   type StoreFooterConfig,
   type StoreNavbarConfig,
 } from "@/lib/mart-api/dropshipper-store";
+import { useI18n } from "@/lib/i18n/provider";
 
 const DEFAULT_NAV: StoreNavbarConfig = {
   links: [
@@ -34,6 +35,7 @@ const DEFAULT_FOOTER: StoreFooterConfig = {
 };
 
 export default function StorefrontNavigationCmsPage() {
+  const { tx } = useI18n();
   const [navbar, setNavbar] = useState<StoreNavbarConfig>(DEFAULT_NAV);
   const [footer, setFooter] = useState<StoreFooterConfig>(DEFAULT_FOOTER);
   const [loading, setLoading] = useState(true);
@@ -79,17 +81,16 @@ export default function StorefrontNavigationCmsPage() {
   }
 
   if (loading) {
-    return <div className="p-8 text-center text-xs text-slate-500">Loading Navbar &amp; Footer CMS...</div>;
+    return <div className="p-8 text-center text-xs text-slate-500">{tx("Loading Navbar &amp; Footer CMS...")}</div>;
   }
 
   return (
     <form onSubmit={handleSave} className="mx-auto max-w-4xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">Navbar &amp; Footer CMS</h1>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">{tx("Navbar &amp; Footer CMS")}</h1>
           <p className="text-xs text-slate-500">
-            Customize top navigation menu links, sticky behavior, footer links, and copyright text
-            for your storefront.
+            {tx("Customize top navigation menu links, sticky behavior, footer links, and copyright text for your storefront.")}
           </p>
         </div>
         <button
@@ -97,7 +98,7 @@ export default function StorefrontNavigationCmsPage() {
           disabled={saving}
           className="rounded-xl bg-[#0b5e56] px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#094c45] disabled:opacity-50"
         >
-          {saving ? "Saving..." : "Save Changes"}
+          {saving ? tx("Saving...") : tx("Save Changes")}
         </button>
       </div>
 
@@ -115,7 +116,7 @@ export default function StorefrontNavigationCmsPage() {
       {/* Navbar Section */}
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900">Top Navigation Bar</h2>
+          <h2 className="text-sm font-bold text-slate-900">{tx("Top Navigation Bar")}</h2>
           <button
             type="button"
             onClick={() =>
@@ -126,7 +127,7 @@ export default function StorefrontNavigationCmsPage() {
             }
             className="rounded-lg border border-[#2bc0b5] bg-[#d6f7f5]/50 px-2.5 py-1 text-xs font-bold text-[#0b5e56] hover:bg-[#d6f7f5]"
           >
-            + Add Nav Link
+            {tx("+ Add Nav Link")}
           </button>
         </div>
 
@@ -138,7 +139,7 @@ export default function StorefrontNavigationCmsPage() {
               onChange={(e) => setNavbar((p) => ({ ...p, sticky: e.target.checked }))}
               className="h-4 w-4 accent-[#0b5e56]"
             />
-            Sticky Navbar
+            {tx("Sticky Navbar")}
           </label>
           <label className="flex items-center gap-2">
             <input
@@ -147,7 +148,7 @@ export default function StorefrontNavigationCmsPage() {
               onChange={(e) => setNavbar((p) => ({ ...p, showSearch: e.target.checked }))}
               className="h-4 w-4 accent-[#0b5e56]"
             />
-            Show Product Search
+            {tx("Show Product Search")}
           </label>
           <label className="flex items-center gap-2">
             <input
@@ -156,7 +157,7 @@ export default function StorefrontNavigationCmsPage() {
               onChange={(e) => setNavbar((p) => ({ ...p, showCart: e.target.checked }))}
               className="h-4 w-4 accent-[#0b5e56]"
             />
-            Show Cart Button
+            {tx("Show Cart Button")}
           </label>
         </div>
 
@@ -172,7 +173,7 @@ export default function StorefrontNavigationCmsPage() {
                     links: p.links.map((l, i) => (i === idx ? { ...l, label: e.target.value } : l)),
                   }))
                 }
-                placeholder="Label (e.g. Shop All)"
+                placeholder={tx("Label (e.g. Shop All)")}
                 className="rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-[#0b5e56] focus:outline-none"
               />
               <input
@@ -184,7 +185,7 @@ export default function StorefrontNavigationCmsPage() {
                     links: p.links.map((l, i) => (i === idx ? { ...l, href: e.target.value } : l)),
                   }))
                 }
-                placeholder="#products or /path"
+                placeholder={tx("#products or /path")}
                 className="rounded-xl border border-slate-300 px-3 py-1.5 font-mono text-xs focus:border-[#0b5e56] focus:outline-none"
               />
               <button
@@ -204,7 +205,7 @@ export default function StorefrontNavigationCmsPage() {
       {/* Footer Section */}
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900">Storefront Footer</h2>
+          <h2 className="text-sm font-bold text-slate-900">{tx("Storefront Footer")}</h2>
           <button
             type="button"
             onClick={() =>
@@ -215,14 +216,14 @@ export default function StorefrontNavigationCmsPage() {
             }
             className="rounded-lg border border-[#2bc0b5] bg-[#d6f7f5]/50 px-2.5 py-1 text-xs font-bold text-[#0b5e56] hover:bg-[#d6f7f5]"
           >
-            + Add Footer Link
+            {tx("+ Add Footer Link")}
           </button>
         </div>
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Footer About Text
+              {tx("Footer About Text")}
             </label>
             <textarea
               rows={2}
@@ -234,7 +235,7 @@ export default function StorefrontNavigationCmsPage() {
 
           <div className="sm:col-span-2">
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Copyright Line
+              {tx("Copyright Line")}
             </label>
             <input
               type="text"
@@ -253,7 +254,7 @@ export default function StorefrontNavigationCmsPage() {
               onChange={(e) => setFooter((p) => ({ ...p, showSocial: e.target.checked }))}
               className="h-4 w-4 accent-[#0b5e56]"
             />
-            Show Social Media Links
+            {tx("Show Social Media Links")}
           </label>
           <label className="flex items-center gap-2">
             <input
@@ -262,7 +263,7 @@ export default function StorefrontNavigationCmsPage() {
               onChange={(e) => setFooter((p) => ({ ...p, showWhatsapp: e.target.checked }))}
               className="h-4 w-4 accent-[#0b5e56]"
             />
-            Show WhatsApp Floating CTA
+            {tx("Show WhatsApp Floating CTA")}
           </label>
         </div>
 

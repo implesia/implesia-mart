@@ -15,28 +15,28 @@ export type DashboardNavGroup = {
 
 export const DASHBOARD_NAV_GROUPS: readonly DashboardNavGroup[] = [
   {
-    title: "প্রধান",
+    title: "Main",
     items: [
-      { href: "/dashboard", label: "ওভারভিউ", icon: "dashboard", exact: true },
-      { href: "/dashboard/orders", label: "আমার অর্ডার", icon: "receipt_long" },
+      { href: "/dashboard", label: "Overview", icon: "dashboard", exact: true },
+      { href: "/dashboard/orders", label: "My orders", icon: "receipt_long" },
       {
         href: "/dashboard/tracking",
-        label: "অর্ডার ট্র্যাকিং",
+        label: "Order tracking",
         icon: "local_shipping",
       },
       {
         href: "/dashboard/purchases",
-        label: "কেনা পণ্যের হিস্ট্রি",
+        label: "Purchase history",
         icon: "shopping_bag",
       },
     ],
   },
   {
-    title: "কার্ট ও অ্যালার্ট",
+    title: "Cart and alerts",
     items: [
       {
         href: "/dashboard/cart",
-        label: "আমার কার্ট",
+        label: "My cart",
         icon: "shopping_cart",
         badge: "cart",
       },
@@ -48,28 +48,28 @@ export const DASHBOARD_NAV_GROUPS: readonly DashboardNavGroup[] = [
       },
       {
         href: "/dashboard/notifications",
-        label: "নোটিফিকেশন",
+        label: "Notifications",
         icon: "notifications",
         badge: "notifications",
       },
     ],
   },
   {
-    title: "অ্যাকাউন্ট",
+    title: "Account",
     items: [
       {
         href: "/dashboard/address",
-        label: "ডেলিভারি ঠিকানা",
+        label: "Delivery address",
         icon: "location_on",
       },
       {
         href: "/dashboard/profile",
-        label: "আমার প্রোফাইল",
+        label: "My profile",
         icon: "person",
       },
       {
         href: "/dashboard/settings",
-        label: "সেটিংস",
+        label: "Settings",
         icon: "settings",
       },
     ],
@@ -96,5 +96,5 @@ export function currentDashboardPage(pathname: string): {
       }
     }
   }
-  return { group: "প্রধান", label: "ওভারভিউ", icon: "dashboard" };
+  return { group: "Main", label: "Overview", icon: "dashboard" };
 }

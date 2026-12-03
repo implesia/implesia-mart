@@ -9,11 +9,13 @@ import type { AdminProduct } from "@/lib/mart-mock/store";
 
 import { AdminLoading, AdminPageHeader } from "../../_components/admin-ui";
 import { ProductForm } from "../_components/product-form";
+import { useI18n } from "@/lib/i18n/provider";
 
 const PRODUCT_ID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export default function EditProductPage() {
+  const { tx } = useI18n();
   const params = useParams<{ id: string }>();
   const id = decodeURIComponent(params.id ?? "");
   const validId = PRODUCT_ID.test(id);
@@ -58,9 +60,9 @@ export default function EditProductPage() {
   if (!product) {
     return (
       <>
-        <AdminPageHeader title="Product not found" description={error || undefined} />
+        <AdminPageHeader title={tx("Product not found")} description={error || undefined} />
         <Link href="/admin/products" className="text-sm font-medium text-primary">
-          Back to products
+          {tx("Back to products")}
         </Link>
       </>
     );

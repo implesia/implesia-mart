@@ -21,7 +21,7 @@ export const DEFAULT_KEYWORDS = [
   "ইমপ্লেসিয়া মার্ট",
   "অনলাইন শপিং বাংলাদেশ",
   "গ্যাজেট",
-  "কাস্টম ড্রেস",
+  "ইলেকট্রনিক্স",
   "ক্যাশ অন ডেলিভারি",
 ];
 
@@ -37,7 +37,7 @@ export const DEFAULT_SHARE_IMAGE: ShareImage = {
   url: "/opengraph-image",
   width: 1200,
   height: 630,
-  alt: "Implesia Mart — Trending Gadgets & Handmade Custom Dresses",
+  alt: "Implesia Mart — Original Gadgets & Electronics",
 };
 
 /**

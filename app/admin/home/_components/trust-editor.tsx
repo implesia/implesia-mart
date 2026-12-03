@@ -31,6 +31,7 @@ import {
 import { FormCloseGuard } from "../../_components/form-close-guard";
 import { HomeCmsHeader } from "./home-cms-header";
 import { useAdminNotify, useConfirmDelete } from "../../_components/confirm-delete";
+import { useI18n } from "@/lib/i18n/provider";
 
 const ICONS: { name: TrustIcon; label: string }[] = [
   { name: "payments", label: "Payments" },
@@ -45,6 +46,7 @@ const ICONS: { name: TrustIcon; label: string }[] = [
 ];
 
 export function TrustBenefits() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -254,8 +256,8 @@ export function TrustBenefits() {
   return (
     <div className="min-w-0 space-y-4">
       <HomeCmsHeader
-        title="Trust & Benefits"
-        description="Manage the trust signals and customer benefits displayed on your storefront."
+        title={tx("Trust & Benefits")}
+        description={tx("Manage the trust signals and customer benefits displayed on your storefront.")}
         sectionId="trust"
         extra={
           <button
@@ -264,7 +266,7 @@ export function TrustBenefits() {
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="add" className="text-[18px]" />
-            Add benefit
+            {tx("Add benefit")}
           </button>
         }
       />
@@ -276,13 +278,13 @@ export function TrustBenefits() {
       ) : null}
       {missing ? (
         <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 ring-1 ring-neutral-200/90">
-          This benefit is no longer here.{" "}
+          {tx("This benefit is no longer here.")}{" "}
           <button
             type="button"
             onClick={() => setEdit(null)}
             className="font-medium text-primary hover:underline"
           >
-            Close
+            {tx("Close")}
           </button>
         </p>
       ) : null}
@@ -298,15 +300,15 @@ export function TrustBenefits() {
               id="trust-preview-heading"
               className="text-sm font-semibold text-neutral-950"
             >
-              Storefront strip preview
+              {tx("Storefront strip preview")}
             </h2>
             <p className="mt-0.5 text-xs text-neutral-500">
-              Shown under the hero in this order. Tap any benefit to edit it.
+              {tx("Shown under the hero in this order. Tap any benefit to edit it.")}
             </p>
           </div>
           {items.length > 0 ? (
             <span className="rounded-full bg-white px-2.5 py-1 text-[11px] font-semibold text-neutral-600 ring-1 ring-neutral-200/80">
-              {visible.length} live{hiddenCount > 0 ? ` · ${hiddenCount} hidden` : ""}
+              {visible.length} {tx("live")}{hiddenCount > 0 ? ` · ${hiddenCount} hidden` : ""}
             </span>
           ) : null}
         </div>
@@ -317,10 +319,10 @@ export function TrustBenefits() {
               <MaterialIcon name="verified" className="text-[22px]" />
             </span>
             <p className="mt-3 text-sm font-semibold text-neutral-950">
-              No benefits yet
+              {tx("No benefits yet")}
             </p>
             <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-neutral-500">
-              Add benefits such as Cash on Delivery, Nationwide Delivery, or Easy Returns to build customer trust right under your hero banner.
+              {tx("Add benefits such as Cash on Delivery, Nationwide Delivery, or Easy Returns to build customer trust right under your hero banner.")}
             </p>
             <button
               type="button"
@@ -328,12 +330,12 @@ export function TrustBenefits() {
               className={cn(adminButtonClass.primary, "mt-4")}
             >
               <MaterialIcon name="add" className="text-[18px]" />
-              Add benefit
+              {tx("Add benefit")}
             </button>
           </div>
         ) : visible.length === 0 ? (
           <p className="px-5 py-8 text-center text-xs text-neutral-500">
-            All benefits are currently hidden. Turn on at least one below to show the strip on your home page.
+            {tx("All benefits are currently hidden. Turn on at least one below to show the strip on your home page.")}
           </p>
         ) : (
           <div className="p-3.5 sm:p-5">
@@ -364,7 +366,7 @@ export function TrustBenefits() {
                       />
                     </span>
                     <span className="min-w-0 flex-1 truncate">
-                      {item.label || "Untitled benefit"}
+                      {item.label || tx("Untitled benefit")}
                     </span>
                   </button>
                 </li>
@@ -385,10 +387,10 @@ export function TrustBenefits() {
               id="trust-list-heading"
               className="text-sm font-semibold text-neutral-950"
             >
-              {items.length === 1 ? "1 benefit" : `${items.length} benefits`}
+              {items.length === 1 ? tx("1 benefit") : `${items.length} benefits`}
             </h2>
             <p className="hidden text-xs text-neutral-500 sm:block">
-              Drag rows or use arrows to reorder
+              {tx("Drag rows or use arrows to reorder")}
             </p>
           </div>
 
@@ -461,7 +463,7 @@ export function TrustBenefits() {
                         <span className="min-w-0 flex-1">
                           <span className="flex min-w-0 flex-wrap items-center gap-1.5">
                             <span className="truncate text-sm font-semibold text-neutral-950">
-                              {item.label || "Untitled benefit"}
+                              {item.label || tx("Untitled benefit")}
                             </span>
                             <span className="hidden sm:inline-flex">
                               <VisibilityBadge active={active} />
@@ -500,19 +502,19 @@ export function TrustBenefits() {
                           />
                         </span>
                         <span className={cn("text-[11px] font-semibold", active ? "text-emerald-700" : "text-neutral-500")}>
-                          {active ? "Live" : "Hidden"}
+                          {active ? tx("Live") : tx("Hidden")}
                         </span>
                       </button>
 
                       <div className="flex items-center gap-1">
                         <IconButton
-                          label="Move up"
+                          label={tx("Move up")}
                           icon="arrow_upward"
                           disabled={isBusy || index === 0}
                           onClick={() => void move(item.id, -1)}
                         />
                         <IconButton
-                          label="Move down"
+                          label={tx("Move down")}
                           icon="arrow_downward"
                           disabled={isBusy || index === items.length - 1}
                           onClick={() => void move(item.id, 1)}
@@ -524,10 +526,10 @@ export function TrustBenefits() {
                           className="inline-flex h-8 items-center gap-1 rounded-lg border border-neutral-200 bg-white px-2.5 text-xs font-semibold text-neutral-700 transition-colors hover:border-indigo-200 hover:bg-indigo-50 hover:text-indigo-700"
                         >
                           <MaterialIcon name="edit" className="text-[15px]" />
-                          <span>Edit</span>
+                          <span>{tx("Edit")}</span>
                         </button>
                         <IconButton
-                          label="Remove benefit"
+                          label={tx("Remove benefit")}
                           icon="delete"
                           danger
                           disabled={isBusy}
@@ -564,19 +566,19 @@ export function TrustBenefits() {
                     id="trust-drawer-title"
                     className="text-base font-semibold text-neutral-950 sm:text-lg"
                   >
-                    {creating ? "Add benefit" : "Edit benefit"}
+                    {creating ? tx("Add benefit") : tx("Edit benefit")}
                   </h2>
                   <p className="mt-0.5 text-xs text-neutral-500 sm:text-sm">
                     {creating
-                      ? "Add a trust signal for your home page."
-                      : "Update this benefit's icon, label, or link."}
+                      ? tx("Add a trust signal for your home page.")
+                      : tx("Update this benefit's icon, label, or link.")}
                   </p>
                 </div>
                 <button
                   type="button"
                   data-form-dismiss=""
-                  aria-label="Close"
-                  title="Close"
+                  aria-label={tx("Close")}
+                  title={tx("Close")}
                   onClick={() => setEdit(null)}
                   className="grid size-8 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
                 >
@@ -595,7 +597,7 @@ export function TrustBenefits() {
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold text-neutral-900">
-                      {draft.label.trim() || "Benefit label preview"}
+                      {draft.label.trim() || tx("Benefit label preview")}
                     </p>
                     <p className="truncate font-mono text-[11px] text-neutral-500">
                       {draft.href.trim() || "/shipping-returns"}
@@ -609,11 +611,11 @@ export function TrustBenefits() {
                 />
 
                 <div>
-                  <FieldLabel>Choose an icon</FieldLabel>
+                  <FieldLabel>{tx("Choose an icon")}</FieldLabel>
                   <div
                     className="grid grid-cols-3 gap-2"
                     role="group"
-                    aria-label="Icon"
+                    aria-label={tx("Icon")}
                   >
                     {ICONS.map((icon) => {
                       const active = draft.icon === icon.name;
@@ -631,7 +633,7 @@ export function TrustBenefits() {
                           )}
                         >
                           <MaterialIcon name={icon.name} className="text-[20px]" />
-                          <span className="text-[11px] font-medium leading-none">{icon.label}</span>
+                          <span className="text-[11px] font-medium leading-none">{tx(icon.label)}</span>
                         </button>
                       );
                     })}
@@ -640,13 +642,13 @@ export function TrustBenefits() {
 
                 <div>
                   <FieldLabel htmlFor={labelId}>
-                    Label <span className="text-red-700">*</span>
+                    {tx("Label")} <span className="text-red-700">*</span>
                   </FieldLabel>
                   <input
                     id={labelId}
                     autoFocus
                     value={draft.label}
-                    placeholder="e.g. Cash on delivery"
+                    placeholder={tx("e.g. Cash on delivery")}
                     onChange={(event) => {
                       setDraft({ ...draft, label: event.target.value });
                       setLabelError("");
@@ -663,7 +665,7 @@ export function TrustBenefits() {
                 </div>
 
                 <div>
-                  <FieldLabel htmlFor={`${labelId}-href`}>Link (optional)</FieldLabel>
+                  <FieldLabel htmlFor={`${labelId}-href`}>{tx("Link (optional)")}</FieldLabel>
                   <input
                     id={`${labelId}-href`}
                     value={draft.href}
@@ -674,7 +676,7 @@ export function TrustBenefits() {
                     className={adminFieldClass}
                   />
                   <p className="mt-1 text-xs text-neutral-500">
-                    Destination when tapped. Leave blank to open <span className="font-mono">/shipping-returns</span>.
+                    {tx("Destination when tapped. Leave blank to open")} <span className="font-mono">/shipping-returns</span>.
                   </p>
                 </div>
 
@@ -688,14 +690,14 @@ export function TrustBenefits() {
                   onClick={() => setEdit(null)}
                   className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
                 >
-                  Cancel
+                  {tx("Cancel")}
                 </button>
                 <button
                   type="submit"
                   disabled={saving}
                   className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
                 >
-                  {saving ? "Saving…" : creating ? "Save benefit" : "Save changes"}
+                  {saving ? tx("Saving…") : creating ? tx("Save benefit") : tx("Save changes")}
                 </button>
               </div>
             </form>

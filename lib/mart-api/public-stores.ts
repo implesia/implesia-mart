@@ -117,6 +117,7 @@ export type PublicStorefront = {
   ga4_measurement_id: string | null;
   tiktok_pixel_id: string | null;
   plan_features?: PublicStorePlanFeatures;
+  orders_on_hold?: boolean;
 };
 
 export type PublicStoreVariant = {
@@ -207,6 +208,7 @@ export type PublicStoreOrderCreateRequest = PublicStoreOrderQuoteRequest & {
   phone: string;
   address: string;
   note?: string;
+  turnstile_token?: string;
 };
 
 export type PublicStoreOrderCreateResponse = {
@@ -236,26 +238,112 @@ async function readApiError(response: Response, fallback: string): Promise<strin
   return fallback;
 }
 
+export type PublicStorefrontResult =
+  | { status: "ok"; store: PublicStorefront }
+  | { status: "redirect"; targetSlug: string }
+  | { status: "not_found" }
+  | { status: "error"; httpStatus?: number; reason: string };
+
+export function extractRedirectSlug(
+  headers: Pick<Headers, "get">,
+  fallbackBody?: { redirect_slug?: unknown } | null,
+): string | null {
+  const fromHeader = headers.get("x-store-redirect-slug")?.trim().toLowerCase();
+  if (fromHeader) return fromHeader;
+  const fromBody =
+    fallbackBody && typeof fallbackBody.redirect_slug === "string"
+      ? fallbackBody.redirect_slug.trim().toLowerCase()
+      : "";
+  if (fromBody) return fromBody;
+  const location = headers.get("location")?.trim() ?? "";
+  const match = location.match(/\/public\/stores\/([a-z0-9-]+)/i);
+  return match?.[1]?.toLowerCase() ?? null;
+}
+
+export async function fetchPublicStorefrontResult(
+  slug: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<PublicStorefrontResult> {
+  const normalized = slug.trim().toLowerCase();
+  if (!normalized) return { status: "not_found" };
+  const encoded = encodeURIComponent(normalized);
+  try {
+    const response = await fetchImpl(`${API_BASE_URL}/api/v1/public/stores/${encoded}`, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+      credentials: "omit",
+      redirect: "manual",
+      signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
+    });
+
+    if (
+      response.status === 301 ||
+      response.status === 302 ||
+      response.status === 307 ||
+      response.status === 308
+    ) {
+      let body: { redirect_slug?: unknown } | null = null;
+      try {
+        body = (await response.json()) as { redirect_slug?: unknown };
+      } catch {
+        /* ignore empty redirect body */
+      }
+      const targetSlug = extractRedirectSlug(response.headers, body);
+      if (targetSlug && targetSlug !== normalized) {
+        return { status: "redirect", targetSlug };
+      }
+      return { status: "not_found" };
+    }
+
+    if (response.status === 404) {
+      return { status: "not_found" };
+    }
+
+    if (!response.ok) {
+      const reason = `Upstream API returned HTTP ${response.status}`;
+      console.error("[public-storefront] upstream error", {
+        slug: normalized,
+        httpStatus: response.status,
+      });
+      return { status: "error", httpStatus: response.status, reason };
+    }
+
+    const store = (await response.json()) as PublicStorefront;
+    return { status: "ok", store };
+  } catch (err) {
+    const reason =
+      err instanceof Error
+        ? err.name === "TimeoutError" || err.name === "AbortError"
+          ? "timeout"
+          : err.message
+        : "network_error";
+    console.error("[public-storefront] fetch exception", {
+      slug: normalized,
+      reason,
+    });
+    return { status: "error", reason };
+  }
+}
+
 /**
- * Request-scoped deduplicated SSR loader for `GET /api/v1/public/stores/{slug}`.
- * Returns `null` when the store is unpublished or does not exist.
+ * Request-scoped deduplicated SSR loader returning a discriminated result so
+ * callers only call `notFound()` on a genuine 404, redirect on 301, and render
+ * a retryable error page on 5xx / timeout.
+ */
+export const getPublicStorefrontResult = cache(
+  async (slug: string): Promise<PublicStorefrontResult> => {
+    return fetchPublicStorefrontResult(slug);
+  },
+);
+
+/**
+ * Compatibility helper returning the resolved storefront or `null`.
+ * Prefer `getPublicStorefrontResult` in SSR layouts/pages so 5xx/timeout never renders 404.
  */
 export const getPublicStorefront = cache(
   async (slug: string): Promise<PublicStorefront | null> => {
-    const encoded = encodeURIComponent(slug.trim().toLowerCase());
-    if (!encoded) return null;
-    try {
-      const response = await fetch(`${API_BASE_URL}/api/v1/public/stores/${encoded}`, {
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-        credentials: "omit",
-        signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
-      });
-      if (!response.ok) return null;
-      return (await response.json()) as PublicStorefront;
-    } catch {
-      return null;
-    }
+    const result = await getPublicStorefrontResult(slug);
+    return result.status === "ok" ? result.store : null;
   },
 );
 

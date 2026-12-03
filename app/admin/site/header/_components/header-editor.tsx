@@ -26,6 +26,7 @@ import {
 import { useConfirmDelete } from "../../../_components/confirm-delete";
 import { ImageField } from "../../../_components/image-field";
 import { Card, LinkList } from "../../footer/_components/footer-editor";
+import { useI18n } from "@/lib/i18n/provider";
 
 const SAME = (a: HeaderAdmin, b: HeaderAdmin) => JSON.stringify(a) === JSON.stringify(b);
 
@@ -53,6 +54,7 @@ function HeaderLivePreview({
   viewport: PreviewViewport;
   onViewportChange: (next: PreviewViewport) => void;
 }) {
+  const { tx } = useI18n();
   const previewLinks = useMemo(() => navItemsToShow(draft.items), [draft.items]);
   const logoPreviewSrc = draft.logoSrc ? adminCoverSrc(draft.logoSrc) : BUILTIN_LOGO;
   const logoPreviewAlt = draft.logoSrc ? draft.logoAlt.trim() || "Storefront logo" : "Implesia Mart";
@@ -67,15 +69,15 @@ function HeaderLivePreview({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
               <h2 className="text-sm font-semibold tracking-tight text-white sm:text-base">
-                Live storefront preview
+                {tx("Live storefront preview")}
               </h2>
               <span className="inline-flex items-center gap-1 rounded-full bg-emerald-400/15 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-emerald-200 uppercase ring-1 ring-emerald-300/25">
                 <span className="size-1.5 rounded-full bg-emerald-400" aria-hidden />
-                Instant
+                {tx("Instant")}
               </span>
             </div>
             <p className="text-xs text-white/65">
-              Reflects your current logo and enabled navigation links as you edit.
+              {tx("Reflects your current logo and enabled navigation links as you edit.")}
             </p>
           </div>
         </div>
@@ -83,7 +85,7 @@ function HeaderLivePreview({
         <div
           className="inline-flex w-full rounded-full bg-white/10 p-1 ring-1 ring-white/15 sm:w-auto"
           role="group"
-          aria-label="Preview device"
+          aria-label={tx("Preview device")}
         >
           <button
             type="button"
@@ -96,7 +98,7 @@ function HeaderLivePreview({
             )}
           >
             <MaterialIcon name="desktop_windows" className="text-[16px]" />
-            Desktop
+            {tx("Desktop")}
           </button>
           <button
             type="button"
@@ -109,7 +111,7 @@ function HeaderLivePreview({
             )}
           >
             <MaterialIcon name="smartphone" className="text-[16px]" />
-            Mobile
+            {tx("Mobile")}
           </button>
         </div>
       </div>
@@ -126,7 +128,7 @@ function HeaderLivePreview({
                 <span className="size-2 rounded-full bg-emerald-400/80" />
               </div>
               <div className="mx-auto max-w-xs flex-1 truncate rounded-md bg-white px-2.5 py-0.5 text-center text-[10px] font-medium text-neutral-500 ring-1 ring-neutral-200/80">
-                implesiamart.com
+                {tx("implesiamart.com")}
               </div>
             </div>
 
@@ -146,14 +148,14 @@ function HeaderLivePreview({
                   </div>
                   <div className="flex h-8 max-w-xs flex-1 items-center gap-2 rounded-full border border-neutral-200 bg-neutral-50 px-3 text-[11px] text-neutral-400">
                     <MaterialIcon name="search" className="text-[15px]" />
-                    <span className="truncate">Search products…</span>
+                    <span className="truncate">{tx("Search products…")}</span>
                   </div>
                   <div className="flex shrink-0 items-center gap-2.5 text-neutral-600">
                     <MaterialIcon name="call" className="text-[17px]" />
                     <MaterialIcon name="receipt_long" className="text-[18px]" />
                     <span className="inline-flex items-center gap-1 rounded-full border border-neutral-200 px-2.5 py-1 text-[11px] font-semibold text-neutral-700">
                       <MaterialIcon name="person" className="text-[14px]" />
-                      Login
+                      {tx("Login")}
                     </span>
                     <span className="inline-flex items-center gap-1 rounded-full bg-neutral-900 px-2.5 py-1 text-[11px] font-semibold text-white">
                       <MaterialIcon name="shopping_bag" className="text-[14px]" />
@@ -166,7 +168,7 @@ function HeaderLivePreview({
                 <div className="flex items-center gap-2.5 bg-neutral-950 px-4 py-2 text-white">
                   <span className="inline-flex h-7 shrink-0 items-center gap-1 rounded-md bg-white px-2 text-[11px] font-semibold text-neutral-950">
                     <MaterialIcon name="apps" className="text-[14px]" />
-                    Categories
+                    {tx("Categories")}
                     <MaterialIcon name="expand_more" className="text-[14px]" />
                   </span>
                   <div className="flex min-w-0 flex-1 items-center gap-1 overflow-hidden">
@@ -217,7 +219,7 @@ function HeaderLivePreview({
               {/* Mobile drawer preview */}
               <div className="bg-neutral-50/70 p-3">
                 <p className="mb-1.5 text-[10px] font-semibold tracking-wider text-neutral-400 uppercase">
-                  Mobile drawer links ({previewLinks.length})
+                  {tx("Mobile drawer links (")}{previewLinks.length})
                 </p>
                 <div className="space-y-1">
                   {previewLinks.map((item, idx) => (
@@ -248,6 +250,7 @@ function HeaderLivePreview({
 }
 
 export function HeaderEditor() {
+  const { tx } = useI18n();
   const [saved, setSaved] = useState<HeaderAdmin | null>(null);
   const [draft, setDraft] = useState<HeaderAdmin | null>(null);
   const [loadError, setLoadError] = useState("");
@@ -276,8 +279,8 @@ export function HeaderEditor() {
 
   const header = (
     <AdminPageHeader
-      title="Header"
-      description="Manage the brand logo and navigation links shown at the top of every storefront page and in the mobile drawer."
+      title={tx("Header")}
+      description={tx("Manage the brand logo and navigation links shown at the top of every storefront page and in the mobile drawer.")}
       action={
         <a
           href="/"
@@ -285,7 +288,7 @@ export function HeaderEditor() {
           rel="noreferrer"
           className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 text-sm font-medium text-neutral-800 ring-1 ring-neutral-200 transition-colors hover:bg-neutral-50 sm:w-auto"
         >
-          View on site
+          {tx("View on site")}
           <MaterialIcon name="open_in_new" className="text-[18px]" />
         </a>
       }
@@ -380,9 +383,9 @@ export function HeaderEditor() {
             <MaterialIcon name="image" className="text-[20px]" />
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] font-medium text-neutral-500">Navbar logo</p>
+            <p className="text-[11px] font-medium text-neutral-500">{tx("Navbar logo")}</p>
             <p className="truncate text-sm font-semibold text-neutral-950">
-              {draft.logoSrc ? "Custom logo" : "Built-in logo"}
+              {draft.logoSrc ? tx("Custom logo") : tx("Built-in logo")}
             </p>
           </div>
         </div>
@@ -392,11 +395,11 @@ export function HeaderEditor() {
             <MaterialIcon name="menu" className="text-[20px]" />
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] font-medium text-neutral-500">Menu links</p>
+            <p className="text-[11px] font-medium text-neutral-500">{tx("Menu links")}</p>
             <p className="truncate text-sm font-semibold text-neutral-950 tabular-nums">
-              {enabledCount} visible
+              {enabledCount} {tx("visible")}
               {hiddenCount > 0 ? (
-                <span className="ml-1 font-normal text-neutral-500">({hiddenCount} hidden)</span>
+                <span className="ml-1 font-normal text-neutral-500">({hiddenCount} {tx("hidden)")}</span>
               ) : null}
             </p>
           </div>
@@ -412,9 +415,9 @@ export function HeaderEditor() {
             <MaterialIcon name={dirty ? "edit_note" : "check_circle"} className="text-[20px]" />
           </span>
           <div className="min-w-0">
-            <p className="text-[11px] font-medium text-neutral-500">Publish status</p>
+            <p className="text-[11px] font-medium text-neutral-500">{tx("Publish status")}</p>
             <p className="truncate text-sm font-semibold text-neutral-950">
-              {dirty ? "Unsaved draft" : saved.isDefault ? "Built-in default" : "Live on storefront"}
+              {dirty ? tx("Unsaved draft") : saved.isDefault ? tx("Built-in default") : tx("Live on storefront")}
             </p>
           </div>
         </div>
@@ -422,13 +425,12 @@ export function HeaderEditor() {
 
       {saved.isDefault ? (
         <AdminNotice tone="success">
-          Showing the built-in menu and logo. Make a change and save to start managing them here. The footer
-          is managed under Site → Footer.
+          {tx("Showing the built-in menu and logo. Make a change and save to start managing them here. The footer is managed under Site → Footer.")}
         </AdminNotice>
       ) : null}
       {saved.logoNeedsUpload ? (
         <AdminNotice tone="warning">
-          The saved logo can no longer be shown on the site. Upload it again and save.
+          {tx("The saved logo can no longer be shown on the site. Upload it again and save.")}
         </AdminNotice>
       ) : null}
 
@@ -437,9 +439,9 @@ export function HeaderEditor() {
 
       <form onSubmit={onSubmit} className="grid min-w-0 gap-4 sm:gap-5" aria-busy={busy}>
         <Card
-          title="Brand logo"
+          title={tx("Brand logo")}
           icon="branding_watermark"
-          hint="Shown at the left of the storefront navbar. Leave empty to use the built-in Implesia Mart logo."
+          hint={tx("Shown at the left of the storefront navbar. Leave empty to use the built-in Implesia Mart logo.")}
           badge={
             <span
               className={cn(
@@ -449,14 +451,14 @@ export function HeaderEditor() {
                   : "bg-neutral-100 text-neutral-600",
               )}
             >
-              {draft.logoSrc ? "Custom upload" : "Built-in"}
+              {draft.logoSrc ? tx("Custom upload") : tx("Built-in")}
             </span>
           }
         >
           <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] lg:items-start">
             <div className="min-w-0">
               <ImageField
-                label="Logo image (optional)"
+                label={tx("Logo image (optional)")}
                 variant="thumb"
                 value={adminCoverSrc(draft.logoSrc)}
                 onChange={(logoSrc) =>
@@ -470,7 +472,7 @@ export function HeaderEditor() {
               {draft.logoSrc ? (
                 <div>
                   <div className="flex items-center justify-between gap-2">
-                    <FieldLabel htmlFor="header-logo-alt">Logo description (alt text)</FieldLabel>
+                    <FieldLabel htmlFor="header-logo-alt">{tx("Logo description (alt text)")}</FieldLabel>
                     <span className="text-xs text-neutral-400 tabular-nums">
                       {draft.logoAlt.length}/{HEADER_LIMITS.logoAlt}
                     </span>
@@ -480,22 +482,22 @@ export function HeaderEditor() {
                     className={adminFieldClass}
                     value={draft.logoAlt}
                     maxLength={HEADER_LIMITS.logoAlt}
-                    placeholder="e.g. Implesia Mart"
+                    placeholder={tx("e.g. Implesia Mart")}
                     onChange={(e) => change({ logoAlt: e.target.value })}
                   />
                 </div>
               ) : null}
 
               <div className="rounded-xl border border-neutral-200/80 bg-neutral-50/80 p-3.5 text-xs leading-relaxed text-neutral-600">
-                <p className="font-semibold text-neutral-800">Recommended logo format</p>
+                <p className="font-semibold text-neutral-800">{tx("Recommended logo format")}</p>
                 <ul className="mt-1.5 space-y-1 text-neutral-600">
                   <li className="flex items-start gap-1.5">
                     <MaterialIcon name="check" className="mt-0.5 text-[14px] text-primary" />
-                    <span>Horizontal (wide) logo on a transparent PNG, SVG, or WebP background.</span>
+                    <span>{tx("Horizontal (wide) logo on a transparent PNG, SVG, or WebP background.")}</span>
                   </li>
                   <li className="flex items-start gap-1.5">
                     <MaterialIcon name="check" className="mt-0.5 text-[14px] text-primary" />
-                    <span>Dark or brand-colored mark works best on the light top navbar.</span>
+                    <span>{tx("Dark or brand-colored mark works best on the light top navbar.")}</span>
                   </li>
                 </ul>
               </div>
@@ -504,18 +506,18 @@ export function HeaderEditor() {
         </Card>
 
         <Card
-          title="Navigation menu links"
+          title={tx("Navigation menu links")}
           icon="link"
           hint={`Up to ${HEADER_LIMITS.items} links, displayed in this order across desktop and mobile. Use a site path like /products or a full https:// URL.`}
           badge={
             <span className="inline-flex items-center gap-1.5 rounded-full bg-neutral-100 px-2.5 py-1 text-xs font-semibold text-neutral-700 tabular-nums">
-              {draft.items.length} / {HEADER_LIMITS.items} links
+              {draft.items.length} / {HEADER_LIMITS.items} {tx("links")}
             </span>
           }
         >
           {canAddMore && availablePresets.length > 0 ? (
             <div className="rounded-xl border border-neutral-200/70 bg-neutral-50/70 p-3">
-              <p className="mb-2 text-xs font-semibold text-neutral-700">Quick-add storefront page</p>
+              <p className="mb-2 text-xs font-semibold text-neutral-700">{tx("Quick-add storefront page")}</p>
               <div className="flex flex-wrap gap-1.5">
                 {availablePresets.map((preset) => (
                   <button
@@ -564,12 +566,12 @@ export function HeaderEditor() {
             ) : dirty ? (
               <p className="flex items-center gap-2 text-neutral-700">
                 <span className="size-2 shrink-0 rounded-full bg-amber-500" aria-hidden />
-                <span>You have unsaved changes.</span>
+                <span>{tx("You have unsaved changes.")}</span>
               </p>
             ) : (
               <p className="flex items-center gap-2 text-neutral-500">
                 <span className="size-2 shrink-0 rounded-full bg-emerald-500" aria-hidden />
-                <span>All changes are saved.</span>
+                <span>{tx("All changes are saved.")}</span>
               </p>
             )}
           </div>
@@ -580,14 +582,14 @@ export function HeaderEditor() {
               disabled={busy || picking || saved.isDefault}
               onClick={onReset}
             >
-              Restore built-in header
+              {tx("Restore built-in header")}
             </button>
             <button
               type="submit"
               className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
               disabled={!dirty || busy || picking}
             >
-              {busy ? "Saving…" : "Save header"}
+              {busy ? tx("Saving…") : tx("Save header")}
             </button>
           </div>
         </div>

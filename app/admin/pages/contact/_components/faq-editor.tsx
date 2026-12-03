@@ -24,6 +24,7 @@ import {
   useReturnFocus,
   VisibilitySwitch,
 } from "./contact-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = ContactFaq;
 
@@ -49,6 +50,7 @@ function draftFrom(faq: ContactFaq): Draft {
 }
 
 export function ContactFaqEditor() {
+  const { tx } = useI18n();
   const [faq, setFaq] = useState<ContactFaq | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -106,13 +108,13 @@ export function ContactFaqEditor() {
         <ContactHeader
           sectionId="faq"
           title="FAQ"
-          description="Short questions on the contact page."
+          description={tx("Short questions on the contact page.")}
           editLabel="Edit FAQ"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
         <p className="text-sm text-neutral-600">
-          {loadError || "Loading the FAQ…"}
+          {loadError || tx("Loading the FAQ…")}
         </p>
       </div>
     );
@@ -123,14 +125,14 @@ export function ContactFaqEditor() {
       <ContactHeader
         sectionId="faq"
         title="FAQ"
-        description="Short questions on the contact page."
+        description={tx("Short questions on the contact page.")}
         editLabel="Edit FAQ"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <ContactCard
@@ -156,16 +158,17 @@ export function ContactFaqEditor() {
 }
 
 function FaqPreview({ faq }: { faq: ContactFaq }) {
+  const { tx } = useI18n();
   return (
     <div>
       <p className="text-lg font-semibold text-neutral-950">
-        {faq.title.trim() || "Title"}
+        {faq.title.trim() || tx("Title")}
       </p>
       <p className="mt-1 text-sm text-neutral-600">
-        {faq.subtitle.trim() || "Subtitle"}
+        {faq.subtitle.trim() || tx("Subtitle")}
       </p>
       {faq.items.length === 0 ? (
-        <p className="mt-4 text-sm text-neutral-500">No questions yet</p>
+        <p className="mt-4 text-sm text-neutral-500">{tx("No questions yet")}</p>
       ) : (
         <ul className="mt-4 space-y-2">
           {faq.items.map((item) => (
@@ -182,12 +185,12 @@ function FaqPreview({ faq }: { faq: ContactFaq }) {
                   className="mt-0.5 shrink-0 text-[18px] text-primary"
                 />
                 <span>
-                  {item.question || "Question"}
+                  {item.question || tx("Question")}
                   {item.isActive === false ? " · Hidden" : ""}
                 </span>
               </p>
               <p className="mt-1 line-clamp-2 pl-6 text-sm text-neutral-600">
-                {item.answer || "Answer"}
+                {item.answer || tx("Answer")}
               </p>
             </li>
           ))}
@@ -206,6 +209,7 @@ function FaqForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(faq);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -252,8 +256,8 @@ function FaqForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <ContactModal
         titleId="contact-faq-drawer-title"
-        title="Edit FAQ"
-        description="Update the questions at the bottom of the contact page."
+        title={tx("Edit FAQ")}
+        description={tx("Update the questions at the bottom of the contact page.")}
         size="lg"
         saving={saving}
         onClose={onClose}
@@ -265,12 +269,12 @@ function FaqForm({
         />
         <section aria-labelledby={`${formId}-content`}>
           <h3 id={`${formId}-content`} className="text-sm font-semibold text-neutral-950">
-            Content
+            {tx("Content")}
           </h3>
           <div className="mt-3 grid gap-3">
             <div>
               <FieldLabel htmlFor={`${formId}-title`}>
-                Title <span className="text-red-700">*</span>
+                {tx("Title")} <span className="text-red-700">*</span>
               </FieldLabel>
               <input
                 id={`${formId}-title`}
@@ -285,7 +289,7 @@ function FaqForm({
               {titleError ? <FieldError message={titleError} /> : null}
             </div>
             <div>
-              <FieldLabel htmlFor={`${formId}-subtitle`}>Subtitle</FieldLabel>
+              <FieldLabel htmlFor={`${formId}-subtitle`}>{tx("Subtitle")}</FieldLabel>
               <textarea
                 id={`${formId}-subtitle`}
                 value={draft.subtitle}
@@ -302,10 +306,10 @@ function FaqForm({
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div>
               <h3 id={`${formId}-items`} className="text-sm font-semibold text-neutral-950">
-                Questions
+                {tx("Questions")}
               </h3>
               <p className="mt-1 text-sm text-neutral-500">
-                These open on the contact page, one at a time.
+                {tx("These open on the contact page, one at a time.")}
               </p>
             </div>
             <button
@@ -320,7 +324,7 @@ function FaqForm({
               className={adminButtonClass.secondary}
             >
               <MaterialIcon name="add" className="text-[18px]" />
-              Add question
+              {tx("Add question")}
             </button>
           </div>
           {itemError ? (
@@ -329,7 +333,7 @@ function FaqForm({
             </div>
           ) : null}
           {draft.items.length === 0 ? (
-            <p className="mt-3 text-sm text-neutral-500">No questions yet.</p>
+            <p className="mt-3 text-sm text-neutral-500">{tx("No questions yet.")}</p>
           ) : (
             <ul className="mt-3 space-y-3">
               {draft.items.map((item, index) => (
@@ -363,12 +367,12 @@ function FaqForm({
                   />
                   <div>
                     <FieldLabel htmlFor={`${formId}-${item.id}-question`}>
-                      Question <span className="text-red-700">*</span>
+                      {tx("Question")} <span className="text-red-700">*</span>
                     </FieldLabel>
                     <input
                       id={`${formId}-${item.id}-question`}
                       value={item.question}
-                      placeholder="What customers ask"
+                      placeholder={tx("What customers ask")}
                       onChange={(event) =>
                         update(item.id, { question: event.target.value })
                       }
@@ -380,13 +384,13 @@ function FaqForm({
                   </div>
                   <div className="mt-3">
                     <FieldLabel htmlFor={`${formId}-${item.id}-answer`}>
-                      Answer <span className="text-red-700">*</span>
+                      {tx("Answer")} <span className="text-red-700">*</span>
                     </FieldLabel>
                     <textarea
                       id={`${formId}-${item.id}-answer`}
                       value={item.answer}
                       rows={3}
-                      placeholder="The short answer"
+                      placeholder={tx("The short answer")}
                       onChange={(event) =>
                         update(item.id, { answer: event.target.value })
                       }

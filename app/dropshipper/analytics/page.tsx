@@ -1,11 +1,13 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import {
   createAdSpend,
   deleteAdSpend,
+  getMySubscription,
   getPartnerAnalyticsOverview,
   listAdSpends,
   type AdSpendEntry,
@@ -13,10 +15,13 @@ import {
 } from "@/lib/mart-api/dropshipper-hybrid";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 export default function DropshipperAnalyticsPage() {
+  const { tx } = useI18n();
   const [overview, setOverview] = useState<PartnerAnalyticsOverview | null>(null);
   const [entries, setEntries] = useState<AdSpendEntry[]>([]);
+  const [adAnalyticsLocked, setAdAnalyticsLocked] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -33,10 +38,17 @@ export default function DropshipperAnalyticsPage() {
       setLoading(true);
       setError("");
       try {
-        const [ov, sp] = await Promise.all([getPartnerAnalyticsOverview(), listAdSpends()]);
+        const [ov, sp, eff] = await Promise.all([
+          getPartnerAnalyticsOverview(),
+          listAdSpends(),
+          getMySubscription().catch(() => null),
+        ]);
         if (!active) return;
         setOverview(ov);
         setEntries(sp.items);
+        if (eff) {
+          setAdAnalyticsLocked(!eff.plan.allow_ad_profit_analytics);
+        }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Failed to load analytics.");
       } finally {
@@ -51,7 +63,7 @@ export default function DropshipperAnalyticsPage() {
 
   async function handleAddSpend(e: React.FormEvent) {
     e.preventDefault();
-    if (!amount || Number(amount) <= 0) return;
+    if (adAnalyticsLocked || !amount || Number(amount) <= 0) return;
     setSaving(true);
     setError("");
     try {
@@ -72,6 +84,7 @@ export default function DropshipperAnalyticsPage() {
   }
 
   async function handleDelete(id: string) {
+    if (adAnalyticsLocked) return;
     try {
       await deleteAdSpend(id);
       setReloadTick((t) => t + 1);
@@ -84,11 +97,10 @@ export default function DropshipperAnalyticsPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-bold tracking-tight text-slate-900">
-          Profit &amp; Ad-ROAS Analytics
+          {tx("Profit &amp; Ad-ROAS Analytics")}
         </h1>
         <p className="text-xs text-slate-500">
-          Track daily Facebook, TikTok, and Google ad spend to see your real take-home Net Profit
-          (Gross Profit − RTO Deductions − Ad Spend).
+          {tx("Track daily Facebook, TikTok, and Google ad spend to see your real take-home Net Profit (Gross Profit − RTO Deductions − Ad Spend).")}
         </p>
       </div>
 
@@ -101,35 +113,35 @@ export default function DropshipperAnalyticsPage() {
       {/* 4 True P&L Cards */}
       <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <p className="text-xs font-semibold text-slate-500">Gross Profit</p>
+          <p className="text-xs font-semibold text-slate-500">{tx("Gross Profit")}</p>
           <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-slate-900">
             {loading ? "—" : formatTaka(overview?.gross_profit_bdt ?? 0)}
           </p>
           <p className="mt-0.5 text-[11px] text-slate-400">
-            {overview?.delivered_count ?? 0} delivered orders
+            {overview?.delivered_count ?? 0} {tx("delivered orders")}
           </p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <p className="text-xs font-semibold text-slate-500">RTO Deductions</p>
+          <p className="text-xs font-semibold text-slate-500">{tx("RTO Deductions")}</p>
           <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-rose-600">
             {loading ? "—" : `−${formatTaka(overview?.rto_deductions_bdt ?? 0)}`}
           </p>
           <p className="mt-0.5 text-[11px] text-slate-400">
-            {overview?.returned_count ?? 0} returned parcels
+            {overview?.returned_count ?? 0} {tx("returned parcels")}
           </p>
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
-          <p className="text-xs font-semibold text-slate-500">Total Ad Spend</p>
+          <p className="text-xs font-semibold text-slate-500">{tx("Total Ad Spend")}</p>
           <p className="mt-1.5 text-2xl font-extrabold tabular-nums text-amber-700">
             {loading ? "—" : `−${formatTaka(overview?.ad_spend_bdt ?? 0)}`}
           </p>
-          <p className="mt-0.5 text-[11px] text-slate-400">{entries.length} logged days</p>
+          <p className="mt-0.5 text-[11px] text-slate-400">{entries.length} {tx("logged days")}</p>
         </div>
 
         <div className="rounded-2xl border border-[#2bc0b5]/50 bg-[#d6f7f5]/50 p-4 shadow-2xs">
-          <p className="text-xs font-bold text-[#0b5e56]">True Net Profit</p>
+          <p className="text-xs font-bold text-[#0b5e56]">{tx("True Net Profit")}</p>
           <p
             className={cn(
               "mt-1.5 text-2xl font-black tabular-nums",
@@ -138,17 +150,44 @@ export default function DropshipperAnalyticsPage() {
           >
             {loading ? "—" : formatTaka(overview?.net_profit_bdt ?? 0)}
           </p>
-          <p className="mt-0.5 text-[11px] text-[#0b5e56]/80">Gross − RTO − Ad Spend</p>
+          <p className="mt-0.5 text-[11px] text-[#0b5e56]/80">{tx("Gross − RTO − Ad Spend")}</p>
         </div>
       </div>
+
+      {/* Visible Plan Lock Banner for Ad-Spend Logging */}
+      {adAnalyticsLocked ? (
+        <section className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/80 px-5 py-4 text-xs text-amber-900">
+          <div className="flex items-start gap-2.5">
+            <MaterialIcon name="lock" className="mt-0.5 text-[18px] text-amber-700" />
+            <div>
+              <p className="text-sm font-bold text-amber-950">
+                {tx("Ad-Spend & True Net Profit Tracking is a Pro Feature")}
+              </p>
+              <p className="mt-0.5 text-amber-800">
+                {tx("Log daily Facebook, TikTok & Google ad spend to calculate real ROAS and take-home net profit. Your basic sales & profit dashboard remains free forever.")}
+              </p>
+            </div>
+          </div>
+          <Link
+            href="/dropshipper/billing"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b5e56] px-4 py-2 text-xs font-bold text-white hover:bg-[#094c45]"
+          >
+            <MaterialIcon name="lock_open" className="text-[15px]" />
+            {tx("Upgrade")}
+          </Link>
+        </section>
+      ) : null}
 
       {/* Add Daily Ad Spend Form */}
       <form
         onSubmit={handleAddSpend}
-        className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:grid-cols-5 sm:items-end"
+        className={cn(
+          "grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:grid-cols-5 sm:items-end",
+          adAnalyticsLocked ? "pointer-events-none opacity-55" : "",
+        )}
       >
         <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-700">Date</label>
+          <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Date")}</label>
           <input
             type="date"
             required
@@ -158,7 +197,7 @@ export default function DropshipperAnalyticsPage() {
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-700">Platform</label>
+          <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Platform")}</label>
           <select
             value={platform}
             onChange={(e) =>
@@ -166,14 +205,14 @@ export default function DropshipperAnalyticsPage() {
             }
             className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-[#0b5e56] focus:outline-none"
           >
-            <option value="meta">Meta (Facebook / IG)</option>
-            <option value="tiktok">TikTok Ads</option>
-            <option value="google">Google Ads</option>
-            <option value="other">Other</option>
+            <option value="meta">{tx("Meta (Facebook / IG)")}</option>
+            <option value="tiktok">{tx("TikTok Ads")}</option>
+            <option value="google">{tx("Google Ads")}</option>
+            <option value="other">{tx("Other")}</option>
           </select>
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-700">Amount (BDT)</label>
+          <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Amount (BDT)")}</label>
           <input
             type="number"
             required
@@ -185,12 +224,12 @@ export default function DropshipperAnalyticsPage() {
           />
         </div>
         <div>
-          <label className="mb-1 block text-xs font-semibold text-slate-700">Campaign Note</label>
+          <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("Campaign Note")}</label>
           <input
             type="text"
             value={note}
             onChange={(e) => setNote(e.target.value)}
-            placeholder="Smartwatch conversion campaign"
+            placeholder={tx("Smartwatch conversion campaign")}
             className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-[#0b5e56] focus:outline-none"
           />
         </div>
@@ -199,7 +238,7 @@ export default function DropshipperAnalyticsPage() {
           disabled={saving}
           className="rounded-xl bg-[#0b5e56] px-4 py-2 text-xs font-bold text-white hover:bg-[#094c45] disabled:opacity-50"
         >
-          {saving ? "Logging..." : "+ Log Ad Spend"}
+          {saving ? tx("Logging...") : tx("+ Log Ad Spend")}
         </button>
       </form>
 
@@ -209,18 +248,18 @@ export default function DropshipperAnalyticsPage() {
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold text-slate-500">
-                <th className="px-4 py-2.5">Date</th>
-                <th className="px-4 py-2.5">Platform</th>
-                <th className="px-4 py-2.5">Note</th>
-                <th className="px-4 py-2.5 text-right">Amount</th>
-                <th className="px-4 py-2.5 text-right">Action</th>
+                <th className="px-4 py-2.5">{tx("Date")}</th>
+                <th className="px-4 py-2.5">{tx("Platform")}</th>
+                <th className="px-4 py-2.5">{tx("Note")}</th>
+                <th className="px-4 py-2.5 text-right">{tx("Amount")}</th>
+                <th className="px-4 py-2.5 text-right">{tx("Action")}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
               {entries.length === 0 ? (
                 <tr>
                   <td colSpan={5} className="px-4 py-8 text-center text-xs text-slate-500">
-                    No ad spend entries logged yet.
+                    {tx("No ad spend entries logged yet.")}
                   </td>
                 </tr>
               ) : (
@@ -243,7 +282,7 @@ export default function DropshipperAnalyticsPage() {
                         type="button"
                         onClick={() => void handleDelete(e.id)}
                         className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
-                        aria-label="Delete entry"
+                        aria-label={tx("Delete entry")}
                       >
                         <MaterialIcon name="delete" className="text-[16px]" />
                       </button>

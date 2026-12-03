@@ -13,6 +13,9 @@ import {
 } from "@/lib/mart-api/communication";
 import { useRealtimeEvent } from "@/lib/realtime/use-realtime";
 
+import { LanguageSwitch } from "@/lib/i18n/language-switch";
+import { useI18n } from "@/lib/i18n/provider";
+
 import { Container } from "../../_components/common/container";
 import { CustomerAvatar } from "../../_components/common/customer-avatar";
 import { useCustomerUnreadCount } from "../../_components/common/customer-notification-bell";
@@ -125,6 +128,7 @@ function DashboardSidebarContent({
   onNavigate?: () => void;
   onLogout: () => void;
 }) {
+  const { t } = useI18n();
   return (
     <div className="flex h-full min-h-0 flex-col">
       {/* Customer Identity Card */}
@@ -141,27 +145,27 @@ function DashboardSidebarContent({
               {customer.fullName}
             </p>
             <p className="truncate text-[11px] text-neutral-500 dark:text-neutral-400">
-              {customer.phone || customer.email || "ইমপ্লেসিয়া গ্রাহক"}
+              {customer.phone || customer.email || t("customer.guest")}
             </p>
           </div>
         </div>
         <div className="mt-2.5 flex items-center gap-1.5">
           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-600/20 dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-500/30">
             <MaterialIcon name="verified" className="text-[13px]" />
-            <span>ভেরিফাইড কাস্টমার</span>
+            <span>{t("customer.verified")}</span>
           </span>
         </div>
       </div>
 
       {/* Grouped Navigation */}
       <nav
-        aria-label="ড্যাশবোর্ড নেভিগেশন"
+        aria-label={t("customer.nav")}
         className="flex-1 space-y-5 overflow-y-auto p-3"
       >
         {DASHBOARD_NAV_GROUPS.map((group) => (
           <div key={group.title}>
             <p className="px-3 pb-1.5 text-[10px] font-bold tracking-[0.14em] text-neutral-400 uppercase dark:text-neutral-500">
-              {group.title}
+              {t(`nav.${group.title}`)}
             </p>
             <div className="space-y-0.5">
               {group.items.map((item) => {
@@ -191,7 +195,7 @@ function DashboardSidebarContent({
                           : "text-neutral-400 group-hover:text-neutral-700 dark:text-neutral-500 dark:group-hover:text-neutral-200",
                       )}
                     />
-                    <span className="truncate">{item.label}</span>
+                    <span className="truncate">{t(`nav.${item.label}`)}</span>
                     <NavBadge
                       kind={item.badge}
                       unreadCount={unreadCount}
@@ -212,17 +216,17 @@ function DashboardSidebarContent({
         <div className="rounded-xl border border-emerald-200/60 bg-emerald-50/60 p-3 text-xs dark:border-emerald-900/40 dark:bg-emerald-950/25">
           <div className="flex items-center gap-1.5 font-bold text-emerald-800 dark:text-emerald-300">
             <MaterialIcon name="support_agent" className="text-[17px]" />
-            <span>সহায়তা প্রয়োজন?</span>
+            <span>{t("customer.needHelp")}</span>
           </div>
           <p className="mt-1 text-[11px] leading-relaxed text-neutral-600 dark:text-neutral-400">
-            অর্ডার বা ডেলিভারি সংক্রান্ত যেকোনো প্রশ্নে আমাদের সাথে যোগাযোগ করুন।
+            {t("customer.helpBody")}
           </p>
           <Link
             href="/dashboard/messages"
             onClick={onNavigate}
             className="mt-2 inline-flex items-center gap-1 text-[11px] font-bold text-emerald-700 hover:underline dark:text-emerald-400"
           >
-            <span>Open Support Chat</span>
+            <span>{t("customer.openChat")}</span>
             <MaterialIcon name="arrow_forward" className="text-[13px]" />
           </Link>
         </div>
@@ -233,7 +237,7 @@ function DashboardSidebarContent({
           className="flex w-full items-center justify-center gap-2 rounded-xl border border-rose-200/80 bg-rose-50/60 px-3 py-2 text-xs font-bold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-900/40 dark:bg-rose-950/30 dark:text-rose-300 dark:hover:bg-rose-950/50"
         >
           <MaterialIcon name="logout" className="text-[17px]" />
-          <span>লগআউট করুন</span>
+          <span>{t("customer.logout")}</span>
         </button>
       </div>
     </div>
@@ -241,6 +245,7 @@ function DashboardSidebarContent({
 }
 
 export function DashboardShell({ children }: { children: ReactNode }) {
+  const { t } = useI18n();
   const { customer, isAuthenticated, isLoading, logout } = useCustomerAuth();
   const { itemCount: cartCount } = useCart();
   const router = useRouter();
@@ -262,7 +267,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
         <Container className="flex flex-col items-center justify-center text-center">
           <div className="size-9 animate-spin rounded-full border-3 border-emerald-600 border-t-transparent" />
           <p className="mt-4 text-sm font-medium text-neutral-600 dark:text-neutral-400">
-            ড্যাশবোর্ড লোড হচ্ছে...
+            {t("customer.loading")}
           </p>
         </Container>
       </main>
@@ -290,26 +295,27 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             <button
               type="button"
               onClick={() => setDrawerPath(pathname)}
-              aria-label="ড্যাশবোর্ড মেনু খুলুন"
+              aria-label={t("customer.openMenu")}
               className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl border border-neutral-200 bg-neutral-50 text-neutral-700 transition-colors hover:bg-neutral-100 dark:border-white/10 dark:bg-white/5 dark:text-neutral-200"
             >
               <MaterialIcon name="menu" className="text-[20px]" />
             </button>
             <div className="min-w-0">
               <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
-                {page.group}
+                {t(`nav.${page.group}`)}
               </p>
               <p className="truncate text-sm font-bold text-neutral-950 dark:text-white">
-                {page.label}
+                {t(`nav.${page.label}`)}
               </p>
             </div>
           </div>
 
           <div className="flex shrink-0 items-center gap-1.5">
+            <LanguageSwitch />
             <Link
               href="/dashboard/notifications"
               className="relative inline-flex size-9 items-center justify-center rounded-xl text-neutral-600 transition-colors hover:bg-neutral-100 dark:text-neutral-300 dark:hover:bg-white/10"
-              aria-label="নোটিফিকেশন"
+              aria-label={t("nav.Notifications")}
             >
               <MaterialIcon name="notifications" className="text-[20px]" />
               {unreadCount > 0 ? (
@@ -320,7 +326,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             </Link>
             <Link
               href="/dashboard/profile"
-              aria-label="আমার প্রোফাইল"
+              aria-label={t("nav.My profile")}
               className="rounded-full"
             >
               <CustomerAvatar
@@ -342,7 +348,7 @@ export function DashboardShell({ children }: { children: ReactNode }) {
             showCloseButton
             className="w-72 max-w-[85vw] border-neutral-200 bg-white p-0 text-neutral-900 dark:border-white/10 dark:bg-[#131c1b] dark:text-neutral-100"
           >
-            <SheetTitle className="sr-only">ড্যাশবোর্ড মেনু</SheetTitle>
+            <SheetTitle className="sr-only">{t("customer.menu")}</SheetTitle>
             <DashboardSidebarContent
               customer={customer}
               pathname={pathname}
@@ -379,15 +385,16 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                 </span>
                 <div className="min-w-0">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-neutral-400 dark:text-neutral-500">
-                    {page.group}
+                    {t(`nav.${page.group}`)}
                   </p>
                   <h1 className="truncate text-base font-bold tracking-tight text-neutral-950 dark:text-white">
-                    {page.label}
+                    {t(`nav.${page.label}`)}
                   </h1>
                 </div>
               </div>
 
               <div className="flex shrink-0 items-center gap-2">
+                <LanguageSwitch />
                 <Link
                   href="/products"
                   className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-neutral-200 bg-white px-3.5 text-xs font-semibold text-neutral-800 transition-colors hover:bg-neutral-50 dark:border-white/10 dark:bg-white/5 dark:text-neutral-200 dark:hover:bg-white/10"
@@ -396,14 +403,14 @@ export function DashboardShell({ children }: { children: ReactNode }) {
                     name="storefront"
                     className="text-[17px] text-neutral-500 dark:text-neutral-400"
                   />
-                  <span>শপিং করুন</span>
+                  <span>{t("customer.shop")}</span>
                 </Link>
                 <Link
                   href="/dashboard/orders"
                   className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-neutral-950 px-3.5 text-xs font-semibold text-white transition-colors hover:bg-neutral-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                 >
                   <MaterialIcon name="local_shipping" className="text-[17px]" />
-                  <span>অর্ডার দেখুন</span>
+                  <span>{t("customer.viewOrders")}</span>
                 </Link>
               </div>
             </div>

@@ -12,6 +12,8 @@ export type RtoChargeMode = "order_shipping" | "fixed";
 export type PayoutRequestStatus = "pending" | "paid" | "rejected";
 export type TopupRequestStatus = "pending" | "approved" | "rejected";
 
+export type SubscriptionExpiryPolicy = "downgrade_to_free" | "hold_new_orders";
+
 export type DropshippingSettings = {
   enabled: boolean;
   registrationFee: number;
@@ -25,11 +27,25 @@ export type DropshippingSettings = {
   rtoFixedFee: number;
   platformFeePercent: number;
   packagingFeeFlat: number;
+  subscriptionGraceDays: number;
+  subscriptionExpiryPolicy: SubscriptionExpiryPolicy;
+  expiryReminderDays: string;
+  pendingPartnerRemindHours: number;
+  pendingPartnerAutocancelHours: number;
+  launchFreeMode: boolean;
+  launchNoticeDays: number;
+  launchFreeEndsAt: string | null;
+  autoForwardEligibleMinDelivered: number;
+  autoForwardEligibleMaxRtoPercent: number;
+  autoSuspendEnabled: boolean;
+  autoSuspendMinOrders: number;
+  autoSuspendMaxRtoPercent: number;
+  newPartnerCallConfirmOrders: number;
   updatedAt: string;
 };
 
 export type DropshippingSettingsPatch = Partial<
-  Omit<DropshippingSettings, "updatedAt">
+  Omit<DropshippingSettings, "updatedAt" | "launchFreeEndsAt">
 >;
 
 export type AdminDropshippingOverview = {
@@ -57,8 +73,9 @@ export type AdminDropshipperPartner = {
   shopAddress: string;
   businessUrl: string;
   nidNumber: string;
-  nidFrontUrl: string | null;
-  nidBackUrl: string | null;
+  hasNidFront: boolean;
+  hasNidBack: boolean;
+  hasLegacyUnmigratedNid: boolean;
   payoutMethod: PayoutMethod;
   payoutAccountNumber: string;
   payoutAccountName: string;
@@ -74,12 +91,22 @@ export type AdminDropshipperPartner = {
   rtoRate: number;
   rejectionReason: string | null;
   approvedAt: string | null;
+  autoForwardOrders: boolean;
+  autoForwardLocked: boolean;
+  autoForwardLockReason: string | null;
+  autoForwardLockedAt: string | null;
   createdAt: string;
   updatedAt: string;
   userFullName: string;
   userEmail: string | null;
   userPhone: string | null;
   userRole: string;
+  storeSlug: string | null;
+  storePublished: boolean;
+  storePublishedAt: string | null;
+  cancelledCount: number;
+  cancelRate: number;
+  autoForwardEligible: boolean;
 };
 
 export type AdminDropshipperListResponse = {
@@ -183,14 +210,30 @@ function mapSettings(raw: Record<string, unknown>): DropshippingSettings {
     rtoFixedFee: Number(raw.rto_fixed_fee ?? 130),
     platformFeePercent: Number(raw.platform_fee_percent ?? 0),
     packagingFeeFlat: Number(raw.packaging_fee_flat ?? 0),
+    subscriptionGraceDays: Number(raw.subscription_grace_days ?? 3),
+    subscriptionExpiryPolicy:
+      raw.subscription_expiry_policy === "hold_new_orders"
+        ? "hold_new_orders"
+        : "downgrade_to_free",
+    expiryReminderDays: String(raw.expiry_reminder_days ?? "7,3,1"),
+    pendingPartnerRemindHours: Number(raw.pending_partner_remind_hours ?? 24),
+    pendingPartnerAutocancelHours: Number(raw.pending_partner_autocancel_hours ?? 48),
+    launchFreeMode: Boolean(raw.launch_free_mode ?? false),
+    launchNoticeDays: Number(raw.launch_notice_days ?? 14),
+    launchFreeEndsAt:
+      typeof raw.launch_free_ends_at === "string" ? raw.launch_free_ends_at : null,
+    autoForwardEligibleMinDelivered: Number(raw.auto_forward_eligible_min_delivered ?? 5),
+    autoForwardEligibleMaxRtoPercent: Number(raw.auto_forward_eligible_max_rto_percent ?? 20),
+    autoSuspendEnabled: Boolean(raw.auto_suspend_enabled),
+    autoSuspendMinOrders: Number(raw.auto_suspend_min_orders ?? 10),
+    autoSuspendMaxRtoPercent: Number(raw.auto_suspend_max_rto_percent ?? 45),
+    newPartnerCallConfirmOrders: Number(raw.new_partner_call_confirm_orders ?? 3),
     updatedAt: String(raw.updated_at ?? ""),
   };
 }
 
-function mapPartner(raw: Record<string, unknown>): AdminDropshipperPartner {
+export function mapAdminDropshipperPartner(raw: Record<string, unknown>): AdminDropshipperPartner {
   const logo = typeof raw.shop_logo_url === "string" && raw.shop_logo_url ? mediaUrl(raw.shop_logo_url) : null;
-  const nidFront = typeof raw.nid_front_url === "string" && raw.nid_front_url ? mediaUrl(raw.nid_front_url) : null;
-  const nidBack = typeof raw.nid_back_url === "string" && raw.nid_back_url ? mediaUrl(raw.nid_back_url) : null;
   return {
     id: String(raw.id ?? ""),
     userId: String(raw.user_id ?? ""),
@@ -203,8 +246,9 @@ function mapPartner(raw: Record<string, unknown>): AdminDropshipperPartner {
     shopAddress: String(raw.shop_address ?? ""),
     businessUrl: String(raw.business_url ?? ""),
     nidNumber: String(raw.nid_number ?? ""),
-    nidFrontUrl: nidFront,
-    nidBackUrl: nidBack,
+    hasNidFront: Boolean(raw.has_nid_front),
+    hasNidBack: Boolean(raw.has_nid_back),
+    hasLegacyUnmigratedNid: Boolean(raw.has_legacy_unmigrated_nid),
     payoutMethod: (raw.payout_method as PayoutMethod) ?? "bkash",
     payoutAccountNumber: String(raw.payout_account_number ?? ""),
     payoutAccountName: String(raw.payout_account_name ?? ""),
@@ -220,12 +264,27 @@ function mapPartner(raw: Record<string, unknown>): AdminDropshipperPartner {
     rtoRate: Number(raw.rto_rate ?? 0),
     rejectionReason: typeof raw.rejection_reason === "string" ? raw.rejection_reason : null,
     approvedAt: typeof raw.approved_at === "string" ? raw.approved_at : null,
+    autoForwardOrders: Boolean(raw.auto_forward_orders ?? false),
+    autoForwardLocked: Boolean(raw.auto_forward_locked ?? false),
+    autoForwardLockReason:
+      typeof raw.auto_forward_lock_reason === "string" ? raw.auto_forward_lock_reason : null,
+    autoForwardLockedAt:
+      typeof raw.auto_forward_locked_at === "string" ? raw.auto_forward_locked_at : null,
     createdAt: String(raw.created_at ?? ""),
     updatedAt: String(raw.updated_at ?? ""),
     userFullName: String(raw.user_full_name ?? ""),
     userEmail: typeof raw.user_email === "string" ? raw.user_email : null,
     userPhone: typeof raw.user_phone === "string" ? raw.user_phone : null,
     userRole: String(raw.user_role ?? ""),
+    storeSlug: typeof raw.store_slug === "string" && raw.store_slug ? raw.store_slug : null,
+    storePublished: Boolean(raw.store_published),
+    storePublishedAt:
+      typeof raw.store_published_at === "string" && raw.store_published_at
+        ? raw.store_published_at
+        : null,
+    cancelledCount: Number(raw.cancelled_count ?? 0),
+    cancelRate: Number(raw.cancel_rate ?? 0),
+    autoForwardEligible: Boolean(raw.auto_forward_eligible),
   };
 }
 
@@ -317,6 +376,36 @@ export async function updateAdminDropshippingSettings(
   if (patch.rtoFixedFee !== undefined) payload.rto_fixed_fee = patch.rtoFixedFee;
   if (patch.platformFeePercent !== undefined) payload.platform_fee_percent = patch.platformFeePercent;
   if (patch.packagingFeeFlat !== undefined) payload.packaging_fee_flat = patch.packagingFeeFlat;
+  if (patch.subscriptionGraceDays !== undefined)
+    payload.subscription_grace_days = patch.subscriptionGraceDays;
+  if (patch.subscriptionExpiryPolicy !== undefined)
+    payload.subscription_expiry_policy = patch.subscriptionExpiryPolicy;
+  if (patch.expiryReminderDays !== undefined)
+    payload.expiry_reminder_days = patch.expiryReminderDays;
+  if (patch.pendingPartnerRemindHours !== undefined)
+    payload.pending_partner_remind_hours = patch.pendingPartnerRemindHours;
+  if (patch.pendingPartnerAutocancelHours !== undefined)
+    payload.pending_partner_autocancel_hours = patch.pendingPartnerAutocancelHours;
+  if (patch.launchFreeMode !== undefined) payload.launch_free_mode = patch.launchFreeMode;
+  if (patch.launchNoticeDays !== undefined) payload.launch_notice_days = patch.launchNoticeDays;
+  if (patch.autoForwardEligibleMinDelivered !== undefined) {
+    payload.auto_forward_eligible_min_delivered = patch.autoForwardEligibleMinDelivered;
+  }
+  if (patch.autoForwardEligibleMaxRtoPercent !== undefined) {
+    payload.auto_forward_eligible_max_rto_percent = patch.autoForwardEligibleMaxRtoPercent;
+  }
+  if (patch.autoSuspendEnabled !== undefined) {
+    payload.auto_suspend_enabled = patch.autoSuspendEnabled;
+  }
+  if (patch.autoSuspendMinOrders !== undefined) {
+    payload.auto_suspend_min_orders = patch.autoSuspendMinOrders;
+  }
+  if (patch.autoSuspendMaxRtoPercent !== undefined) {
+    payload.auto_suspend_max_rto_percent = patch.autoSuspendMaxRtoPercent;
+  }
+  if (patch.newPartnerCallConfirmOrders !== undefined) {
+    payload.new_partner_call_confirm_orders = patch.newPartnerCallConfirmOrders;
+  }
 
   const raw = await requestJson<Record<string, unknown>>(
     "/api/v1/admin/dropshipping/settings",
@@ -351,7 +440,7 @@ export async function listAdminDropshippingPartners(params: {
     "Failed to load dropshipping partners.",
   );
   const items = Array.isArray(raw.items)
-    ? raw.items.map((item) => mapPartner(item as Record<string, unknown>))
+    ? raw.items.map((item) => mapAdminDropshipperPartner(item as Record<string, unknown>))
     : [];
   return {
     items,
@@ -368,7 +457,32 @@ export async function getAdminDropshippingPartner(profileId: string): Promise<Ad
     undefined,
     "Failed to load partner details.",
   );
-  return mapPartner(raw);
+  return mapAdminDropshipperPartner(raw);
+}
+
+export type AdminNidSignedUrls = {
+  nidFrontUrl: string | null;
+  nidBackUrl: string | null;
+  expiresAt: string;
+  expiresInSeconds: number;
+  hasLegacyUnmigratedNid: boolean;
+};
+
+export async function getAdminPartnerNidUrls(profileId: string): Promise<AdminNidSignedUrls> {
+  const raw = await requestJson<Record<string, unknown>>(
+    `/api/v1/admin/dropshipping/partners/${encodeURIComponent(profileId)}/nid-urls`,
+    undefined,
+    "Failed to load signed KYC document links.",
+  );
+  return {
+    nidFrontUrl:
+      typeof raw.nid_front_url === "string" && raw.nid_front_url ? raw.nid_front_url : null,
+    nidBackUrl:
+      typeof raw.nid_back_url === "string" && raw.nid_back_url ? raw.nid_back_url : null,
+    expiresAt: String(raw.expires_at ?? ""),
+    expiresInSeconds: Number(raw.expires_in_seconds ?? 0),
+    hasLegacyUnmigratedNid: Boolean(raw.has_legacy_unmigrated_nid),
+  };
 }
 
 export async function approveAdminDropshippingPartner(profileId: string): Promise<AdminDropshipperPartner> {
@@ -377,7 +491,7 @@ export async function approveAdminDropshippingPartner(profileId: string): Promis
     { method: "POST" },
     "Failed to approve partner.",
   );
-  return mapPartner(raw);
+  return mapAdminDropshipperPartner(raw);
 }
 
 export async function rejectAdminDropshippingPartner(
@@ -393,7 +507,7 @@ export async function rejectAdminDropshippingPartner(
     },
     "Failed to reject partner.",
   );
-  return mapPartner(raw);
+  return mapAdminDropshipperPartner(raw);
 }
 
 export async function suspendAdminDropshippingPartner(
@@ -409,7 +523,7 @@ export async function suspendAdminDropshippingPartner(
     },
     "Failed to suspend partner.",
   );
-  return mapPartner(raw);
+  return mapAdminDropshipperPartner(raw);
 }
 
 export async function reactivateAdminDropshippingPartner(
@@ -420,7 +534,26 @@ export async function reactivateAdminDropshippingPartner(
     { method: "POST" },
     "Failed to reactivate partner.",
   );
-  return mapPartner(raw);
+  return mapAdminDropshipperPartner(raw);
+}
+
+export async function setAdminPartnerAutoForwardLock(
+  profileId: string,
+  payload: { locked: boolean; reason?: string },
+): Promise<AdminDropshipperPartner> {
+  const raw = await requestJson<Record<string, unknown>>(
+    `/api/v1/admin/dropshipping/partners/${encodeURIComponent(profileId)}/auto-forward-lock`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        locked: payload.locked,
+        reason: payload.reason ?? "",
+      }),
+    },
+    "Failed to update auto-forward lock.",
+  );
+  return mapAdminDropshipperPartner(raw);
 }
 
 export async function listAdminDropshippingPayouts(params: {
@@ -559,7 +692,7 @@ export async function adjustAdminDropshipperWallet(
     },
     "Failed to adjust dropshipper wallet.",
   );
-  return mapPartner(raw);
+  return mapAdminDropshipperPartner(raw);
 }
 
 
@@ -571,17 +704,26 @@ export type AdminDropshipperPlan = {
   id: string;
   slug: string;
   name: string;
+  name_bn?: string;
   description: string;
-  monthly_price: number;
-  yearly_price: number;
+  description_bn?: string;
+  monthly_price: number | null;
+  yearly_price: number | null;
+  monthly_price_tbd?: boolean;
+  yearly_price_tbd?: boolean;
   max_external_products: number | null;
   max_monthly_offline_orders: number | null;
+  max_templates?: number | null;
   allow_landing_funnel: boolean;
   allow_incomplete_recovery: boolean;
   allow_capi_and_gtm: boolean;
+  allow_ad_profit_analytics?: boolean;
   allow_custom_domain: boolean;
   allow_own_courier_api: boolean;
+  allow_priority_support?: boolean;
   hide_powered_by: boolean;
+  is_public?: boolean;
+  highlight_badge?: string | null;
   is_active: boolean;
   sort_order: number;
 };
@@ -616,6 +758,7 @@ export type AdminPartner360Overview = {
   store_slug: string | null;
   store_url: string | null;
   store_published: boolean;
+  store_published_at: string | null;
   implesia_orders_count: number;
   external_orders_count: number;
   wholesale_revenue_generated_bdt: number;
@@ -630,6 +773,40 @@ export type AdminPartner360Overview = {
   total_withdrawn: number;
   top_products: Array<{ title: string; quantity: number; revenue_bdt: number }>;
 };
+
+export type AdminStoreDiagnostic = {
+  query_slug: string | null;
+  matched_by: "store_slug" | "slug_redirect" | "profile_shop_slug" | "profile_id" | "none";
+  store_exists: boolean;
+  store_slug: string | null;
+  redirect_from_slug: string | null;
+  is_published: boolean;
+  published_at: string | null;
+  profile_exists: boolean;
+  profile_id: string | null;
+  profile_status: string | null;
+  profile_shop_name: string | null;
+  profile_shop_slug: string | null;
+  slug_mismatch: boolean;
+  active_products_count: number;
+  public_visible: boolean;
+  failing_conditions: string[];
+  public_url: string | null;
+};
+
+export async function getAdminStoreDiagnostic(params: {
+  slug?: string;
+  profileId?: string;
+}): Promise<AdminStoreDiagnostic> {
+  const sp = new URLSearchParams();
+  if (params.slug?.trim()) sp.set("slug", params.slug.trim().toLowerCase());
+  if (params.profileId?.trim()) sp.set("profile_id", params.profileId.trim());
+  return requestJson<AdminStoreDiagnostic>(
+    `/api/v1/admin/dropshipping/store-diagnostic?${sp.toString()}`,
+    undefined,
+    "Failed to run storefront diagnostic.",
+  );
+}
 
 export async function listAdminDropshipperPlans(): Promise<AdminDropshipperPlan[]> {
   const raw = await requestJson<{ items: AdminDropshipperPlan[] }>(
@@ -704,5 +881,149 @@ export async function getAdminPartner360Overview(
     `/api/v1/admin/dropshipping/partners/${encodeURIComponent(profileId)}/overview`,
     undefined,
     "Failed to load 360° partner overview.",
+  );
+}
+
+export type AdminDropshippingBadges = {
+  pendingApplications: number;
+  pendingPayouts: number;
+  pendingTopups: number;
+  pendingPlanPayments: number;
+  pendingAccountChanges: number;
+  awaitingPartnerOrders: number;
+  total: number;
+};
+
+export function mapAdminDropshippingBadges(
+  raw: Record<string, unknown>,
+): AdminDropshippingBadges {
+  return {
+    pendingApplications: Number(raw.pending_applications ?? 0),
+    pendingPayouts: Number(raw.pending_payouts ?? 0),
+    pendingTopups: Number(raw.pending_topups ?? 0),
+    pendingPlanPayments: Number(raw.pending_plan_payments ?? 0),
+    pendingAccountChanges: Number(raw.pending_account_changes ?? 0),
+    awaitingPartnerOrders: Number(raw.awaiting_partner_orders ?? 0),
+    total: Number(raw.total ?? 0),
+  };
+}
+
+export async function getAdminDropshippingBadges(): Promise<AdminDropshippingBadges> {
+  const raw = await requestJson<Record<string, unknown>>(
+    "/api/v1/admin/dropshipping/badges",
+    undefined,
+    "Failed to load dropshipping queue counts.",
+  );
+  return mapAdminDropshippingBadges(raw);
+}
+// ---------------------------------------------------------------------------
+// Phase 3B: Background Scheduler & Job Runs (/api/v1/admin/scheduler/*)
+// ---------------------------------------------------------------------------
+
+export type ScheduledJobStatus = "running" | "succeeded" | "failed" | "skipped";
+
+export type ScheduledJobConfig = {
+  job_name: string;
+  title: string;
+  description: string;
+  enabled: boolean;
+  schedule_kind: "interval" | "daily_dhaka";
+  interval_minutes: number | null;
+  daily_hour_dhaka: number | null;
+  daily_minute_dhaka: number | null;
+  last_run_at: string | null;
+  last_status: string | null;
+  last_summary: string;
+  updated_at: string;
+};
+
+export type ScheduledJobRun = {
+  id: string;
+  job_name: string;
+  triggered_by: string;
+  status: ScheduledJobStatus;
+  started_at: string;
+  finished_at: string | null;
+  counts: Record<string, number | string | boolean | null>;
+  error_summary: string;
+};
+
+export type AdminSchedulerOverview = {
+  jobs: ScheduledJobConfig[];
+  recent_runs: ScheduledJobRun[];
+};
+
+export type ScheduledJobConfigPatch = {
+  enabled?: boolean;
+  interval_minutes?: number | null;
+  daily_hour_dhaka?: number | null;
+  daily_minute_dhaka?: number | null;
+};
+
+export async function getAdminSchedulerJobs(limit = 50): Promise<AdminSchedulerOverview> {
+  return requestJson<AdminSchedulerOverview>(
+    `/api/v1/admin/scheduler/jobs?limit=${encodeURIComponent(String(limit))}`,
+    undefined,
+    "Failed to load scheduled jobs.",
+  );
+}
+
+export async function updateAdminSchedulerJob(
+  jobName: string,
+  patch: ScheduledJobConfigPatch,
+): Promise<ScheduledJobConfig> {
+  return requestJson<ScheduledJobConfig>(
+    `/api/v1/admin/scheduler/jobs/${encodeURIComponent(jobName)}`,
+    {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(patch),
+    },
+    "Failed to update scheduled job.",
+  );
+}
+
+export async function triggerAdminSchedulerJob(jobName: string): Promise<ScheduledJobRun> {
+  return requestJson<ScheduledJobRun>(
+    `/api/v1/admin/scheduler/jobs/${encodeURIComponent(jobName)}/run`,
+    { method: "POST" },
+    "Failed to run scheduled job.",
+  );
+}
+
+import type {
+  EffectivePlan,
+  PartnerHistoryResponse,
+} from "@/lib/mart-api/dropshipper-hybrid";
+
+export async function getAdminPartnerHistory(
+  profileId: string,
+  eventType?: string,
+): Promise<PartnerHistoryResponse> {
+  const qs = eventType ? `?event_type=${encodeURIComponent(eventType)}` : "";
+  return requestJson<PartnerHistoryResponse>(
+    `/api/v1/admin/dropshipping/partners/${encodeURIComponent(profileId)}/history${qs}`,
+    undefined,
+    "Failed to load partner subscription & account history.",
+  );
+}
+
+export async function grantAdminPartnerSubscription(
+  profileId: string,
+  input: {
+    plan_id: string;
+    billing_cycle: "monthly" | "yearly";
+    duration_days: number;
+    reason: string;
+  },
+): Promise<EffectivePlan> {
+  return requestJson<EffectivePlan>(
+    `/api/v1/admin/dropshipping/partners/${encodeURIComponent(profileId)}/subscription/grant`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(input),
+    },
+    "Failed to grant subscription plan.",
   );
 }

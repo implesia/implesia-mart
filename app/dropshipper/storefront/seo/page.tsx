@@ -9,8 +9,10 @@ import {
 } from "@/lib/mart-api/dropshipper-store";
 
 import { useDropshipperPortal } from "../../_components/dropshipper-shell";
+import { useI18n } from "@/lib/i18n/provider";
 
 export default function StorefrontSeoTrackingPage() {
+  const { tx } = useI18n();
   const { subscription } = useDropshipperPortal();
   const allowCapiGtm = subscription?.plan.allow_capi_and_gtm ?? false;
 
@@ -90,17 +92,16 @@ export default function StorefrontSeoTrackingPage() {
   }
 
   if (loading) {
-    return <div className="p-8 text-center text-xs text-slate-500">Loading SEO &amp; Tracking...</div>;
+    return <div className="p-8 text-center text-xs text-slate-500">{tx("Loading SEO &amp; Tracking...")}</div>;
   }
 
   return (
     <form onSubmit={handleSave} className="mx-auto max-w-4xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">SEO &amp; Ad Tracking</h1>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">{tx("SEO &amp; Ad Tracking")}</h1>
           <p className="text-xs text-slate-500">
-            Configure Google Search metadata, Meta Pixel, Server-Side Conversions API (CAPI), GA4,
-            GTM, and TikTok Pixel.
+            {tx("Configure Google Search metadata, Meta Pixel, Server-Side Conversions API (CAPI), GA4, GTM, and TikTok Pixel.")}
           </p>
         </div>
         <button
@@ -108,7 +109,7 @@ export default function StorefrontSeoTrackingPage() {
           disabled={saving}
           className="rounded-xl bg-[#0b5e56] px-5 py-2 text-xs font-bold text-white shadow-xs hover:bg-[#094c45] disabled:opacity-50"
         >
-          {saving ? "Saving..." : "Save SEO & Tracking"}
+          {saving ? tx("Saving...") : tx("Save SEO & Tracking")}
         </button>
       </div>
 
@@ -125,33 +126,33 @@ export default function StorefrontSeoTrackingPage() {
 
       {/* Search SEO */}
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-        <h2 className="text-sm font-bold text-slate-900">Search Engine Optimization (SEO)</h2>
+        <h2 className="text-sm font-bold text-slate-900">{tx("Search Engine Optimization (SEO)")}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
-            <label className="mb-1 block text-xs font-semibold text-slate-700">SEO Meta Title</label>
+            <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("SEO Meta Title")}</label>
             <input
               type="text"
               value={seoTitle}
               onChange={(e) => setSeoTitle(e.target.value)}
-              placeholder="Your Shop Name — Best Gadgets & Fashion in BD"
+              placeholder={tx("Your Shop Name — Best Gadgets & Fashion in BD")}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-[#0b5e56] focus:outline-none"
             />
           </div>
           <div className="sm:col-span-2">
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              SEO Meta Description
+              {tx("SEO Meta Description")}
             </label>
             <textarea
               rows={2}
               value={seoDescription}
               onChange={(e) => setSeoDescription(e.target.value)}
-              placeholder="Shop trending products with fast Cash on Delivery across Bangladesh."
+              placeholder={tx("Shop trending products with fast Cash on Delivery across Bangladesh.")}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-xs focus:border-[#0b5e56] focus:outline-none"
             />
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Google Site Verification Code
+              {tx("Google Site Verification Code")}
             </label>
             <input
               type="text"
@@ -162,7 +163,7 @@ export default function StorefrontSeoTrackingPage() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Bing Webmaster Verification Code
+              {tx("Bing Webmaster Verification Code")}
             </label>
             <input
               type="text"
@@ -177,13 +178,13 @@ export default function StorefrontSeoTrackingPage() {
       {/* Ad Tracking */}
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-slate-900">Marketing Pixels &amp; Server CAPI</h2>
+          <h2 className="text-sm font-bold text-slate-900">{tx("Marketing Pixels &amp; Server CAPI")}</h2>
           {!allowCapiGtm ? (
             <Link
               href="/dropshipper/billing"
               className="rounded-full bg-[#d6f7f5] px-3 py-1 text-[11px] font-bold text-[#0b5e56] hover:bg-[#2bc0b5]/30"
             >
-              Upgrade to Growth for Meta CAPI &amp; GTM →
+              {tx("Upgrade to Growth for Meta CAPI &amp; GTM →")}
             </Link>
           ) : null}
         </div>
@@ -191,7 +192,7 @@ export default function StorefrontSeoTrackingPage() {
         <div className="grid gap-4 sm:grid-cols-2">
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Meta (Facebook) Pixel ID
+              {tx("Meta (Facebook) Pixel ID")}
             </label>
             <input
               type="text"
@@ -203,19 +204,19 @@ export default function StorefrontSeoTrackingPage() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              GA4 Measurement ID
+              {tx("GA4 Measurement ID")}
             </label>
             <input
               type="text"
               value={ga4MeasurementId}
               onChange={(e) => setGa4MeasurementId(e.target.value)}
-              placeholder="G-XXXXXXXXXX"
+              placeholder={tx("G-XXXXXXXXXX")}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs focus:border-[#0b5e56] focus:outline-none"
             />
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              TikTok Pixel ID
+              {tx("TikTok Pixel ID")}
             </label>
             <input
               type="text"
@@ -227,20 +228,20 @@ export default function StorefrontSeoTrackingPage() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Google Tag Manager (GTM) ID {!allowCapiGtm ? "(Growth+)" : ""}
+              {tx("Google Tag Manager (GTM) ID")} {!allowCapiGtm ? tx("(Growth+)") : ""}
             </label>
             <input
               type="text"
               disabled={!allowCapiGtm}
               value={gtmId}
               onChange={(e) => setGtmId(e.target.value)}
-              placeholder="GTM-XXXXXXX"
+              placeholder={tx("GTM-XXXXXXX")}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 font-mono text-xs focus:border-[#0b5e56] focus:outline-none disabled:bg-slate-100 disabled:text-slate-400"
             />
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Meta Conversions API (CAPI) Token {!allowCapiGtm ? "(Growth+)" : ""}
+              {tx("Meta Conversions API (CAPI) Token")} {!allowCapiGtm ? tx("(Growth+)") : ""}
             </label>
             <input
               type="password"
@@ -253,7 +254,7 @@ export default function StorefrontSeoTrackingPage() {
           </div>
           <div>
             <label className="mb-1 block text-xs font-semibold text-slate-700">
-              Meta Test Event Code (Optional)
+              {tx("Meta Test Event Code (Optional)")}
             </label>
             <input
               type="text"

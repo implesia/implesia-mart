@@ -27,6 +27,7 @@ import {
   useReturnFocus,
   VisibilitySwitch,
 } from "./privacy-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -50,6 +51,7 @@ function draftFrom(block: PrivacyIntroduction): Draft {
 }
 
 export function PrivacyIntroductionEditor() {
+  const { tx } = useI18n();
   const [introduction, setIntroduction] = useState<PrivacyIntroduction | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -104,13 +106,13 @@ export function PrivacyIntroductionEditor() {
       <div className="min-w-0 space-y-4">
         <PrivacyHeader
           sectionId="introduction"
-          title="Introduction"
-          description="What the policy covers."
+          title={tx("Introduction")}
+          description={tx("What the policy covers.")}
           editLabel="Edit introduction"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the introduction…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the introduction…")}</p>
       </div>
     );
   }
@@ -121,20 +123,20 @@ export function PrivacyIntroductionEditor() {
     <div className="min-w-0 space-y-4">
       <PrivacyHeader
         sectionId="introduction"
-        title="Introduction"
-        description="What the policy covers."
+        title={tx("Introduction")}
+        description={tx("What the policy covers.")}
         editLabel="Edit introduction"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <PrivacyPanel
         headingId="privacy-intro-card"
-        title="Introduction"
+        title={tx("Introduction")}
         description={
           introduction.isActive === false
             ? "Hidden on the privacy page."
@@ -144,13 +146,13 @@ export function PrivacyIntroductionEditor() {
       >
         {empty ? (
           <div className="rounded-2xl bg-white px-4 py-12 text-center ring-1 ring-neutral-200/90">
-            <p className="text-sm font-semibold text-neutral-950">No introduction copy yet</p>
-            <p className="mt-1 text-sm text-neutral-600">Add a heading and paragraphs.</p>
+            <p className="text-sm font-semibold text-neutral-950">{tx("No introduction copy yet")}</p>
+            <p className="mt-1 text-sm text-neutral-600">{tx("Add a heading and paragraphs.")}</p>
           </div>
         ) : (
           <>
             <p className="text-sm font-semibold text-neutral-950">
-              {introduction.heading.trim() || "Heading"}
+              {introduction.heading.trim() || tx("Heading")}
             </p>
             <ul className="mt-3 space-y-2">
               {introduction.paragraphs.map((item) => (
@@ -161,7 +163,7 @@ export function PrivacyIntroductionEditor() {
                     item.isActive === false && "opacity-50",
                   )}
                 >
-                  {item.text || "Paragraph"}
+                  {item.text || tx("Paragraph")}
                   {item.isActive === false ? " · Hidden" : ""}
                 </li>
               ))}
@@ -185,6 +187,7 @@ function IntroForm({
   onClose: () => void;
   onSave: (draft: Draft) => Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(block);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -216,8 +219,8 @@ function IntroForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <PrivacyModal
         titleId="privacy-intro-modal"
-        title="Edit introduction"
-        description="The opening paragraphs."
+        title={tx("Edit introduction")}
+        description={tx("The opening paragraphs.")}
         size="lg"
         saving={saving}
         onClose={onClose}
@@ -229,14 +232,14 @@ function IntroForm({
         />
         <Labeled
           id={`${formId}-nav`}
-          label="Sidebar label"
+          label={tx("Sidebar label")}
           value={draft.navLabel}
           onChange={(navLabel) => setDraft({ ...draft, navLabel })}
         />
         <PrivacyIconPicker value={draft.icon} onChange={(icon) => setDraft({ ...draft, icon })} />
         <Labeled
           id={`${formId}-heading`}
-          label="Heading"
+          label={tx("Heading")}
           required
           value={draft.heading}
           invalid={Boolean(error) && !draft.heading.trim()}
@@ -266,7 +269,7 @@ function IntroForm({
             />
             <Labeled
               id={`${formId}-text-${item.id}`}
-              label="Paragraph"
+              label={tx("Paragraph")}
               required
               value={item.text}
               multiline
@@ -299,7 +302,7 @@ function IntroForm({
           </div>
         ))}
         <AddButton
-          label="Add paragraph"
+          label={tx("Add paragraph")}
           onClick={() =>
             setDraft((current) => ({
               ...current,

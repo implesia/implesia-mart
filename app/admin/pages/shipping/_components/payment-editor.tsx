@@ -31,6 +31,7 @@ import {
   useShippingNav,
   VisibilitySwitch,
 } from "./shipping-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -53,6 +54,7 @@ function draftFrom(block: ShippingPayment): Draft {
 }
 
 export function ShippingPaymentEditor() {
+  const { tx } = useI18n();
   const [payment, setPayment] = useState<ShippingPayment | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -112,13 +114,13 @@ export function ShippingPaymentEditor() {
       <div className="min-w-0 space-y-4">
         <ShippingHeader
           sectionId="payment"
-          title="Payment"
-          description="Cash on delivery and mobile banking."
+          title={tx("Payment")}
+          description={tx("Cash on delivery and mobile banking.")}
           editLabel="Edit payment"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the payment section…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the payment section…")}</p>
       </div>
     );
   }
@@ -129,20 +131,20 @@ export function ShippingPaymentEditor() {
     <div className="min-w-0 space-y-4">
       <ShippingHeader
         sectionId="payment"
-        title="Payment"
-        description="Cash on delivery and mobile banking."
+        title={tx("Payment")}
+        description={tx("Cash on delivery and mobile banking.")}
         editLabel="Edit payment"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <ShippingPanel
         headingId="shipping-payment-card"
-        title="Payment"
+        title={tx("Payment")}
         description={
           payment.isActive === false
             ? "Hidden on the shipping page."
@@ -152,13 +154,13 @@ export function ShippingPaymentEditor() {
       >
         {empty ? (
           <div className="rounded-2xl bg-white px-4 py-12 text-center ring-1 ring-neutral-200/90">
-            <p className="text-sm font-semibold text-neutral-950">No payment copy yet</p>
-            <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">Add payment methods.</p>
+            <p className="text-sm font-semibold text-neutral-950">{tx("No payment copy yet")}</p>
+            <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">{tx("Add payment methods.")}</p>
           </div>
         ) : (
           <>
             <p className="text-sm font-semibold text-neutral-950">
-              {payment.heading.trim() || "Heading"}
+              {payment.heading.trim() || tx("Heading")}
             </p>
             <ul className="mt-3 space-y-2">
               {payment.cards.map((card) => (
@@ -169,7 +171,7 @@ export function ShippingPaymentEditor() {
                     card.isActive === false && "opacity-50",
                   )}
                 >
-                  {card.title || "Card"}
+                  {card.title || tx("Card")}
                   {card.isActive === false ? " · Hidden" : ""}
                 </li>
               ))}
@@ -191,6 +193,7 @@ function PaymentForm({
   onClose: () => void;
   onSave: (draft: Draft) => void | Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(block);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -220,26 +223,26 @@ function PaymentForm({
 
   return (
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
-      <ShippingModal titleId="shipping-payment-modal" title="Edit payment" description="Cash on delivery and other payment cards." size="lg" saving={saving} onClose={onClose} onSave={save}>
+      <ShippingModal titleId="shipping-payment-modal" title={tx("Edit payment")} description={tx("Cash on delivery and other payment cards.")} size="lg" saving={saving} onClose={onClose} onSave={save}>
         <ActiveStatusField checked={draft.isActive} onChange={(isActive) => setDraft({ ...draft, isActive })} />
-        <Labeled id={`${formId}-nav`} label="Sidebar label" value={draft.navLabel} onChange={(navLabel) => setDraft({ ...draft, navLabel })} />
+        <Labeled id={`${formId}-nav`} label={tx("Sidebar label")} value={draft.navLabel} onChange={(navLabel) => setDraft({ ...draft, navLabel })} />
         <ShippingIconPicker value={draft.icon} onChange={(icon) => setDraft({ ...draft, icon })} />
-        <Labeled id={`${formId}-heading`} label="Heading" required value={draft.heading} invalid={Boolean(error) && !draft.heading.trim()} onChange={(heading) => { setDraft({ ...draft, heading }); setError(""); }} />
-        <Labeled id={`${formId}-intro`} label="Intro" value={draft.intro} multiline onChange={(intro) => setDraft({ ...draft, intro })} />
+        <Labeled id={`${formId}-heading`} label={tx("Heading")} required value={draft.heading} invalid={Boolean(error) && !draft.heading.trim()} onChange={(heading) => { setDraft({ ...draft, heading }); setError(""); }} />
+        <Labeled id={`${formId}-intro`} label={tx("Intro")} value={draft.intro} multiline onChange={(intro) => setDraft({ ...draft, intro })} />
         {draft.cards.map((card, index) => (
           <div key={card.id} className="rounded-2xl bg-admin-canvas p-3">
             <ItemToolbar index={index} total={draft.cards.length} noun="Card" onMove={(direction) => setDraft((current) => ({ ...current, cards: moveList(current.cards, index, direction) }))} onRemove={() => setDraft((current) => ({ ...current, cards: current.cards.filter((row) => row.id !== card.id) }))} />
             <div className="space-y-3">
               <ShippingIconPicker value={card.icon} onChange={(icon) => setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, icon } : row) }))} />
-              <Labeled id={`${formId}-badge-${card.id}`} label="Badge" value={card.badge} onChange={(badge) => setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, badge } : row) }))} />
-              <Labeled id={`${formId}-title-${card.id}`} label="Title" required value={card.title} onChange={(title) => { setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, title } : row) })); setError(""); }} />
-              <Labeled id={`${formId}-body-${card.id}`} label="Body" value={card.body} multiline onChange={(body) => setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, body } : row) }))} />
-              <Labeled id={`${formId}-note-${card.id}`} label="Footnote" value={card.footnote} onChange={(footnote) => setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, footnote } : row) }))} />
+              <Labeled id={`${formId}-badge-${card.id}`} label={tx("Badge")} value={card.badge} onChange={(badge) => setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, badge } : row) }))} />
+              <Labeled id={`${formId}-title-${card.id}`} label={tx("Title")} required value={card.title} onChange={(title) => { setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, title } : row) })); setError(""); }} />
+              <Labeled id={`${formId}-body-${card.id}`} label={tx("Body")} value={card.body} multiline onChange={(body) => setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, body } : row) }))} />
+              <Labeled id={`${formId}-note-${card.id}`} label={tx("Footnote")} value={card.footnote} onChange={(footnote) => setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, footnote } : row) }))} />
             </div>
             <VisibilitySwitch checked={card.isActive !== false} label={card.isActive !== false ? `Hide card ${index + 1}` : `Show card ${index + 1}`} onChange={(isActive) => setDraft((current) => ({ ...current, cards: current.cards.map((row) => row.id === card.id ? { ...row, isActive } : row) }))} />
           </div>
         ))}
-        <AddButton label="Add card" onClick={() => setDraft((current) => ({ ...current, cards: [...current.cards, blankPaymentCard()] }))} />
+        <AddButton label={tx("Add card")} onClick={() => setDraft((current) => ({ ...current, cards: [...current.cards, blankPaymentCard()] }))} />
         <FormError message={error} />
       </ShippingModal>
     </FormCloseGuard>

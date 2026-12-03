@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 
-import { getPublicStorefront } from "@/lib/mart-api/public-stores";
+import { getPublicStorefrontResult } from "@/lib/mart-api/public-stores";
+import { StoreErrorView } from "../_components/store-error-view";
 
 export async function generateMetadata({
   params,
@@ -10,10 +11,10 @@ export async function generateMetadata({
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const store = await getPublicStorefront(slug);
-  if (!store) return { title: "About" };
+  const result = await getPublicStorefrontResult(slug);
+  if (result.status !== "ok") return { title: "About" };
   return {
-    title: `About ${store.brand_config.shop_name || store.slug}`,
+    title: `About ${result.store.brand_config.shop_name || result.store.slug}`,
   };
 }
 
@@ -23,8 +24,13 @@ export default async function StoreAboutPage({
   params: Promise<{ slug: string }>;
 }) {
   const { slug } = await params;
-  const store = await getPublicStorefront(slug);
-  if (!store) notFound();
+  const result = await getPublicStorefrontResult(slug);
+  if (result.status === "not_found") notFound();
+  if (result.status === "redirect") permanentRedirect(`/s/${result.targetSlug}/about`);
+  if (result.status === "error") {
+    return <StoreErrorView httpStatus={result.httpStatus} reason={result.reason} />;
+  }
+  const store = result.store;
 
   const shopName = store.brand_config.shop_name || store.slug;
   const content =

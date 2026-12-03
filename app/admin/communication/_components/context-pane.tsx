@@ -22,6 +22,7 @@ import {
 } from "@/lib/mart-api/steadfast";
 import type { AdminUser } from "@/lib/mart-api/users";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Props = {
   conversation: AdminConversationDetail | null;
@@ -44,12 +45,13 @@ export function ContextPane({
   onAssignStaff,
   onCloseMobile,
 }: Props) {
+  const { tx } = useI18n();
   const [copiedField, setCopiedField] = useState<"phone" | "email" | null>(null);
 
   if (!conversation) {
     return (
       <aside className="hidden h-full flex-col items-center justify-center border-l border-slate-200 bg-white p-6 text-center text-xs text-slate-400 xl:flex">
-        Select a conversation to view participant &amp; order details.
+        {tx("Select a conversation to view participant &amp; order details.")}
       </aside>
     );
   }
@@ -71,14 +73,14 @@ export function ContextPane({
     <aside className="flex h-full min-h-0 flex-col overflow-y-auto border-l border-slate-200 bg-white">
       <div className="flex items-center justify-between border-b border-slate-100 px-4 py-3">
         <p className="text-xs font-bold uppercase tracking-wider text-slate-400">
-          Thread Context
+          {tx("Thread Context")}
         </p>
         {onCloseMobile ? (
           <button
             type="button"
             onClick={onCloseMobile}
             className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700 xl:hidden"
-            aria-label="Close details pane"
+            aria-label={tx("Close details pane")}
           >
             <MaterialIcon name="close" className="text-[18px]" />
           </button>
@@ -109,7 +111,7 @@ export function ContextPane({
                     )}
                   >
                     {isOnline
-                      ? "● Active now"
+                      ? tx("● Active now")
                       : formatPresenceStatus(false, conversation.lastSeenAt, now)}
                   </span>
                 </div>
@@ -127,13 +129,13 @@ export function ContextPane({
                     type="button"
                     onClick={() => void copyContact("phone", person.phone!)}
                     className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200 hover:text-slate-900"
-                    title="Copy phone number"
+                    title={tx("Copy phone number")}
                   >
                     <MaterialIcon
                       name={copiedField === "phone" ? "check" : "content_copy"}
                       className="text-[12px]"
                     />
-                    {copiedField === "phone" ? "Copied" : "Copy"}
+                    {copiedField === "phone" ? tx("Copied") : tx("Copy")}
                   </button>
                 </div>
               ) : null}
@@ -147,13 +149,13 @@ export function ContextPane({
                     type="button"
                     onClick={() => void copyContact("email", person.email!)}
                     className="inline-flex shrink-0 items-center gap-0.5 rounded-md bg-white px-1.5 py-0.5 text-[10px] font-semibold text-slate-600 ring-1 ring-slate-200 hover:text-slate-900"
-                    title="Copy email"
+                    title={tx("Copy email")}
                   >
                     <MaterialIcon
                       name={copiedField === "email" ? "check" : "content_copy"}
                       className="text-[12px]"
                     />
-                    {copiedField === "email" ? "Copied" : "Copy"}
+                    {copiedField === "email" ? tx("Copied") : tx("Copy")}
                   </button>
                 </div>
               ) : null}
@@ -165,7 +167,7 @@ export function ContextPane({
         <div className="space-y-3">
           <div>
             <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Status
+              {tx("Status")}
             </label>
             <select
               disabled={!canWrite || updating}
@@ -173,16 +175,16 @@ export function ContextPane({
               onChange={(e) => onUpdateStatus(e.target.value as ConversationStatus)}
               className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none disabled:bg-slate-100"
             >
-              <option value="open">Open</option>
-              <option value="pending">Pending</option>
-              <option value="resolved">Resolved</option>
-              <option value="closed">Closed</option>
+              <option value="open">{tx("Open")}</option>
+              <option value="pending">{tx("Pending")}</option>
+              <option value="resolved">{tx("Resolved")}</option>
+              <option value="closed">{tx("Closed")}</option>
             </select>
           </div>
 
           <div>
             <label className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Assigned Staff
+              {tx("Assigned Staff")}
             </label>
             <select
               disabled={!canWrite || updating}
@@ -190,7 +192,7 @@ export function ContextPane({
               onChange={(e) => onAssignStaff(e.target.value || null)}
               className="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 focus:border-indigo-500 focus:outline-none disabled:bg-slate-100"
             >
-              <option value="">Unassigned</option>
+              <option value="">{tx("Unassigned")}</option>
               {staffUsers.map((staff) => (
                 <option key={staff.id} value={staff.id}>
                   {staff.fullName} ({staff.role})
@@ -210,7 +212,7 @@ export function ContextPane({
         {conversation.order ? (
           <div className="space-y-1.5">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Linked Order
+              {tx("Linked Order")}
             </p>
             <div className="overflow-hidden rounded-xl border border-indigo-200 bg-indigo-50/50">
               <Link
@@ -241,7 +243,7 @@ export function ContextPane({
         {conversation.product ? (
           <div className="space-y-1.5">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Linked Product
+              {tx("Linked Product")}
             </p>
             <Link
               href={`/admin/products/${encodeURIComponent(conversation.product.id)}/view`}
@@ -271,7 +273,7 @@ export function ContextPane({
         {conversation.recentOrders.length > 0 ? (
           <div className="space-y-2">
             <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-              Recent Orders ({conversation.recentOrders.length})
+              {tx("Recent Orders (")}{conversation.recentOrders.length})
             </p>
             <div className="divide-y divide-slate-100 rounded-xl border border-slate-200">
               {conversation.recentOrders.map((ord) => (
@@ -308,6 +310,7 @@ const PREVIEW_TONES: Record<"emerald" | "amber" | "rose" | "indigo" | "slate", s
 };
 
 function LiveSteadfastPreview({ orderId }: { orderId: string }) {
+  const { tx } = useI18n();
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [loaded, setLoaded] = useState(false);
@@ -352,7 +355,7 @@ function LiveSteadfastPreview({ orderId }: { orderId: string }) {
       >
         <span className="inline-flex items-center gap-1.5">
           <MaterialIcon name="local_shipping" className="text-[14px]" />
-          <span>Live Steadfast Tracking</span>
+          <span>{tx("Live Steadfast Tracking")}</span>
         </span>
         <MaterialIcon name={open ? "expand_less" : "expand_more"} className="text-[16px]" />
       </button>
@@ -360,9 +363,9 @@ function LiveSteadfastPreview({ orderId }: { orderId: string }) {
       {open ? (
         <div className="border-t border-slate-100 px-3 py-2.5 text-[11px]">
           {loading ? (
-            <p className="text-slate-500">Loading Steadfast tracking…</p>
+            <p className="text-slate-500">{tx("Loading Steadfast tracking…")}</p>
           ) : notBooked ? (
-            <p className="text-slate-500">No Steadfast shipment booked for this order yet.</p>
+            <p className="text-slate-500">{tx("No Steadfast shipment booked for this order yet.")}</p>
           ) : error ? (
             <p className="text-rose-600">{error}</p>
           ) : data ? (
@@ -390,7 +393,7 @@ function LiveSteadfastPreview({ orderId }: { orderId: string }) {
                 ) : null}
               </div>
               <div className="flex items-center justify-between text-slate-600">
-                <span>CID: {data.shipment.consignmentId || "—"}</span>
+                <span>{tx("CID:")} {data.shipment.consignmentId || "—"}</span>
                 <span className="font-mono font-semibold text-slate-800">
                   {data.shipment.trackingCode || "—"}
                 </span>
@@ -400,7 +403,7 @@ function LiveSteadfastPreview({ orderId }: { orderId: string }) {
                   {data.trackingEvents.slice(-4).reverse().map((ev, i) => (
                     <li key={`${ev.timestamp ?? "ev"}-${i}`}>
                       <p className="font-medium text-slate-800">
-                        {ev.message || ev.status || "Courier update"}
+                        {ev.message || ev.status || tx("Courier update")}
                       </p>
                       {ev.timestamp ? (
                         <p className="text-[10px] text-slate-400">{ev.timestamp}</p>
@@ -409,7 +412,7 @@ function LiveSteadfastPreview({ orderId }: { orderId: string }) {
                   ))}
                 </ol>
               ) : (
-                <p className="italic text-slate-400">No scan events yet.</p>
+                <p className="italic text-slate-400">{tx("No scan events yet.")}</p>
               )}
             </div>
           ) : null}

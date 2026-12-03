@@ -17,10 +17,12 @@ import { AdminLoading, AdminNotice, AdminPageHeader, adminButtonClass } from "..
 import { useConfirmDelete } from "../../../_components/confirm-delete";
 import { uploadImage } from "../../../_components/image-field";
 import { Card } from "../../footer/_components/footer-editor";
+import { useI18n } from "@/lib/i18n/provider";
 
 const ACCEPT = "image/jpeg,image/png,image/webp,image/gif";
 
 export function PaymentQrEditor() {
+  const { tx } = useI18n();
   const id = useId();
   const input = useRef<HTMLInputElement>(null);
   const [saved, setSaved] = useState<PaymentSettings | null>(null);
@@ -47,8 +49,8 @@ export function PaymentQrEditor() {
 
   const header = (
     <AdminPageHeader
-      title="Payment QR"
-      description="Manage the storewide Bangla QR image shown on product pages and in checkout under the “Bangla QR” payment option."
+      title={tx("Payment QR")}
+      description={tx("Manage the storewide Bangla QR image shown on product pages and in checkout under the “Bangla QR” payment option.")}
       action={
         <a
           href="/checkout"
@@ -56,7 +58,7 @@ export function PaymentQrEditor() {
           rel="noreferrer"
           className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-full bg-white px-4 text-sm font-medium text-neutral-800 ring-1 ring-neutral-200 transition-colors hover:bg-neutral-50 sm:w-auto"
         >
-          View checkout
+          {tx("View checkout")}
           <MaterialIcon name="open_in_new" className="text-[18px]" />
         </a>
       }
@@ -150,9 +152,9 @@ export function PaymentQrEditor() {
             <MaterialIcon name="qr_code_2" className="text-[20px]" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium text-neutral-500">Bangla QR status</p>
+            <p className="text-[11px] font-medium text-neutral-500">{tx("Bangla QR status")}</p>
             <p className="truncate text-sm font-semibold text-neutral-950">
-              {qr ? "Active (Live)" : "Hidden (No QR)"}
+              {qr ? tx("Active (Live)") : tx("Hidden (No QR)")}
             </p>
           </div>
           <span
@@ -166,9 +168,9 @@ export function PaymentQrEditor() {
             <MaterialIcon name="storefront" className="text-[20px]" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium text-neutral-500">Product pages</p>
+            <p className="text-[11px] font-medium text-neutral-500">{tx("Product pages")}</p>
             <p className="truncate text-sm font-semibold text-neutral-950">
-              {qr ? "Shown beside price" : "Hidden"}
+              {qr ? tx("Shown beside price") : tx("Hidden")}
             </p>
           </div>
         </div>
@@ -178,9 +180,9 @@ export function PaymentQrEditor() {
             <MaterialIcon name="payments" className="text-[20px]" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="text-[11px] font-medium text-neutral-500">Checkout option</p>
+            <p className="text-[11px] font-medium text-neutral-500">{tx("Checkout option")}</p>
             <p className="truncate text-sm font-semibold text-neutral-950">
-              {qr ? "Bangla QR enabled" : "Hidden"}
+              {qr ? tx("Bangla QR enabled") : tx("Hidden")}
             </p>
           </div>
         </div>
@@ -195,10 +197,10 @@ export function PaymentQrEditor() {
             </span>
             <div>
               <h2 className="text-sm font-semibold tracking-tight text-white sm:text-base">
-                Storefront placement preview
+                {tx("Storefront placement preview")}
               </h2>
               <p className="text-xs text-white/65">
-                How your Bangla QR appears to shoppers on product pages and at checkout.
+                {tx("How your Bangla QR appears to shoppers on product pages and at checkout.")}
               </p>
             </div>
           </div>
@@ -211,7 +213,7 @@ export function PaymentQrEditor() {
             )}
           >
             <span className={cn("size-1.5 rounded-full", qr ? "bg-emerald-400" : "bg-white/40")} aria-hidden />
-            {qr ? "Shown to shoppers" : "Hidden everywhere"}
+            {qr ? tx("Shown to shoppers") : tx("Hidden everywhere")}
           </span>
         </div>
 
@@ -220,16 +222,16 @@ export function PaymentQrEditor() {
           <div className="rounded-xl bg-white/[0.08] p-3.5 ring-1 ring-white/12">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] font-semibold tracking-wider text-white/70 uppercase">
-                1. Product page card
+                {tx("1. Product page card")}
               </p>
               <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-medium text-white/80">
-                Beside Add to cart
+                {tx("Beside Add to cart")}
               </span>
             </div>
             <div className="mt-3 flex items-center gap-3 rounded-xl bg-white p-3 text-neutral-900 shadow-xs">
               <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-neutral-50 ring-1 ring-neutral-200">
                 {qr ? (
-                  <Image src={qr} alt="Bangla QR preview" fill unoptimized sizes="64px" className="object-contain p-1" />
+                  <Image src={qr} alt={tx("Bangla QR preview")} fill unoptimized sizes="64px" className="object-contain p-1" />
                 ) : (
                   <div className="flex h-full items-center justify-center text-neutral-300">
                     <MaterialIcon name="qr_code_2" className="text-[28px]" />
@@ -237,9 +239,9 @@ export function PaymentQrEditor() {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-xs font-bold text-neutral-950">Pay with Bangla QR</p>
+                <p className="text-xs font-bold text-neutral-950">{tx("Pay with Bangla QR")}</p>
                 <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-neutral-600">
-                  {qr ? BANGLA_QR_HINT : "Hidden on product pages until you upload a QR image."}
+                  {qr ? BANGLA_QR_HINT : tx("Hidden on product pages until you upload a QR image.")}
                 </p>
               </div>
             </div>
@@ -249,7 +251,7 @@ export function PaymentQrEditor() {
           <div className="rounded-xl bg-white/[0.08] p-3.5 ring-1 ring-white/12">
             <div className="flex items-center justify-between gap-2">
               <p className="text-[11px] font-semibold tracking-wider text-white/70 uppercase">
-                2. Checkout payment method
+                {tx("2. Checkout payment method")}
               </p>
               <span className="rounded-full bg-white/10 px-2 py-0.5 text-[10px] font-medium text-white/80">
                 /checkout
@@ -258,7 +260,7 @@ export function PaymentQrEditor() {
             <div className="mt-3 flex items-center gap-3 rounded-xl bg-white p-3 text-neutral-900 shadow-xs">
               <div className="relative size-16 shrink-0 overflow-hidden rounded-lg bg-neutral-50 ring-1 ring-neutral-200">
                 {qr ? (
-                  <Image src={qr} alt="Checkout QR preview" fill unoptimized sizes="64px" className="object-contain p-1" />
+                  <Image src={qr} alt={tx("Checkout QR preview")} fill unoptimized sizes="64px" className="object-contain p-1" />
                 ) : (
                   <div className="flex h-full items-center justify-center text-neutral-300">
                     <MaterialIcon name="qr_code_scanner" className="text-[28px]" />
@@ -276,10 +278,10 @@ export function PaymentQrEditor() {
                   >
                     {qr ? <span className="size-1.5 rounded-full bg-white" /> : null}
                   </span>
-                  <p className="text-xs font-bold text-neutral-950">Bangla QR</p>
+                  <p className="text-xs font-bold text-neutral-950">{tx("Bangla QR")}</p>
                 </div>
                 <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-neutral-600">
-                  {qr ? BANGLA_QR_HINT : "This checkout method stays hidden until a QR is uploaded."}
+                  {qr ? BANGLA_QR_HINT : tx("This checkout method stays hidden until a QR is uploaded.")}
                 </p>
               </div>
             </div>
@@ -289,9 +291,9 @@ export function PaymentQrEditor() {
 
       {/* Main QR upload & management card */}
       <Card
-        title="Bangla QR image"
+        title={tx("Bangla QR image")}
         icon="qr_code_2"
-        hint="Upload a crisp, square QR code image. Changes take effect immediately across the storefront."
+        hint={tx("Upload a crisp, square QR code image. Changes take effect immediately across the storefront.")}
         badge={
           <span
             className={cn(
@@ -302,7 +304,7 @@ export function PaymentQrEditor() {
             )}
           >
             <span className={cn("size-1.5 rounded-full", qr ? "bg-emerald-500" : "bg-neutral-400")} aria-hidden />
-            {qr ? "Live" : "Not set"}
+            {qr ? tx("Live") : tx("Not set")}
           </span>
         }
       >
@@ -330,7 +332,7 @@ export function PaymentQrEditor() {
             )}
           >
             {qr ? (
-              <Image src={qr} alt="Payment QR" fill unoptimized sizes="240px" className="object-contain p-3" />
+              <Image src={qr} alt={tx("Payment QR")} fill unoptimized sizes="240px" className="object-contain p-3" />
             ) : (
               <button
                 type="button"
@@ -341,8 +343,8 @@ export function PaymentQrEditor() {
                 <span className="inline-flex size-12 items-center justify-center rounded-2xl bg-white text-primary shadow-2xs ring-1 ring-neutral-200">
                   <MaterialIcon name="qr_code_2" className="text-[28px]" />
                 </span>
-                <span className="text-sm font-semibold text-neutral-800">Drop QR image here</span>
-                <span className="text-xs text-neutral-500">or tap to browse files</span>
+                <span className="text-sm font-semibold text-neutral-800">{tx("Drop QR image here")}</span>
+                <span className="text-xs text-neutral-500">{tx("or tap to browse files")}</span>
               </button>
             )}
           </div>
@@ -351,21 +353,21 @@ export function PaymentQrEditor() {
           <div className="min-w-0 space-y-4">
             <div className="rounded-xl border border-neutral-200/80 bg-neutral-50/80 p-3.5">
               <p className="text-[11px] font-semibold tracking-wider text-neutral-500 uppercase">
-                Caption shown under the QR
+                {tx("Caption shown under the QR")}
               </p>
               <p className="mt-1 text-sm font-medium text-neutral-900">{BANGLA_QR_HINT}</p>
             </div>
 
             <div className="rounded-xl border border-neutral-200/80 bg-white p-3.5 text-xs text-neutral-600">
-              <p className="font-semibold text-neutral-800">Best practices for reliable scanning</p>
+              <p className="font-semibold text-neutral-800">{tx("Best practices for reliable scanning")}</p>
               <ul className="mt-2 space-y-1.5">
                 <li className="flex items-start gap-2">
                   <MaterialIcon name="check_circle" className="mt-0.5 text-[15px] text-primary" />
-                  <span>Use a square (1:1) JPG, PNG, WEBP, or GIF image up to 5 MB.</span>
+                  <span>{tx("Use a square (1:1) JPG, PNG, WEBP, or GIF image up to 5 MB.")}</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <MaterialIcon name="check_circle" className="mt-0.5 text-[15px] text-primary" />
-                  <span>Keep a clean white border around the QR code so banking apps scan instantly.</span>
+                  <span>{tx("Keep a clean white border around the QR code so banking apps scan instantly.")}</span>
                 </li>
               </ul>
             </div>
@@ -388,7 +390,7 @@ export function PaymentQrEditor() {
                 disabled={busy !== null}
               >
                 <MaterialIcon name="upload" className="text-[18px]" />
-                {busy === "upload" ? "Uploading…" : qr ? "Replace QR" : "Upload QR"}
+                {busy === "upload" ? tx("Uploading…") : qr ? tx("Replace QR") : tx("Upload QR")}
               </button>
               {qr ? (
                 <button
@@ -401,7 +403,7 @@ export function PaymentQrEditor() {
                   disabled={busy !== null}
                 >
                   <MaterialIcon name="delete" className="text-[18px]" />
-                  {busy === "delete" ? "Removing…" : "Remove QR"}
+                  {busy === "delete" ? tx("Removing…") : tx("Remove QR")}
                 </button>
               ) : null}
             </div>

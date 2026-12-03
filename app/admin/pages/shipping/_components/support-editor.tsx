@@ -22,6 +22,7 @@ import {
   useReturnFocus,
   useShippingNav,
 } from "./shipping-shared";
+import { useI18n } from "@/lib/i18n/provider";
 
 type Draft = {
   isActive: boolean;
@@ -54,6 +55,7 @@ function draftFrom(support: ShippingSupport): Draft {
 }
 
 export function ShippingSupportEditor() {
+  const { tx } = useI18n();
   const [support, setSupport] = useState<ShippingSupport | null>(null);
   const [loadError, setLoadError] = useState("");
   const params = useSearchParams();
@@ -110,13 +112,13 @@ export function ShippingSupportEditor() {
       <div className="min-w-0 space-y-4">
         <ShippingHeader
           sectionId="support"
-          title="Support"
-          description="Closing contact banner."
+          title={tx("Support")}
+          description={tx("Closing contact banner.")}
           editLabel="Edit support"
           onEdit={() => setEditing(true)}
           editRef={focusEdit}
         />
-        <p className="text-sm text-neutral-600">{loadError || "Loading the support section…"}</p>
+        <p className="text-sm text-neutral-600">{loadError || tx("Loading the support section…")}</p>
       </div>
     );
   }
@@ -133,20 +135,20 @@ export function ShippingSupportEditor() {
     <div className="min-w-0 space-y-4">
       <ShippingHeader
         sectionId="support"
-        title="Support"
-        description="Closing contact banner."
+        title={tx("Support")}
+        description={tx("Closing contact banner.")}
         editLabel="Edit support"
         onEdit={() => setEditing(true)}
         editRef={focusEdit}
       />
       {notice ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice} This section is up to date.
+          {notice} {tx("This section is up to date.")}
         </p>
       ) : null}
       <ShippingPanel
         headingId="shipping-support-card"
-        title="Support"
+        title={tx("Support")}
         description={
           support.isActive === false
             ? "Hidden on the shipping page."
@@ -156,8 +158,8 @@ export function ShippingSupportEditor() {
       >
         {empty ? (
           <div className="rounded-2xl bg-white px-4 py-12 text-center ring-1 ring-neutral-200/90">
-            <p className="text-sm font-semibold text-neutral-950">No support copy yet</p>
-            <p className="mt-1 text-sm text-neutral-600">Add a title, contact details, and buttons.</p>
+            <p className="text-sm font-semibold text-neutral-950">{tx("No support copy yet")}</p>
+            <p className="mt-1 text-sm text-neutral-600">{tx("Add a title, contact details, and buttons.")}</p>
           </div>
         ) : (
           <div className="relative overflow-hidden rounded-2xl bg-[linear-gradient(125deg,#072422_0%,#061018_52%,#05070c_100%)] px-4 py-8 sm:px-8">
@@ -166,7 +168,7 @@ export function ShippingSupportEditor() {
               className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_15%_0%,rgba(43,192,181,0.24),transparent_60%)]"
             />
             <div className="relative z-10">
-              <p className="text-lg font-semibold text-white">{support.title.trim() || "Title"}</p>
+              <p className="text-lg font-semibold text-white">{support.title.trim() || tx("Title")}</p>
               <p className="mt-2 text-sm text-white/75">{support.subtitle}</p>
               <p className="mt-3 text-sm text-white/65">
                 {[support.email, support.phone].filter(Boolean).join(" · ")}
@@ -203,6 +205,7 @@ function SupportForm({
   onClose: () => void;
   onSave: (draft: Draft) => Promise<void>;
 }) {
+  const { tx } = useI18n();
   const initial = draftFrom(support);
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
@@ -230,8 +233,8 @@ function SupportForm({
     <FormCloseGuard baseline={baseline} value={draft} onClose={onClose}>
       <ShippingModal
         titleId="shipping-support-modal"
-        title="Edit support"
-        description="Leave a button label empty to hide that button."
+        title={tx("Edit support")}
+        description={tx("Leave a button label empty to hide that button.")}
         saving={saving}
         onClose={onClose}
         onSave={save}
@@ -242,14 +245,14 @@ function SupportForm({
         />
         <Labeled
           id={`${formId}-nav`}
-          label="Sidebar label"
+          label={tx("Sidebar label")}
           value={draft.navLabel}
           onChange={(navLabel) => setDraft({ ...draft, navLabel })}
         />
         <ShippingIconPicker value={draft.icon} onChange={(icon) => setDraft({ ...draft, icon })} />
         <Labeled
           id={`${formId}-title`}
-          label="Title"
+          label={tx("Title")}
           required
           value={draft.title}
           invalid={Boolean(error)}
@@ -260,7 +263,7 @@ function SupportForm({
         />
         <Labeled
           id={`${formId}-subtitle`}
-          label="Subtitle"
+          label={tx("Subtitle")}
           value={draft.subtitle}
           multiline
           onChange={(subtitle) => setDraft({ ...draft, subtitle })}
@@ -268,37 +271,37 @@ function SupportForm({
         <div className="grid gap-3 sm:grid-cols-2">
           <Labeled
             id={`${formId}-email`}
-            label="Email"
+            label={tx("Email")}
             value={draft.email}
             onChange={(email) => setDraft({ ...draft, email })}
           />
           <Labeled
             id={`${formId}-phone`}
-            label="Phone"
+            label={tx("Phone")}
             value={draft.phone}
             onChange={(phone) => setDraft({ ...draft, phone })}
           />
           <Labeled
             id={`${formId}-primary`}
-            label="Primary button label"
+            label={tx("Primary button label")}
             value={draft.primaryLabel}
             onChange={(primaryLabel) => setDraft({ ...draft, primaryLabel })}
           />
           <Labeled
             id={`${formId}-primary-href`}
-            label="Primary button link"
+            label={tx("Primary button link")}
             value={draft.primaryHref}
             onChange={(primaryHref) => setDraft({ ...draft, primaryHref })}
           />
           <Labeled
             id={`${formId}-secondary`}
-            label="WhatsApp label"
+            label={tx("WhatsApp label")}
             value={draft.secondaryLabel}
             onChange={(secondaryLabel) => setDraft({ ...draft, secondaryLabel })}
           />
           <Labeled
             id={`${formId}-secondary-href`}
-            label="WhatsApp link"
+            label={tx("WhatsApp link")}
             value={draft.secondaryHref}
             onChange={(secondaryHref) => setDraft({ ...draft, secondaryHref })}
           />

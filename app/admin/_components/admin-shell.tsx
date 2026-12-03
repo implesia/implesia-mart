@@ -16,6 +16,8 @@ import {
   resolveModuleAccess,
   type ModulePermissionsMap,
 } from "@/lib/admin/staff-role";
+import { LanguageSwitch } from "@/lib/i18n/language-switch";
+import { useI18n } from "@/lib/i18n/provider";
 import { cn } from "@/lib/utils";
 import { logoutMart } from "@/lib/mart-api/products";
 import { INQUIRIES_CHANGED, getInquiryCounts } from "@/lib/mart-api/inquiries";
@@ -38,6 +40,10 @@ import {
   AdminChatBell,
 } from "./communication/admin-chat-alerts-provider";
 import { ConfirmDeleteProvider } from "./confirm-delete";
+import {
+  DropshippingBadge,
+  DropshippingBadgesProvider,
+} from "./dropshipping-badges-provider";
 import { OrderAlertBadge, OrderAlertBell } from "./order-alerts/order-alert-bell";
 import { OrderAlertHint, OrderAlertsProvider } from "./order-alerts/order-alerts-provider";
 
@@ -225,6 +231,15 @@ function renderNavBadge(badge: AdminNavItem["badge"], collapsed: boolean) {
   if (badge === "communication_dropshipper") {
     return <CommunicationBadge collapsed={collapsed} channel="dropshipper" />;
   }
+  if (
+    badge === "dropshipping_total" ||
+    badge === "dropshipping_partners" ||
+    badge === "dropshipping_plans" ||
+    badge === "dropshipping_payouts" ||
+    badge === "dropshipping_topups"
+  ) {
+    return <DropshippingBadge kind={badge} collapsed={collapsed} />;
+  }
   return null;
 }
 
@@ -244,12 +259,14 @@ function NavLink({
   nested?: boolean;
   forceActive?: boolean;
 }) {
+  const { t } = useI18n();
   const active = forceActive ?? isAdminNavActive(pathname, item);
-  
+  const label = t(`nav.${item.label}`);
+
   return (
     <Link
       href={item.href}
-      title={item.label}
+      title={label}
       onClick={onNavigate}
       className={cn(
         "group relative flex items-center rounded-lg text-sm font-medium transition-all duration-200",
@@ -279,7 +296,7 @@ function NavLink({
 
       {/* Label */}
       <span className={cn("truncate", collapsed && "sr-only")}>
-        {item.label}
+        {label}
       </span>
 
       {/* Badges */}
@@ -309,6 +326,8 @@ function NavBranch({
   onToggle: (key: string) => void;
   nested?: boolean;
 }) {
+  const { t } = useI18n();
+  const label = t(`nav.${item.label}`);
   const children = item.children ?? [];
   const branchActive = isAdminBranchActive(pathname, item);
   const key = navItemKey(item);
@@ -345,7 +364,7 @@ function NavBranch({
             name={item.icon}
             className={cn("text-[20px]", branchActive ? "text-indigo-600" : "text-slate-400")}
           />
-          <span className="min-w-0 flex-1 truncate">{item.label}</span>
+          <span className="min-w-0 flex-1 truncate">{label}</span>
           <MaterialIcon
             name={open ? "expand_less" : "expand_more"}
             className="text-[20px] shrink-0 text-neutral-500"
@@ -360,7 +379,7 @@ function NavBranch({
         >
           <Link
             href={item.href}
-            title={item.label}
+            title={label}
             onClick={onNavigate}
             className={cn(
               "flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-3 font-medium transition-colors",
@@ -373,16 +392,14 @@ function NavBranch({
             )}
           >
             <MaterialIcon name={item.icon} className={nested ? "text-[18px]" : "text-[20px]"} />
-            <span className="truncate">{item.label}</span>
+            <span className="truncate">{label}</span>
             {renderNavBadge(item.badge, false)}
           </Link>
           <button
             type="button"
             onClick={() => onToggle(key)}
             aria-expanded={open}
-            aria-label={
-              open ? `Hide ${item.label} sections` : `Show ${item.label} sections`
-            }
+            aria-label={open ? t("admin.hideSections") : t("admin.showSections")}
             className="mr-1 grid size-8 shrink-0 place-items-center rounded-lg text-neutral-500 hover:bg-neutral-100 hover:text-neutral-950"
           >
             <MaterialIcon
@@ -475,6 +492,7 @@ function SidebarNav({
   onNavigate?: () => void;
   collapsed?: boolean;
 }) {
+  const { t, tx } = useI18n();
   const [openMap, setOpenMap] = useState<Record<string, boolean>>(() =>
     openMapForPath(pathname),
   );
@@ -503,8 +521,8 @@ function SidebarNav({
       >
         <Link
           href="/admin"
-          aria-label="Implesia Mart"
-          title="Implesia Mart"
+          aria-label={tx("Implesia Mart")}
+          title={tx("Implesia Mart")}
           className={cn(
             "block shrink-0 overflow-hidden",
             collapsed ? "size-9" : "h-9",
@@ -520,7 +538,7 @@ function SidebarNav({
           />
         </Link>
         {collapsed ? null : (
-          <span className="text-xs text-neutral-500">Admin</span>
+          <span className="text-xs text-neutral-500">{t("nav.Admin")}</span>
         )}
       </div>
       <nav
@@ -540,7 +558,7 @@ function SidebarNav({
                 <div className="mx-1 mb-1 h-px bg-neutral-200" />
               ) : singleBranch ? null : (
                 <p className="px-3 pb-1 text-[10px] font-semibold tracking-[0.16em] text-neutral-400 uppercase">
-                  {group.title}
+                  {t(`nav.${group.title}`)}
                 </p>
               )}
               <div
@@ -588,6 +606,7 @@ function AdminHeader({
   onChangePassword: () => void;
   onLogout: () => void;
 }) {
+  const { t, tx } = useI18n();
   const page = currentAdminPage(pathname);
   const [profileOpen, setProfileOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -628,7 +647,7 @@ function AdminHeader({
         type="button"
         onClick={onOpenMenu}
         className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 lg:hidden"
-        aria-label="Open drawer"
+        aria-label={t("admin.openMenu")}
       >
         <MaterialIcon name="menu" className="text-[22px]" />
       </button>
@@ -638,7 +657,7 @@ function AdminHeader({
         type="button"
         onClick={onToggleSidebar}
         className="hidden h-9 w-9 items-center justify-center rounded-lg text-slate-600 transition-colors hover:bg-slate-100 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 lg:inline-flex"
-        aria-label={collapsed ? "Open drawer" : "Close drawer"}
+        aria-label={collapsed ? t("admin.openMenu") : t("admin.closeMenu")}
         aria-pressed={collapsed}
       >
         <MaterialIcon
@@ -650,16 +669,17 @@ function AdminHeader({
       {/* Page Breadcrumb */}
       <div className="min-w-0">
         <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-          {page.group}
+          {t(`nav.${page.group}`)}
         </p>
         <p className="truncate text-sm font-semibold text-slate-900">
-          {page.label}
+          {t(`nav.${page.label}`)}
         </p>
       </div>
 
       {/* Right Side Actions */}
       <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
-        
+        <LanguageSwitch />
+
         {/* Chat Messages Bell */}
         <AdminChatBell />
 
@@ -674,7 +694,7 @@ function AdminHeader({
             className="group flex items-center gap-2 rounded-lg p-1 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 sm:pr-2.5"
             aria-expanded={profileOpen}
             aria-haspopup="true"
-            aria-label="Open profile menu"
+            aria-label={t("admin.profile")}
           >
             {/* Avatar Circle */}
             <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#2bc0b5] text-xs font-bold text-white shadow-sm ring-2 ring-white">
@@ -688,16 +708,16 @@ function AdminHeader({
               </span>
               <span className="block max-w-[120px] truncate text-[10px] font-medium leading-tight text-slate-500">
                 {session.role === "superadmin"
-                  ? "Super Admin"
+                  ? tx("Super Admin")
                   : session.role === "editor"
-                    ? "Editor"
+                    ? tx("Editor")
                     : session.role === "viewer"
-                      ? "Viewer"
+                      ? tx("Viewer")
                       : session.role
                         ? session.role
                             .replaceAll("_", " ")
                             .replace(/\b\w/g, (c) => c.toUpperCase())
-                        : "Administrator"}
+                        : tx("Administrator")}
               </span>
             </span>
             
@@ -716,7 +736,7 @@ function AdminHeader({
                 {/* User Info Header */}
                 <div className="border-b border-slate-100 bg-slate-50/50 px-4 py-3">
                   <p className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                    Signed in as
+                    {t("admin.signedIn")}
                   </p>
                   <p className="mt-1 truncate text-sm font-semibold text-slate-900">
                     {session.email}
@@ -735,7 +755,7 @@ function AdminHeader({
                     className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
                   >
                     <MaterialIcon name="person" className="text-[18px] text-slate-400" />
-                    My Profile
+                    {t("nav.My profile")}
                   </button>
 
                   {/* Settings (placeholder) */}
@@ -748,7 +768,7 @@ function AdminHeader({
                     className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
                   >
                     <MaterialIcon name="settings" className="text-[18px] text-slate-400" />
-                    Settings
+                    {t("nav.Settings")}
                   </button>
 
                   {/* Change Password */}
@@ -761,7 +781,7 @@ function AdminHeader({
                     className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-slate-900"
                   >
                     <MaterialIcon name="key" className="text-[18px] text-slate-400" />
-                    Change Password
+                    {t("admin.changePassword")}
                   </button>
                 </div>
 
@@ -776,7 +796,7 @@ function AdminHeader({
                     className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm font-medium text-rose-600 transition-colors hover:bg-rose-50 hover:text-rose-700"
                   >
                     <MaterialIcon name="logout" className="text-[18px]" />
-                    Log out
+                    {t("admin.logout")}
                   </button>
                 </div>
               </div>
@@ -789,6 +809,7 @@ function AdminHeader({
 }
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
+  const { t, tx } = useI18n();
   const pathname = usePathname();
   const router = useRouter();
   const hydrated = useSyncExternalStore(
@@ -1006,6 +1027,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     <ConfirmDeleteProvider>
       <OrderAlertsProvider>
         <AdminChatAlertsProvider>
+          <DropshippingBadgesProvider
+            enabled={canReadModule(session.role, session.permissions, "dropshipping")}
+          >
         <div className="force-light min-h-dvh bg-slate-50/80 text-slate-900">
           
           {/* Desktop Sidebar */}
@@ -1061,7 +1085,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             {isCurrentModuleReadOnly ? (
               <div className="flex items-center gap-2 border-b border-amber-200/80 bg-amber-50/90 px-4 py-1.5 text-xs font-medium text-amber-900 print:hidden">
                 <MaterialIcon name="visibility" className="text-[16px] text-amber-700" />
-                <span>Read-only access for this module. Create, edit, and delete actions are disabled.</span>
+                <span>{t("admin.readOnly")}</span>
               </div>
             ) : null}
             
@@ -1087,19 +1111,19 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     <MaterialIcon name="lock" className="text-[26px]" />
                   </div>
                   <h2 className="text-lg font-bold text-slate-900">
-                    {isRbacRestricted ? "Superadmin Access Required" : "Access Restricted"}
+                    {isRbacRestricted ? tx("Superadmin Access Required") : tx("Access Restricted")}
                   </h2>
                   <p className="mt-2 text-sm text-slate-600">
                     {isRbacRestricted
-                      ? "Access Control (RBAC) is restricted to superadmin accounts. Contact a superadmin if you need elevated permissions."
-                      : "Your role does not currently have permission to view this module. Contact a superadmin to update your access in Roles & Permissions."}
+                      ? tx("Access Control (RBAC) is restricted to superadmin accounts. Contact a superadmin if you need elevated permissions.")
+                      : tx("Your role does not currently have permission to view this module. Contact a superadmin to update your access in Roles & Permissions.")}
                   </p>
                   {pathname !== "/admin" && canReadModule(session.role, session.permissions, "dashboard") ? (
                     <Link
                       href="/admin"
                       className="mt-5 inline-flex h-10 items-center justify-center rounded-lg bg-slate-900 px-4 text-sm font-semibold text-white transition hover:bg-slate-800"
                     >
-                      Return to Dashboard
+                      {tx("Return to Dashboard")}
                     </Link>
                   ) : null}
                 </div>
@@ -1112,7 +1136,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
                     className="inline-flex h-9 items-center gap-1.5 rounded-lg px-2 -ml-2 text-sm font-medium text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900"
                   >
                     <MaterialIcon name="arrow_back" className="text-[18px]" />
-                    Back
+                    {tx("Back")}
                   </Link>
                 </div>
               ) : null}
@@ -1131,6 +1155,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             />
           ) : null}
         </div>
+          </DropshippingBadgesProvider>
         </AdminChatAlertsProvider>
       </OrderAlertsProvider>
     </ConfirmDeleteProvider>

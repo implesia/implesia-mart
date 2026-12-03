@@ -32,6 +32,7 @@ import { FormCloseGuard } from "../../../_components/form-close-guard";
 import { SectionCopyForm } from "../../../home/_components/section-copy-form";
 import { useConfirmDelete } from "../../../_components/confirm-delete";
 import { AboutCmsHeader } from "./about-cms-header";
+import { useI18n } from "@/lib/i18n/provider";
 
 const ICONS: { name: string; label: string }[] = [
   { name: "payments", label: "Payments" },
@@ -86,6 +87,7 @@ const EMPTY_STEPS: AboutSteps = {
 };
 
 export function AboutStepsEditor() {
+  const { tx } = useI18n();
   const params = useSearchParams();
   const pathname = usePathname();
   const router = useRouter();
@@ -252,8 +254,8 @@ export function AboutStepsEditor() {
   return (
     <div className="min-w-0 space-y-4">
       <AboutCmsHeader
-        title="How to order"
-        description="Four-step order process. Hidden steps stay off the about page."
+        title={tx("How to order")}
+        description={tx("Four-step order process. Hidden steps stay off the about page.")}
         sectionId="how-it-works"
         extra={
           <button
@@ -262,7 +264,7 @@ export function AboutStepsEditor() {
             className={cn(adminButtonClass.primary, "flex-1 justify-center sm:flex-none")}
           >
             <MaterialIcon name="add" className="text-[18px]" />
-            Add step
+            {tx("Add step")}
           </button>
         }
       />
@@ -277,18 +279,18 @@ export function AboutStepsEditor() {
       ) : null}
       {notice && !drawerOpen ? (
         <p role="status" className="text-sm font-medium text-emerald-800">
-          {notice}. The steps are up to date.
+          {notice}{tx(". The steps are up to date.")}
         </p>
       ) : null}
       {missing ? (
         <p className="rounded-2xl bg-white px-4 py-3 text-sm text-neutral-600 ring-1 ring-neutral-200/90">
-          This step is no longer here.{" "}
+          {tx("This step is no longer here.")}{" "}
           <button
             type="button"
             onClick={() => setEdit(null)}
             className="font-medium text-primary"
           >
-            Close
+            {tx("Close")}
           </button>
         </p>
       ) : null}
@@ -302,10 +304,10 @@ export function AboutStepsEditor() {
             id="about-steps-preview-heading"
             className="text-sm font-semibold text-neutral-950"
           >
-            Storefront preview
+            {tx("Storefront preview")}
           </h2>
           <p className="mt-1 text-sm text-neutral-500">
-            Shown on the about page. Steps stay in this order.
+            {tx("Shown on the about page. Steps stay in this order.")}
           </p>
         </div>
         <div className="p-4 sm:p-5">
@@ -386,20 +388,20 @@ export function AboutStepsEditor() {
           >
             {ready
               ? steps.length === 1
-                ? "1 step"
+                ? tx("1 step")
                 : `${steps.length} steps`
-              : "Steps"}
+              : tx("Steps")}
           </h2>
         </div>
         {!ready ? (
-          <p className="px-4 py-8 text-sm text-neutral-500">Loading steps…</p>
+          <p className="px-4 py-8 text-sm text-neutral-500">{tx("Loading steps…")}</p>
         ) : steps.length === 0 ? (
           <div className="px-4 py-10 text-center">
             <p className="text-sm font-semibold text-neutral-950">
-              No steps yet
+              {tx("No steps yet")}
             </p>
             <p className="mx-auto mt-1 max-w-md text-sm text-neutral-500">
-              Add the order steps shown on the about page.
+              {tx("Add the order steps shown on the about page.")}
             </p>
             <button
               type="button"
@@ -407,7 +409,7 @@ export function AboutStepsEditor() {
               className={cn(adminButtonClass.primary, "mt-4")}
             >
               <MaterialIcon name="add" className="text-[18px]" />
-              Add step
+              {tx("Add step")}
             </button>
           </div>
         ) : (
@@ -474,7 +476,7 @@ export function AboutStepsEditor() {
                       <span className="min-w-0">
                         <span className="flex min-w-0 flex-wrap items-center gap-2">
                           <span className="line-clamp-2 text-sm font-semibold text-neutral-950">
-                            {item.title || "Empty step"}
+                            {item.title || tx("Empty step")}
                           </span>
                           <VisibilityBadge active={item.isActive} />
                         </span>
@@ -486,13 +488,13 @@ export function AboutStepsEditor() {
                   </div>
                   <div className="flex shrink-0 flex-wrap items-center justify-end gap-1 border-t border-neutral-100/80 pt-2 sm:border-t-0 sm:pt-0">
                     <IconButton
-                      label="Move earlier"
+                      label={tx("Move earlier")}
                       icon="arrow_upward"
                       disabled={index === 0}
                       onClick={() => move(item.id, -1)}
                     />
                     <IconButton
-                      label="Move later"
+                      label={tx("Move later")}
                       icon="arrow_downward"
                       disabled={index === steps.length - 1}
                       onClick={() => move(item.id, 1)}
@@ -502,10 +504,10 @@ export function AboutStepsEditor() {
                       onClick={() => setEdit(item.id)}
                       className={adminButtonClass.quiet}
                     >
-                      Edit
+                      {tx("Edit")}
                     </button>
                     <IconButton
-                      label="Remove step"
+                      label={tx("Remove step")}
                       icon="delete"
                       danger
                       onClick={() => remove(item.id)}
@@ -545,6 +547,7 @@ function StepDrawer({
   onClose: () => void;
   onSave: (draft: Draft) => Promise<void>;
 }) {
+  const { tx } = useI18n();
   const [draft, setDraft] = useState(initial);
   const [baseline] = useState(initial);
   const [stepError, setStepError] = useState("");
@@ -592,19 +595,19 @@ function StepDrawer({
               id="about-steps-drawer-title"
               className="text-lg font-semibold text-neutral-950"
             >
-              {creating ? "Add step" : "Edit step"}
+              {creating ? tx("Add step") : tx("Edit step")}
             </h2>
             <p className="mt-1 text-sm text-neutral-500">
               {creating
-                ? "Add a step to the order process."
-                : "Update this step."}
+                ? tx("Add a step to the order process.")
+                : tx("Update this step.")}
             </p>
           </div>
           <button
             type="button"
             data-form-dismiss=""
-            aria-label="Close"
-            title="Close"
+            aria-label={tx("Close")}
+            title={tx("Close")}
             onClick={onClose}
             className="grid size-9 shrink-0 place-items-center rounded-full text-neutral-500 hover:bg-neutral-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
           >
@@ -618,7 +621,7 @@ function StepDrawer({
           />
           <div className="rounded-2xl bg-white px-4 py-3 ring-1 ring-neutral-200">
             <p className="text-lg font-bold text-neutral-500">
-              {draft.step.trim() || "০১"}
+              {draft.step.trim() || tx("০১")}
             </p>
             <span className="mt-2 flex size-9 items-center justify-center rounded-full bg-primary/10 text-primary">
               <MaterialIcon
@@ -627,14 +630,14 @@ function StepDrawer({
               />
             </span>
             <p className="mt-2 text-sm font-semibold text-neutral-950">
-              {draft.title.trim() || "Title"}
+              {draft.title.trim() || tx("Title")}
             </p>
             <p className="mt-1 text-xs leading-relaxed text-neutral-500">
-              {draft.description.trim() || "Description"}
+              {draft.description.trim() || tx("Description")}
             </p>
           </div>
           <div>
-            <FieldLabel>Icon</FieldLabel>
+            <FieldLabel>{tx("Icon")}</FieldLabel>
             <div className="flex flex-wrap gap-1.5">
               {iconChoices(draft.icon).map((icon) => (
                 <button
@@ -657,7 +660,7 @@ function StepDrawer({
           </div>
           <div>
             <FieldLabel htmlFor={stepId}>
-              Number <span className="text-red-700">*</span>
+              {tx("Number")} <span className="text-red-700">*</span>
             </FieldLabel>
             <input
               id={stepId}
@@ -679,13 +682,13 @@ function StepDrawer({
           </div>
           <div>
             <FieldLabel htmlFor={titleId}>
-              Title <span className="text-red-700">*</span>
+              {tx("Title")} <span className="text-red-700">*</span>
             </FieldLabel>
             <input
               id={titleId}
               autoFocus
               value={draft.title}
-              placeholder="Choose a product"
+              placeholder={tx("Choose a product")}
               onChange={(event) => {
                 setDraft({ ...draft, title: event.target.value });
                 setTitleError("");
@@ -702,13 +705,13 @@ function StepDrawer({
           </div>
           <div>
             <FieldLabel htmlFor={descriptionId}>
-              Description <span className="text-red-700">*</span>
+              {tx("Description")} <span className="text-red-700">*</span>
             </FieldLabel>
             <textarea
               id={descriptionId}
               value={draft.description}
               rows={4}
-              placeholder="What the customer does in this step"
+              placeholder={tx("What the customer does in this step")}
               onChange={(event) => {
                 setDraft({ ...draft, description: event.target.value });
                 setDescriptionError("");
@@ -745,7 +748,7 @@ function StepDrawer({
             onClick={onClose}
             className={cn(adminButtonClass.secondary, "w-full justify-center sm:w-auto")}
           >
-            Cancel
+            {tx("Cancel")}
           </button>
           <button
             type="button"
@@ -753,7 +756,7 @@ function StepDrawer({
             disabled={saving}
             className={cn(adminButtonClass.primary, "w-full justify-center sm:w-auto")}
           >
-            {saving ? "Saving…" : creating ? "Save step" : "Save changes"}
+            {saving ? tx("Saving…") : creating ? tx("Save step") : tx("Save changes")}
           </button>
         </div>
       </AdminFormModal>

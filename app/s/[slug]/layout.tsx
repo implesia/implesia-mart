@@ -1,12 +1,13 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
+import { headers } from "next/headers";
+import { notFound, permanentRedirect } from "next/navigation";
 
 import {
   isValidSiteVerification,
   storeThemeStyle,
 } from "@/lib/dropshipper-storefront/theme";
 import { mediaUrl } from "@/lib/mart-api/media-url";
-import { getPublicStorefront } from "@/lib/mart-api/public-stores";
+import { getPublicStorefrontResult } from "@/lib/mart-api/public-stores";
 import { absoluteUrl } from "@/lib/seo";
 
 import { StoreCartProvider } from "./_components/store-cart-context";
@@ -15,6 +16,7 @@ import {
   StoreFooter,
   StoreHeader,
 } from "./_components/store-chrome";
+import { StoreErrorView } from "./_components/store-error-view";
 import { StoreTrackingScripts } from "./_components/store-tracking";
 
 type StoreLayoutProps = {
@@ -22,19 +24,42 @@ type StoreLayoutProps = {
   children: React.ReactNode;
 };
 
+function buildRedirectTarget(currentSlug: string, targetSlug: string, rawPath: string | null): string {
+  const prefix = `/s/${currentSlug}`;
+  if (rawPath && rawPath.toLowerCase().startsWith(prefix.toLowerCase())) {
+    const rest = rawPath.slice(prefix.length);
+    if (!rest || rest.startsWith("/")) {
+      return `/s/${targetSlug}${rest}`;
+    }
+  }
+  return `/s/${targetSlug}`;
+}
+
 export async function generateMetadata({
   params,
 }: {
   params: Promise<{ slug: string }>;
 }): Promise<Metadata> {
   const { slug } = await params;
-  const store = await getPublicStorefront(slug);
-  if (!store) {
+  const result = await getPublicStorefrontResult(slug);
+  if (result.status === "not_found") {
     return {
       title: { absolute: "Store Not Found" },
       robots: { index: false, follow: false },
     };
   }
+  if (result.status === "error") {
+    return {
+      title: { absolute: "Store Temporarily Unavailable" },
+      robots: { index: false, follow: false },
+    };
+  }
+  if (result.status === "redirect") {
+    return {
+      robots: { index: false, follow: false },
+    };
+  }
+  const store = result.store;
 
   const shopName = store.brand_config.shop_name || store.slug;
   const title = store.seo_title?.trim() || shopName;
@@ -108,10 +133,20 @@ export default async function DropshipperStorefrontLayout({
   children,
 }: StoreLayoutProps) {
   const { slug } = await params;
-  const store = await getPublicStorefront(slug);
-  if (!store) {
+  const result = await getPublicStorefrontResult(slug);
+  if (result.status === "not_found") {
     notFound();
   }
+  if (result.status === "redirect") {
+    const reqHeaders = await headers();
+    const target = buildRedirectTarget(slug, result.targetSlug, reqHeaders.get("x-implesia-path"));
+    permanentRedirect(target);
+  }
+  if (result.status === "error") {
+    return <StoreErrorView httpStatus={result.httpStatus} reason={result.reason} />;
+  }
+
+  const store = result.store;
 
   return (
     <div

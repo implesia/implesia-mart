@@ -23,6 +23,7 @@ import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
 import { useDropshipperPortal } from "../../_components/dropshipper-shell";
+import { useI18n } from "@/lib/i18n/provider";
 
 const BD_DISTRICTS = [
   "Dhaka",
@@ -64,6 +65,7 @@ type DraftLine =
     };
 
 function OfflineOrderContent() {
+  const { tx } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const preselectId = searchParams.get("product");
@@ -341,15 +343,14 @@ function OfflineOrderContent() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">Create Offline Order</h1>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">{tx("Create Offline Order")}</h1>
           <p className="text-xs text-slate-500">
-            Log Facebook inbox, WhatsApp, or phone orders for Implesia wholesale products or your
-            own external products.
+            {tx("Log Facebook inbox, WhatsApp, or phone orders for Implesia wholesale products or your own external products.")}
           </p>
         </div>
         {maxMonthlyOffline !== null ? (
           <div className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs">
-            <span className="font-semibold text-slate-500">Monthly Offline Quota: </span>
+            <span className="font-semibold text-slate-500">{tx("Monthly Offline Quota:")} </span>
             <span className="font-bold text-[#0b5e56] tabular-nums">
               {usedMonthlyOffline} / {maxMonthlyOffline}
             </span>
@@ -365,8 +366,7 @@ function OfflineOrderContent() {
 
       {mixedModeWarning ? (
         <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs font-semibold text-amber-900">
-          Please place Implesia warehouse products and your External products as separate offline
-          orders so fulfillment tracking stays accurate.
+          {tx("Please place Implesia warehouse products and your External products as separate offline orders so fulfillment tracking stays accurate.")}
         </div>
       ) : null}
 
@@ -376,7 +376,7 @@ function OfflineOrderContent() {
           {/* Product Picker */}
           <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-slate-900">1. Select Products &amp; Price</h2>
+              <h2 className="text-sm font-bold text-slate-900">{tx("1. Select Products &amp; Price")}</h2>
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold">
                 <button
                   type="button"
@@ -388,7 +388,7 @@ function OfflineOrderContent() {
                       : "text-slate-600 hover:text-slate-900",
                   )}
                 >
-                  Implesia Catalog ({catalog.length})
+                  {tx("Implesia Catalog (")}{catalog.length})
                 </button>
                 <button
                   type="button"
@@ -400,7 +400,7 @@ function OfflineOrderContent() {
                       : "text-slate-600 hover:text-slate-900",
                   )}
                 >
-                  My External Products ({externalProducts.length})
+                  {tx("My External Products (")}{externalProducts.length})
                 </button>
               </div>
             </div>
@@ -418,12 +418,12 @@ function OfflineOrderContent() {
                 >
                   <option value="">
                     {loadingCatalog
-                      ? "Loading Implesia catalog..."
-                      : "+ Add product from Implesia Warehouse"}
+                      ? tx("Loading Implesia catalog...")
+                      : tx("+ Add product from Implesia Warehouse")}
                   </option>
                   {catalog.map((p) => (
                     <option key={p.id} value={p.id}>
-                      {p.title} (Wholesale ৳{p.dropshipPrice})
+                      {p.title} {tx("(Wholesale ৳")}{p.dropshipPrice})
                     </option>
                   ))}
                 </select>
@@ -440,12 +440,12 @@ function OfflineOrderContent() {
                   >
                     <option value="">
                       {externalProducts.length === 0
-                        ? "No external products yet"
-                        : "+ Add your external product"}
+                        ? tx("No external products yet")
+                        : tx("+ Add your external product")}
                     </option>
                     {externalProducts.map((p) => (
                       <option key={p.id} value={p.id}>
-                        {p.title} (Price ৳{p.price} · Stock {p.stock})
+                        {p.title} {tx("(Price ৳")}{p.price} {tx("· Stock")} {p.stock})
                       </option>
                     ))}
                   </select>
@@ -453,7 +453,7 @@ function OfflineOrderContent() {
                     href="/dropshipper/products/new"
                     className="shrink-0 rounded-xl border border-[#2bc0b5] bg-[#d6f7f5]/50 px-3 py-2 text-xs font-bold text-[#0b5e56] hover:bg-[#d6f7f5]"
                   >
-                    + New External
+                    {tx("+ New External")}
                   </Link>
                 </div>
               )}
@@ -461,7 +461,7 @@ function OfflineOrderContent() {
 
             {lines.length === 0 ? (
               <div className="rounded-xl border border-dashed border-slate-200 p-6 text-center text-xs text-slate-500">
-                Choose a product above to build your offline order.
+                {tx("Choose a product above to build your offline order.")}
               </div>
             ) : (
               <div className="space-y-3">
@@ -485,7 +485,7 @@ function OfflineOrderContent() {
                                   : "bg-[#d6f7f5] text-[#0b5e56]",
                               )}
                             >
-                              {line.sourceType === "external" ? "External" : "Implesia"}
+                              {line.sourceType === "external" ? tx("External") : tx("Implesia")}
                             </span>
                             <p className="truncate text-sm font-bold text-slate-900">
                               {line.product.title}
@@ -512,7 +512,7 @@ function OfflineOrderContent() {
                         {line.sourceType === "implesia" && line.product.hasVariants ? (
                           <div>
                             <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                              Variant
+                              {tx("Variant")}
                             </label>
                             <select
                               value={line.variantId ?? ""}
@@ -532,7 +532,7 @@ function OfflineOrderContent() {
                                 .filter((v) => v.isActive)
                                 .map((v) => (
                                   <option key={v.id} value={v.id}>
-                                    {v.label || v.sku} (৳{v.dropshipPrice})
+                                    {v.label || v.sku} {tx("(৳")}{v.dropshipPrice})
                                   </option>
                                 ))}
                             </select>
@@ -541,7 +541,7 @@ function OfflineOrderContent() {
 
                         <div>
                           <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                            Quantity
+                            {tx("Quantity")}
                           </label>
                           <input
                             type="number"
@@ -562,7 +562,7 @@ function OfflineOrderContent() {
 
                         <div>
                           <label className="mb-1 block text-[11px] font-semibold text-slate-600">
-                            Selling Price (BDT)
+                            {tx("Selling Price (BDT)")}
                           </label>
                           <input
                             type="number"
@@ -590,7 +590,7 @@ function OfflineOrderContent() {
                         <p className="text-[11px] font-semibold text-rose-600">{val.check.error}</p>
                       ) : (
                         <p className="text-[11px] font-semibold text-emerald-700">
-                          Est. Line Margin: +{formatTaka(lineProfit)}
+                          {tx("Est. Line Margin: +")}{formatTaka(lineProfit)}
                         </p>
                       )}
                     </div>
@@ -609,10 +609,9 @@ function OfflineOrderContent() {
                   className="mt-0.5 h-4 w-4 accent-[#0b5e56]"
                 />
                 <span>
-                  <strong className="text-[#0b5e56]">Send to Implesia Warehouse Now</strong>
+                  <strong className="text-[#0b5e56]">{tx("Send to Implesia Warehouse Now")}</strong>
                   <span className="block text-[11px] text-slate-600">
-                    Uncheck to save as &ldquo;Pending Confirmation&rdquo; so you can call the buyer
-                    first before forwarding.
+                    {tx("Uncheck to save as &ldquo;Pending Confirmation&rdquo; so you can call the buyer first before forwarding.")}
                   </span>
                 </span>
               </label>
@@ -621,11 +620,11 @@ function OfflineOrderContent() {
 
           {/* Customer Delivery Form + Fraud Check */}
           <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-            <h2 className="text-sm font-bold text-slate-900">2. Customer Delivery Details</h2>
+            <h2 className="text-sm font-bold text-slate-900">{tx("2. Customer Delivery Details")}</h2>
             <div className="grid gap-3.5 sm:grid-cols-2">
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Customer Name *
+                  {tx("Customer Name *")}
                 </label>
                 <input
                   type="text"
@@ -634,13 +633,13 @@ function OfflineOrderContent() {
                   value={customerName}
                   onChange={(e) => setCustomerName(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
-                  placeholder="Buyer full name"
+                  placeholder={tx("Buyer full name")}
                 />
               </div>
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Customer Phone *
+                  {tx("Customer Phone *")}
                 </label>
                 <div className="flex gap-1.5">
                   <input
@@ -661,7 +660,7 @@ function OfflineOrderContent() {
                     onClick={() => void runFraudCheck()}
                     className="shrink-0 rounded-xl border border-[#2bc0b5] bg-[#d6f7f5]/60 px-3 py-2 text-xs font-bold text-[#0b5e56] hover:bg-[#d6f7f5] disabled:opacity-40"
                   >
-                    {fraudLoading ? "..." : "Fraud Check"}
+                    {fraudLoading ? "..." : tx("Fraud Check")}
                   </button>
                 </div>
                 {fraud ? (
@@ -677,23 +676,23 @@ function OfflineOrderContent() {
                             : "border-slate-200 bg-slate-50 text-slate-600",
                     )}
                   >
-                    <span className="uppercase">Risk: {fraud.riskLevel}</span>
+                    <span className="uppercase">{tx("Risk:")} {fraud.riskLevel}</span>
                     <span>
-                      {fraud.delivered}/{fraud.totalParcels} delivered · {fraud.cancelled} returned
+                      {fraud.delivered}/{fraud.totalParcels} {tx("delivered ·")} {fraud.cancelled} {tx("returned")}
                     </span>
                   </div>
                 ) : null}
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-semibold text-slate-700">District *</label>
+                <label className="mb-1 block text-xs font-semibold text-slate-700">{tx("District *")}</label>
                 <input
                   list="bd-districts"
                   required
                   value={district}
                   onChange={(e) => setDistrict(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
-                  placeholder="Select or type district"
+                  placeholder={tx("Select or type district")}
                 />
                 <datalist id="bd-districts">
                   {BD_DISTRICTS.map((d) => (
@@ -704,20 +703,20 @@ function OfflineOrderContent() {
 
               <div>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Thana / Area
+                  {tx("Thana / Area")}
                 </label>
                 <input
                   type="text"
                   value={area}
                   onChange={(e) => setArea(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
-                  placeholder="e.g. Dhanmondi, Mirpur, Savar"
+                  placeholder={tx("e.g. Dhanmondi, Mirpur, Savar")}
                 />
               </div>
 
               <div className="sm:col-span-2">
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Full Delivery Address *
+                  {tx("Full Delivery Address *")}
                 </label>
                 <textarea
                   rows={2}
@@ -726,14 +725,14 @@ function OfflineOrderContent() {
                   value={address}
                   onChange={(e) => setAddress(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
-                  placeholder="House, Road, Block, Landmark"
+                  placeholder={tx("House, Road, Block, Landmark")}
                 />
               </div>
 
               {hasExternalLines ? (
                 <div>
                   <label className="mb-1 block text-xs font-semibold text-slate-700">
-                    Delivery Charge Override (BDT, Optional)
+                    {tx("Delivery Charge Override (BDT, Optional)")}
                   </label>
                   <input
                     type="number"
@@ -741,21 +740,21 @@ function OfflineOrderContent() {
                     value={shippingOverride}
                     onChange={(e) => setShippingOverride(e.target.value)}
                     className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
-                    placeholder="Auto (70 Dhaka / 130 Outside)"
+                    placeholder={tx("Auto (70 Dhaka / 130 Outside)")}
                   />
                 </div>
               ) : null}
 
               <div className={hasExternalLines ? "" : "sm:col-span-2"}>
                 <label className="mb-1 block text-xs font-semibold text-slate-700">
-                  Delivery Note (Optional)
+                  {tx("Delivery Note (Optional)")}
                 </label>
                 <input
                   type="text"
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                   className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
-                  placeholder="e.g. Call customer before delivery"
+                  placeholder={tx("e.g. Call customer before delivery")}
                 />
               </div>
             </div>
@@ -765,18 +764,18 @@ function OfflineOrderContent() {
         {/* Right Column: Live Profit Calculator */}
         <div className="space-y-4">
           <section className="sticky top-20 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
-            <h2 className="text-sm font-bold text-slate-900">Live Profit Calculator</h2>
+            <h2 className="text-sm font-bold text-slate-900">{tx("Live Profit Calculator")}</h2>
 
             <dl className="space-y-2 text-xs">
               <div className="flex justify-between">
-                <dt className="text-slate-500">Customer Subtotal</dt>
+                <dt className="text-slate-500">{tx("Customer Subtotal")}</dt>
                 <dd className="font-semibold tabular-nums text-slate-900">
                   {formatTaka(activeQuote?.customerSubtotal ?? liveEstimate.customerSubtotal)}
                 </dd>
               </div>
               <div className="flex justify-between">
                 <dt className="text-slate-500">
-                  Delivery Charge
+                  {tx("Delivery Charge")}
                   {activeQuote ? ` (${activeQuote.totalWeightGrams}g)` : ""}
                 </dt>
                 <dd className="font-semibold tabular-nums text-slate-900">
@@ -787,19 +786,19 @@ function OfflineOrderContent() {
                 </dd>
               </div>
               <div className="flex justify-between border-t border-slate-100 pt-2 text-sm">
-                <dt className="font-bold text-slate-900">Customer COD Total</dt>
+                <dt className="font-bold text-slate-900">{tx("Customer COD Total")}</dt>
                 <dd className="font-extrabold tabular-nums text-slate-900">
                   {formatTaka(activeQuote?.customerTotal ?? liveEstimate.customerTotal)}
                 </dd>
               </div>
               <div className="flex justify-between pt-2 text-slate-500">
-                <dt>{hasExternalLines ? "Product Cost" : "Wholesale Cost"}</dt>
+                <dt>{hasExternalLines ? tx("Product Cost") : tx("Wholesale Cost")}</dt>
                 <dd className="tabular-nums">
                   −{formatTaka(activeQuote?.wholesaleTotal ?? liveEstimate.wholesaleTotal)}
                 </dd>
               </div>
               <div className="flex justify-between rounded-xl border border-[#2bc0b5]/50 bg-[#d6f7f5]/50 px-3 py-2.5 text-sm">
-                <dt className="font-bold text-[#0b5e56]">Estimated Net Profit</dt>
+                <dt className="font-bold text-[#0b5e56]">{tx("Estimated Net Profit")}</dt>
                 <dd className="font-extrabold tabular-nums text-[#0b5e56]">
                   +{formatTaka(activeQuote?.profitAmount ?? liveEstimate.netProfit)}
                 </dd>
@@ -826,12 +825,12 @@ function OfflineOrderContent() {
               className="w-full rounded-xl bg-[#0b5e56] px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-[#094c45] disabled:opacity-50"
             >
               {submitting
-                ? "Creating Order..."
+                ? tx("Creating Order...")
                 : hasExternalLines
-                  ? "Create Self-Fulfilled Order"
+                  ? tx("Create Self-Fulfilled Order")
                   : sendToImplesiaNow
-                    ? "Create & Send to Implesia"
-                    : "Save as Pending Confirmation"}
+                    ? tx("Create & Send to Implesia")
+                    : tx("Save as Pending Confirmation")}
             </button>
           </section>
         </div>
@@ -841,10 +840,11 @@ function OfflineOrderContent() {
 }
 
 export default function DropshipperQuickOrderPage() {
+  const { tx } = useI18n();
   return (
     <Suspense
       fallback={
-        <div className="p-8 text-center text-sm text-slate-500">Loading Offline Order Creator...</div>
+        <div className="p-8 text-center text-sm text-slate-500">{tx("Loading Offline Order Creator...")}</div>
       }
     >
       <OfflineOrderContent />

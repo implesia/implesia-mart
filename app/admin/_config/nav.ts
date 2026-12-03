@@ -19,7 +19,12 @@ export type AdminNavItem = {
     | "communication"
     | "communication_customer"
     | "communication_seller"
-    | "communication_dropshipper";
+    | "communication_dropshipper"
+    | "dropshipping_total"
+    | "dropshipping_partners"
+    | "dropshipping_plans"
+    | "dropshipping_payouts"
+    | "dropshipping_topups";
   /** Minimum staff role required to display this item in the sidebar. */
   minRole?: SystemStaffRole;
   /** Dynamic RBAC module key controlling visibility. */
@@ -159,64 +164,229 @@ export const ADMIN_NAV: AdminNavGroup[] = [
             exact: true,
             module: "orders",
           },
+          {
+            href: "/admin/orders/returns",
+            label: "Returns Queue",
+            icon: "assignment_return",
+            exact: true,
+            module: "orders",
+          },
         ],
       },
     ],
   },
   {
-    title: "Dropshipping",
+    title: "Dropshipper",
     module: "dropshipping",
     items: [
       {
         href: "/admin/dropshipping",
-        label: "Dropshipping",
-        icon: "storefront",
+        label: "Overview",
+        icon: "dashboard",
         exact: true,
+        badge: "dropshipping_total",
+        module: "dropshipping",
+      },
+      {
+        id: "dropshipper-partners",
+        href: "/admin/dropshipping/partners",
+        label: "Partners",
+        icon: "groups",
+        exact: false,
         module: "dropshipping",
         children: [
           {
-            href: "/admin/dropshipping",
-            label: "Overview",
-            icon: "dashboard",
+            href: "/admin/dropshipping/partners",
+            label: "All Partners",
+            icon: "storefront",
             exact: true,
             module: "dropshipping",
           },
           {
-            href: "/admin/dropshipping/partners",
-            label: "Partners & KYC",
+            href: "/admin/dropshipping/partners?status=pending",
+            label: "Applications & KYC",
             icon: "verified_user",
-            exact: false,
+            exact: true,
+            badge: "dropshipping_partners",
+            module: "dropshipping",
+          },
+          {
+            href: "/admin/dropshipping/partners?status=suspended",
+            label: "Suspended / On Hold",
+            icon: "block",
+            exact: true,
+            module: "dropshipping",
+          },
+        ],
+      },
+      {
+        id: "dropshipper-subscriptions",
+        href: "/admin/dropshipping/subscriptions",
+        label: "Subscriptions",
+        icon: "workspace_premium",
+        exact: false,
+        module: "dropshipping",
+        children: [
+          {
+            href: "/admin/dropshipping/subscriptions",
+            label: "Overview & Directory",
+            icon: "monitoring",
+            exact: true,
+            module: "dropshipping",
+          },
+          {
+            href: "/admin/dropshipping/subscriptions?expiring=7",
+            label: "Active & Expiring",
+            icon: "event_upcoming",
+            exact: true,
+            module: "dropshipping",
+          },
+          {
+            href: "/admin/dropshipping/plans?tab=payments",
+            label: "Plan Payments Queue",
+            icon: "receipt_long",
+            exact: true,
             module: "dropshipping",
           },
           {
             href: "/admin/dropshipping/plans",
-            label: "Plans & Subscriptions",
-            icon: "workspace_premium",
+            label: "Plans & Pricing",
+            icon: "sell",
+            exact: true,
+            badge: "dropshipping_plans",
+            module: "dropshipping",
+          },
+        ],
+      },
+      {
+        id: "dropshipper-orders",
+        href: "/admin/orders/list?channel=dropship",
+        label: "Dropship Orders",
+        icon: "local_shipping",
+        toggleOnly: true,
+        module: "dropshipping",
+        children: [
+          {
+            href: "/admin/orders/list?channel=dropship&partner_status=pending_partner",
+            label: "Awaiting Partner",
+            icon: "hourglass_top",
             exact: true,
             module: "dropshipping",
           },
+          {
+            href: "/admin/orders/list?channel=dropship&partner_status=sent_to_implesia",
+            label: "Sent to Implesia",
+            icon: "package_2",
+            exact: true,
+            module: "dropshipping",
+          },
+          {
+            href: "/admin/orders/list?channel=dropship&status=returned",
+            label: "Returns & RTO",
+            icon: "assignment_return",
+            exact: true,
+            module: "dropshipping",
+          },
+        ],
+      },
+      {
+        id: "dropshipper-money",
+        href: "/admin/dropshipping/payouts",
+        label: "Money & Wallets",
+        icon: "account_balance_wallet",
+        toggleOnly: true,
+        module: "dropshipping",
+        children: [
           {
             href: "/admin/dropshipping/payouts",
             label: "Payout Requests",
             icon: "payments",
             exact: true,
+            badge: "dropshipping_payouts",
             module: "dropshipping",
           },
           {
             href: "/admin/dropshipping/topups",
             label: "Wallet Top-Ups",
-            icon: "account_balance_wallet",
+            icon: "add_card",
+            exact: true,
+            badge: "dropshipping_topups",
+            module: "dropshipping",
+          },
+          {
+            href: "/admin/dropshipping/scheduler",
+            label: "Scheduler & Expiry",
+            icon: "schedule",
             exact: true,
             module: "dropshipping",
           },
           {
-            href: "/admin/dropshipping/settings",
-            label: "Settings",
+            href: "/admin/dropshipping/wallet-adjustments",
+            label: "Wallet Adjustments",
             icon: "tune",
             exact: true,
             module: "dropshipping",
           },
+          {
+            href: "/admin/dropshipping/inventory",
+            label: "Inventory & Demand",
+            icon: "inventory_2",
+            exact: true,
+            module: "dropshipping",
+          },
+          {
+            href: "/admin/dropshipping/activity?event_type=payout_account_changed",
+            label: "Payout Account Changes",
+            icon: "manage_accounts",
+            exact: true,
+            module: "dropshipping",
+          },
         ],
+      },
+      {
+        id: "dropshipper-reports",
+        href: "/admin/dropshipping/reports/performance",
+        label: "Dropship Reports",
+        icon: "analytics",
+        toggleOnly: true,
+        module: "dropshipping",
+        children: [
+          {
+            href: "/admin/dropshipping/reports/inventory-demand",
+            label: "Inventory & Demand",
+            icon: "inventory_2",
+            exact: true,
+            module: "dropshipping",
+          },
+          {
+            href: "/admin/dropshipping/reports/performance",
+            label: "Partner Performance",
+            icon: "leaderboard",
+            exact: true,
+            module: "dropshipping",
+          },
+          {
+            href: "/admin/dropshipping/subscriptions#revenue",
+            label: "Subscription Revenue",
+            icon: "bar_chart",
+            exact: true,
+            module: "dropshipping",
+          },
+        ],
+      },
+      {
+        href: "/admin/dropshipping/activity",
+        label: "Activity Log",
+        icon: "history",
+        exact: true,
+        module: "dropshipping",
+      },
+      {
+        href: "/admin/dropshipping/settings",
+        label: "Dropship Settings",
+        icon: "settings",
+        exact: true,
+        module: "dropshipping",
       },
     ],
   },
@@ -441,6 +611,7 @@ export function currentAdminPage(pathname: string) {
       "/admin/orders/ready-to-pack": "Ready to Pack",
       "/admin/orders/customer-report": "Customer Report",
       "/admin/orders/courier": "Courier Hub",
+      "/admin/orders/returns": "Returns Queue",
       "/admin/orders/print": "Print",
     };
     return { group: "Order Management", label: pages[pathname] ?? "Order details" };

@@ -44,6 +44,7 @@ import { InventoryDialog } from "../_components/inventory-dialog";
 import { InventorySubNav } from "../_components/inventory-nav";
 import { InventoryPager } from "../_components/pager";
 import { useInventoryWriter } from "../_components/use-inventory-role";
+import { useI18n } from "@/lib/i18n/provider";
 
 function invoiceTotal(purchase: Purchase) {
   return grandTotal(
@@ -56,6 +57,7 @@ const PAGE_SIZE = 20;
 type SupplierDraft = { name: string; phone: string; address: string; note: string };
 
 export default function PurchasesPage() {
+  const { tx } = useI18n();
   const canWrite = useInventoryWriter();
   const canDelete = useIsSuperadmin();
   const notify = useAdminNotify();
@@ -245,8 +247,8 @@ export default function PurchasesPage() {
   return (
     <div className="min-w-0 space-y-4">
       <AdminPageHeader
-        title="Purchases"
-        description="Stock you bought. The server updates on-hand quantity and cost price when a purchase is saved. Excel export uses the date range."
+        title={tx("Purchases")}
+        description={tx("Stock you bought. The server updates on-hand quantity and cost price when a purchase is saved. Excel export uses the date range.")}
         action={
           <div className="flex flex-wrap gap-2">
             <ExportExcelButton onExport={exportFile} filename="purchases.xlsx" />
@@ -258,7 +260,7 @@ export default function PurchasesPage() {
             {canWrite ? (
               <Link href="/admin/inventory/purchases/new" className={adminButtonClass.primary}>
                 <MaterialIcon name="add" className="text-[18px]" />
-                New purchase
+                {tx("New purchase")}
               </Link>
             ) : null}
           </div>
@@ -270,46 +272,46 @@ export default function PurchasesPage() {
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Total Purchases
+            {tx("Total Purchases")}
           </p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-slate-950">
             {rows ? total : "—"}
           </p>
-          <p className="mt-0.5 text-xs text-slate-400">Matching invoices</p>
+          <p className="mt-0.5 text-xs text-slate-400">{tx("Matching invoices")}</p>
         </div>
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Purchase Spend
+            {tx("Purchase Spend")}
           </p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-[#0b3d39]">
             {rows ? formatTakaAmount(pageSummary.spend) : "—"}
           </p>
-          <p className="mt-0.5 text-xs text-slate-400">Current page total</p>
+          <p className="mt-0.5 text-xs text-slate-400">{tx("Current page total")}</p>
         </div>
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Units Purchased
+            {tx("Units Purchased")}
           </p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-emerald-700">
             {rows ? `+${pageSummary.units.toLocaleString("en-US")}` : "—"}
           </p>
-          <p className="mt-0.5 text-xs text-slate-400">Stock received on page</p>
+          <p className="mt-0.5 text-xs text-slate-400">{tx("Stock received on page")}</p>
         </div>
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">
-            Active Suppliers
+            {tx("Active Suppliers")}
           </p>
           <p className="mt-2 text-2xl font-bold tabular-nums text-slate-950">
             {suppliers.length}
           </p>
-          <p className="mt-0.5 text-xs text-slate-400">Available vendors</p>
+          <p className="mt-0.5 text-xs text-slate-400">{tx("Available vendors")}</p>
         </div>
       </div>
 
       <section className="overflow-hidden rounded-2xl bg-white ring-1 ring-neutral-200/90">
         <div className="grid gap-3 border-b border-neutral-100 px-4 py-4 sm:grid-cols-3 sm:px-5">
           <label className="block text-sm">
-            <span className="mb-1.5 block font-medium text-neutral-700">Supplier</span>
+            <span className="mb-1.5 block font-medium text-neutral-700">{tx("Supplier")}</span>
             <select
               value={supplierId}
               onChange={(event) => {
@@ -318,7 +320,7 @@ export default function PurchasesPage() {
               }}
               className={adminFieldClass}
             >
-              <option value="">All suppliers</option>
+              <option value="">{tx("All suppliers")}</option>
               {suppliers.map((supplier) => (
                 <option key={supplier.id} value={supplier.id}>
                   {supplier.name}
@@ -327,7 +329,7 @@ export default function PurchasesPage() {
             </select>
           </label>
           <label className="block text-sm">
-            <span className="mb-1.5 block font-medium text-neutral-700">From</span>
+            <span className="mb-1.5 block font-medium text-neutral-700">{tx("From")}</span>
             <input
               type="date"
               value={from}
@@ -339,7 +341,7 @@ export default function PurchasesPage() {
             />
           </label>
           <label className="block text-sm">
-            <span className="mb-1.5 block font-medium text-neutral-700">To</span>
+            <span className="mb-1.5 block font-medium text-neutral-700">{tx("To")}</span>
             <input
               type="date"
               value={to}
@@ -362,7 +364,7 @@ export default function PurchasesPage() {
         ) : null}
         {rows && rows.length === 0 && !error ? (
           <AdminEmpty
-            title="No purchases in this view"
+            title={tx("No purchases in this view")}
             detail="Record a purchase when stock arrives."
           />
         ) : null}
@@ -370,7 +372,7 @@ export default function PurchasesPage() {
           <>
             <div className="hidden overflow-x-auto md:block">
               <table className="w-full text-left text-sm">
-                <caption className="sr-only">Purchases</caption>
+                <caption className="sr-only">{tx("Purchases")}</caption>
                 <thead className="bg-slate-50/70 text-xs font-semibold tracking-wide text-neutral-500 uppercase">
                   <tr>
                     <th className="w-10 px-3 py-3 text-center">
@@ -378,16 +380,16 @@ export default function PurchasesPage() {
                         checked={selection.allSelected}
                         indeterminate={selection.someSelected}
                         onChange={selection.toggleAll}
-                        label="Select all purchases"
+                        label={tx("Select all purchases")}
                       />
                     </th>
                     <th className="w-11 px-2 py-3 text-center">#</th>
-                    <th className="px-4 py-3">Date</th>
-                    <th className="px-4 py-3">Supplier</th>
-                    <th className="px-4 py-3">Invoice</th>
-                    <th className="px-4 py-3 text-right">Items</th>
-                    <th className="px-4 py-3 text-right">Total</th>
-                    <th className="px-4 py-3 text-right">Supplier Actions</th>
+                    <th className="px-4 py-3">{tx("Date")}</th>
+                    <th className="px-4 py-3">{tx("Supplier")}</th>
+                    <th className="px-4 py-3">{tx("Invoice")}</th>
+                    <th className="px-4 py-3 text-right">{tx("Items")}</th>
+                    <th className="px-4 py-3 text-right">{tx("Total")}</th>
+                    <th className="px-4 py-3 text-right">{tx("Supplier Actions")}</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -433,7 +435,7 @@ export default function PurchasesPage() {
                           {purchase.invoiceNo || "—"}
                         </td>
                         <td className="px-4 py-3 text-right text-xs font-medium tabular-nums text-slate-600">
-                          {totalQty} units
+                          {totalQty} {tx("units")}
                         </td>
                         <td className="px-4 py-3 text-right font-semibold tabular-nums text-neutral-950">
                           {formatTakaAmount(invoiceTotal(purchase))}
@@ -442,28 +444,28 @@ export default function PurchasesPage() {
                           <div className="inline-flex items-center justify-end gap-1">
                             <button
                               type="button"
-                              title="View supplier"
+                              title={tx("View supplier")}
                               onClick={() => openViewSupplier(purchase)}
                               className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
                             >
                               <MaterialIcon name="visibility" className="text-[15px]" />
-                              View
+                              {tx("View")}
                             </button>
                             {canWrite && supplier ? (
                               <button
                                 type="button"
-                                title="Edit supplier"
+                                title={tx("Edit supplier")}
                                 onClick={() => openEditSupplier(supplier)}
                                 className="inline-flex h-8 items-center gap-1 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
                               >
                                 <MaterialIcon name="edit" className="text-[15px]" />
-                                Edit
+                                {tx("Edit")}
                               </button>
                             ) : null}
                             {canDelete && supplier ? (
                               <button
                                 type="button"
-                                title="Delete supplier"
+                                title={tx("Delete supplier")}
                                 onClick={() =>
                                   setDeleteTarget({
                                     entity: "supplier",
@@ -502,7 +504,7 @@ export default function PurchasesPage() {
                       </span>
                     </div>
                     <p className="text-xs text-neutral-600">
-                      {formatDhakaDate(purchase.purchasedOn)} · Invoice {purchase.invoiceNo || "—"}
+                      {formatDhakaDate(purchase.purchasedOn)} {tx("· Invoice")} {purchase.invoiceNo || "—"}
                     </p>
                     <div className="flex flex-wrap gap-1.5 pt-1">
                       <button
@@ -510,7 +512,7 @@ export default function PurchasesPage() {
                         onClick={() => openViewSupplier(purchase)}
                         className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700"
                       >
-                        View Supplier
+                        {tx("View Supplier")}
                       </button>
                       {canWrite && supplier ? (
                         <button
@@ -518,7 +520,7 @@ export default function PurchasesPage() {
                           onClick={() => openEditSupplier(supplier)}
                           className="rounded-md border border-slate-200 px-2.5 py-1 text-xs font-medium text-slate-700"
                         >
-                          Edit Supplier
+                          {tx("Edit Supplier")}
                         </button>
                       ) : null}
                       {canDelete && supplier ? (
@@ -533,7 +535,7 @@ export default function PurchasesPage() {
                           }
                           className="rounded-md border border-rose-200 bg-rose-50 px-2.5 py-1 text-xs font-medium text-rose-700"
                         >
-                          Delete
+                          {tx("Delete")}
                         </button>
                       ) : null}
                     </div>
@@ -560,13 +562,13 @@ export default function PurchasesPage() {
           titleId="purchase-view-supplier-title"
           onClose={() => setViewingSupplier(null)}
           title={viewingSupplier.name}
-          description="Supplier details, contact information, and purchase totals."
+          description={tx("Supplier details, contact information, and purchase totals.")}
         >
           <div className="space-y-4">
             <div className="grid grid-cols-3 gap-2.5">
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  Purchases
+                  {tx("Purchases")}
                 </p>
                 <p className="mt-1 text-lg font-bold tabular-nums text-slate-900">
                   {supplierStats[viewingSupplier.id]?.purchases ?? 0}
@@ -574,7 +576,7 @@ export default function PurchasesPage() {
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  Products
+                  {tx("Products")}
                 </p>
                 <p className="mt-1 text-lg font-bold tabular-nums text-slate-900">
                   {supplierStats[viewingSupplier.id]?.linkedProducts ?? 0}
@@ -582,7 +584,7 @@ export default function PurchasesPage() {
               </div>
               <div className="rounded-xl border border-slate-200 bg-slate-50/70 p-3">
                 <p className="text-[10px] font-bold uppercase tracking-wider text-slate-500">
-                  YTD Spend
+                  {tx("YTD Spend")}
                 </p>
                 <p className="mt-1 text-lg font-bold tabular-nums text-[#0b3d39]">
                   {formatReportMoney(supplierStats[viewingSupplier.id]?.spend ?? 0)}
@@ -592,17 +594,17 @@ export default function PurchasesPage() {
 
             <dl className="divide-y divide-slate-100 rounded-xl border border-slate-200 text-sm">
               <div className="flex justify-between gap-4 px-3.5 py-2.5">
-                <dt className="text-slate-500">Phone</dt>
+                <dt className="text-slate-500">{tx("Phone")}</dt>
                 <dd className="font-medium text-slate-900">{viewingSupplier.phone || "—"}</dd>
               </div>
               <div className="flex justify-between gap-4 px-3.5 py-2.5">
-                <dt className="text-slate-500">Address</dt>
+                <dt className="text-slate-500">{tx("Address")}</dt>
                 <dd className="text-right font-medium text-slate-900">
                   {viewingSupplier.address || "—"}
                 </dd>
               </div>
               <div className="flex justify-between gap-4 px-3.5 py-2.5">
-                <dt className="text-slate-500">Notes</dt>
+                <dt className="text-slate-500">{tx("Notes")}</dt>
                 <dd className="text-right text-slate-700">{viewingSupplier.note || "—"}</dd>
               </div>
             </dl>
@@ -616,7 +618,7 @@ export default function PurchasesPage() {
                     className={adminButtonClass.secondary}
                   >
                     <MaterialIcon name="edit" className="text-[16px]" />
-                    Edit Supplier
+                    {tx("Edit Supplier")}
                   </button>
                 ) : null}
                 {canDelete ? (
@@ -634,7 +636,7 @@ export default function PurchasesPage() {
                     className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50 px-3 text-sm font-semibold text-rose-700 transition hover:bg-rose-100"
                   >
                     <MaterialIcon name="delete" className="text-[16px]" />
-                    Delete
+                    {tx("Delete")}
                   </button>
                 ) : null}
               </div>
@@ -643,7 +645,7 @@ export default function PurchasesPage() {
                 onClick={() => setViewingSupplier(null)}
                 className={adminButtonClass.primary}
               >
-                Close
+                {tx("Close")}
               </button>
             </div>
           </div>
@@ -655,8 +657,8 @@ export default function PurchasesPage() {
         <InventoryDialog
           titleId="purchase-edit-supplier-title"
           onClose={() => setEditingSupplier(null)}
-          title="Edit Supplier"
-          description="Update supplier contact details. Changes apply across all linked purchases."
+          title={tx("Edit Supplier")}
+          description={tx("Update supplier contact details. Changes apply across all linked purchases.")}
         >
           <form onSubmit={(e) => void handleSaveSupplier(e)} className="space-y-3.5">
             {supplierEditError ? <AdminNotice tone="warning">{supplierEditError}</AdminNotice> : null}
@@ -665,7 +667,7 @@ export default function PurchasesPage() {
                 htmlFor={`${editFormId}-name`}
                 className="mb-1 block text-xs font-semibold text-slate-700"
               >
-                Supplier Name
+                {tx("Supplier Name")}
               </label>
               <input
                 id={`${editFormId}-name`}
@@ -676,7 +678,7 @@ export default function PurchasesPage() {
                     cur ? { ...cur, draft: { ...cur.draft, name: e.target.value } } : cur,
                   )
                 }
-                placeholder="e.g. Dhaka Fabrics Ltd."
+                placeholder={tx("e.g. Dhaka Fabrics Ltd.")}
                 className={adminFieldClass}
               />
             </div>
@@ -685,7 +687,7 @@ export default function PurchasesPage() {
                 htmlFor={`${editFormId}-phone`}
                 className="mb-1 block text-xs font-semibold text-slate-700"
               >
-                Phone
+                {tx("Phone")}
               </label>
               <input
                 id={`${editFormId}-phone`}
@@ -704,7 +706,7 @@ export default function PurchasesPage() {
                 htmlFor={`${editFormId}-address`}
                 className="mb-1 block text-xs font-semibold text-slate-700"
               >
-                Address
+                {tx("Address")}
               </label>
               <input
                 id={`${editFormId}-address`}
@@ -714,7 +716,7 @@ export default function PurchasesPage() {
                     cur ? { ...cur, draft: { ...cur.draft, address: e.target.value } } : cur,
                   )
                 }
-                placeholder="Full market / warehouse address"
+                placeholder={tx("Full market / warehouse address")}
                 className={adminFieldClass}
               />
             </div>
@@ -723,7 +725,7 @@ export default function PurchasesPage() {
                 htmlFor={`${editFormId}-note`}
                 className="mb-1 block text-xs font-semibold text-slate-700"
               >
-                Note
+                {tx("Note")}
               </label>
               <textarea
                 id={`${editFormId}-note`}
@@ -734,7 +736,7 @@ export default function PurchasesPage() {
                     cur ? { ...cur, draft: { ...cur.draft, note: e.target.value } } : cur,
                   )
                 }
-                placeholder="Payment terms, contact person, or delivery notes"
+                placeholder={tx("Payment terms, contact person, or delivery notes")}
                 className={`${adminFieldClass} h-auto py-2`}
               />
             </div>
@@ -744,14 +746,14 @@ export default function PurchasesPage() {
                 onClick={() => setEditingSupplier(null)}
                 className={adminButtonClass.secondary}
               >
-                Cancel
+                {tx("Cancel")}
               </button>
               <button
                 type="submit"
                 disabled={savingSupplier}
                 className={adminButtonClass.primary}
               >
-                {savingSupplier ? "Saving…" : "Save Changes"}
+                {savingSupplier ? tx("Saving…") : tx("Save Changes")}
               </button>
             </div>
           </form>

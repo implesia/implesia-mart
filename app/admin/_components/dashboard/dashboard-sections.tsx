@@ -1,3 +1,5 @@
+"use client";
+
 import Image from "next/image";
 import Link from "next/link";
 import {
@@ -30,6 +32,7 @@ import {
   ORDER_STATUS_MARK,
   OrderStatusBadge,
 } from "../admin-ui";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function OrderActivity({
   statuses,
@@ -38,12 +41,13 @@ export function OrderActivity({
   statuses: DashboardStatusSlice[];
   total: number;
 }) {
+  const { tx } = useI18n();
   return (
     <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
       <div className="border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
         <SectionHeading
-          title="Order activity"
-          description="How orders in this period are moving."
+          title={tx("Order activity")}
+          description={tx("How orders in this period are moving.")}
           href="/admin/orders/list"
           action="All orders"
           icon={TrendingUp}
@@ -52,7 +56,7 @@ export function OrderActivity({
 
       <div className="p-4 sm:p-5">
         {total === 0 ? (
-          <EmptyCopy icon={Inbox}>No order data available for this period.</EmptyCopy>
+          <EmptyCopy icon={Inbox}>{tx("No order data available for this period.")}</EmptyCopy>
         ) : (
           <>
             {/* Segmented Progress Bar */}
@@ -87,7 +91,7 @@ export function OrderActivity({
                       aria-hidden
                     />
                     <span className="min-w-0 flex-1 text-sm font-medium text-slate-600 transition-colors group-hover:text-slate-900">
-                      {ADMIN_ORDER_STATUS_LABEL[slice.status]}
+                      {tx(ADMIN_ORDER_STATUS_LABEL[slice.status])}
                     </span>
                     <span className="text-sm font-semibold tabular-nums text-slate-900">
                       {slice.count}
@@ -113,6 +117,7 @@ export function BestSellingProducts({
   products: DashboardSeller[];
   profitRows?: ProductReportRow[];
 }) {
+  const { tx } = useI18n();
   const profitById = new Map<string, ProductReportRow>();
   for (const row of profitRows) {
     if (row.productId) profitById.set(row.productId, row);
@@ -121,8 +126,8 @@ export function BestSellingProducts({
     <section className="flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
       <div className="border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
         <SectionHeading
-          title="Best selling products"
-          description="Revenue and realized profit in this period, excluding cancelled and returned orders."
+          title={tx("Best selling products")}
+          description={tx("Revenue and realized profit in this period, excluding cancelled and returned orders.")}
           href="/admin/reports/products"
           action="Product analytics"
           icon={Package}
@@ -131,7 +136,7 @@ export function BestSellingProducts({
 
       {products.length === 0 ? (
         <div className="flex flex-1 items-center justify-center p-8">
-          <EmptyCopy icon={ShoppingBag}>No product sales in this period.</EmptyCopy>
+          <EmptyCopy icon={ShoppingBag}>{tx("No product sales in this period.")}</EmptyCopy>
         </div>
       ) : (
         <ol className="flex-1 divide-y divide-slate-100">
@@ -176,7 +181,7 @@ export function BestSellingProducts({
                       {formatTaka(product.revenue)}
                     </span>
                     <span className="mt-0.5 flex items-center justify-end gap-1.5 text-[11px] font-medium tabular-nums text-slate-500">
-                      <span>{product.units} sold</span>
+                      <span>{product.units} {tx("sold")}</span>
                       {profit != null ? (
                         <span
                           className={cn(
@@ -192,7 +197,7 @@ export function BestSellingProducts({
                         </span>
                       ) : perf && perf.unknownCostUnits > 0 ? (
                         <span className="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-semibold text-amber-700">
-                          No cost
+                          {tx("No cost")}
                         </span>
                       ) : null}
                     </span>
@@ -208,12 +213,13 @@ export function BestSellingProducts({
 }
 
 export function RecentOrders({ orders }: { orders: DashboardRecentOrder[] }) {
+  const { tx } = useI18n();
   return (
     <section className="min-w-0 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
       <div className="border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
         <SectionHeading
-          title="Recent orders"
-          description="Latest orders placed in this period."
+          title={tx("Recent orders")}
+          description={tx("Latest orders placed in this period.")}
           href="/admin/orders/list"
           action="View all orders"
           icon={Inbox}
@@ -222,7 +228,7 @@ export function RecentOrders({ orders }: { orders: DashboardRecentOrder[] }) {
 
       {orders.length === 0 ? (
         <div className="flex items-center justify-center p-10">
-          <EmptyCopy icon={Inbox}>No order data available for this period.</EmptyCopy>
+          <EmptyCopy icon={Inbox}>{tx("No order data available for this period.")}</EmptyCopy>
         </div>
       ) : (
         <>
@@ -240,13 +246,13 @@ export function RecentOrders({ orders }: { orders: DashboardRecentOrder[] }) {
             <table className="w-full text-left text-sm">
               <thead className="border-b border-slate-200 bg-slate-50/50 text-[11px] uppercase tracking-wider text-slate-500">
                 <tr>
-                  <th className="px-4 py-2.5 font-semibold">Order</th>
-                  <th className="px-4 py-2.5 font-semibold">Customer</th>
-                  <th className="px-4 py-2.5 font-semibold">Items</th>
-                  <th className="px-4 py-2.5 font-semibold">Amount</th>
-                  <th className="px-4 py-2.5 font-semibold">Placed</th>
-                  <th className="px-4 py-2.5 font-semibold">Payment</th>
-                  <th className="px-4 py-2.5 font-semibold">Status</th>
+                  <th className="px-4 py-2.5 font-semibold">{tx("Order")}</th>
+                  <th className="px-4 py-2.5 font-semibold">{tx("Customer")}</th>
+                  <th className="px-4 py-2.5 font-semibold">{tx("Items")}</th>
+                  <th className="px-4 py-2.5 font-semibold">{tx("Amount")}</th>
+                  <th className="px-4 py-2.5 font-semibold">{tx("Placed")}</th>
+                  <th className="px-4 py-2.5 font-semibold">{tx("Payment")}</th>
+                  <th className="px-4 py-2.5 font-semibold">{tx("Status")}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
@@ -287,19 +293,20 @@ export function RecentOrders({ orders }: { orders: DashboardRecentOrder[] }) {
 }
 
 export function OrderAreas({ areas }: { areas: DashboardArea[] }) {
+  const { tx } = useI18n();
   const peak = Math.max(1, ...areas.map((area) => area.orders));
   return (
     <section className="flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
       <div className="border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
         <SectionHeading
-          title="Order areas"
-          description="Districts parsed from delivery addresses. Revenue leaves out cancelled and returned orders."
+          title={tx("Order areas")}
+          description={tx("Districts parsed from delivery addresses. Revenue leaves out cancelled and returned orders.")}
           icon={MapPin}
         />
       </div>
       {areas.length === 0 ? (
         <div className="flex flex-1 items-center justify-center p-8">
-          <EmptyCopy icon={MapPin}>No order data available for this period.</EmptyCopy>
+          <EmptyCopy icon={MapPin}>{tx("No order data available for this period.")}</EmptyCopy>
         </div>
       ) : (
         <ul className="flex-1 space-y-4 p-4 sm:p-5">
@@ -331,14 +338,15 @@ export function OrderAreas({ areas }: { areas: DashboardArea[] }) {
 }
 
 export function SalesInsights({ categories }: { categories: DashboardCategory[] }) {
+  const { tx } = useI18n();
   if (categories.length === 0) return null;
   const peak = Math.max(1, ...categories.map((category) => category.revenue));
   return (
     <section className="flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
       <div className="border-b border-slate-100 bg-white px-4 py-3.5 sm:px-5">
         <SectionHeading
-          title="Sales by category"
-          description="Product revenue split across the catalog."
+          title={tx("Sales by category")}
+          description={tx("Product revenue split across the catalog.")}
           icon={PieChart}
         />
       </div>
@@ -352,7 +360,7 @@ export function SalesInsights({ categories }: { categories: DashboardCategory[] 
               <p className="text-xs font-semibold tabular-nums text-slate-600">
                 {formatTaka(category.revenue)}
                 <span className="ml-2 font-medium text-slate-400">
-                  {category.share}% · {category.units} sold
+                  {category.share}% · {category.units} {tx("sold")}
                 </span>
               </p>
             </div>
@@ -370,6 +378,7 @@ export function SalesInsights({ categories }: { categories: DashboardCategory[] 
 }
 
 function OrderCard({ order }: { order: DashboardRecentOrder }) {
+  const { tx } = useI18n();
   return (
     <Link href={`/admin/orders/${order.id}`} className="group block p-4 transition-colors hover:bg-slate-50 sm:px-5">
       <div className="flex items-center justify-between gap-3">
@@ -383,7 +392,7 @@ function OrderCard({ order }: { order: DashboardRecentOrder }) {
       <div className="mt-2.5 flex items-center justify-between gap-3 border-t border-slate-100 pt-2.5">
         <span className="text-sm font-bold tabular-nums text-slate-900">{formatTaka(order.total)}</span>
         <span className="text-[11px] font-medium text-slate-500">
-          {formatWhen(order.createdAt)} · COD
+          {formatWhen(order.createdAt)} {tx("· COD")}
         </span>
       </div>
     </Link>
@@ -391,9 +400,10 @@ function OrderCard({ order }: { order: DashboardRecentOrder }) {
 }
 
 function PaymentBadge() {
+  const { tx } = useI18n();
   return (
     <span className="inline-flex items-center rounded-md bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-600 ring-1 ring-inset ring-slate-200/60">
-      Cash on delivery
+      {tx("Cash on delivery")}
     </span>
   );
 }

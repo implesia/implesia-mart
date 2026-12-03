@@ -6,6 +6,7 @@ import { useState } from "react";
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import type { ProductGalleryImage } from "@/lib/mart-mock/product-content";
 import { cn } from "@/lib/utils";
+import { useI18n } from "@/lib/i18n/provider";
 
 type MediaSlide = {
   id: string;
@@ -27,6 +28,7 @@ export function ProductMediaViewer({
   imageAlt?: string;
   gallery: ProductGalleryImage[];
 }) {
+  const { tx } = useI18n();
   const slides: MediaSlide[] = [];
   if (imageSrc) {
     slides.push({
@@ -63,7 +65,7 @@ export function ProductMediaViewer({
   return (
     <section className="overflow-hidden rounded-2xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h2 className="text-sm font-bold text-slate-900">Media Gallery</h2>
+        <h2 className="text-sm font-bold text-slate-900">{tx("Media Gallery")}</h2>
         <span className="text-xs font-medium text-slate-500 tabular-nums">
           {slides.length} {slides.length === 1 ? "item" : "items"}
         </span>
@@ -73,7 +75,7 @@ export function ProductMediaViewer({
         <div className="grid aspect-[4/3] place-items-center rounded-xl bg-slate-50 text-slate-400">
           <div className="text-center">
             <MaterialIcon name="image" className="text-[36px]" />
-            <p className="mt-1 text-xs font-medium">No media uploaded</p>
+            <p className="mt-1 text-xs font-medium">{tx("No media uploaded")}</p>
           </div>
         </div>
       ) : (
