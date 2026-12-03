@@ -1041,3 +1041,62 @@ export async function listDropshipperTopups(page = 1): Promise<{
     pages: Number(raw.pages ?? 1),
   };
 }
+
+export type PartnerNotificationCategory =
+  | "order_updates"
+  | "incomplete_checkouts"
+  | "store_updates"
+  | "money_payouts"
+  | "account_security";
+
+export type PartnerNotificationPrefItem = {
+  category: PartnerNotificationCategory;
+  inApp: boolean;
+  push: boolean;
+  email: boolean;
+  locked: boolean;
+};
+
+export function mapPartnerNotificationPrefs(
+  raw: Record<string, unknown>,
+): PartnerNotificationPrefItem[] {
+  const rows = Array.isArray(raw.items) ? raw.items : [];
+  return rows.map((entry) => {
+    const r = entry as Record<string, unknown>;
+    return {
+      category: String(r.category ?? "order_updates") as PartnerNotificationCategory,
+      inApp: Boolean(r.in_app),
+      push: Boolean(r.push),
+      email: Boolean(r.email),
+      locked: Boolean(r.locked),
+    };
+  });
+}
+
+export async function getPartnerNotificationPreferences(): Promise<
+  PartnerNotificationPrefItem[]
+> {
+  const raw = await bffJson<Record<string, unknown>>("notification-preferences");
+  return mapPartnerNotificationPrefs(raw);
+}
+
+export async function updatePartnerNotificationPreferences(
+  items: Array<{
+    category: PartnerNotificationCategory;
+    inApp?: boolean;
+    push?: boolean;
+  }>,
+): Promise<PartnerNotificationPrefItem[]> {
+  const raw = await bffJson<Record<string, unknown>>("notification-preferences", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      items: items.map((item) => ({
+        category: item.category,
+        ...(item.inApp !== undefined ? { in_app: item.inApp } : {}),
+        ...(item.push !== undefined ? { push: item.push } : {}),
+      })),
+    }),
+  });
+  return mapPartnerNotificationPrefs(raw);
+}

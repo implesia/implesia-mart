@@ -125,6 +125,12 @@ export const DROPSHIPPER_NAV_GROUPS: readonly DropshipperNavGroup[] = [
     items: [
       { href: "/dropshipper/messages", label: "Support Chat", icon: "forum", exact: false },
       { href: "/dropshipper/settings", label: "Shop Settings", icon: "tune", exact: false },
+      {
+        href: "/dropshipper/notifications",
+        label: "Notification Preferences",
+        icon: "notifications_active",
+        exact: false,
+      },
     ],
   },
 ] as const;

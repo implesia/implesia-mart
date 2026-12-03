@@ -2,6 +2,13 @@
 
 Newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 3A — Admin Dropshipping Sidebar Badges & Partner Notification Preferences UI (2026-12-02).**
+  - Added `DropshippingBadgesProvider` and `DropshippingBadge` (`app/admin/_components/dropshipping-badges-provider.tsx`) consuming `GET /api/v1/admin/dropshipping/badges` (`lib/mart-api/admin-dropshipping.ts`), refreshed every 60s and immediately on realtime `dropshipping.alert` events. Wired pending queue badges onto Dropshipping, Partners & KYC, Plans & Subscriptions, Payout Requests, and Wallet Top-Ups in `app/admin/_config/nav.ts` and `app/admin/_components/admin-shell.tsx`.
+  - Added Partner Notification Preferences page (`/dropshipper/notifications`, `app/dropshipper/notifications/page.tsx`) backed by `GET`/`PATCH /api/dropshipper/notification-preferences` (`lib/mart-api/dropshipper.ts`) with per-category In-App & Web Push toggles and locked-ON badges for Money/Payouts and Account/Security alerts; added sidebar link in `app/dropshipper/_config/nav.ts`.
+  - Added EN + BN translations in `lib/i18n/messages.ts` and `lib/i18n/phrases.ts`, plus unit tests in `tests/p3a-notifications.test.ts`.
+  - Files touched: `lib/mart-api/admin-dropshipping.ts`, `lib/mart-api/dropshipper.ts`, `app/admin/_components/dropshipping-badges-provider.tsx`, `app/admin/_config/nav.ts`, `app/admin/_components/admin-shell.tsx`, `app/dropshipper/notifications/page.tsx`, `app/dropshipper/_config/nav.ts`, `lib/i18n/messages.ts`, `lib/i18n/phrases.ts`, `tests/p3a-notifications.test.ts`, `docs/CHANGELOG.md`, `docs/BUSINESS_LOGIC.md`, `docs/API.md`, `docs/TODO.md`, `docs/HANDOFF.md`.
+  - Backend (`implesia-mart-backend`): migration `0127_dropship_notification_prefs.py`, `GET /api/v1/admin/dropshipping/badges`, `GET`/`PATCH /api/v1/dropshipper/notification-preferences`, `rt:staff:dropshipping` realtime alerts, and optional `TELEGRAM_DROPSHIP_CHAT_IDS`.
+
 - **Phase 2 — Email Password Reset, Email Verification & Required Partner Email UI (2026-12-02).**
   - Added customer BFF proxy routes: `POST /api/customer/forgot-password`, `GET /api/customer/reset-password/validate`, `POST /api/customer/reset-password` (clears customer cookies on success), `POST /api/customer/email/send-verification`, and `POST /api/customer/verify-email`.
   - Added typed API helpers (`forgotCustomerPassword`, `validateResetPasswordToken`, `resetCustomerPassword`, `sendCustomerEmailVerification`, `verifyCustomerEmail`) in `lib/mart-api/customer.ts` and mapped `emailVerifiedAt` in `lib/auth/customer-bff.ts`.

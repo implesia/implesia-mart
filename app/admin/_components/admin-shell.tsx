@@ -40,6 +40,10 @@ import {
   AdminChatBell,
 } from "./communication/admin-chat-alerts-provider";
 import { ConfirmDeleteProvider } from "./confirm-delete";
+import {
+  DropshippingBadge,
+  DropshippingBadgesProvider,
+} from "./dropshipping-badges-provider";
 import { OrderAlertBadge, OrderAlertBell } from "./order-alerts/order-alert-bell";
 import { OrderAlertHint, OrderAlertsProvider } from "./order-alerts/order-alerts-provider";
 
@@ -226,6 +230,15 @@ function renderNavBadge(badge: AdminNavItem["badge"], collapsed: boolean) {
   }
   if (badge === "communication_dropshipper") {
     return <CommunicationBadge collapsed={collapsed} channel="dropshipper" />;
+  }
+  if (
+    badge === "dropshipping_total" ||
+    badge === "dropshipping_partners" ||
+    badge === "dropshipping_plans" ||
+    badge === "dropshipping_payouts" ||
+    badge === "dropshipping_topups"
+  ) {
+    return <DropshippingBadge kind={badge} collapsed={collapsed} />;
   }
   return null;
 }
@@ -1014,6 +1027,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     <ConfirmDeleteProvider>
       <OrderAlertsProvider>
         <AdminChatAlertsProvider>
+          <DropshippingBadgesProvider
+            enabled={canReadModule(session.role, session.permissions, "dropshipping")}
+          >
         <div className="force-light min-h-dvh bg-slate-50/80 text-slate-900">
           
           {/* Desktop Sidebar */}
@@ -1139,6 +1155,7 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             />
           ) : null}
         </div>
+          </DropshippingBadgesProvider>
         </AdminChatAlertsProvider>
       </OrderAlertsProvider>
     </ConfirmDeleteProvider>

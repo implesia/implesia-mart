@@ -1,3 +1,12 @@
+# Phase 3A — Admin Dropshipping Sidebar Badges & Partner Notification Preferences (`feat/p3a-notifications`, 2026-12-02)
+
+- Added `DropshippingBadgesProvider` + `DropshippingBadge` in admin shell (`GET /api/v1/admin/dropshipping/badges`, live refresh on `dropshipping.alert`).
+- Added `/dropshipper/notifications` partner notification preferences page (`GET`/`PATCH /api/dropshipper/notification-preferences`, money & security locked ON) + sidebar nav link.
+- All new strings translated in `en` and `bn`.
+- Cross-repo: ship with backend `feat/p3a-notifications`.
+
+---
+
 # Phase 2 — Email Password Reset & Verification UI (`feat/p2-email-password-reset`, 2026-12-02)
 
 - Added `/forgot-password`, `/reset-password`, and `/verify-email` backed by same-origin `/api/customer/*` BFF proxy routes.
