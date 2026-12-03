@@ -28,6 +28,9 @@ Open items found in the code and in recent work. Remove an item when it is done.
 ## Done (not live) — Phase 3B scheduler, plan expiry hold & checkout hold UI (2026-12-02)
 
 - Added `/admin/dropshipping/scheduler` (expiry policy, grace & timeout settings, job schedules in Asia/Dhaka, manual Run Now, run history), partner order-hold banner in `DropshipperShell`, and storefront checkout hold banner in `StoreCheckoutView`. Ship with backend `feat/p3b-scheduler-expiry` (migration `0128`).
+## Done (not live) — Admin Dropshipper Management Console (2026-12-02)
+
+- Nested `"Dropshipper"` sidebar IA, upgraded Overview KPIs, Subscriptions Overview & Expiring Directory, 8-tab deep-linkable Partner Detail page, Activity Log, Wallet Adjustments, Partner Performance Report, Inventory & Demand Report, and `.xlsx` exports. Ship with backend `feat/admin-dropshipper-console` (migration `0128`).
 
 ## Done (not live) — Phase 2 email password reset & verification UI (2026-12-02)
 

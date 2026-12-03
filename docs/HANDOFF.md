@@ -17,6 +17,11 @@
 - Admin `/admin/dropshipping/plans` adds Launch Mode + Notice Days + Grace Days controls and full plan editor fields (Bangla name, highlight badge, public toggle, max templates, TBD toggles, ad-profit analytics, priority support).
 - Admin `/admin/dropshipping/partners/[id]` shows Subscription Period History, Account Event Timeline, and an audited **Grant / Extend / Change Plan** modal.
 - Cross-repo: ship with backend `feat/p4a-plans-history` (migration `0128`).
+# Admin Dropshipper Management Console (`feat/admin-dropshipper-console`, 2026-12-02)
+
+- Reorganized `"Dropshipper"` sidebar with nested items (Overview, Partners, Subscriptions, Dropship Orders, Money & Wallets, Dropship Reports, Activity Log, Dropship Settings) keeping all legacy URLs working.
+- Upgraded `/admin/dropshipping` Overview KPIs, added `/admin/dropshipping/subscriptions`, upgraded `/admin/dropshipping/partners/[id]` to 8 deep-linkable tabs, and added `/activity`, `/wallet-adjustments`, `/reports/performance`, and `/reports/inventory-demand` with `.xlsx` exports.
+- Cross-repo: ship with backend `feat/admin-dropshipper-console` (migration `0128`).
 
 ---
 

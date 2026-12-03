@@ -39,6 +39,14 @@ Code: `app/admin/dropshipping/scheduler/page.tsx`, `app/dropshipper/_components/
 - Admin `/admin/dropshipping/scheduler` (RBAC `dropshipping:read`/`write`) controls `subscriptionExpiryPolicy` (`downgrade_to_free` vs `hold_new_orders`), `subscriptionGraceDays`, `expiryReminderDays`, `pendingPartnerRemindHours`, `pendingPartnerAutocancelHours`, `launchFreeMode`, and per-job enable/schedule/manual run (timestamps displayed in `Asia/Dhaka`).
 - When a partner's `EffectivePlan.order_hold_active` is true, `DropshipperShell` renders an order-hold banner with a Renew CTA (`/dropshipper/billing`) while noting that in-flight orders, settlements, and withdrawals continue normally.
 - When `PublicStorefront.orders_on_hold` is true, `/s/[slug]/checkout` shows a polite bilingual hold banner with the shop's phone contact and disables order submission.
+## Admin Dropshipper Management Console (`feat/admin-dropshipper-console`)
+
+Code: `app/admin/_config/nav.ts`, `lib/mart-api/admin-dropshipper-console.ts`, `app/admin/dropshipping/`.
+
+- Sidebar organizes dropshipping management under `"Dropshipper"` (RBAC module `dropshipping`) with nested links while preserving every legacy `/admin/dropshipping/*` URL.
+- Partner detail (`/admin/dropshipping/partners/[id]`) uses deep-linkable `?tab=summary|orders|subscription|wallet|kyc|store|activity|notes` tabs.
+- Subscriptions overview (`/admin/dropshipping/subscriptions`) displays MRR estimate, monthly revenue, and a sortable/filterable expiring directory (7/14/30 days) with `.xlsx` export.
+- All list and report views (partners, orders, subscriptions, activity log, wallet adjustments, partner performance, inventory demand) support server-side pagination, filtering, and `.xlsx` export with Asia/Dhaka timestamps and `৳` Western digits.
 
 ## Badges
 
