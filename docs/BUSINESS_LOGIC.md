@@ -47,6 +47,12 @@ Code: `app/admin/_config/nav.ts`, `lib/mart-api/admin-dropshipper-console.ts`, `
 - Partner detail (`/admin/dropshipping/partners/[id]`) uses deep-linkable `?tab=summary|orders|subscription|wallet|kyc|store|activity|notes` tabs.
 - Subscriptions overview (`/admin/dropshipping/subscriptions`) displays MRR estimate, monthly revenue, and a sortable/filterable expiring directory (7/14/30 days) with `.xlsx` export.
 - All list and report views (partners, orders, subscriptions, activity log, wallet adjustments, partner performance, inventory demand) support server-side pagination, filtering, and `.xlsx` export with Asia/Dhaka timestamps and `৳` Western digits.
+## Dropship Inventory Reports & Catalog Excel Import (`feat/dropship-inventory-reports`)
+
+Code: `app/admin/dropshipping/inventory/page.tsx`, `lib/mart-api/admin-dropship-inventory.ts`.
+
+- Admin `/admin/dropshipping/inventory` (RBAC `dropshipping:read`/`write`) provides 4 tabs: Demand vs Stock (with configurable lead days, days of cover, and reorder qty), Partner Products, Stock Held by Awaiting-Partner Orders (linking directly to orders), and Catalog Excel Import (blank `.xlsx` template → row-by-row validation preview → confirm → one-click undo).
+- Every report tab supports `.xlsx` download. Out-of-stock errors on partner storefronts map via `out_of_stock` in `lib/i18n/messages.ts`.
 
 ## Badges
 

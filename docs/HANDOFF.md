@@ -22,6 +22,11 @@
 - Reorganized `"Dropshipper"` sidebar with nested items (Overview, Partners, Subscriptions, Dropship Orders, Money & Wallets, Dropship Reports, Activity Log, Dropship Settings) keeping all legacy URLs working.
 - Upgraded `/admin/dropshipping` Overview KPIs, added `/admin/dropshipping/subscriptions`, upgraded `/admin/dropshipping/partners/[id]` to 8 deep-linkable tabs, and added `/activity`, `/wallet-adjustments`, `/reports/performance`, and `/reports/inventory-demand` with `.xlsx` exports.
 - Cross-repo: ship with backend `feat/admin-dropshipper-console` (migration `0128`).
+# Dropship Inventory Reports & Catalog Excel Import (`feat/dropship-inventory-reports`, 2026-12-02)
+
+- Added `/admin/dropshipping/inventory` (linked under Dropshipping in sidebar) with Demand vs Stock, Partner Products, Stock Held by Awaiting-Partner Orders, and validated Catalog Excel Import (blank `.xlsx` template, preview, confirm, one-click undo), plus `.xlsx` exports.
+- Added bilingual `out_of_stock` error copy and UI phrases in `en` + `bn`.
+- Cross-repo: ship with backend `feat/dropship-inventory-reports` (migration `0128`).
 
 ---
 

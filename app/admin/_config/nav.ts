@@ -321,6 +321,13 @@ export const ADMIN_NAV: AdminNavGroup[] = [
             module: "dropshipping",
           },
           {
+            href: "/admin/dropshipping/inventory",
+            label: "Inventory & Demand",
+            icon: "inventory_2",
+            exact: true,
+            module: "dropshipping",
+          },
+          {
             href: "/admin/dropshipping/activity?event_type=payout_account_changed",
             label: "Payout Account Changes",
             icon: "manage_accounts",
