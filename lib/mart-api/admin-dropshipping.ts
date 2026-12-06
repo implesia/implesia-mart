@@ -41,6 +41,14 @@ export type DropshippingSettings = {
   autoSuspendMinOrders: number;
   autoSuspendMaxRtoPercent: number;
   newPartnerCallConfirmOrders: number;
+  riskMinFinishedParcels: number;
+  riskHighSuccessBelowPct: number;
+  riskMediumSuccessBelowPct: number;
+  riskOwnDbRtoHighCount: number;
+  riskOwnDbRtoMediumCount: number;
+  riskVelocity24hLimit: number;
+  riskRequireAdvanceOnHigh: boolean;
+  riskCacheRetentionHours: number;
   updatedAt: string;
 };
 
@@ -228,6 +236,14 @@ function mapSettings(raw: Record<string, unknown>): DropshippingSettings {
     autoSuspendMinOrders: Number(raw.auto_suspend_min_orders ?? 10),
     autoSuspendMaxRtoPercent: Number(raw.auto_suspend_max_rto_percent ?? 45),
     newPartnerCallConfirmOrders: Number(raw.new_partner_call_confirm_orders ?? 3),
+    riskMinFinishedParcels: Number(raw.risk_min_finished_parcels ?? 3),
+    riskHighSuccessBelowPct: Number(raw.risk_high_success_below_pct ?? 50),
+    riskMediumSuccessBelowPct: Number(raw.risk_medium_success_below_pct ?? 80),
+    riskOwnDbRtoHighCount: Number(raw.risk_own_db_rto_high_count ?? 2),
+    riskOwnDbRtoMediumCount: Number(raw.risk_own_db_rto_medium_count ?? 1),
+    riskVelocity24hLimit: Number(raw.risk_velocity_24h_limit ?? 3),
+    riskRequireAdvanceOnHigh: Boolean(raw.risk_require_advance_on_high ?? false),
+    riskCacheRetentionHours: Number(raw.risk_cache_retention_hours ?? 72),
     updatedAt: String(raw.updated_at ?? ""),
   };
 }
@@ -405,6 +421,30 @@ export async function updateAdminDropshippingSettings(
   }
   if (patch.newPartnerCallConfirmOrders !== undefined) {
     payload.new_partner_call_confirm_orders = patch.newPartnerCallConfirmOrders;
+  }
+  if (patch.riskMinFinishedParcels !== undefined) {
+    payload.risk_min_finished_parcels = patch.riskMinFinishedParcels;
+  }
+  if (patch.riskHighSuccessBelowPct !== undefined) {
+    payload.risk_high_success_below_pct = patch.riskHighSuccessBelowPct;
+  }
+  if (patch.riskMediumSuccessBelowPct !== undefined) {
+    payload.risk_medium_success_below_pct = patch.riskMediumSuccessBelowPct;
+  }
+  if (patch.riskOwnDbRtoHighCount !== undefined) {
+    payload.risk_own_db_rto_high_count = patch.riskOwnDbRtoHighCount;
+  }
+  if (patch.riskOwnDbRtoMediumCount !== undefined) {
+    payload.risk_own_db_rto_medium_count = patch.riskOwnDbRtoMediumCount;
+  }
+  if (patch.riskVelocity24hLimit !== undefined) {
+    payload.risk_velocity_24h_limit = patch.riskVelocity24hLimit;
+  }
+  if (patch.riskRequireAdvanceOnHigh !== undefined) {
+    payload.risk_require_advance_on_high = patch.riskRequireAdvanceOnHigh;
+  }
+  if (patch.riskCacheRetentionHours !== undefined) {
+    payload.risk_cache_retention_hours = patch.riskCacheRetentionHours;
   }
 
   const raw = await requestJson<Record<string, unknown>>(

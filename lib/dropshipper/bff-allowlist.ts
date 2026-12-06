@@ -10,6 +10,7 @@ export const DROPSHIPPER_BFF_PREFIXES = [
   "catalog",
   "orders",
   "fraud-check",
+  "risk-check",
   "wallet",
   "payouts",
   "topups",

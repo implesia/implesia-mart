@@ -4594,6 +4594,17 @@ export const phraseEn: Record<string, string> = {
   "Dropshipping link addition undone.": "Dropshipping link addition undone.",
   "Could not add the Dropshipping link.": "Could not add the Dropshipping link.",
   "Could not undo the Dropshipping link change.": "Could not undo the Dropshipping link change.",
+  "Fake-Order & Return-Risk Check": "Fake-Order & Return-Risk Check",
+  "Tune risk scoring thresholds and optional high-risk advance delivery charge enforcement without redeploying.": "Tune risk scoring thresholds and optional high-risk advance delivery charge enforcement without redeploying.",
+  "Min Finished Parcels to Score": "Min Finished Parcels to Score",
+  "High Risk Below Success (%)": "High Risk Below Success (%)",
+  "Medium Risk Below Success (%)": "Medium Risk Below Success (%)",
+  "Own-DB High Risk Returns (>=)": "Own-DB High Risk Returns (>=)",
+  "Own-DB Medium Risk Returns (>=)": "Own-DB Medium Risk Returns (>=)",
+  "24h Order Velocity Limit": "24h Order Velocity Limit",
+  "Courier Cache Retention (Hours)": "Courier Cache Retention (Hours)",
+  "Require Advance Delivery Charge on High Risk (Default OFF)": "Require Advance Delivery Charge on High Risk (Default OFF)",
+  "When ON, high-risk orders need advance payment or an audited admin override before confirming/forwarding.": "When ON, high-risk orders need advance payment or an audited admin override before confirming/forwarding.",
 };
 
 export const phraseBn: Record<string, string> = {
@@ -9191,4 +9202,15 @@ export const phraseBn: Record<string, string> = {
   "Dropshipping link addition undone.": "ড্রপশিপিং লিংক যোগ করা বাতিল (Undo) করা হয়েছে।",
   "Could not add the Dropshipping link.": "ড্রপশিপিং লিংক যোগ করা যায়নি।",
   "Could not undo the Dropshipping link change.": "ড্রপশিপিং লিংক পরিবর্তন বাতিল করা যায়নি।",
+  "Fake-Order & Return-Risk Check": "ফেক-অর্ডার ও রিটার্ন ঝুঁকি যাচাই",
+  "Tune risk scoring thresholds and optional high-risk advance delivery charge enforcement without redeploying.": "রিডিপ্লয় ছাড়াই ঝুঁকি স্কোরিং সীমা এবং উচ্চ-ঝুঁকিতে ঐচ্ছিক অগ্রিম ডেলিভারি চার্জ নিয়ম পরিবর্তন করুন।",
+  "Min Finished Parcels to Score": "স্কোরিংয়ের জন্য ন্যূনতম সম্পন্ন পার্সেল",
+  "High Risk Below Success (%)": "উচ্চ ঝুঁকি: সাফল্যের হার এর নিচে (%)",
+  "Medium Risk Below Success (%)": "মাঝারি ঝুঁকি: সাফল্যের হার এর নিচে (%)",
+  "Own-DB High Risk Returns (>=)": "নিজস্ব ডেটাবেসে উচ্চ-ঝুঁকির রিটার্ন (>=)",
+  "Own-DB Medium Risk Returns (>=)": "নিজস্ব ডেটাবেসে মাঝারি-ঝুঁকির রিটার্ন (>=)",
+  "24h Order Velocity Limit": "২৪ ঘণ্টায় সর্বোচ্চ অর্ডার সীমা",
+  "Courier Cache Retention (Hours)": "কুরিয়ার ক্যাশ সংরক্ষণ (ঘণ্টা)",
+  "Require Advance Delivery Charge on High Risk (Default OFF)": "উচ্চ ঝুঁকিতে অগ্রিম ডেলিভারি চার্জ বাধ্যতামূলক (ডিফল্ট বন্ধ)",
+  "When ON, high-risk orders need advance payment or an audited admin override before confirming/forwarding.": "চালু থাকলে, উচ্চ-ঝুঁকির অর্ডার কনফার্ম বা ফরওয়ার্ড করতে অগ্রিম পেমেন্ট অথবা কারণসহ অ্যাডমিন ওভাররাইড লাগবে।",
 };
