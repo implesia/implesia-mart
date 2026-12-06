@@ -22,6 +22,7 @@ export const DROPSHIPPER_BFF_PREFIXES = [
   "notification-preferences",
   "onboarding",
   "warranty-claims",
+  "marketing-kit",
 ] as const;
 
 export type DropshipperBffPrefix = (typeof DROPSHIPPER_BFF_PREFIXES)[number];

@@ -237,6 +237,10 @@ export type PublicStoreOrderCreateRequest = PublicStoreOrderQuoteRequest & {
   address: string;
   note?: string;
   turnstile_token?: string;
+  utm_source?: string;
+  utm_medium?: string;
+  utm_campaign?: string;
+  utm_content?: string;
 };
 
 export type PublicStoreOrderCreateResponse = {

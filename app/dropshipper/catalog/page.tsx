@@ -13,6 +13,7 @@ import { bulkAddCatalogProducts } from "@/lib/mart-api/dropshipper-portal-ux";
 import { formatTaka } from "@/lib/mart-mock/store";
 
 import { CatalogShareKitModal } from "../_components/catalog-share-kit-modal";
+import { buildStoreBaseUrl } from "@/lib/mart-api/dropshipper-marketing";
 import { useDropshipperPortal } from "../_components/dropshipper-shell";
 
 export default function DropshipperCatalogPage() {
@@ -60,10 +61,7 @@ export default function DropshipperCatalogPage() {
     };
   }, [page, q]);
 
-  const storeBaseUrl =
-    typeof window !== "undefined"
-      ? `${window.location.origin}/store/${profile.shopSlug}`
-      : `https://implesiamart.com/store/${profile.shopSlug}`;
+  const storeBaseUrl = buildStoreBaseUrl(profile.shopSlug);
 
   function toggleSelect(id: string) {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -403,6 +401,7 @@ export default function DropshipperCatalogPage() {
 
       {shareProduct ? (
         <CatalogShareKitModal
+          productId={shareProduct.id}
           title={shareProduct.title}
           imageSrc={shareProduct.imageSrc ?? ""}
           suggestedPrice={shareProduct.suggestedRetailPrice}

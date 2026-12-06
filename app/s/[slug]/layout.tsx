@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
+import { Suspense } from "react";
 
 import {
   buildStoreCanonicalUrl,
@@ -21,6 +22,7 @@ import {
   StoreHeader,
 } from "./_components/store-chrome";
 import { StoreErrorView } from "./_components/store-error-view";
+import { StoreMarketingBeacon } from "./_components/store-marketing-beacon";
 import { StoreTrackingScripts } from "./_components/store-tracking";
 
 type StoreLayoutProps = {
@@ -184,6 +186,9 @@ export default async function DropshipperStorefrontLayout({
         ga4MeasurementId={store.ga4_measurement_id}
         tiktokPixelId={store.tiktok_pixel_id}
       />
+      <Suspense fallback={null}>
+        <StoreMarketingBeacon storeSlug={store.slug} />
+      </Suspense>
       <StoreCartProvider store={store}>
         <StoreHeader />
         <main className="flex-1">{children}</main>
