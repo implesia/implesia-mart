@@ -2,6 +2,14 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 0 (MP00) — One-Click CMS Dropshipping Menu Link + Undo & Order Delete-Impact Guard (2026-12-06).**
+  - Added reusable bilingual `DropshippingMenuQuickAdd` widget (`app/admin/site/_components/dropshipping-menu-quick-add.tsx`) to both the Header Editor (`app/admin/site/header/_components/header-editor.tsx`) and Footer Editor (`app/admin/site/footer/_components/footer-editor.tsx`). Shows whether `/dropshipping` is already present (regardless of label or language), appends idempotently without replacing or reordering saved items, and supports one-click **Undo**.
+  - Added `isDropshippingHref` helper and bumped `HEADER_LIMITS.items` to `10` (`lib/header-view.ts`); added admin API clients in `lib/mart-api/header.ts` and `lib/mart-api/footer.ts`.
+  - Extended `OrderDeleteImpact` (`lib/mart-api/orders-desk.ts`) with `canDelete` and `deleteBlockedReason` so dropshipping order hard-delete protection is surfaced cleanly.
+  - Added EN + BN dictionary entries (`lib/i18n/phrases.ts`) and unit tests (`tests/mp00-baseline-fixes.test.ts`).
+  - Files touched: `lib/header-view.ts`, `lib/mart-api/header.ts`, `lib/mart-api/footer.ts`, `lib/mart-api/orders-desk.ts`, `app/admin/site/_components/dropshipping-menu-quick-add.tsx`, `app/admin/site/header/_components/header-editor.tsx`, `app/admin/site/footer/_components/footer-editor.tsx`, `lib/i18n/phrases.ts`, `tests/mp00-baseline-fixes.test.ts`, `docs/CHANGELOG.md`, `docs/BUSINESS_LOGIC.md`, `docs/HANDOFF.md`.
+  - Backend (`implesia-mart-backend`): `GET /api/v1/admin/site/header/dropshipping-status`, `POST /api/v1/admin/site/header|footer/add-dropshipping-link`, `POST /api/v1/admin/site/header|footer/undo-dropshipping-link`, verified payout account enforcement, dropship order hard-delete guard, WS origin validation, and `scripts/smoke_check_readonly.py`.
+
 - **Fix dropshipper BFF allowlist for notification preferences and onboarding (2026-12-03).**
   - `GET`/`PATCH /api/dropshipper/notification-preferences` and `GET`/`POST /api/dropshipper/onboarding`, `/onboarding/dismiss`, `/onboarding/mark-shared` were rejected with 404 by `app/api/dropshipper/[...path]/route.ts` because those prefixes were missing from the allowlist. The partner notifications page and the dashboard checklist never reached the Mart API.
   - The allowlist now lives in `lib/dropshipper/bff-allowlist.ts` and includes `notification-preferences` and `onboarding`. Unknown prefixes and path traversal still return null (404).

@@ -86,6 +86,8 @@ export type OrderDeleteImpact = {
   reviewsCount: number;
   notificationsCount: number;
   reportImpactWarning: string;
+  canDelete: boolean;
+  deleteBlockedReason: string | null;
 };
 
 export type OrderDeleteRequest = {
@@ -581,6 +583,9 @@ export async function fetchOrderDeleteImpact(orderId: string): Promise<OrderDele
     reviewsCount: Number(body.reviews_count ?? 0),
     notificationsCount: Number(body.notifications_count ?? 0),
     reportImpactWarning: String(body.report_impact_warning ?? ""),
+    canDelete: body.can_delete !== false,
+    deleteBlockedReason:
+      typeof body.delete_blocked_reason === "string" ? body.delete_blocked_reason : null,
   };
 }
 

@@ -17,10 +17,22 @@ export type HeaderAdmin = {
 export type HeaderConfig = { items: HeaderItem[]; logo?: { src: string; alt: string } };
 
 export const HEADER_LIMITS = {
-  items: 8,
+  items: 10,
   label: FOOTER_LIMITS.linkLabel,
   logoAlt: FOOTER_LIMITS.logoAlt,
 } as const;
+
+/** True when a menu href points to /dropshipping (ignoring trailing slash, query, or host). */
+export function isDropshippingHref(href: string | null | undefined): boolean {
+  const raw = (href ?? "").trim();
+  if (!raw) return false;
+  try {
+    const parsed = raw.startsWith("/") ? new URL(raw, "https://example.invalid") : new URL(raw);
+    return parsed.pathname.replace(/\/+$/, "").toLowerCase() === "/dropshipping";
+  } catch {
+    return raw.split("?")[0].replace(/\/+$/, "").toLowerCase() === "/dropshipping";
+  }
+}
 
 /**
  * The menu the storefront had before it was editable. Mirrors the API default

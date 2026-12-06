@@ -348,3 +348,9 @@ Code: `app/api/customer/orders/[number]/{cancel,reorder,return}/route.ts`, `app/
 - **Quantity-Discount Display:** Product pages (`product-info.tsx`) display the **best 2 tiers** initially plus an `"আরও"` / `"more"` toggle when more than 2 tiers exist. Display only; pricing calculation logic in `lib/mart-api/pricing.ts` is unchanged.
 - **Product XML Feed:** Backend exposes `GET /api/v1/feeds/products.xml` (published, in-stock, clean titles, BDT + `sale_price`, 60s cached) for Meta Commerce Manager and Google Merchant Center.
 
+
+
+## Phase 0 (MP00) — One-Click CMS Dropshipping Link & Order Delete Guard (2026-12-06)
+
+- **Admin CMS Header & Footer Editors:** Display a `DropshippingMenuQuickAdd` card showing whether `/dropshipping` is already in the saved menu (detected by normalized path regardless of label or language). Clicking **Add Dropshipping link** appends `/dropshipping` idempotently without modifying or reordering saved items, and reveals an inline **Undo** action.
+- **Order Delete Impact:** `OrderDeleteImpact` parses `canDelete` and `deleteBlockedReason` from the backend so dropshipping orders cannot be hard-deleted.

@@ -159,3 +159,9 @@ Auth errors shown to the user should use the API `error.code` and `errorText(cod
 ## 3. Next Milestone Backlog
 - **SaaS Dropshipping / Seller Portal (Milestone 2/3):** Seller registration & KYC → Admin approval → Seller Portal (catalog sync, orders, commissions, payouts, seller chat).
 - **SSL Wireless Automated SMS:** Supply production credentials when account is active.
+
+
+## Phase 0 (MP00) — Handoff Notes (2026-12-06)
+
+- After deploy, an admin can open **Admin → Site → Header** and **Admin → Site → Footer** and click **Add Dropshipping link** once on each page to append `/dropshipping` to the live saved CMS menus without disturbing existing links (undoable in one click).
+- See backend `scripts/smoke_check_readonly.py` and backend `docs/HANDOFF.md` for read-only staging/production smoke checks.

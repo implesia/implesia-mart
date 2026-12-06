@@ -126,3 +126,87 @@ export async function resetHeader(): Promise<HeaderAdmin> {
   }
   return toAdmin((await response.json()) as ApiHeader);
 }
+
+export type DropshippingMenuStatus = {
+  headerHasLink: boolean;
+  headerEnabled: boolean;
+  headerLabel: string | null;
+  headerIsDefault: boolean;
+  footerHasLink: boolean;
+  footerEnabled: boolean;
+  footerLabel: string | null;
+  footerSectionTitle: string | null;
+  footerIsDefault: boolean;
+  showHomeDualStrip: boolean;
+};
+
+export type HeaderDropshippingLinkResult = {
+  added: boolean;
+  alreadyPresent: boolean;
+  wasDefault: boolean;
+  header: HeaderAdmin;
+};
+
+export async function getDropshippingMenuStatus(): Promise<DropshippingMenuStatus> {
+  const response = await authorizedFetch(`${ADMIN_URL}/dropshipping-status`);
+  if (!response.ok) {
+    throw new MartApiError(await readError(response, "Could not load Dropshipping menu status."));
+  }
+  const raw = (await response.json()) as Record<string, unknown>;
+  return {
+    headerHasLink: Boolean(raw.header_has_link),
+    headerEnabled: Boolean(raw.header_enabled),
+    headerLabel: typeof raw.header_label === "string" ? raw.header_label : null,
+    headerIsDefault: Boolean(raw.header_is_default),
+    footerHasLink: Boolean(raw.footer_has_link),
+    footerEnabled: Boolean(raw.footer_enabled),
+    footerLabel: typeof raw.footer_label === "string" ? raw.footer_label : null,
+    footerSectionTitle:
+      typeof raw.footer_section_title === "string" ? raw.footer_section_title : null,
+    footerIsDefault: Boolean(raw.footer_is_default),
+    showHomeDualStrip: Boolean(raw.show_home_dual_strip),
+  };
+}
+
+export async function addDropshippingLinkToHeader(
+  label = "Dropshipping",
+): Promise<HeaderDropshippingLinkResult> {
+  const response = await authorizedFetch(`${ADMIN_URL}/add-dropshipping-link`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ label }),
+  });
+  if (!response.ok) {
+    throw new MartApiError(
+      await readError(response, "Could not add Dropshipping link to the header."),
+    );
+  }
+  const raw = (await response.json()) as {
+    added?: boolean;
+    already_present?: boolean;
+    was_default?: boolean;
+    header: ApiHeader;
+  };
+  return {
+    added: Boolean(raw.added),
+    alreadyPresent: Boolean(raw.already_present),
+    wasDefault: Boolean(raw.was_default),
+    header: toAdmin(raw.header),
+  };
+}
+
+export async function undoDropshippingLinkFromHeader(
+  restoreDefault = false,
+): Promise<HeaderAdmin> {
+  const response = await authorizedFetch(`${ADMIN_URL}/undo-dropshipping-link`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ restore_default: restoreDefault }),
+  });
+  if (!response.ok) {
+    throw new MartApiError(
+      await readError(response, "Could not undo the header Dropshipping link."),
+    );
+  }
+  return toAdmin((await response.json()) as ApiHeader);
+}

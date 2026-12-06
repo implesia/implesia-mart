@@ -195,3 +195,56 @@ export async function resetFooter(): Promise<FooterAdmin> {
   return toAdmin((await response.json()) as ApiFooter);
 }
 
+export type FooterDropshippingLinkResult = {
+  added: boolean;
+  alreadyPresent: boolean;
+  wasDefault: boolean;
+  sectionTitle: string | null;
+  footer: FooterAdmin;
+};
+
+export async function addDropshippingLinkToFooter(
+  label = "Dropshipping",
+): Promise<FooterDropshippingLinkResult> {
+  const response = await authorizedFetch(`${ADMIN_URL}/add-dropshipping-link`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ label }),
+  });
+  if (!response.ok) {
+    throw new MartApiError(
+      await readError(response, "Could not add Dropshipping link to the footer."),
+    );
+  }
+  const raw = (await response.json()) as {
+    added?: boolean;
+    already_present?: boolean;
+    was_default?: boolean;
+    section_title?: string | null;
+    footer: ApiFooter;
+  };
+  return {
+    added: Boolean(raw.added),
+    alreadyPresent: Boolean(raw.already_present),
+    wasDefault: Boolean(raw.was_default),
+    sectionTitle: typeof raw.section_title === "string" ? raw.section_title : null,
+    footer: toAdmin(raw.footer),
+  };
+}
+
+export async function undoDropshippingLinkFromFooter(
+  restoreDefault = false,
+): Promise<FooterAdmin> {
+  const response = await authorizedFetch(`${ADMIN_URL}/undo-dropshipping-link`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ restore_default: restoreDefault }),
+  });
+  if (!response.ok) {
+    throw new MartApiError(
+      await readError(response, "Could not undo the footer Dropshipping link."),
+    );
+  }
+  return toAdmin((await response.json()) as ApiFooter);
+}
+
