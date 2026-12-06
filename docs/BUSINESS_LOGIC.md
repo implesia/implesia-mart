@@ -33,6 +33,13 @@ Code: `app/admin/_components/dropshipping-badges-provider.tsx`, `app/admin/_conf
 - Staff with `dropshipping:read` permission see live pending queue badges on Dropshipping (total), Partners & KYC (applications + account changes), Plans & Subscriptions (plan payments), Payout Requests, and Wallet Top-Ups. Counts refresh every 60s and immediately on realtime `dropshipping.alert` events.
 - Partners manage per-category In-App and Web Push channels at `/dropshipper/notifications`. Money/Payouts and Account/Security alerts are locked ON (`locked: true`) and cannot be disabled. See backend `docs/BUSINESS_LOGIC.md` for the full notification matrix.
 - The dropshipper catch-all BFF forwards `notification-preferences` and `onboarding` (including dismiss and mark-shared). A prefix that is not on that allowlist is 404 and never reaches the Mart API.
+
+## Transparent Wallet & Fixed Payout Schedule (Phase 2 / F5)
+
+Code: `lib/mart-api/dropshipper.ts`, `lib/mart-api/admin-dropshipping.ts`, `app/dropshipper/wallet/page.tsx`, `app/admin/dropshipping/payouts/page.tsx`, `app/admin/dropshipping/settings/page.tsx`.
+
+- `/dropshipper/wallet` displays fixed payout schedule details (next payout date, Asia/Dhaka cutoff, effective per-plan minimum, no instant payout promise), plain-Bangla cancel/return rules, entry-type ledger filter, running balance, per-order profit breakdown modal, XLSX/PDF statement export, idempotent withdrawal requests (`Idempotency-Key`), and cancel-before-cutoff on pending requests.
+- `/admin/dropshipping/payouts` displays total partner liability, next payout run totals, overdue counts, per-run-date filter chips, and on-demand ledger reconciliation. Fixed payout weekdays, cutoff hour, holidays, and account-change cooldown are configured in `/admin/dropshipping/settings`.
 ## Scheduler, Plan Expiry Hold & Nightly Summary (Phase 3B)
 
 Code: `app/admin/dropshipping/scheduler/page.tsx`, `app/dropshipper/_components/dropshipper-shell.tsx`, `app/s/[slug]/checkout/_components/store-checkout-view.tsx`, `lib/mart-api/admin-dropshipping.ts`.

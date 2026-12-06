@@ -18,10 +18,13 @@ import { useAdminPermissions } from "@/app/admin/_components/use-admin-permissio
 import { InventoryPager } from "@/app/admin/inventory/_components/pager";
 import { formatDhakaDateTime } from "@/lib/admin/order-timestamps";
 import {
+  getAdminDropshippingPayoutsOverview,
   listAdminDropshippingPayouts,
   markAdminDropshippingPayoutPaid,
+  reconcileAdminDropshippingWallets,
   rejectAdminDropshippingPayout,
   type AdminDropshipperPayout,
+  type AdminPayoutRunOverview,
   type PayoutRequestStatus,
 } from "@/lib/mart-api/admin-dropshipping";
 import { formatTaka } from "@/lib/mart-mock/store";
@@ -46,12 +49,15 @@ export default function AdminDropshippingPayoutsPage() {
   const { tx } = useI18n();
   const { canRead, canWrite } = useAdminPermissions("dropshipping");
   const [statusTab, setStatusTab] = useState<PayoutRequestStatus>("pending");
+  const [scheduledDate, setScheduledDate] = useState<string>("");
   const [page, setPage] = useState(1);
 
+  const [overview, setOverview] = useState<AdminPayoutRunOverview | null>(null);
   const [items, setItems] = useState<AdminDropshipperPayout[]>([]);
   const [total, setTotal] = useState(0);
   const [pages, setPages] = useState(1);
   const [loading, setLoading] = useState(true);
+  const [reconciling, setReconciling] = useState(false);
   const [error, setError] = useState("");
   const [toast, setToast] = useState("");
   const [copiedId, setCopiedId] = useState<string | null>(null);
@@ -79,15 +85,20 @@ export default function AdminDropshippingPayoutsPage() {
       setLoading(true);
       setError("");
       try {
-        const res = await listAdminDropshippingPayouts({
-          status: statusTab,
-          page,
-          pageSize: 20,
-        });
+        const [res, ov] = await Promise.all([
+          listAdminDropshippingPayouts({
+            status: statusTab,
+            scheduledDate: scheduledDate || undefined,
+            page,
+            pageSize: 20,
+          }),
+          getAdminDropshippingPayoutsOverview().catch(() => null),
+        ]);
         if (!active) return;
         setItems(res.items);
         setTotal(res.total);
         setPages(res.pages);
+        if (ov) setOverview(ov);
       } catch (err) {
         if (!active) return;
         setError(err instanceof Error ? err.message : "Failed to load payouts.");
@@ -99,10 +110,28 @@ export default function AdminDropshippingPayoutsPage() {
     return () => {
       active = false;
     };
-  }, [canRead, page, statusTab, refreshKey]);
+  }, [canRead, page, statusTab, scheduledDate, refreshKey]);
 
   function reload() {
     setRefreshKey((k) => k + 1);
+  }
+
+  async function handleReconcile() {
+    setReconciling(true);
+    setError("");
+    try {
+      const report = await reconcileAdminDropshippingWallets();
+      setToast(
+        report.mismatchesCount === 0
+          ? `Ledger reconciliation OK across ${report.checkedPartners} partner(s): 0 mismatches.`
+          : `Alert: ${report.mismatchesCount} wallet mismatch(es) found across ${report.checkedPartners} partner(s).`,
+      );
+      setTimeout(() => setToast(""), 5000);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Reconciliation failed.");
+    } finally {
+      setReconciling(false);
+    }
   }
 
   function copyAccount(id: string, number: string) {
@@ -164,18 +193,80 @@ export default function AdminDropshippingPayoutsPage() {
         title={tx("Payout Requests")}
         description={tx("Process partner withdrawals via bKash, Nagad, Rocket, or Bank and record TrxIDs.")}
         action={
-          <PayoutBatchToolbar
-            selectedPayouts={items.filter((i) => selection.selectedIds.has(i.id))}
-            canWrite={canWrite}
-            onCompleted={(msg) => {
-              setToast(msg);
-              selection.clear();
-              reload();
-              setTimeout(() => setToast(""), 4500);
-            }}
-          />
+          <div className="flex flex-wrap items-center gap-2">
+            {canWrite ? (
+              <button
+                type="button"
+                disabled={reconciling}
+                onClick={() => void handleReconcile()}
+                className={adminButtonClass.secondary}
+              >
+                {reconciling ? tx("Checking...") : tx("Reconcile Ledgers")}
+              </button>
+            ) : null}
+            <PayoutBatchToolbar
+              selectedPayouts={items.filter((i) => selection.selectedIds.has(i.id))}
+              canWrite={canWrite}
+              onCompleted={(msg) => {
+                setToast(msg);
+                selection.clear();
+                reload();
+                setTimeout(() => setToast(""), 4500);
+              }}
+            />
+          </div>
         }
       />
+
+      {overview ? (
+        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="rounded-xl border border-neutral-200/90 bg-white p-4 shadow-xs">
+            <p className="text-xs font-medium text-neutral-500">{tx("Total Partner Liability")}</p>
+            <p className="mt-1 text-xl font-bold tabular-nums text-neutral-900">
+              {formatTaka(overview.totalLiability)}
+            </p>
+            <p className="mt-0.5 text-[11px] text-neutral-500">
+              {tx("Pending:")} {formatTaka(overview.totalPendingLiability)} · {tx("Available:")}{" "}
+              {formatTaka(overview.totalAvailableLiability)}
+            </p>
+          </div>
+          <div className="rounded-xl border border-indigo-200 bg-indigo-50/60 p-4 shadow-xs">
+            <p className="text-xs font-medium text-indigo-800">
+              {tx("Next Payout Run:")} {overview.nextPayoutDate}
+            </p>
+            <p className="mt-1 text-xl font-bold tabular-nums text-indigo-950">
+              {formatTaka(overview.nextRunTotal)}
+            </p>
+            <p className="mt-0.5 text-[11px] text-indigo-700">
+              {overview.nextRunCount} {tx("request(s) queued")}
+            </p>
+          </div>
+          <div className="rounded-xl border border-neutral-200/90 bg-white p-4 shadow-xs">
+            <p className="text-xs font-medium text-neutral-500">{tx("Locked in Pending Payouts")}</p>
+            <p className="mt-1 text-xl font-bold tabular-nums text-amber-700">
+              {formatTaka(overview.totalLockedLiability)}
+            </p>
+          </div>
+          <div
+            className={cn(
+              "rounded-xl border p-4 shadow-xs",
+              overview.overdueCount > 0
+                ? "border-rose-200 bg-rose-50"
+                : "border-neutral-200/90 bg-white",
+            )}
+          >
+            <p className="text-xs font-medium text-neutral-600">{tx("Overdue Requests")}</p>
+            <p
+              className={cn(
+                "mt-1 text-xl font-bold tabular-nums",
+                overview.overdueCount > 0 ? "text-rose-700" : "text-emerald-700",
+              )}
+            >
+              {overview.overdueCount} ({formatTaka(overview.overdueTotal)})
+            </p>
+          </div>
+        </div>
+      ) : null}
 
       {toast ? (
         <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-2.5 text-sm font-medium text-emerald-800">
@@ -188,25 +279,65 @@ export default function AdminDropshippingPayoutsPage() {
         </div>
       ) : null}
 
-      <div className="flex flex-wrap gap-1.5 rounded-xl border border-neutral-200/90 bg-white p-3 shadow-xs">
-        {TABS.map((tab) => (
-          <button
-            key={tab.value}
-            type="button"
-            onClick={() => {
-              setStatusTab(tab.value);
-              setPage(1);
-            }}
-            className={cn(
-              "rounded-lg px-3.5 py-1.5 text-xs font-semibold transition",
-              statusTab === tab.value
-                ? "bg-neutral-900 text-white"
-                : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70",
-            )}
-          >
-            {tx(tab.label)}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-neutral-200/90 bg-white p-3 shadow-xs">
+        <div className="flex flex-wrap gap-1.5">
+          {TABS.map((tab) => (
+            <button
+              key={tab.value}
+              type="button"
+              onClick={() => {
+                setStatusTab(tab.value);
+                setPage(1);
+              }}
+              className={cn(
+                "rounded-lg px-3.5 py-1.5 text-xs font-semibold transition",
+                statusTab === tab.value
+                  ? "bg-neutral-900 text-white"
+                  : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200/70",
+              )}
+            >
+              {tx(tab.label)}
+            </button>
+          ))}
+        </div>
+        {overview && overview.upcomingRuns.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => {
+                setScheduledDate("");
+                setPage(1);
+              }}
+              className={cn(
+                "rounded-lg px-2.5 py-1 text-[11px] font-semibold",
+                !scheduledDate
+                  ? "bg-indigo-600 text-white"
+                  : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200",
+              )}
+            >
+              {tx("All Run Dates")}
+            </button>
+            {overview.upcomingRuns.map((run) => (
+              <button
+                key={run.scheduledDate}
+                type="button"
+                onClick={() => {
+                  setScheduledDate(run.scheduledDate);
+                  setStatusTab("pending");
+                  setPage(1);
+                }}
+                className={cn(
+                  "rounded-lg px-2.5 py-1 text-[11px] font-semibold",
+                  scheduledDate === run.scheduledDate
+                    ? "bg-indigo-600 text-white"
+                    : "bg-indigo-50 text-indigo-800 hover:bg-indigo-100",
+                )}
+              >
+                {run.scheduledDate} ({run.pendingCount} · {formatTaka(run.pendingTotal)})
+              </button>
+            ))}
+          </div>
+        ) : null}
       </div>
 
       <div className="overflow-hidden rounded-xl border border-neutral-200/90 bg-white shadow-xs">

@@ -2,6 +2,14 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 2 / F5 — Transparent Wallet Ledger & Fixed Payout Days UI (2026-12-06).**
+  - Extended `lib/mart-api/dropshipper.ts` (`DropshipperWalletSummary` schedule fields, `DropshipperWalletTransaction` `orderNumber` & `runningBalance`, `DropshipperPayout` `scheduledPayoutDate` & `canCancel`, `getDropshipperWalletOrderBreakdown`, `getDropshipperWalletStatementXlsxUrl`, `cancelDropshipperPayout`, and `Idempotency-Key` support on `createDropshipperPayout`).
+  - Upgraded `/dropshipper/wallet` (`app/dropshipper/wallet/page.tsx`): fixed payout schedule banner (next payout date, Asia/Dhaka cutoff, no instant payout promise), XLSX statement download & Print/PDF button, plain-Bangla cancel/return explanation, entry-type ledger filter, running balance column, clickable per-order profit breakdown modal, and cancel-before-cutoff button on pending payout requests.
+  - Upgraded `/admin/dropshipping/payouts` (`app/admin/dropshipping/payouts/page.tsx`): Total Partner Liability, Next Payout Run, Locked, and Overdue KPI cards, clickable payout-run date filters, and one-click **Reconcile Ledgers** action.
+  - Added Fixed Payout Schedule controls (`payoutWeekdays`, `payoutCutoffHourDhaka`, `payoutHolidays`, `payoutAccountChangeCooldownHours`) to `lib/mart-api/admin-dropshipping.ts` and `/admin/dropshipping/settings` (`app/admin/dropshipping/settings/page.tsx`), plus unit tests in `tests/mp02-wallet-payouts.test.ts`.
+  - Files touched: `lib/mart-api/dropshipper.ts`, `lib/mart-api/admin-dropshipping.ts`, `app/dropshipper/wallet/page.tsx`, `app/admin/dropshipping/payouts/page.tsx`, `app/admin/dropshipping/settings/page.tsx`, `tests/mp02-wallet-payouts.test.ts`, `docs/CHANGELOG.md`, `docs/BUSINESS_LOGIC.md`.
+  - Backend (`implesia-mart-backend`): migration `0139_wallet_ledger_and_payout_schedule.py`, `dropship_payout_schedule_service.py`, partner cancel/breakdown/statement endpoints, admin payout overview & wallet reconciliation job/endpoint, and `scripts/backfill_wallet_running_balances.py`.
+
 - **Fix dropshipper BFF allowlist for notification preferences and onboarding (2026-12-03).**
   - `GET`/`PATCH /api/dropshipper/notification-preferences` and `GET`/`POST /api/dropshipper/onboarding`, `/onboarding/dismiss`, `/onboarding/mark-shared` were rejected with 404 by `app/api/dropshipper/[...path]/route.ts` because those prefixes were missing from the allowlist. The partner notifications page and the dashboard checklist never reached the Mart API.
   - The allowlist now lives in `lib/dropshipper/bff-allowlist.ts` and includes `notification-preferences` and `onboarding`. Unknown prefixes and path traversal still return null (404).
