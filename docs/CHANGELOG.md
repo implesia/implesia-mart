@@ -2,6 +2,13 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 3 / F3A — Partner-Branded Invoice & Packing Slip UI (2026-12-06).**
+  - Extended `PrintKind` (`packing_slip`) and added `PrintLayout` (`a4`, `thermal80`) in `lib/admin/orders-desk.ts`, `lib/admin/print-sheet.ts`, and `lib/admin/download-print-pdf.ts` (dynamic 80mm thermal PDF height + `packing_slip` filename).
+  - Upgraded `PrintDocuments` (`app/admin/orders/_components/print-documents.tsx`) and `PrintDesk` (`app/admin/orders/_components/print-desk.tsx`): added `PackingSlipSheet` (items & quantities only, zero prices/totals), 80mm thermal CSS & layout for both Invoice and Packing Slip, partner shop address & graceful text fallback when logo/phone is missing, plan-gated `"Powered by Implesia"` footer (`hidePoweredBy`), safe tracking QR hook, and zero Implesia branding/QR on white-label labels. Retail orders remain unchanged.
+  - Added `/dropshipper/orders/print` (`app/dropshipper/orders/print/page.tsx`) backed by `getDropshipperPrintData` (`lib/mart-api/dropshipper.ts`) and wired single + bulk (up to 50 orders) Print A4 / 80mm Thermal / Packing Slip actions into `/dropshipper/orders` (`app/dropshipper/orders/page.tsx`), plus unit tests (`tests/mp03-branded-invoice.test.ts`).
+  - Files touched: `lib/admin/orders-desk.ts`, `lib/admin/print-sheet.ts`, `lib/admin/download-print-pdf.ts`, `lib/mart-api/dropshipper.ts`, `app/admin/orders/_components/print-documents.tsx`, `app/admin/orders/_components/print-desk.tsx`, `app/dropshipper/orders/print/page.tsx`, `app/dropshipper/orders/page.tsx`, `tests/mp03-branded-invoice.test.ts`, `docs/CHANGELOG.md`, `docs/BUSINESS_LOGIC.md`.
+  - Backend (`implesia-mart-backend`): extended `PrintOrder` + `order_admin_service._build_print_orders`, added `POST /api/v1/dropshipper/orders/print-data`, and prefixed Steadfast booking notes with `From: {white_label_shop_name}`.
+
 - **Fix dropshipper BFF allowlist for notification preferences and onboarding (2026-12-03).**
   - `GET`/`PATCH /api/dropshipper/notification-preferences` and `GET`/`POST /api/dropshipper/onboarding`, `/onboarding/dismiss`, `/onboarding/mark-shared` were rejected with 404 by `app/api/dropshipper/[...path]/route.ts` because those prefixes were missing from the allowlist. The partner notifications page and the dashboard checklist never reached the Mart API.
   - The allowlist now lives in `lib/dropshipper/bff-allowlist.ts` and includes `notification-preferences` and `onboarding`. Unknown prefixes and path traversal still return null (404).

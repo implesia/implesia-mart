@@ -33,6 +33,13 @@ Code: `app/admin/_components/dropshipping-badges-provider.tsx`, `app/admin/_conf
 - Staff with `dropshipping:read` permission see live pending queue badges on Dropshipping (total), Partners & KYC (applications + account changes), Plans & Subscriptions (plan payments), Payout Requests, and Wallet Top-Ups. Counts refresh every 60s and immediately on realtime `dropshipping.alert` events.
 - Partners manage per-category In-App and Web Push channels at `/dropshipper/notifications`. Money/Payouts and Account/Security alerts are locked ON (`locked: true`) and cannot be disabled. See backend `docs/BUSINESS_LOGIC.md` for the full notification matrix.
 - The dropshipper catch-all BFF forwards `notification-preferences` and `onboarding` (including dismiss and mark-shared). A prefix that is not on that allowlist is 404 and never reaches the Mart API.
+
+## Partner-Branded Invoice & Packing Slip (Phase 3 / F3A)
+
+Code: `app/admin/orders/_components/print-documents.tsx`, `app/admin/orders/_components/print-desk.tsx`, `app/dropshipper/orders/print/page.tsx`, `app/dropshipper/orders/page.tsx`, `lib/admin/download-print-pdf.ts`.
+
+- Both Admin Print Desk (`/admin/orders/print`) and Partner Print Desk (`/dropshipper/orders/print`) share `PrintDocuments` and `downloadPrintSheets`, supporting **Invoice** (with selling prices), **Packing Slip** (items & quantities only, no prices), **4×6 Parcel Label**, and both **A4 (210mm)** and **80mm Thermal** layouts.
+- Dropship orders automatically render with partner shop name, logo (text fallback when missing), helpline phone, optional address, and plan-gated `"Powered by Implesia"` footer (`hidePoweredBy`), with zero Implesia branding or internal wholesale/cost prices. Retail orders keep the existing Implesia invoice unchanged.
 ## Scheduler, Plan Expiry Hold & Nightly Summary (Phase 3B)
 
 Code: `app/admin/dropshipping/scheduler/page.tsx`, `app/dropshipper/_components/dropshipper-shell.tsx`, `app/s/[slug]/checkout/_components/store-checkout-view.tsx`, `lib/mart-api/admin-dropshipping.ts`.

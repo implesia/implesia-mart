@@ -10,15 +10,24 @@
 const LABEL_MM = [101.6, 152.4] as const;
 const INVOICE_MM = [210, 297] as const;
 
-export function printPdfFilename(kind: "invoice" | "label" | "both", numbers: string[]) {
+export function printPdfFilename(
+  kind: "invoice" | "packing_slip" | "label" | "both",
+  numbers: string[],
+) {
   const suffix = kind === "both" ? "print" : kind;
   const unique = numbers.map((number) => number.trim()).filter(Boolean);
   if (unique.length === 1) return `${unique[0]}-${suffix}.pdf`;
   return `orders-${suffix}.pdf`;
 }
 
-function pageSize(sheet: HTMLElement) {
-  return sheet.classList.contains("sheet-label") ? LABEL_MM : INVOICE_MM;
+function pageSize(sheet: HTMLElement): readonly [number, number] {
+  if (sheet.classList.contains("sheet-label")) return LABEL_MM;
+  if (sheet.classList.contains("sheet-thermal80")) {
+    const rect = sheet.getBoundingClientRect();
+    const ratio = rect.width > 0 ? rect.height / rect.width : 1.8;
+    return [80, Math.max(90, Math.round(80 * ratio))];
+  }
+  return INVOICE_MM;
 }
 
 function toRgb(value: string) {

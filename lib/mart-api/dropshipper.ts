@@ -1112,3 +1112,20 @@ export async function updatePartnerNotificationPreferences(
   });
   return mapPartnerNotificationPrefs(raw);
 }
+
+export async function getDropshipperPrintData(
+  ids: string[],
+): Promise<{ orders: import("@/lib/admin/print-sheet").PrintOrder[]; missing: string[] }> {
+  const { printOrderFromApi } = await import("@/lib/admin/print-sheet");
+  const raw = await bffJson<Record<string, unknown>>("orders/print-data", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ids }),
+  });
+  const rows = Array.isArray(raw.orders) ? raw.orders : [];
+  const missing = Array.isArray(raw.missing) ? raw.missing.map((id) => String(id)) : [];
+  return {
+    orders: rows.map((row) => printOrderFromApi(row as Record<string, unknown>)),
+    missing,
+  };
+}
