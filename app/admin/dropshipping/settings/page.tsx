@@ -85,6 +85,14 @@ export default function AdminDropshippingSettingsPage() {
         autoSuspendMinOrders: form.autoSuspendMinOrders,
         autoSuspendMaxRtoPercent: form.autoSuspendMaxRtoPercent,
         newPartnerCallConfirmOrders: form.newPartnerCallConfirmOrders,
+        riskMinFinishedParcels: form.riskMinFinishedParcels,
+        riskHighSuccessBelowPct: form.riskHighSuccessBelowPct,
+        riskMediumSuccessBelowPct: form.riskMediumSuccessBelowPct,
+        riskOwnDbRtoHighCount: form.riskOwnDbRtoHighCount,
+        riskOwnDbRtoMediumCount: form.riskOwnDbRtoMediumCount,
+        riskVelocity24hLimit: form.riskVelocity24hLimit,
+        riskRequireAdvanceOnHigh: form.riskRequireAdvanceOnHigh,
+        riskCacheRetentionHours: form.riskCacheRetentionHours,
       });
       setForm(updated);
       setSavedMsg("Dropshipping rules updated successfully.");
@@ -508,6 +516,153 @@ export default function AdminDropshippingSettingsPage() {
                   {tx("Enable Auto-Suspend Threshold (Default OFF)")}
                 </label>
                 <p className="mt-1 text-[11px] text-neutral-500">{help("autoSuspendEnabled")}</p>
+              </div>
+            </div>
+          </section>
+
+          {/* Fake-Order / Return-Risk Check (F1) */}
+          <section className="space-y-4 rounded-xl border border-neutral-200/90 bg-white p-5 shadow-xs">
+            <div>
+              <h2 className="text-sm font-semibold text-neutral-900">
+                {tx("Fake-Order & Return-Risk Check")}
+              </h2>
+              <p className="text-xs text-neutral-500">
+                {tx(
+                  "Tune risk scoring thresholds and optional high-risk advance delivery charge enforcement without redeploying.",
+                )}
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  {tx("Min Finished Parcels to Score")}
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  disabled={!canWrite}
+                  value={form.riskMinFinishedParcels}
+                  onChange={(e) =>
+                    setForm({ ...form, riskMinFinishedParcels: Number(e.target.value) })
+                  }
+                  className={adminFieldClass}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  {tx("High Risk Below Success (%)")}
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={99}
+                  disabled={!canWrite}
+                  value={form.riskHighSuccessBelowPct}
+                  onChange={(e) =>
+                    setForm({ ...form, riskHighSuccessBelowPct: Number(e.target.value) })
+                  }
+                  className={adminFieldClass}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  {tx("Medium Risk Below Success (%)")}
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={100}
+                  disabled={!canWrite}
+                  value={form.riskMediumSuccessBelowPct}
+                  onChange={(e) =>
+                    setForm({ ...form, riskMediumSuccessBelowPct: Number(e.target.value) })
+                  }
+                  className={adminFieldClass}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  {tx("Own-DB High Risk Returns (>=)")}
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  disabled={!canWrite}
+                  value={form.riskOwnDbRtoHighCount}
+                  onChange={(e) =>
+                    setForm({ ...form, riskOwnDbRtoHighCount: Number(e.target.value) })
+                  }
+                  className={adminFieldClass}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  {tx("Own-DB Medium Risk Returns (>=)")}
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={50}
+                  disabled={!canWrite}
+                  value={form.riskOwnDbRtoMediumCount}
+                  onChange={(e) =>
+                    setForm({ ...form, riskOwnDbRtoMediumCount: Number(e.target.value) })
+                  }
+                  className={adminFieldClass}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  {tx("24h Order Velocity Limit")}
+                </label>
+                <input
+                  type="number"
+                  min={2}
+                  max={50}
+                  disabled={!canWrite}
+                  value={form.riskVelocity24hLimit}
+                  onChange={(e) =>
+                    setForm({ ...form, riskVelocity24hLimit: Number(e.target.value) })
+                  }
+                  className={adminFieldClass}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  {tx("Courier Cache Retention (Hours)")}
+                </label>
+                <input
+                  type="number"
+                  min={1}
+                  max={720}
+                  disabled={!canWrite}
+                  value={form.riskCacheRetentionHours}
+                  onChange={(e) =>
+                    setForm({ ...form, riskCacheRetentionHours: Number(e.target.value) })
+                  }
+                  className={adminFieldClass}
+                />
+              </div>
+              <div className="flex flex-col justify-center">
+                <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-semibold text-neutral-800">
+                  <input
+                    type="checkbox"
+                    disabled={!canWrite}
+                    checked={form.riskRequireAdvanceOnHigh}
+                    onChange={(e) =>
+                      setForm({ ...form, riskRequireAdvanceOnHigh: e.target.checked })
+                    }
+                    className="h-4 w-4 rounded border-neutral-300 text-rose-600 focus:ring-rose-500"
+                  />
+                  {tx("Require Advance Delivery Charge on High Risk (Default OFF)")}
+                </label>
+                <p className="mt-1 text-[11px] text-neutral-500">
+                  {tx(
+                    "When ON, high-risk orders need advance payment or an audited admin override before confirming/forwarding.",
+                  )}
+                </p>
               </div>
             </div>
           </section>

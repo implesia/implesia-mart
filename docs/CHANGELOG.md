@@ -2,6 +2,14 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 1 / F1 — Fake-Order & Return-Risk Check UI (2026-12-06).**
+  - Added `"risk-check"` to `DROPSHIPPER_BFF_PREFIXES` (`lib/dropshipper/bff-allowlist.ts`) so `/api/dropshipper/risk-check` proxies safely to `/api/v1/dropshipper/risk-check`.
+  - Created `lib/mart-api/order-risk.ts` (`getAdminOrderRisk`, `getPartnerOrderRisk`, `overrideOrderRiskAdvance`, `mapOrderRiskAssessment`) and reusable bilingual `OrderRiskBadge` (`components/orders/order-risk-badge.tsx`) with async loading, expandable "Why / কারণ", **"Call the customer first"** guidance for medium/high risk, advance-required notice, and fail-open `"unknown"` fallback.
+  - Wired `OrderRiskBadge` into Admin Order detail & Create Order (`app/admin/orders/_components/customer-risk-badge.tsx`), Partner Orders list (`app/dropshipper/orders/page.tsx`), and Partner New Order (`app/dropshipper/orders/new/page.tsx`).
+  - Added all 8 configurable risk scoring thresholds + default-OFF `riskRequireAdvanceOnHigh` toggle to `lib/mart-api/admin-dropshipping.ts` and `/admin/dropshipping/settings` (`app/admin/dropshipping/settings/page.tsx`), plus EN + BN translations in `lib/i18n/phrases.ts` and unit tests in `tests/mp01-risk-check.test.ts`.
+  - Files touched: `lib/dropshipper/bff-allowlist.ts`, `lib/mart-api/order-risk.ts`, `components/orders/order-risk-badge.tsx`, `app/admin/orders/_components/customer-risk-badge.tsx`, `app/dropshipper/orders/page.tsx`, `app/dropshipper/orders/new/page.tsx`, `lib/mart-api/admin-dropshipping.ts`, `app/admin/dropshipping/settings/page.tsx`, `lib/i18n/phrases.ts`, `tests/mp01-risk-check.test.ts`, `docs/CHANGELOG.md`, `docs/BUSINESS_LOGIC.md`.
+  - Backend (`implesia-mart-backend`): migration `0139_order_risk_assessment_settings.py`, `app/services/order_risk_service.py`, `GET /api/v1/admin/customers/risk-check`, `GET /api/v1/dropshipper/risk-check`, `POST /api/v1/admin/orders/{order_id}/risk-advance-override`, and 8 risk settings on `GET`/`PATCH /api/v1/admin/dropshipping/settings`.
+
 - **Fix dropshipper BFF allowlist for notification preferences and onboarding (2026-12-03).**
   - `GET`/`PATCH /api/dropshipper/notification-preferences` and `GET`/`POST /api/dropshipper/onboarding`, `/onboarding/dismiss`, `/onboarding/mark-shared` were rejected with 404 by `app/api/dropshipper/[...path]/route.ts` because those prefixes were missing from the allowlist. The partner notifications page and the dashboard checklist never reached the Mart API.
   - The allowlist now lives in `lib/dropshipper/bff-allowlist.ts` and includes `notification-preferences` and `onboarding`. Unknown prefixes and path traversal still return null (404).

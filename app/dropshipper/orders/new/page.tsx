@@ -22,6 +22,7 @@ import {
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
+import { OrderRiskBadge } from "@/components/orders/order-risk-badge";
 import { useDropshipperPortal } from "../../_components/dropshipper-shell";
 import { useI18n } from "@/lib/i18n/provider";
 
@@ -663,6 +664,11 @@ function OfflineOrderContent() {
                     {fraudLoading ? "..." : tx("Fraud Check")}
                   </button>
                 </div>
+                {phone.trim().length >= 11 ? (
+                  <div className="mt-1.5">
+                    <OrderRiskBadge phone={phone} mode="partner" />
+                  </div>
+                ) : null}
                 {fraud ? (
                   <div
                     className={cn(

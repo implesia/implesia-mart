@@ -13,6 +13,7 @@ import {
 } from "@/lib/admin/customer-report";
 import { normalizeBdPhone } from "@/lib/admin/orders-desk";
 import { getCustomerReport } from "@/lib/mart-api/customer-report";
+import { OrderRiskBadge } from "@/components/orders/order-risk-badge";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/provider";
 
@@ -33,8 +34,8 @@ export function RiskBadge({ level }: { level: CourierRiskLevel }) {
 }
 
 /**
- * Past orders, success rate, and a cached courier risk.
- * A failed lookup renders nothing and never disables the surrounding form.
+ * Past orders, success rate, and unified risk assessment.
+ * A failed lookup renders fail-open unknown and never disables the surrounding form.
  */
 export function CustomerRiskBadge({ phone }: { phone: string }) {
   const { tx } = useI18n();
@@ -67,19 +68,30 @@ export function CustomerRiskBadge({ phone }: { phone: string }) {
       </p>
     );
   }
-  if (!loaded.report) return null;
+  if (!loaded.report) {
+    return (
+      <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+        <OrderRiskBadge phone={normalized} mode="admin" compact />
+      </div>
+    );
+  }
 
   const summary = customerRiskSummary(loaded.report);
   return (
-    <div className="mt-3 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+    <div className="mt-3 space-y-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5">
+      <OrderRiskBadge phone={normalized} mode="admin" compact />
       <p className="text-xs font-medium text-slate-700">
         {summary.ordersLabel}
         <span className="text-slate-400"> · </span>
         {tx("Success")} {summary.successLabel}
       </p>
-      <div className="mt-1.5 flex flex-wrap items-center gap-2">
-        {summary.risk ? <RiskBadge level={loaded.report.courierCheck.riskLevel} /> : (
-          <span className="text-[11px] font-medium text-slate-500">{tx("No cached courier check")}</span>
+      <div className="flex flex-wrap items-center gap-2">
+        {summary.risk ? (
+          <RiskBadge level={loaded.report.courierCheck.riskLevel} />
+        ) : (
+          <span className="text-[11px] font-medium text-slate-500">
+            {tx("No cached courier check")}
+          </span>
         )}
         <Link
           href={customerReportHref(normalized)}

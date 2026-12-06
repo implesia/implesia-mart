@@ -25,6 +25,7 @@ import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/provider";
 
+import { OrderRiskBadge } from "@/components/orders/order-risk-badge";
 import { useDropshipperPortal } from "../_components/dropshipper-shell";
 
 type FilterTab =
@@ -492,7 +493,10 @@ function MyOrdersContent() {
                         <p className="text-[11px] text-slate-500">
                           {order.phone} · {order.district}
                         </p>
-                        <div className="mt-1">
+                        <div className="mt-1 space-y-1">
+                          {isPendingPartner ? (
+                            <OrderRiskBadge phone={order.phone} mode="partner" compact />
+                          ) : null}
                           {fraud ? (
                             <span
                               className={cn(

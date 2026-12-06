@@ -32,7 +32,15 @@ Code: `app/admin/_components/dropshipping-badges-provider.tsx`, `app/admin/_conf
 
 - Staff with `dropshipping:read` permission see live pending queue badges on Dropshipping (total), Partners & KYC (applications + account changes), Plans & Subscriptions (plan payments), Payout Requests, and Wallet Top-Ups. Counts refresh every 60s and immediately on realtime `dropshipping.alert` events.
 - Partners manage per-category In-App and Web Push channels at `/dropshipper/notifications`. Money/Payouts and Account/Security alerts are locked ON (`locked: true`) and cannot be disabled. See backend `docs/BUSINESS_LOGIC.md` for the full notification matrix.
-- The dropshipper catch-all BFF forwards `notification-preferences` and `onboarding` (including dismiss and mark-shared). A prefix that is not on that allowlist is 404 and never reaches the Mart API.
+- The dropshipper catch-all BFF forwards `notification-preferences`, `onboarding` (including dismiss and mark-shared), and `risk-check`. A prefix that is not on that allowlist is 404 and never reaches the Mart API.
+
+## Fake-Order & Return-Risk Check (Phase 1 / F1)
+
+Code: `lib/mart-api/order-risk.ts`, `components/orders/order-risk-badge.tsx`, `app/admin/orders/_components/customer-risk-badge.tsx`, `app/dropshipper/orders/page.tsx`, `app/dropshipper/orders/new/page.tsx`, `app/admin/dropshipping/settings/page.tsx`.
+
+- `OrderRiskBadge` loads asynchronously and always fails open to `"unknown"` on network or courier timeout so checkout, order creation, and order forwarding are never blocked by risk-check outages.
+- Medium and High risk badges display a **"Call the customer first"** guidance banner and an expandable bilingual **"Why / কারণ"** reason list. Partner endpoints never receive raw courier data or cross-store customer PII.
+- Admins can tune all 8 scoring thresholds and the default-OFF **"Require Advance Delivery Charge on High Risk"** toggle at `/admin/dropshipping/settings` without redeploying.
 ## Scheduler, Plan Expiry Hold & Nightly Summary (Phase 3B)
 
 Code: `app/admin/dropshipping/scheduler/page.tsx`, `app/dropshipper/_components/dropshipper-shell.tsx`, `app/s/[slug]/checkout/_components/store-checkout-view.tsx`, `lib/mart-api/admin-dropshipping.ts`.
