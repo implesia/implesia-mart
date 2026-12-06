@@ -2,6 +2,12 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 12 (Template Phase 5) — Real Storefront Pages, Custom Page Route, Contact Form & Typed Link Picker Navigation (2026-12-06). Branch `feat/mp12-pages-nav` (chained from `feat/mp11-editor`).**
+  - Created real storefront Contact page `/s/[slug]/contact` (`page.tsx` + `store-contact-view.tsx`, store contact details + Bangla contact form submitting to `POST /api/v1/public/stores/{slug}/contact`, zero Implesia branding).
+  - Created Business-plan custom page route `/s/[slug]/p/[pageSlug]/page.tsx` rendering `StorePage` sections via `StorefrontSectionRenderer` with per-page SEO metadata.
+  - Replaced all legacy `#about`/`#returns`/`#privacy` placeholder hash links in `/dropshipper/storefront/navigation/page.tsx` with real routes + dynamic **Link Picker** (`listBuilderLinkTargets()`, listing `Home`, `Products`, `Track Order`, `Warranty Claim`, and enabled store/custom pages) plus up/down reorder controls.
+  - Files touched: `app/s/[slug]/contact/page.tsx`, `app/s/[slug]/contact/_components/store-contact-view.tsx`, `app/s/[slug]/p/[pageSlug]/page.tsx`, `app/dropshipper/storefront/navigation/page.tsx`, `tests/mp12-pages-nav.test.ts`, `docs/CHANGELOG.md`.
+
 - **Phase 11 (Template Phase 4) — Shopify-Style Customize Editor, Consolidated Online Store Nav & FOUT/Flicker Fixes (2026-12-06). Branch `feat/mp11-editor` (chained from `feat/mp10-free-templates`).**
   - Consolidated scattered storefront links into one **"Online Store"** sidebar group (`Templates`, `Customize`, `Pages`, `Navigation`, `Domain`, `SEO & Tracking`) in `app/dropshipper/_config/nav.ts`, added `Warranty Claims` to `More Tools`, and redirected legacy `/dropshipper/storefront/sections` -> `/dropshipper/storefront/customize`.
   - Built Shopify-style **Customize Editor** (`/dropshipper/storefront/customize/page.tsx`) with page selector, ordered section list (move up/down, show/hide, add from `SECTION_REGISTRY`, duplicate, remove), schema-driven section settings form, Theme & Colors tokens, Template switcher with backend-enforced `locked` state, Reset to Defaults, Undo/Redo, Version History & Restore, Save Draft with `expected_updated_at` conflict detection, Publish confirmation modal, mobile Editor/Preview tabs, and live `postMessage` preview via `LivePreviewFrame` (`app/preview/store/[slug]/_components/live-preview-frame.tsx`).
