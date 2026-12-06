@@ -48,6 +48,12 @@ Code: `lib/mart-api/order-risk.ts`, `components/orders/order-risk-badge.tsx`, `a
 - `OrderRiskBadge` loads asynchronously and always fails open to `"unknown"` on network or courier timeout so checkout, order creation, and order forwarding are never blocked by risk-check outages.
 - Medium and High risk badges display a **"Call the customer first"** guidance banner and an expandable bilingual **"Why / কারণ"** reason list. Partner endpoints never receive raw courier data or cross-store customer PII.
 - Admins can tune all 8 scoring thresholds and the default-OFF **"Require Advance Delivery Charge on High Risk"** toggle at `/admin/dropshipping/settings` without redeploying.
+## Transparent Wallet & Fixed Payout Schedule (Phase 2 / F5)
+
+Code: `lib/mart-api/dropshipper.ts`, `lib/mart-api/admin-dropshipping.ts`, `app/dropshipper/wallet/page.tsx`, `app/admin/dropshipping/payouts/page.tsx`, `app/admin/dropshipping/settings/page.tsx`.
+
+- `/dropshipper/wallet` displays fixed payout schedule details (next payout date, Asia/Dhaka cutoff, effective per-plan minimum, no instant payout promise), plain-Bangla cancel/return rules, entry-type ledger filter, running balance, per-order profit breakdown modal, XLSX/PDF statement export, idempotent withdrawal requests (`Idempotency-Key`), and cancel-before-cutoff on pending requests.
+- `/admin/dropshipping/payouts` displays total partner liability, next payout run totals, overdue counts, per-run-date filter chips, and on-demand ledger reconciliation. Fixed payout weekdays, cutoff hour, holidays, and account-change cooldown are configured in `/admin/dropshipping/settings`.
 ## Scheduler, Plan Expiry Hold & Nightly Summary (Phase 3B)
 
 Code: `app/admin/dropshipping/scheduler/page.tsx`, `app/dropshipper/_components/dropshipper-shell.tsx`, `app/s/[slug]/checkout/_components/store-checkout-view.tsx`, `lib/mart-api/admin-dropshipping.ts`.

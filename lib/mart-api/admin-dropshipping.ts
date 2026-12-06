@@ -49,6 +49,10 @@ export type DropshippingSettings = {
   riskVelocity24hLimit: number;
   riskRequireAdvanceOnHigh: boolean;
   riskCacheRetentionHours: number;
+  payoutWeekdays: string;
+  payoutCutoffHourDhaka: number;
+  payoutHolidays: string;
+  payoutAccountChangeCooldownHours: number;
   updatedAt: string;
 };
 
@@ -138,11 +142,39 @@ export type AdminDropshipperPayout = {
   transactionId: string | null;
   adminNote: string;
   processedAt: string | null;
+  scheduledPayoutDate: string | null;
+  cancelledByPartner: boolean;
+  cancelReason: string | null;
   createdAt: string;
   updatedAt: string;
   shopName: string;
   shopPhone: string;
   userFullName: string;
+};
+
+export type AdminPayoutRunDaySummary = {
+  scheduledDate: string;
+  pendingCount: number;
+  pendingTotal: number;
+};
+
+export type AdminPayoutRunOverview = {
+  totalPendingLiability: number;
+  totalAvailableLiability: number;
+  totalLockedLiability: number;
+  totalLiability: number;
+  nextPayoutDate: string;
+  nextPayoutCutoffAt: string;
+  nextRunCount: number;
+  nextRunTotal: number;
+  overdueCount: number;
+  overdueTotal: number;
+  upcomingRuns: AdminPayoutRunDaySummary[];
+};
+
+export type WalletReconciliationReport = {
+  checkedPartners: number;
+  mismatchesCount: number;
 };
 
 export type AdminDropshipperPayoutListResponse = {
@@ -244,6 +276,10 @@ function mapSettings(raw: Record<string, unknown>): DropshippingSettings {
     riskVelocity24hLimit: Number(raw.risk_velocity_24h_limit ?? 3),
     riskRequireAdvanceOnHigh: Boolean(raw.risk_require_advance_on_high ?? false),
     riskCacheRetentionHours: Number(raw.risk_cache_retention_hours ?? 72),
+    payoutWeekdays: String(raw.payout_weekdays ?? "mon,thu"),
+    payoutCutoffHourDhaka: Number(raw.payout_cutoff_hour_dhaka ?? 14),
+    payoutHolidays: String(raw.payout_holidays ?? ""),
+    payoutAccountChangeCooldownHours: Number(raw.payout_account_change_cooldown_hours ?? 48),
     updatedAt: String(raw.updated_at ?? ""),
   };
 }
@@ -318,6 +354,10 @@ function mapPayout(raw: Record<string, unknown>): AdminDropshipperPayout {
     transactionId: typeof raw.transaction_id === "string" ? raw.transaction_id : null,
     adminNote: String(raw.admin_note ?? ""),
     processedAt: typeof raw.processed_at === "string" ? raw.processed_at : null,
+    scheduledPayoutDate:
+      typeof raw.scheduled_payout_date === "string" ? raw.scheduled_payout_date : null,
+    cancelledByPartner: Boolean(raw.cancelled_by_partner),
+    cancelReason: typeof raw.cancel_reason === "string" ? raw.cancel_reason : null,
     createdAt: String(raw.created_at ?? ""),
     updatedAt: String(raw.updated_at ?? ""),
     shopName: String(raw.shop_name ?? ""),
@@ -445,6 +485,17 @@ export async function updateAdminDropshippingSettings(
   }
   if (patch.riskCacheRetentionHours !== undefined) {
     payload.risk_cache_retention_hours = patch.riskCacheRetentionHours;
+  if (patch.payoutWeekdays !== undefined) {
+    payload.payout_weekdays = patch.payoutWeekdays;
+  }
+  if (patch.payoutCutoffHourDhaka !== undefined) {
+    payload.payout_cutoff_hour_dhaka = patch.payoutCutoffHourDhaka;
+  }
+  if (patch.payoutHolidays !== undefined) {
+    payload.payout_holidays = patch.payoutHolidays;
+  }
+  if (patch.payoutAccountChangeCooldownHours !== undefined) {
+    payload.payout_account_change_cooldown_hours = patch.payoutAccountChangeCooldownHours;
   }
 
   const raw = await requestJson<Record<string, unknown>>(
@@ -596,13 +647,56 @@ export async function setAdminPartnerAutoForwardLock(
   return mapAdminDropshipperPartner(raw);
 }
 
+export async function getAdminDropshippingPayoutsOverview(): Promise<AdminPayoutRunOverview> {
+  const raw = await requestJson<Record<string, unknown>>(
+    "/api/v1/admin/dropshipping/payouts/overview",
+    undefined,
+    "Failed to load payout run overview.",
+  );
+  const runs = Array.isArray(raw.upcoming_runs) ? raw.upcoming_runs : [];
+  return {
+    totalPendingLiability: Number(raw.total_pending_liability ?? 0),
+    totalAvailableLiability: Number(raw.total_available_liability ?? 0),
+    totalLockedLiability: Number(raw.total_locked_liability ?? 0),
+    totalLiability: Number(raw.total_liability ?? 0),
+    nextPayoutDate: String(raw.next_payout_date ?? ""),
+    nextPayoutCutoffAt: String(raw.next_payout_cutoff_at ?? ""),
+    nextRunCount: Number(raw.next_run_count ?? 0),
+    nextRunTotal: Number(raw.next_run_total ?? 0),
+    overdueCount: Number(raw.overdue_count ?? 0),
+    overdueTotal: Number(raw.overdue_total ?? 0),
+    upcomingRuns: runs.map((r) => {
+      const row = r as Record<string, unknown>;
+      return {
+        scheduledDate: String(row.scheduled_date ?? ""),
+        pendingCount: Number(row.pending_count ?? 0),
+        pendingTotal: Number(row.pending_total ?? 0),
+      };
+    }),
+  };
+}
+
+export async function reconcileAdminDropshippingWallets(): Promise<WalletReconciliationReport> {
+  const raw = await requestJson<Record<string, unknown>>(
+    "/api/v1/admin/dropshipping/wallets/reconcile",
+    { method: "POST" },
+    "Failed to run wallet ledger reconciliation.",
+  );
+  return {
+    checkedPartners: Number(raw.checked_partners ?? 0),
+    mismatchesCount: Number(raw.mismatches_count ?? 0),
+  };
+}
+
 export async function listAdminDropshippingPayouts(params: {
   status?: PayoutRequestStatus | null;
+  scheduledDate?: string | null;
   page?: number;
   pageSize?: number;
 } = {}): Promise<AdminDropshipperPayoutListResponse> {
   const qs = new URLSearchParams();
   if (params.status) qs.set("status", params.status);
+  if (params.scheduledDate) qs.set("scheduled_date", params.scheduledDate);
   if (params.page) qs.set("page", String(params.page));
   if (params.pageSize) qs.set("page_size", String(params.pageSize));
   const suffix = qs.toString() ? `?${qs.toString()}` : "";

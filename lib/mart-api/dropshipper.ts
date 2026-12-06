@@ -308,22 +308,45 @@ export type DropshipperWalletSummary = {
   trustedDeliveryThreshold: number;
   negativeWalletLimit: number;
   minWithdrawalAmount: number;
+  effectiveMinWithdrawalAmount: number;
   payoutUnlockDays: number;
   isBlockedNegativeWallet: boolean;
   unlockedJustNow: number;
+  nextPayoutDate: string | null;
+  nextPayoutCutoffAt: string | null;
+  payoutWeekdays: string[];
+  payoutCutoffHourDhaka: number;
 };
 
 export type DropshipperWalletTransaction = {
   id: string;
   orderId: string | null;
+  orderNumber: string | null;
   payoutId: string | null;
   topupId: string | null;
   entryType: WalletEntryType;
   amount: number;
   balanceBucket: "pending" | "available" | "locked";
+  runningBalance: number | null;
   unlockAt: string | null;
   unlockedAt: string | null;
   note: string;
+  createdAt: string;
+};
+
+export type WalletOrderBreakdown = {
+  transactionId: string;
+  orderId: string;
+  orderNumber: string;
+  orderStatus: string;
+  sellingSubtotal: number;
+  wholesaleSubtotal: number;
+  shipping: number;
+  platformFee: number;
+  packagingFee: number;
+  netProfit: number;
+  deliveredAt: string | null;
+  returnedAt: string | null;
   createdAt: string;
 };
 
@@ -339,6 +362,11 @@ export type DropshipperPayout = {
   transactionId: string | null;
   adminNote: string;
   processedAt: string | null;
+  scheduledPayoutDate: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  cancelledByPartner: boolean;
+  canCancel: boolean;
   createdAt: string;
 };
 
@@ -869,6 +897,29 @@ export async function checkDropshipBuyerFraud(
   };
 }
 
+function mapPayoutRow(raw: Record<string, unknown>): DropshipperPayout {
+  return {
+    id: String(raw.id ?? ""),
+    amount: Number(raw.amount ?? 0),
+    status: (raw.status as "pending" | "paid" | "rejected") ?? "pending",
+    payoutMethod: (raw.payout_method as PayoutMethod) ?? "bkash",
+    payoutAccountNumber: String(raw.payout_account_number ?? ""),
+    payoutAccountName: String(raw.payout_account_name ?? ""),
+    bankName: typeof raw.bank_name === "string" ? raw.bank_name : null,
+    bankBranch: typeof raw.bank_branch === "string" ? raw.bank_branch : null,
+    transactionId: typeof raw.transaction_id === "string" ? raw.transaction_id : null,
+    adminNote: String(raw.admin_note ?? ""),
+    processedAt: typeof raw.processed_at === "string" ? raw.processed_at : null,
+    scheduledPayoutDate:
+      typeof raw.scheduled_payout_date === "string" ? raw.scheduled_payout_date : null,
+    cancelledAt: typeof raw.cancelled_at === "string" ? raw.cancelled_at : null,
+    cancelReason: typeof raw.cancel_reason === "string" ? raw.cancel_reason : null,
+    cancelledByPartner: Boolean(raw.cancelled_by_partner),
+    canCancel: Boolean(raw.can_cancel),
+    createdAt: String(raw.created_at ?? ""),
+  };
+}
+
 export async function getDropshipperWallet(): Promise<DropshipperWalletSummary> {
   const raw = await bffJson<Record<string, unknown>>("wallet");
   return {
@@ -887,9 +938,19 @@ export async function getDropshipperWallet(): Promise<DropshipperWalletSummary> 
     trustedDeliveryThreshold: Number(raw.trusted_delivery_threshold ?? 5),
     negativeWalletLimit: Number(raw.negative_wallet_limit ?? -200),
     minWithdrawalAmount: Number(raw.min_withdrawal_amount ?? 500),
+    effectiveMinWithdrawalAmount: Number(
+      raw.effective_min_withdrawal_amount ?? raw.min_withdrawal_amount ?? 500,
+    ),
     payoutUnlockDays: Number(raw.payout_unlock_days ?? 3),
     isBlockedNegativeWallet: Boolean(raw.is_blocked_negative_wallet),
     unlockedJustNow: Number(raw.unlocked_just_now ?? 0),
+    nextPayoutDate: typeof raw.next_payout_date === "string" ? raw.next_payout_date : null,
+    nextPayoutCutoffAt:
+      typeof raw.next_payout_cutoff_at === "string" ? raw.next_payout_cutoff_at : null,
+    payoutWeekdays: Array.isArray(raw.payout_weekdays)
+      ? raw.payout_weekdays.map((d) => String(d))
+      : ["mon", "thu"],
+    payoutCutoffHourDhaka: Number(raw.payout_cutoff_hour_dhaka ?? 14),
   };
 }
 
@@ -911,11 +972,13 @@ export async function listDropshipperWalletTransactions(params: {
       return {
         id: String(tx.id ?? ""),
         orderId: typeof tx.order_id === "string" ? tx.order_id : null,
+        orderNumber: typeof tx.order_number === "string" ? tx.order_number : null,
         payoutId: typeof tx.payout_id === "string" ? tx.payout_id : null,
         topupId: typeof tx.topup_id === "string" ? tx.topup_id : null,
         entryType: (tx.entry_type as WalletEntryType) ?? "credit_pending",
         amount: Number(tx.amount ?? 0),
         balanceBucket: (tx.balance_bucket as "pending" | "available" | "locked") ?? "available",
+        runningBalance: typeof tx.running_balance === "number" ? tx.running_balance : null,
         unlockAt: typeof tx.unlock_at === "string" ? tx.unlock_at : null,
         unlockedAt: typeof tx.unlocked_at === "string" ? tx.unlocked_at : null,
         note: String(tx.note ?? ""),
@@ -928,6 +991,40 @@ export async function listDropshipperWalletTransactions(params: {
   };
 }
 
+export async function getDropshipperWalletOrderBreakdown(
+  txId: string,
+): Promise<WalletOrderBreakdown> {
+  const raw = await bffJson<Record<string, unknown>>(
+    `wallet/transactions/${encodeURIComponent(txId)}/order-breakdown`,
+  );
+  return {
+    transactionId: String(raw.transaction_id ?? txId),
+    orderId: String(raw.order_id ?? ""),
+    orderNumber: String(raw.order_number ?? ""),
+    orderStatus: String(raw.order_status ?? ""),
+    sellingSubtotal: Number(raw.selling_subtotal ?? 0),
+    wholesaleSubtotal: Number(raw.wholesale_subtotal ?? 0),
+    shipping: Number(raw.shipping ?? 0),
+    platformFee: Number(raw.platform_fee ?? 0),
+    packagingFee: Number(raw.packaging_fee ?? 0),
+    netProfit: Number(raw.net_profit ?? 0),
+    deliveredAt: typeof raw.delivered_at === "string" ? raw.delivered_at : null,
+    returnedAt: typeof raw.returned_at === "string" ? raw.returned_at : null,
+    createdAt: String(raw.created_at ?? ""),
+  };
+}
+
+export function getDropshipperWalletStatementXlsxUrl(params?: {
+  dateFrom?: string;
+  dateTo?: string;
+}): string {
+  const qs = new URLSearchParams();
+  if (params?.dateFrom) qs.set("date_from", params.dateFrom);
+  if (params?.dateTo) qs.set("date_to", params.dateTo);
+  const suffix = qs.toString() ? `?${qs.toString()}` : "";
+  return `/api/dropshipper/wallet/statement.xlsx${suffix}`;
+}
+
 export async function createDropshipperPayout(input: {
   amount: number;
   payoutMethod?: PayoutMethod;
@@ -935,10 +1032,15 @@ export async function createDropshipperPayout(input: {
   payoutAccountName?: string;
   bankName?: string | null;
   bankBranch?: string | null;
+  idempotencyKey?: string;
 }): Promise<DropshipperPayout> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  if (input.idempotencyKey) {
+    headers["Idempotency-Key"] = input.idempotencyKey;
+  }
   const raw = await bffJson<Record<string, unknown>>("payouts", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify({
       amount: input.amount,
       ...(input.payoutMethod ? { payout_method: input.payoutMethod } : {}),
@@ -946,22 +1048,25 @@ export async function createDropshipperPayout(input: {
       ...(input.payoutAccountName ? { payout_account_name: input.payoutAccountName } : {}),
       ...(input.bankName !== undefined ? { bank_name: input.bankName } : {}),
       ...(input.bankBranch !== undefined ? { bank_branch: input.bankBranch } : {}),
+      ...(input.idempotencyKey ? { idempotency_key: input.idempotencyKey } : {}),
     }),
   });
-  return {
-    id: String(raw.id ?? ""),
-    amount: Number(raw.amount ?? 0),
-    status: (raw.status as "pending" | "paid" | "rejected") ?? "pending",
-    payoutMethod: (raw.payout_method as PayoutMethod) ?? "bkash",
-    payoutAccountNumber: String(raw.payout_account_number ?? ""),
-    payoutAccountName: String(raw.payout_account_name ?? ""),
-    bankName: typeof raw.bank_name === "string" ? raw.bank_name : null,
-    bankBranch: typeof raw.bank_branch === "string" ? raw.bank_branch : null,
-    transactionId: typeof raw.transaction_id === "string" ? raw.transaction_id : null,
-    adminNote: String(raw.admin_note ?? ""),
-    processedAt: typeof raw.processed_at === "string" ? raw.processed_at : null,
-    createdAt: String(raw.created_at ?? ""),
-  };
+  return mapPayoutRow(raw);
+}
+
+export async function cancelDropshipperPayout(
+  payoutId: string,
+  reason = "Cancelled by partner before cutoff",
+): Promise<DropshipperPayout> {
+  const raw = await bffJson<Record<string, unknown>>(
+    `payouts/${encodeURIComponent(payoutId)}/cancel`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ reason }),
+    },
+  );
+  return mapPayoutRow(raw);
 }
 
 export async function listDropshipperPayouts(page = 1): Promise<{
@@ -973,23 +1078,7 @@ export async function listDropshipperPayouts(page = 1): Promise<{
   const raw = await bffJson<Record<string, unknown>>(`payouts?page=${page}&page_size=20`);
   const rows = Array.isArray(raw.items) ? raw.items : [];
   return {
-    items: rows.map((r) => {
-      const p = r as Record<string, unknown>;
-      return {
-        id: String(p.id ?? ""),
-        amount: Number(p.amount ?? 0),
-        status: (p.status as "pending" | "paid" | "rejected") ?? "pending",
-        payoutMethod: (p.payout_method as PayoutMethod) ?? "bkash",
-        payoutAccountNumber: String(p.payout_account_number ?? ""),
-        payoutAccountName: String(p.payout_account_name ?? ""),
-        bankName: typeof p.bank_name === "string" ? p.bank_name : null,
-        bankBranch: typeof p.bank_branch === "string" ? p.bank_branch : null,
-        transactionId: typeof p.transaction_id === "string" ? p.transaction_id : null,
-        adminNote: String(p.admin_note ?? ""),
-        processedAt: typeof p.processed_at === "string" ? p.processed_at : null,
-        createdAt: String(p.created_at ?? ""),
-      };
-    }),
+    items: rows.map((r) => mapPayoutRow(r as Record<string, unknown>)),
     total: Number(raw.total ?? rows.length),
     page: Number(raw.page ?? 1),
     pages: Number(raw.pages ?? 1),

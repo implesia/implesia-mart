@@ -93,6 +93,10 @@ export default function AdminDropshippingSettingsPage() {
         riskVelocity24hLimit: form.riskVelocity24hLimit,
         riskRequireAdvanceOnHigh: form.riskRequireAdvanceOnHigh,
         riskCacheRetentionHours: form.riskCacheRetentionHours,
+        payoutWeekdays: form.payoutWeekdays,
+        payoutCutoffHourDhaka: form.payoutCutoffHourDhaka,
+        payoutHolidays: form.payoutHolidays,
+        payoutAccountChangeCooldownHours: form.payoutAccountChangeCooldownHours,
       });
       setForm(updated);
       setSavedMsg("Dropshipping rules updated successfully.");
@@ -390,7 +394,87 @@ export default function AdminDropshippingSettingsPage() {
                   {tx("Advisory eligibility indicator (never turns Auto Order Transfer ON automatically), optional auto-suspend, and new-partner call-to-confirm flags.")}
                 </p>
               </div>
-              {canWrite ? (
+              {/* Fixed Payout Schedule (Phase 2 / F5) */}
+          <section className="space-y-4 rounded-xl border border-neutral-200/90 bg-white p-5 shadow-xs">
+            <div>
+              <h2 className="text-sm font-semibold text-neutral-900">
+                {tx("Fixed Payout Schedule & Security")}
+              </h2>
+              <p className="text-xs text-neutral-500">
+                {tx(
+                  "Configure fixed payout weekdays, Asia/Dhaka cutoff hour, holidays to skip, and account-change cooldown.",
+                )}
+              </p>
+            </div>
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  {tx("Payout Weekdays (CSV)")}
+                </label>
+                <input
+                  type="text"
+                  disabled={!canWrite}
+                  value={form.payoutWeekdays}
+                  onChange={(e) => setForm({ ...form, payoutWeekdays: e.target.value })}
+                  placeholder="mon,thu"
+                  className={adminFieldClass}
+                />
+                <p className="mt-1 text-[11px] text-neutral-500">
+                  {tx("e.g. mon,thu or sun,wed")}
+                </p>
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  {tx("Cutoff Hour (Asia/Dhaka, 0–23)")}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={23}
+                  disabled={!canWrite}
+                  value={form.payoutCutoffHourDhaka}
+                  onChange={(e) =>
+                    setForm({ ...form, payoutCutoffHourDhaka: Number(e.target.value) })
+                  }
+                  className={adminFieldClass}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  {tx("Holidays to Skip (YYYY-MM-DD CSV)")}
+                </label>
+                <input
+                  type="text"
+                  disabled={!canWrite}
+                  value={form.payoutHolidays}
+                  onChange={(e) => setForm({ ...form, payoutHolidays: e.target.value })}
+                  placeholder="2026-12-16,2026-12-25"
+                  className={adminFieldClass}
+                />
+              </div>
+              <div>
+                <label className="mb-1 block text-xs font-medium text-neutral-700">
+                  {tx("Account Change Cooldown (Hours)")}
+                </label>
+                <input
+                  type="number"
+                  min={0}
+                  max={720}
+                  disabled={!canWrite}
+                  value={form.payoutAccountChangeCooldownHours}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      payoutAccountChangeCooldownHours: Number(e.target.value),
+                    })
+                  }
+                  className={adminFieldClass}
+                />
+              </div>
+            </div>
+          </section>
+
+          {canWrite ? (
                 <button
                   type="button"
                   onClick={() => void handleDryRunRiskCheck()}
