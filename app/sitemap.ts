@@ -78,6 +78,25 @@ async function buildCustomDomainSitemap(
   return entries;
 }
 
+async function loadPublishedPartnerStores(): Promise<Array<{ slug: string; updated_at?: string }>> {
+  try {
+    const response = await fetch(`${MART_API_URL}/api/v1/public/stores/sitemap-slugs`, {
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+    if (!response.ok) return [];
+    const body = (await response.json()) as {
+      items?: Array<{ slug?: string; updated_at?: string }>;
+    };
+    return (body.items ?? []).filter(
+      (item): item is { slug: string; updated_at?: string } =>
+        typeof item.slug === "string" && item.slug.length > 0,
+    );
+  } catch {
+    return [];
+  }
+}
+
 /**
  * If the product catalog cannot be read, the sitemap answers with an error (5xx) instead
  * of a list without products: crawlers keep the last good sitemap and retry later.
@@ -91,10 +110,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return buildCustomDomainSitemap(customHost, customSlug);
   }
 
-  const [catalog, categories, blog] = await Promise.all([
+  const [catalog, categories, blog, partnerStores] = await Promise.all([
     loadStoreCatalog(),
     loadCategories(),
     fetchPublicBlogPosts(),
+    loadPublishedPartnerStores(),
   ]);
   if (catalog.unavailable) {
     console.error("sitemap.xml: product catalog unavailable; answering with an error");
@@ -154,5 +174,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     };
   });
 
-  return [...staticEntries, ...categoryEntries, ...productEntries, ...blogEntries];
+  const partnerStoreEntries: MetadataRoute.Sitemap = partnerStores.map((store) => {
+    const modified = lastModified(store.updated_at);
+    return {
+      url: absoluteUrl(`/s/${encodeURIComponent(store.slug)}`),
+      ...(modified ? { lastModified: modified } : {}),
+      changeFrequency: "daily",
+      priority: 0.75,
+    };
+  });
+
+  return [
+    ...staticEntries,
+    ...categoryEntries,
+    ...productEntries,
+    ...blogEntries,
+    ...partnerStoreEntries,
+  ];
 }

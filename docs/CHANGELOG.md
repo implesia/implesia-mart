@@ -2,6 +2,11 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 16 — Final Ready-for-Marketing QA Checkpoint (2026-12-06). Branch `feat/mp16-ready-for-marketing` (chained from `feat/mp15-storefront-qa`).**
+  - Updated `app/sitemap.ts` to include all published partner storefronts (`/s/<slug>`) via `GET /api/v1/public/stores/sitemap-slugs` alongside retail products, categories, and blog posts.
+  - Updated `app/robots.ts` to disallow `/dropshipper`, `/preview`, and `/store-moved` from search-engine indexing.
+  - Files touched: `app/sitemap.ts`, `app/robots.ts`, `docs/CHANGELOG.md`.
+
 - **Phase 15 (Template Phase 8) — Storefront Performance, Edge Caching, Error Boundaries & QA Polish (2026-12-06). Branch `feat/mp15-storefront-qa` (chained from `feat/mp14-custom-domain`).**
   - Parallelized `DropshipperShell` startup fetches (`getDropshipperMe`, `getMySubscription`, `getMyStore` in 1 roundtrip) and moved heavy `getPartnerAnalyticsOverview` to non-blocking background hydration to cut portal load waterfall.
   - Added safe edge caching (`isEdgeCacheableStorefrontPath` in `lib/dropshipper-storefront/custom-host.ts` + `proxy.ts`) for unauthenticated public `/s/<slug>` home/products/content pages while strictly excluding checkout, order-status, warranty-claim, cart, previews, and tokenized URLs.
