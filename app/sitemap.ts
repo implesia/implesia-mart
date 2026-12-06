@@ -1,4 +1,5 @@
 import type { MetadataRoute } from "next";
+import { headers } from "next/headers";
 
 import { articleSeo } from "@/lib/blog-view";
 import { fetchPublicBlogPosts } from "@/lib/mart-api/blog-posts";
@@ -42,12 +43,54 @@ async function loadCategories(): Promise<SitemapCategory[] | null> {
   }
 }
 
+async function buildCustomDomainSitemap(
+  customHost: string,
+  storeSlug: string,
+): Promise<MetadataRoute.Sitemap> {
+  const origin = `https://${customHost}`;
+  const entries: MetadataRoute.Sitemap = [
+    { url: `${origin}/`, changeFrequency: "daily", priority: 1 },
+    { url: `${origin}/products`, changeFrequency: "daily", priority: 0.9 },
+    { url: `${origin}/contact`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${origin}/order-status`, changeFrequency: "monthly", priority: 0.4 },
+    { url: `${origin}/warranty-claim`, changeFrequency: "monthly", priority: 0.4 },
+  ];
+  try {
+    const res = await fetch(
+      `${MART_API_URL}/api/v1/public/stores/${encodeURIComponent(storeSlug)}/products?page=1&page_size=60`,
+      { headers: { Accept: "application/json" }, cache: "no-store" },
+    );
+    if (res.ok) {
+      const body = (await res.json()) as { items?: Array<{ slug?: string }> };
+      for (const item of body.items ?? []) {
+        if (item.slug) {
+          entries.push({
+            url: `${origin}/products/${encodeURIComponent(item.slug)}`,
+            changeFrequency: "weekly",
+            priority: 0.8,
+          });
+        }
+      }
+    }
+  } catch {
+    /* keep static store entries */
+  }
+  return entries;
+}
+
 /**
  * If the product catalog cannot be read, the sitemap answers with an error (5xx) instead
  * of a list without products: crawlers keep the last good sitemap and retry later.
  * Categories or blog posts failing alone only drop that section, and every failure is logged.
  */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  const reqHeaders = await headers();
+  const customHost = reqHeaders.get("x-implesia-custom-host")?.trim();
+  const customSlug = reqHeaders.get("x-implesia-store-slug")?.trim();
+  if (customHost && customSlug) {
+    return buildCustomDomainSitemap(customHost, customSlug);
+  }
+
   const [catalog, categories, blog] = await Promise.all([
     loadStoreCatalog(),
     loadCategories(),

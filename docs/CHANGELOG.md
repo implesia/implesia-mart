@@ -2,6 +2,13 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 14 (Template Phase 7) — Business Custom Domain Host Routing, Sitemap & 3-Step Partner Wizard (2026-12-06). Branch `feat/mp14-custom-domain` (chained from `feat/mp13-premium-gating`).**
+  - Added custom host resolution, 60s TTL cache, path rewriting, and canonical URL helpers (`lib/dropshipper-storefront/custom-host.ts`) wired into `proxy.ts`: unknown custom hosts return clean 404, suspended domains rewrite to `/store-moved` (Bangla + English "store moved" page with `/s/<slug>` link), active custom domains rewrite `/` -> `/s/<slug>` while keeping `/api/*` same-origin (zero CORS issues for cart, checkout, tracking, Turnstile, Meta CAPI) and redirecting `/s/<slug>` -> `/` cleanly.
+  - Updated `app/s/[slug]/layout.tsx` (canonical & OG URLs prefer `primary_custom_domain`; `/s/<slug>` on main host permanently redirects to active `primary_custom_domain`) and `app/sitemap.ts` (emits store-specific sitemap on custom hosts).
+  - Built Bangla-first 3-step Custom Domain Wizard in `app/dropshipper/storefront/domain/page.tsx` + `lib/storefront-engine/domain-api.ts` (enter domain with apex hint -> copy DNS CNAME/TXT records + registrar tips -> Check now, status chips Waiting for DNS / Verifying / Securing SSL / Live / Failed / Suspended, set primary, remove with confirm, and locked Business upgrade CTA for Starter/Growth).
+  - Added `CUSTOM_DOMAIN_MAIN_HOSTS=` to `.env.example`.
+  - Files touched: `lib/dropshipper-storefront/custom-host.ts`, `lib/storefront-engine/domain-api.ts`, `lib/mart-api/public-stores.ts`, `proxy.ts`, `app/s/[slug]/layout.tsx`, `app/sitemap.ts`, `app/store-moved/page.tsx`, `app/dropshipper/storefront/domain/page.tsx`, `.env.example`, `tests/mp14-custom-domain.test.ts`, `docs/CHANGELOG.md`.
+
 - **Phase 13 (Template Phase 6) — Business Premium Gating UI, 7-Day Grace Banner & Multi-Page Products Catalog (2026-12-06). Branch `feat/mp13-premium-gating` (chained from `feat/mp12-pages-nav`).**
   - Added `getPartnerGraceStatus()` (`lib/storefront-engine/builder-api.ts`) and created `PremiumGraceBanner` (7-day downgrade countdown & post-downgrade data-preservation notice) + `BusinessUpgradeModal` (Starter/Growth vs Business plan comparison) in `app/dropshipper/storefront/_components/premium-gating-ui.tsx`, wired into the Customize Editor.
   - Created multi-page storefront products catalog `/s/[slug]/products` (`page.tsx` + `store-products-catalog.tsx`) with search, category filter, price sort, and verified-only filter (zero Implesia branding).

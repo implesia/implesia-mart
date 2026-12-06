@@ -1,0 +1,200 @@
+/**
+ * Phase 14: Custom domain host resolution & Worker/proxy routing helpers.
+ */
+
+import { MART_API_URL } from "@/lib/mart-api/products";
+
+export type CustomHostLookupResult = {
+  host: string;
+  slug: string;
+  status: "active" | "suspended";
+  fallback_path: string;
+};
+
+type CacheEntry = {
+  expiresAt: number;
+  value: CustomHostLookupResult | null;
+};
+
+const CACHE_TTL_MS = 60_000;
+const MAX_CACHE_ENTRIES = 500;
+const hostCache = new Map<string, CacheEntry>();
+
+const DEFAULT_MAIN_HOSTS = [
+  "localhost",
+  "127.0.0.1",
+  "::1",
+  "implesia.com",
+  "www.implesia.com",
+  "implesiamart.com",
+  "www.implesiamart.com",
+  "implesiamart.com.bd",
+  "www.implesiamart.com.bd",
+];
+
+const DEFAULT_MAIN_SUFFIXES = [
+  ".implesiamart.com",
+  ".implesia.com",
+  ".workers.dev",
+  ".pages.dev",
+  ".vercel.app",
+];
+
+export function normalizeRequestHost(rawHost: string | null | undefined): string {
+  if (!rawHost) return "";
+  const first = rawHost.split(",")[0]?.trim() ?? "";
+  if (!first) return "";
+  // Strip IPv6 brackets or :port
+  const withoutPort = first.startsWith("[")
+    ? first.replace(/\]:\d+$/, "]")
+    : first.split(":")[0] ?? "";
+  return withoutPort.trim().toLowerCase().replace(/\.+$/, "");
+}
+
+export function isKnownMainHost(rawHost: string | null | undefined): boolean {
+  const host = normalizeRequestHost(rawHost);
+  if (!host) return true;
+
+  if (DEFAULT_MAIN_HOSTS.includes(host)) return true;
+
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (siteUrl) {
+    try {
+      const siteHost = new URL(siteUrl).hostname.toLowerCase();
+      if (host === siteHost || host === `www.${siteHost}`) return true;
+    } catch {
+      /* ignore malformed env */
+    }
+  }
+
+  const extraHosts = (process.env.CUSTOM_DOMAIN_MAIN_HOSTS ?? "")
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  if (extraHosts.includes(host)) return true;
+
+  if (DEFAULT_MAIN_SUFFIXES.some((suffix) => host.endsWith(suffix))) {
+    return true;
+  }
+
+  return false;
+}
+
+export function clearCustomHostCache(): void {
+  hostCache.clear();
+}
+
+export async function resolveCustomHost(
+  rawHost: string,
+  fetcher: typeof fetch = fetch,
+): Promise<CustomHostLookupResult | null> {
+  const host = normalizeRequestHost(rawHost);
+  if (!host) return null;
+
+  const now = Date.now();
+  const cached = hostCache.get(host);
+  if (cached && cached.expiresAt > now) {
+    return cached.value;
+  }
+
+  try {
+    const url = `${MART_API_URL}/api/v1/public/stores/resolve-host?host=${encodeURIComponent(host)}`;
+    const res = await fetcher(url, {
+      method: "GET",
+      headers: { Accept: "application/json" },
+      cache: "no-store",
+    });
+
+    let value: CustomHostLookupResult | null = null;
+    if (res.ok) {
+      const data = (await res.json()) as Partial<CustomHostLookupResult>;
+      if (
+        typeof data.slug === "string" &&
+        data.slug &&
+        (data.status === "active" || data.status === "suspended")
+      ) {
+        value = {
+          host: typeof data.host === "string" ? data.host : host,
+          slug: data.slug,
+          status: data.status,
+          fallback_path:
+            typeof data.fallback_path === "string"
+              ? data.fallback_path
+              : `/s/${data.slug}`,
+        };
+      }
+    }
+
+    if (hostCache.size >= MAX_CACHE_ENTRIES) {
+      const oldestKey = hostCache.keys().next().value;
+      if (oldestKey) hostCache.delete(oldestKey);
+    }
+    hostCache.set(host, { expiresAt: now + CACHE_TTL_MS, value });
+    return value;
+  } catch {
+    return null;
+  }
+}
+
+export type CustomHostRouteAction =
+  | { kind: "passthrough"; target: string }
+  | { kind: "rewrite"; target: string }
+  | { kind: "redirect"; target: string };
+
+export function rewritePathForCustomHost(
+  pathname: string,
+  slug: string,
+): CustomHostRouteAction {
+  if (
+    pathname.startsWith("/api/") ||
+    pathname === "/api" ||
+    pathname.startsWith("/_next/") ||
+    pathname === "/favicon.ico" ||
+    pathname === "/robots.txt" ||
+    pathname === "/sitemap.xml" ||
+    pathname === "/store-moved"
+  ) {
+    return { kind: "passthrough", target: pathname };
+  }
+
+  const slugPrefix = `/s/${slug}`;
+  if (pathname.toLowerCase() === slugPrefix.toLowerCase()) {
+    return { kind: "redirect", target: "/" };
+  }
+  if (pathname.toLowerCase().startsWith(`${slugPrefix.toLowerCase()}/`)) {
+    const rest = pathname.slice(slugPrefix.length);
+    return { kind: "redirect", target: rest || "/" };
+  }
+
+  if (pathname === "/" || pathname === "") {
+    return { kind: "rewrite", target: `/s/${slug}` };
+  }
+
+  return { kind: "rewrite", target: `/s/${slug}${pathname}` };
+}
+
+export function buildStoreCanonicalUrl(
+  slug: string,
+  primaryCustomDomain: string | null | undefined,
+  activeCustomHost: string | null | undefined,
+  fallbackBaseUrl: string,
+  subpath = "",
+): string {
+  const cleanSubpath = subpath && subpath !== "/" ? (subpath.startsWith("/") ? subpath : `/${subpath}`) : "";
+  const chosenHost = (primaryCustomDomain || activeCustomHost || "").trim().toLowerCase();
+  if (chosenHost) {
+    return `https://${chosenHost}${cleanSubpath}`;
+  }
+  return `${fallbackBaseUrl.replace(/\/+$/, "")}/s/${slug}${cleanSubpath}`;
+}
+
+export function extractStoreSubpath(slug: string, rawPath: string | null): string {
+  if (!rawPath) return "";
+  const prefix = `/s/${slug}`;
+  if (rawPath.toLowerCase().startsWith(prefix.toLowerCase())) {
+    const rest = rawPath.slice(prefix.length);
+    if (!rest || rest === "/") return "";
+    if (rest.startsWith("/")) return rest;
+  }
+  return "";
+}

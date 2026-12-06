@@ -3,6 +3,10 @@ import { headers } from "next/headers";
 import { notFound, permanentRedirect } from "next/navigation";
 
 import {
+  buildStoreCanonicalUrl,
+  extractStoreSubpath,
+} from "@/lib/dropshipper-storefront/custom-host";
+import {
   isValidSiteVerification,
   storeThemeStyle,
 } from "@/lib/dropshipper-storefront/theme";
@@ -60,6 +64,8 @@ export async function generateMetadata({
     };
   }
   const store = result.store;
+  const reqHeaders = await headers();
+  const customHostHeader = reqHeaders.get("x-implesia-custom-host");
 
   const shopName = store.brand_config.shop_name || store.slug;
   const title = store.seo_title?.trim() || shopName;
@@ -91,7 +97,12 @@ export async function generateMetadata({
         }
       : undefined;
 
-  const storeUrl = absoluteUrl(`/s/${store.slug}`);
+  const storeUrl = buildStoreCanonicalUrl(
+    store.slug,
+    store.primary_custom_domain,
+    customHostHeader,
+    absoluteUrl(""),
+  );
 
   return {
     title: {
@@ -137,8 +148,8 @@ export default async function DropshipperStorefrontLayout({
   if (result.status === "not_found") {
     notFound();
   }
+  const reqHeaders = await headers();
   if (result.status === "redirect") {
-    const reqHeaders = await headers();
     const target = buildRedirectTarget(slug, result.targetSlug, reqHeaders.get("x-implesia-path"));
     permanentRedirect(target);
   }
@@ -147,6 +158,17 @@ export default async function DropshipperStorefrontLayout({
   }
 
   const store = result.store;
+  const customHostHeader = reqHeaders.get("x-implesia-custom-host");
+  const rawPath = reqHeaders.get("x-implesia-path");
+  if (
+    store.primary_custom_domain &&
+    !customHostHeader &&
+    rawPath &&
+    rawPath.toLowerCase().startsWith(`/s/${store.slug.toLowerCase()}`)
+  ) {
+    const subpath = extractStoreSubpath(store.slug, rawPath);
+    permanentRedirect(`https://${store.primary_custom_domain}${subpath || "/"}`);
+  }
 
   return (
     <div
