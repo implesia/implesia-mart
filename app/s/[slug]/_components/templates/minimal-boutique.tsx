@@ -9,17 +9,17 @@ import { mediaUrl } from "@/lib/mart-api/media-url";
 import type { PublicStoreProduct } from "@/lib/mart-api/public-stores";
 
 import { useStoreCart } from "../store-cart-context";
+import { StoreProductImage } from "../store-product-image";
 import { trackStoreAddToCart } from "../store-tracking";
 import {
   discountPercent,
   orderedEnabledSections,
-  STORE_REVIEWS,
   STORE_TRUST_BADGES,
   uniqueCategories,
   type StoreTemplateProps,
 } from "./shared";
 
-export function MinimalBoutiqueTemplate({ store, products }: StoreTemplateProps) {
+export function MinimalBoutiqueTemplate({ store, products, reviews = [] }: StoreTemplateProps) {
   const router = useRouter();
   const { addItem } = useStoreCart();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
@@ -62,7 +62,6 @@ export function MinimalBoutiqueTemplate({ store, products }: StoreTemplateProps)
   }
 
   function renderEditorialCard(product: PublicStoreProduct) {
-    const img = mediaUrl(product.image_src);
     const pct = discountPercent(product.selling_price, product.compare_at_price);
     return (
       <article key={product.id} className="group flex flex-col">
@@ -70,14 +69,12 @@ export function MinimalBoutiqueTemplate({ store, products }: StoreTemplateProps)
           href={`/s/${store.slug}/products/${product.slug}`}
           className="relative aspect-[4/5] overflow-hidden rounded-xl border border-slate-200/70 bg-white"
         >
-          {img ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={img}
-              alt={product.title}
-              className="h-full w-full object-cover transition duration-500 group-hover:scale-103"
-            />
-          ) : null}
+          <StoreProductImage
+            src={product.image_src}
+            media={product.media}
+            alt={product.title}
+            className="h-full w-full object-cover transition duration-500 group-hover:scale-103"
+          />
           {pct && (
             <span className="absolute top-3 left-3 rounded-full bg-white/95 px-2.5 py-0.5 text-[11px] font-semibold text-slate-900 shadow-xs">
               Save {pct}%
@@ -324,19 +321,20 @@ export function MinimalBoutiqueTemplate({ store, products }: StoreTemplateProps)
         }
 
         if (section.type === "reviews") {
+          if (!reviews || reviews.length === 0) return null;
           return (
             <section key={section.id} className="mx-auto max-w-6xl px-4 sm:px-6">
               <h2 className="mb-6 text-center text-2xl font-light text-slate-950">
-                {section.title || "Customer Notes"}
+                {section.title || "ক্রেতাদের অভিজ্ঞতা"}
               </h2>
               <div className="grid gap-5 md:grid-cols-3">
-                {STORE_REVIEWS.map((rev) => (
+                {reviews.slice(0, 6).map((rev) => (
                   <div
-                    key={rev.name}
+                    key={rev.id}
                     className="rounded-2xl border border-slate-200/80 bg-white p-6"
                   >
                     <div className="flex gap-0.5 text-amber-500">
-                      {Array.from({ length: rev.rating }).map((_, i) => (
+                      {Array.from({ length: Math.max(1, Math.min(5, rev.rating)) }).map((_, i) => (
                         <Star key={i} className="h-3.5 w-3.5 fill-current" />
                       ))}
                     </div>
@@ -344,7 +342,7 @@ export function MinimalBoutiqueTemplate({ store, products }: StoreTemplateProps)
                       &ldquo;{rev.comment}&rdquo;
                     </p>
                     <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-slate-900">
-                      {rev.name} — {rev.city}
+                      {rev.reviewer_name} — {rev.product_title}
                     </p>
                   </div>
                 ))}

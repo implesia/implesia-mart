@@ -16,17 +16,17 @@ import { mediaUrl } from "@/lib/mart-api/media-url";
 import type { PublicStoreProduct } from "@/lib/mart-api/public-stores";
 
 import { useStoreCart } from "../store-cart-context";
+import { StoreProductImage } from "../store-product-image";
 import { trackStoreAddToCart } from "../store-tracking";
 import {
   discountPercent,
   orderedEnabledSections,
-  STORE_REVIEWS,
   STORE_TRUST_BADGES,
   uniqueCategories,
   type StoreTemplateProps,
 } from "./shared";
 
-export function FlashDealTemplate({ store, products }: StoreTemplateProps) {
+export function FlashDealTemplate({ store, products, reviews = [] }: StoreTemplateProps) {
   const router = useRouter();
   const { addItem, itemCount, subtotal } = useStoreCart();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
@@ -73,7 +73,6 @@ export function FlashDealTemplate({ store, products }: StoreTemplateProps) {
   }
 
   function renderDealCard(product: PublicStoreProduct) {
-    const img = mediaUrl(product.image_src);
     const pct = discountPercent(product.selling_price, product.compare_at_price);
     const savings =
       product.compare_at_price && product.compare_at_price > product.selling_price
@@ -89,14 +88,12 @@ export function FlashDealTemplate({ store, products }: StoreTemplateProps) {
           href={`/s/${store.slug}/products/${product.slug}`}
           className="relative aspect-square overflow-hidden bg-slate-100"
         >
-          {img ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={img}
-              alt={product.title}
-              className="h-full w-full object-cover"
-            />
-          ) : null}
+          <StoreProductImage
+            src={product.image_src}
+            media={product.media}
+            alt={product.title}
+            className="h-full w-full object-cover"
+          />
           {pct ? (
             <span
               className="absolute top-2.5 left-2.5 inline-flex items-center gap-1 rounded-full px-2.5 py-1 text-[11px] font-black uppercase text-white shadow-sm"
@@ -368,19 +365,20 @@ export function FlashDealTemplate({ store, products }: StoreTemplateProps) {
         }
 
         if (section.type === "reviews") {
+          if (!reviews || reviews.length === 0) return null;
           return (
             <section key={section.id} className="mx-auto max-w-6xl px-4 sm:px-6">
               <h2 className="mb-4 text-xl font-black uppercase tracking-tight text-slate-900">
-                {section.title || "Verified Buyer Reviews"}
+                {section.title || "কাস্টমার রিভিউ"}
               </h2>
               <div className="grid gap-3.5 md:grid-cols-3">
-                {STORE_REVIEWS.map((rev) => (
+                {reviews.slice(0, 6).map((rev) => (
                   <div
-                    key={rev.name}
+                    key={rev.id}
                     className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs"
                   >
                     <div className="flex gap-0.5 text-amber-500">
-                      {Array.from({ length: rev.rating }).map((_, i) => (
+                      {Array.from({ length: Math.max(1, Math.min(5, rev.rating)) }).map((_, i) => (
                         <Star key={i} className="h-3.5 w-3.5 fill-current" />
                       ))}
                     </div>
@@ -388,7 +386,7 @@ export function FlashDealTemplate({ store, products }: StoreTemplateProps) {
                       &ldquo;{rev.comment}&rdquo;
                     </p>
                     <p className="mt-2.5 text-xs font-extrabold text-slate-900">
-                      {rev.name} · {rev.city}
+                      {rev.reviewer_name} · {rev.product_title}
                     </p>
                   </div>
                 ))}

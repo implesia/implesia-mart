@@ -2,6 +2,7 @@
 
 import type {
   PublicStoreProduct,
+  PublicStoreReviewItem,
   PublicStoreSectionConfig,
   PublicStorefront,
 } from "@/lib/mart-api/public-stores";
@@ -9,7 +10,16 @@ import type {
 export type StoreTemplateProps = {
   store: PublicStorefront;
   products: PublicStoreProduct[];
+  reviews?: PublicStoreReviewItem[];
 };
+
+export function formatBdt(amount: number): string {
+  return `৳${Math.round(amount).toLocaleString("en-US")}`;
+}
+
+export function extractCategories(products: PublicStoreProduct[]) {
+  return uniqueCategories(products);
+}
 
 export function orderedEnabledSections(
   sections: PublicStoreSectionConfig[] | undefined,
@@ -78,29 +88,9 @@ export function uniqueCategories(
 }
 
 export const STORE_TRUST_BADGES = [
-  { title: "Cash on Delivery", subtitle: "Pay only after receiving your parcel" },
-  { title: "Fast Delivery", subtitle: "Nationwide shipping across Bangladesh" },
-  { title: "Quality Checked", subtitle: "Inspected before dispatch" },
-  { title: "Easy Support", subtitle: "Direct phone & WhatsApp assistance" },
+  { title: "ক্যাশ অন ডেলিভারি", subtitle: "পণ্য হাতে পেয়ে টাকা পরিশোধ করুন" },
+  { title: "দ্রুত হোম ডেলিভারি", subtitle: "সারা বাংলাদেশে নিরাপদ ডেলিভারি" },
+  { title: "মান যাচাইকৃত পণ্য", subtitle: "পাঠানোর আগে কোয়ালিটি চেক করা হয়" },
+  { title: "সহজ সাপোর্ট", subtitle: "ফোন ও হোয়াটসঅ্যাপে সরাসরি সহায়তা" },
 ] as const;
 
-export const STORE_REVIEWS = [
-  {
-    name: "Tanvir Ahmed",
-    city: "Dhaka",
-    rating: 5,
-    comment: "Received the parcel right on time. Product quality matches the photos!",
-  },
-  {
-    name: "Nusrat Jahan",
-    city: "Chattogram",
-    rating: 5,
-    comment: "Smooth Cash on Delivery experience and super responsive WhatsApp support.",
-  },
-  {
-    name: "Rafiqul Islam",
-    city: "Sylhet",
-    rating: 5,
-    comment: "Well-packed and genuine product. Will definitely order again.",
-  },
-] as const;

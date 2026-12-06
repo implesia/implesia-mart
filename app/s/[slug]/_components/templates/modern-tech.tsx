@@ -18,17 +18,17 @@ import { mediaUrl } from "@/lib/mart-api/media-url";
 import type { PublicStoreProduct } from "@/lib/mart-api/public-stores";
 
 import { useStoreCart } from "../store-cart-context";
+import { StoreProductImage } from "../store-product-image";
 import { trackStoreAddToCart } from "../store-tracking";
 import {
   discountPercent,
   orderedEnabledSections,
-  STORE_REVIEWS,
   STORE_TRUST_BADGES,
   uniqueCategories,
   type StoreTemplateProps,
 } from "./shared";
 
-export function ModernTechTemplate({ store, products }: StoreTemplateProps) {
+export function ModernTechTemplate({ store, products, reviews = [] }: StoreTemplateProps) {
   const router = useRouter();
   const { addItem } = useStoreCart();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
@@ -80,7 +80,6 @@ export function ModernTechTemplate({ store, products }: StoreTemplateProps) {
   }
 
   function renderCard(product: PublicStoreProduct) {
-    const img = mediaUrl(product.image_src);
     const pct = discountPercent(product.selling_price, product.compare_at_price);
     return (
       <article
@@ -91,14 +90,12 @@ export function ModernTechTemplate({ store, products }: StoreTemplateProps) {
           href={`/s/${store.slug}/products/${product.slug}`}
           className="relative aspect-square overflow-hidden bg-slate-100"
         >
-          {img ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={img}
-              alt={product.title}
-              className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
-            />
-          ) : null}
+          <StoreProductImage
+            src={product.image_src}
+            media={product.media}
+            alt={product.title}
+            className="h-full w-full object-cover transition duration-300 group-hover:scale-105"
+          />
           {pct && (
             <span
               className="absolute top-2.5 left-2.5 rounded-md px-2 py-0.5 text-[11px] font-extrabold text-white shadow-xs"
@@ -411,26 +408,27 @@ export function ModernTechTemplate({ store, products }: StoreTemplateProps) {
         }
 
         if (section.type === "reviews") {
+          if (!reviews || reviews.length === 0) return null;
           return (
             <section key={section.id} className="mx-auto max-w-6xl px-4 sm:px-6">
               <h2 className="mb-5 text-xl font-black text-slate-900">
-                {section.title || "What Our Customers Say"}
+                {section.title || "কাস্টমারদের মতামত"}
               </h2>
               <div className="grid gap-4 md:grid-cols-3">
-                {STORE_REVIEWS.map((rev) => (
+                {reviews.slice(0, 6).map((rev) => (
                   <div
-                    key={rev.name}
+                    key={rev.id}
                     className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
                   >
                     <div className="flex items-center gap-0.5 text-amber-500">
-                      {Array.from({ length: rev.rating }).map((_, i) => (
+                      {Array.from({ length: Math.max(1, Math.min(5, rev.rating)) }).map((_, i) => (
                         <Star key={i} className="h-3.5 w-3.5 fill-current" />
                       ))}
                     </div>
                     <p className="mt-3 text-sm text-slate-700">&ldquo;{rev.comment}&rdquo;</p>
                     <p className="mt-3 text-xs font-bold text-slate-900">
-                      {rev.name}{" "}
-                      <span className="font-normal text-slate-400">· {rev.city}</span>
+                      {rev.reviewer_name}{" "}
+                      <span className="font-normal text-slate-400">· {rev.product_title}</span>
                     </p>
                   </div>
                 ))}

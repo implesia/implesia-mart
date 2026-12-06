@@ -161,6 +161,31 @@ export type PublicStoreProduct = {
   image_src: string;
   media: PublicStoreMediaItem[];
   variants: PublicStoreVariant[];
+  highlights?: string[];
+  specs?: Array<{ label: string; value: string }>;
+  faqs?: Array<{ question: string; answer: string }>;
+  is_verified?: boolean;
+  verified_label?: string | null;
+  warranty_summary?: string | null;
+};
+
+export type PublicStoreReviewItem = {
+  id: string;
+  product_id: string;
+  product_slug: string;
+  product_title: string;
+  reviewer_name: string;
+  rating: number;
+  headline: string;
+  comment: string;
+  is_verified_purchase: boolean;
+  created_at: string;
+};
+
+export type PublicStoreReviewListResponse = {
+  items: PublicStoreReviewItem[];
+  total: number;
+  average_rating: number;
 };
 
 export type PublicStoreProductListResponse = {
@@ -479,5 +504,43 @@ export async function capturePublicIncompleteCheckout(
     });
   } catch {
     /* intentionally silent — never disrupt checkout UX */
+  }
+}
+
+export async function getPublicStoreReviews(
+  slug: string,
+  options?: { productSlug?: string; limit?: number },
+): Promise<PublicStoreReviewListResponse> {
+  try {
+    const encoded = encodeURIComponent(slug.trim().toLowerCase());
+    const qs = new URLSearchParams();
+    if (options?.productSlug) qs.set("product_slug", options.productSlug);
+    if (options?.limit) qs.set("limit", String(options.limit));
+    const suffix = qs.toString() ? `?${qs.toString()}` : "";
+    const response = await publicFetch(
+      `/api/v1/public/stores/${encoded}/reviews${suffix}`,
+      { cache: "no-store" },
+    );
+    if (!response.ok) return { items: [], total: 0, average_rating: 0 };
+    return (await response.json()) as PublicStoreReviewListResponse;
+  } catch {
+    return { items: [], total: 0, average_rating: 0 };
+  }
+}
+
+export async function getPublicStoreDraftPreview(
+  slug: string,
+  token: string,
+): Promise<PublicStorefront | null> {
+  try {
+    const encoded = encodeURIComponent(slug.trim().toLowerCase());
+    const response = await publicFetch(
+      `/api/v1/public/stores/${encoded}/draft-preview?token=${encodeURIComponent(token)}`,
+      { cache: "no-store" },
+    );
+    if (!response.ok) return null;
+    return (await response.json()) as PublicStorefront;
+  } catch {
+    return null;
   }
 }

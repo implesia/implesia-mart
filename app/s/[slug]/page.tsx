@@ -3,8 +3,10 @@ import { notFound, permanentRedirect } from "next/navigation";
 import {
   getPublicStorefrontResult,
   getPublicStoreProducts,
+  getPublicStoreReviews,
 } from "@/lib/mart-api/public-stores";
 
+import { StorefrontSectionRenderer } from "./_components/section-renderer";
 import { StoreErrorView } from "./_components/store-error-view";
 import { FlashDealTemplate } from "./_components/templates/flash-deal";
 import { MinimalBoutiqueTemplate } from "./_components/templates/minimal-boutique";
@@ -31,15 +33,48 @@ export default async function DropshipperStoreHomePage({
   }
 
   const store = storeResult.store;
-  const productList = await getPublicStoreProducts(store.slug, { page: 1, pageSize: 60 });
+  const [productList, reviewsRes] = await Promise.all([
+    getPublicStoreProducts(store.slug, { page: 1, pageSize: 60 }),
+    getPublicStoreReviews(store.slug, { limit: 12 }),
+  ]);
+
+  if (store.published_version) {
+    return (
+      <StorefrontSectionRenderer
+        store={store}
+        version={store.published_version}
+        products={productList.items}
+        reviews={reviewsRes.items}
+        pageKey="home"
+      />
+    );
+  }
 
   if (store.template_id === "minimal_boutique") {
-    return <MinimalBoutiqueTemplate store={store} products={productList.items} />;
+    return (
+      <MinimalBoutiqueTemplate
+        store={store}
+        products={productList.items}
+        reviews={reviewsRes.items}
+      />
+    );
   }
 
   if (store.template_id === "flash_deal") {
-    return <FlashDealTemplate store={store} products={productList.items} />;
+    return (
+      <FlashDealTemplate
+        store={store}
+        products={productList.items}
+        reviews={reviewsRes.items}
+      />
+    );
   }
 
-  return <ModernTechTemplate store={store} products={productList.items} />;
+  return (
+    <ModernTechTemplate
+      store={store}
+      products={productList.items}
+      reviews={reviewsRes.items}
+    />
+  );
 }

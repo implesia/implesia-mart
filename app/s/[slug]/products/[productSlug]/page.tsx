@@ -5,6 +5,8 @@ import { mediaUrl } from "@/lib/mart-api/media-url";
 import {
   getPublicStorefrontResult,
   getPublicStoreProduct,
+  getPublicStoreProducts,
+  getPublicStoreReviews,
 } from "@/lib/mart-api/public-stores";
 import { absoluteUrl, trimDescription } from "@/lib/seo";
 
@@ -87,10 +89,17 @@ export default async function DropshipperStoreProductPage({
   }
 
   const store = storeResult.store;
-  const product = await getPublicStoreProduct(store.slug, productSlug);
+  const [product, allProductsRes, reviewsRes] = await Promise.all([
+    getPublicStoreProduct(store.slug, productSlug),
+    getPublicStoreProducts(store.slug, { page: 1, pageSize: 12 }),
+    getPublicStoreReviews(store.slug, { productSlug, limit: 12 }),
+  ]);
   if (!product) {
     notFound();
   }
+  const relatedProducts = allProductsRes.items
+    .filter((p) => p.product_id !== product.product_id)
+    .slice(0, 4);
 
   const shopName = store.brand_config.shop_name || store.slug;
   const image = product.image_src ? mediaUrl(product.image_src) : undefined;
@@ -129,7 +138,11 @@ export default async function DropshipperStoreProductPage({
           __html: JSON.stringify(productJsonLd).replace(/</g, "\\u003c"),
         }}
       />
-      <StoreProductDetail product={product} />
+      <StoreProductDetail
+        product={product}
+        relatedProducts={relatedProducts}
+        reviews={reviewsRes.items}
+      />
     </>
   );
 }

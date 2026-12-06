@@ -21,8 +21,9 @@ import {
   writeStoreCart,
   type StoreCartItem,
 } from "@/lib/dropshipper-storefront/theme";
-import { mediaUrl } from "@/lib/mart-api/media-url";
 import type { PublicStorefront } from "@/lib/mart-api/public-stores";
+
+import { StoreProductImage } from "./store-product-image";
 
 type StoreCartContextValue = {
   store: PublicStorefront;
@@ -213,23 +214,18 @@ function StoreCartDrawer() {
             </div>
           ) : (
             <ul className="space-y-3">
-              {items.map((item) => {
-                const img = mediaUrl(item.imageSrc);
-                return (
-                  <li
-                    key={`${item.productId}::${item.variantId ?? "base"}`}
-                    className="flex gap-3 rounded-xl border border-slate-200 p-3"
-                  >
-                    <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100">
-                      {img ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img
-                          src={img}
-                          alt={item.title}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : null}
-                    </div>
+              {items.map((item) => (
+                <li
+                  key={`${item.productId}::${item.variantId ?? "base"}`}
+                  className="flex gap-3 rounded-xl border border-slate-200 p-3"
+                >
+                  <div className="h-16 w-16 shrink-0 overflow-hidden rounded-lg bg-slate-100">
+                    <StoreProductImage
+                      src={item.imageSrc}
+                      alt={item.title}
+                      className="h-full w-full object-cover"
+                    />
+                  </div>
                     <div className="min-w-0 flex-1">
                       <Link
                         href={`/s/${store.slug}/products/${item.slug}`}
@@ -284,8 +280,7 @@ function StoreCartDrawer() {
                       </div>
                     </div>
                   </li>
-                );
-              })}
+              ))}
             </ul>
           )}
         </div>

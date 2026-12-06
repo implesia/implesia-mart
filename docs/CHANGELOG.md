@@ -2,6 +2,14 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 7 (Template Phase 2) — Schema-Driven Storefront Renderer, PDP Redesign, Grey-Image & Fake-Review Fixes (2026-12-06). Branch `feat/mp07-render-pdp` (chained from `feat/mp06-engine`).**
+  - Created `StorefrontSectionRenderer` + `StoreProductCard` (`app/s/[slug]/_components/section-renderer.tsx`) rendering `/s/[slug]` from `store.published_version` with seamless legacy fallback, growth-feature slots (`is_verified`, `warranty_summary`), and zero fake reviews.
+  - Fixed grey product boxes across storefront cards, PDP, related products, and cart drawer via `StoreProductImage` (`app/s/[slug]/_components/store-product-image.tsx`) and relative-path normalization in `lib/mart-api/media-url.ts`.
+  - Removed hardcoded fake reviews (`Tanvir`/`Nusrat`/`Rafiqul`) from `shared.tsx`, all 3 legacy templates, and `landing-funnel-view.tsx`; wired real approved reviews from `GET /api/v1/public/stores/{slug}/reviews` (auto-hidden when empty).
+  - Redesigned storefront PDP (`store-product-detail.tsx`) with tap-to-zoom gallery, save % badge, variants, quantity, live district delivery quote, highlights, specs table, Overview/Specs/FAQ/Reviews tabs (hiding empty tabs), related products, sticky mobile buy bar, and `"Ask on WhatsApp"`.
+  - Added signed expiring draft preview support (`?token=...`) on `/preview/store/[slug]` and single-source-of-truth `buildStoreBaseUrl` (`lib/dropshipper-storefront/base-url.ts`).
+  - Files touched: `lib/mart-api/media-url.ts`, `lib/mart-api/public-stores.ts`, `lib/dropshipper-storefront/base-url.ts`, `app/s/[slug]/_components/store-product-image.tsx`, `app/s/[slug]/_components/section-renderer.tsx`, `app/s/[slug]/_components/store-cart-context.tsx`, `app/s/[slug]/_components/templates/*`, `app/s/[slug]/lp/[productSlug]/_components/landing-funnel-view.tsx`, `app/s/[slug]/page.tsx`, `app/s/[slug]/products/[productSlug]/page.tsx`, `app/s/[slug]/products/[productSlug]/_components/store-product-detail.tsx`, `app/preview/store/[slug]/page.tsx`, `tests/mp07-render-pdp.test.ts`, `docs/CHANGELOG.md`.
+
 - **Phase 6 (Template Phase 1) — Shared Storefront Section Engine Types & Registry Skeleton (2026-12-06). Branch `feat/mp06-engine`.**
   - Added shared TypeScript types (`lib/storefront-engine/types.ts`) and 23-section v1 registry skeleton (`lib/storefront-engine/registry.ts`) mirroring backend `SECTION_REGISTRY` and `StyleTokens` (no UI changes yet).
   - Extended `PublicStorefront` (`lib/mart-api/public-stores.ts`) with optional `published_version?: PublicStoreVersion | null`.

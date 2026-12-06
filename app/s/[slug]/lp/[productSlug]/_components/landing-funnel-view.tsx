@@ -52,7 +52,6 @@ import {
 } from "../../../_components/store-tracking";
 import { StoreTurnstile } from "../../../_components/store-turnstile";
 import {
-  STORE_REVIEWS,
   STORE_TRUST_BADGES,
   discountPercent,
 } from "../../../_components/templates/shared";
@@ -566,33 +565,6 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
             </div>
           </section>
         ) : null}
-
-        {/* Social Proof Reviews */}
-        <section className="space-y-4">
-          <h2 className="text-center text-lg font-black text-slate-950">
-            What Our Customers Say
-          </h2>
-          <div className="grid gap-4 sm:grid-cols-3">
-            {STORE_REVIEWS.map((r) => (
-              <div
-                key={r.name}
-                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs"
-              >
-                <div className="flex items-center gap-0.5 text-amber-400">
-                  {Array.from({ length: r.rating }).map((_, idx) => (
-                    <Star key={idx} className="h-3.5 w-3.5 fill-current" />
-                  ))}
-                </div>
-                <p className="mt-2 text-xs leading-relaxed text-slate-600">
-                  &ldquo;{r.comment}&rdquo;
-                </p>
-                <p className="mt-2.5 text-xs font-bold text-slate-900">
-                  {r.name} · <span className="font-normal text-slate-500">{r.city}</span>
-                </p>
-              </div>
-            ))}
-          </div>
-        </section>
 
         {/* Embedded Direct COD Order Form */}
         <section
