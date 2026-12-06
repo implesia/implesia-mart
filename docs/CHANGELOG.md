@@ -2,6 +2,12 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 9 (F4) — Verified Badge, Product Warranty Terms & Warranty Claims UI (2026-12-06). Branch `feat/gf-f4-verified-warranty` (chained from `feat/gf-f3b-order-tracking`).**
+  - Added `"warranty-claims"` to `DROPSHIPPER_BFF_PREFIXES` (`lib/dropshipper/bff-allowlist.ts`) and created `lib/mart-api/warranty.ts` client helpers for storefront, partner, and admin warranty endpoints.
+  - Created storefront warranty claim status page `/s/[slug]/warranty-claim` (`page.tsx` + `store-warranty-claim-view.tsx`, `noindex`, Bangla-first, zero Implesia branding, store theme tokens).
+  - Created partner Warranty Claims inbox `/dropshipper/warranty-claims/page.tsx` (partner-scoped, add note & forward to Implesia) and admin Warranty Claims queue + supplier-free claim-rate report `/admin/orders/warranty-claims/page.tsx`.
+  - Files touched: `lib/dropshipper/bff-allowlist.ts`, `lib/mart-api/warranty.ts`, `app/s/[slug]/warranty-claim/page.tsx`, `app/s/[slug]/warranty-claim/_components/store-warranty-claim-view.tsx`, `app/dropshipper/warranty-claims/page.tsx`, `app/admin/orders/warranty-claims/page.tsx`, `tests/mp09-verified-warranty.test.ts`, `docs/CHANGELOG.md`.
+
 - **Phase 8 (F3B) — Customer Order-Tracking Page on Partner Store Theme (2026-12-06). Branch `feat/gf-f3b-order-tracking` (chained from `feat/mp07-render-pdp`).**
   - Added `lookupPublicStoreOrderTracking` (`lib/mart-api/public-stores.ts`) and `getDropshipOrderTrackingLink` (`lib/mart-api/dropshipper.ts`).
   - Upgraded `/s/[slug]/order-status` (`page.tsx` + `store-order-status-view.tsx`) to support signed `?token=...` auto-lookup and `order_number + phone` lookup inside the store theme with Bangla + English status timeline, Asia/Dhaka timestamps, items & totals, delivery/courier summary, `noindex`, and zero Implesia branding (optional subtle `"Powered by"` controlled by `show_powered_by`).
