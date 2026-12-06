@@ -1220,6 +1220,9 @@ export async function getDropshipOrderTrackingLink(
     trackingUrl: String(raw.tracking_url ?? ""),
     messageBn: String(raw.message_bn ?? ""),
     whatsappUrl: String(raw.whatsapp_url ?? ""),
+  };
+}
+
 export async function getDropshipperPrintData(
   ids: string[],
 ): Promise<{ orders: import("@/lib/admin/print-sheet").PrintOrder[]; missing: string[] }> {

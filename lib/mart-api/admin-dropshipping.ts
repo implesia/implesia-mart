@@ -485,6 +485,7 @@ export async function updateAdminDropshippingSettings(
   }
   if (patch.riskCacheRetentionHours !== undefined) {
     payload.risk_cache_retention_hours = patch.riskCacheRetentionHours;
+  }
   if (patch.payoutWeekdays !== undefined) {
     payload.payout_weekdays = patch.payoutWeekdays;
   }
