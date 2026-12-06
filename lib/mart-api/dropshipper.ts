@@ -1112,3 +1112,24 @@ export async function updatePartnerNotificationPreferences(
   });
   return mapPartnerNotificationPrefs(raw);
 }
+
+export type PartnerOrderTrackingLink = {
+  orderNumber: string;
+  trackingUrl: string;
+  messageBn: string;
+  whatsappUrl: string;
+};
+
+export async function getDropshipOrderTrackingLink(
+  orderNumber: string,
+): Promise<PartnerOrderTrackingLink> {
+  const raw = await bffJson<Record<string, unknown>>(
+    `orders/${encodeURIComponent(orderNumber)}/tracking-link`,
+  );
+  return {
+    orderNumber: String(raw.order_number ?? orderNumber),
+    trackingUrl: String(raw.tracking_url ?? ""),
+    messageBn: String(raw.message_bn ?? ""),
+    whatsappUrl: String(raw.whatsapp_url ?? ""),
+  };
+}

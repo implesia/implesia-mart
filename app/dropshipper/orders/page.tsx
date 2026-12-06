@@ -10,11 +10,13 @@ import {
   checkDropshipBuyerFraud,
   getDropshipOrderDetail,
   getDropshipOrderTracking,
+  getDropshipOrderTrackingLink,
   listDropshipOrders,
   type DropshipOrderDetail,
   type DropshipOrderSummary,
   type DropshipOrderTracking,
   type DropshipperFraudCheckResult,
+  type PartnerOrderTrackingLink,
 } from "@/lib/mart-api/dropshipper";
 import {
   sendOrderToImplesia,
@@ -109,6 +111,7 @@ function MyOrdersContent() {
   const [fraudLoading, setFraudLoading] = useState<string | null>(null);
 
   const [trackingModal, setTrackingModal] = useState<DropshipOrderTracking | null>(null);
+  const [shareLinkModal, setShareLinkModal] = useState<PartnerOrderTrackingLink | null>(null);
   const [invoiceModal, setInvoiceModal] = useState<DropshipOrderDetail | null>(null);
   const [modalLoading, setModalLoading] = useState(false);
 
@@ -265,6 +268,19 @@ function MyOrdersContent() {
       setInvoiceModal(detail);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to load invoice preview.");
+    } finally {
+      setModalLoading(false);
+    }
+  }
+
+  async function openShareTrackingLink(orderNumber: string) {
+    setModalLoading(true);
+    setError("");
+    try {
+      const link = await getDropshipOrderTrackingLink(orderNumber);
+      setShareLinkModal(link);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Failed to generate tracking link.");
     } finally {
       setModalLoading(false);
     }
@@ -602,6 +618,15 @@ function MyOrdersContent() {
                           <button
                             type="button"
                             disabled={modalLoading}
+                            onClick={() => void openShareTrackingLink(order.number)}
+                            className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1 text-xs font-semibold text-emerald-800 hover:bg-emerald-100"
+                          >
+                            <MaterialIcon name="share" className="text-[13px]" />
+                            {tx("Send Tracking Link")}
+                          </button>
+                          <button
+                            type="button"
+                            disabled={modalLoading}
                             onClick={() => void openInvoice(order.number)}
                             className="rounded-lg border border-[#2bc0b5]/50 bg-[#d6f7f5]/50 px-2.5 py-1 text-xs font-semibold text-[#0b5e56] hover:bg-[#d6f7f5]"
                           >
@@ -784,6 +809,71 @@ function MyOrdersContent() {
               >
                 {tx("Close Preview")}
               </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {shareLinkModal ? (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4"
+          onClick={() => setShareLinkModal(null)}
+        >
+          <div
+            className="w-full max-w-lg space-y-4 rounded-2xl bg-white p-5 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <div>
+                <h2 className="text-base font-bold text-slate-900">
+                  {tx("Send Tracking Link")} · #{shareLinkModal.orderNumber}
+                </h2>
+                <p className="text-xs text-slate-500">
+                  {tx("Share this branded tracking link with your customer via WhatsApp or copy the Bangla message.")}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShareLinkModal(null)}
+                className="rounded-lg p-1 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+              >
+                <MaterialIcon name="close" className="text-[18px]" />
+              </button>
+            </div>
+
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+                {tx("Bangla Message")}
+              </label>
+              <textarea
+                readOnly
+                rows={4}
+                value={shareLinkModal.messageBn}
+                className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-xs text-slate-800 outline-none"
+              />
+            </div>
+
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  void navigator.clipboard?.writeText(shareLinkModal.messageBn);
+                  setActionMsg(tx("Tracking message copied to clipboard!"));
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                <MaterialIcon name="content_copy" className="text-[15px]" />
+                {tx("Copy Message")}
+              </button>
+              <a
+                href={shareLinkModal.whatsappUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-700"
+              >
+                <MaterialIcon name="chat" className="text-[15px]" />
+                {tx("Open WhatsApp")}
+              </a>
             </div>
           </div>
         </div>

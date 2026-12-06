@@ -544,3 +544,65 @@ export async function getPublicStoreDraftPreview(
     return null;
   }
 }
+
+export type PublicStoreTrackingStep = {
+  key: string;
+  label_bn: string;
+  label_en: string;
+  completed: boolean;
+  current: boolean;
+  timestamp_dhaka: string | null;
+};
+
+export type PublicStoreOrderTrackingItem = {
+  title: string;
+  variant_label: string;
+  quantity: number;
+  unit_price: number;
+  line_total: number;
+};
+
+export type PublicStoreOrderTrackingResponse = {
+  order_number: string;
+  status_key: string;
+  status_label_bn: string;
+  status_label_en: string;
+  placed_at_dhaka: string;
+  items: PublicStoreOrderTrackingItem[];
+  subtotal: number;
+  shipping: number;
+  discount: number;
+  total: number;
+  delivery_summary: string;
+  courier_name: string | null;
+  tracking_code: string | null;
+  timeline: PublicStoreTrackingStep[];
+  shop_name: string;
+  shop_phone: string;
+  show_powered_by: boolean;
+};
+
+export async function lookupPublicStoreOrderTracking(
+  slug: string,
+  payload: { token?: string; order_number?: string; phone?: string },
+): Promise<PublicStoreOrderTrackingResponse> {
+  const encoded = encodeURIComponent(slug.trim().toLowerCase());
+  const response = await publicFetch(
+    `/api/v1/public/stores/${encoded}/order-tracking`,
+    {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      cache: "no-store",
+      body: JSON.stringify(payload),
+    },
+  );
+  if (!response.ok) {
+    throw new MartApiError(
+      await readApiError(
+        response,
+        "অর্ডারটি খুঁজে পাওয়া যায়নি। অর্ডার নম্বর এবং ফোন নম্বর সঠিকভাবে দিন।",
+      ),
+    );
+  }
+  return (await response.json()) as PublicStoreOrderTrackingResponse;
+}

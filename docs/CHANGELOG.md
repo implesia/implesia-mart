@@ -2,6 +2,12 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 8 (F3B) — Customer Order-Tracking Page on Partner Store Theme (2026-12-06). Branch `feat/gf-f3b-order-tracking` (chained from `feat/mp07-render-pdp`).**
+  - Added `lookupPublicStoreOrderTracking` (`lib/mart-api/public-stores.ts`) and `getDropshipOrderTrackingLink` (`lib/mart-api/dropshipper.ts`).
+  - Upgraded `/s/[slug]/order-status` (`page.tsx` + `store-order-status-view.tsx`) to support signed `?token=...` auto-lookup and `order_number + phone` lookup inside the store theme with Bangla + English status timeline, Asia/Dhaka timestamps, items & totals, delivery/courier summary, `noindex`, and zero Implesia branding (optional subtle `"Powered by"` controlled by `show_powered_by`).
+  - Added **"Send Tracking Link"** modal on partner orders (`app/dropshipper/orders/page.tsx`) with ready-to-copy Bangla message and WhatsApp `wa.me` share link.
+  - Files touched: `lib/mart-api/public-stores.ts`, `lib/mart-api/dropshipper.ts`, `app/s/[slug]/order-status/page.tsx`, `app/s/[slug]/order-status/_components/store-order-status-view.tsx`, `app/dropshipper/orders/page.tsx`, `tests/mp08-order-tracking.test.ts`, `docs/CHANGELOG.md`.
+
 - **Phase 7 (Template Phase 2) — Schema-Driven Storefront Renderer, PDP Redesign, Grey-Image & Fake-Review Fixes (2026-12-06). Branch `feat/mp07-render-pdp` (chained from `feat/mp06-engine`).**
   - Created `StorefrontSectionRenderer` + `StoreProductCard` (`app/s/[slug]/_components/section-renderer.tsx`) rendering `/s/[slug]` from `store.published_version` with seamless legacy fallback, growth-feature slots (`is_verified`, `warranty_summary`), and zero fake reviews.
   - Fixed grey product boxes across storefront cards, PDP, related products, and cart drawer via `StoreProductImage` (`app/s/[slug]/_components/store-product-image.tsx`) and relative-path normalization in `lib/mart-api/media-url.ts`.

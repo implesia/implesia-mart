@@ -21,6 +21,12 @@ export default async function DropshipperStoreOrderStatusPage({
     number: first(params.number),
     order: first(params.order),
   });
+  const initialToken = first(params.token).trim();
 
-  return <StoreOrderStatusView initialOrder={initialOrder} />;
+  return (
+    <StoreOrderStatusView
+      initialOrder={initialOrder}
+      initialToken={initialToken}
+    />
+  );
 }
