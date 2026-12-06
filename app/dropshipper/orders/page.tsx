@@ -350,6 +350,34 @@ function MyOrdersContent() {
         >
           {tx("Change in Shop Settings")}
         </Link>
+        {filteredItems.length > 0 ? (
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              href={`/dropshipper/orders/print?ids=${encodeURIComponent(
+                filteredItems
+                  .slice(0, 50)
+                  .map((o) => o.id)
+                  .join(","),
+              )}&kind=invoice&layout=a4`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <MaterialIcon name="print" className="text-[15px]" />
+              {tx("Bulk Print Invoices")}
+            </Link>
+            <Link
+              href={`/dropshipper/orders/print?ids=${encodeURIComponent(
+                filteredItems
+                  .slice(0, 50)
+                  .map((o) => o.id)
+                  .join(","),
+              )}&kind=packing_slip&layout=a4`}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+            >
+              <MaterialIcon name="inventory_2" className="text-[15px]" />
+              {tx("Bulk Packing Slips")}
+            </Link>
+          </div>
+        ) : null}
       </div>
 
       {createdBanner ? (
@@ -805,7 +833,25 @@ function MyOrdersContent() {
               </div>
             </div>
 
-            <div className="flex justify-end pt-2">
+            <div className="flex flex-wrap items-center justify-end gap-2 pt-2">
+              <Link
+                href={`/dropshipper/orders/print?ids=${encodeURIComponent(invoiceModal.id)}&kind=invoice&layout=a4`}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                {tx("Print / PDF (A4)")}
+              </Link>
+              <Link
+                href={`/dropshipper/orders/print?ids=${encodeURIComponent(invoiceModal.id)}&kind=invoice&layout=thermal80`}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                {tx("80mm Thermal")}
+              </Link>
+              <Link
+                href={`/dropshipper/orders/print?ids=${encodeURIComponent(invoiceModal.id)}&kind=packing_slip&layout=a4`}
+                className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+              >
+                {tx("Packing Slip")}
+              </Link>
               <button
                 type="button"
                 onClick={() => setInvoiceModal(null)}

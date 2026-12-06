@@ -23,8 +23,15 @@ export type OfflinePaymentMethod = (typeof OFFLINE_PAYMENT_METHODS)[number];
 export const PAYMENT_STATUSES = ["unpaid", "partial", "paid"] as const;
 export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 
-export const PRINT_KINDS = ["invoice", "label", "both"] as const;
+export const PRINT_KINDS = ["invoice", "packing_slip", "label", "both"] as const;
 export type PrintKind = (typeof PRINT_KINDS)[number];
+
+export const PRINT_LAYOUTS = ["a4", "thermal80"] as const;
+export type PrintLayout = (typeof PRINT_LAYOUTS)[number];
+
+export function isPrintLayout(value: unknown): value is PrintLayout {
+  return typeof value === "string" && (PRINT_LAYOUTS as readonly string[]).includes(value);
+}
 
 export const CALL_STATUS_LABEL: Record<CallStatus, string> = {
   not_called: "Not called",
@@ -94,7 +101,7 @@ export function isPaymentStatus(value: unknown): value is PaymentStatus {
 }
 
 export function isPrintKind(value: unknown): value is PrintKind {
-  return value === "invoice" || value === "label" || value === "both";
+  return typeof value === "string" && (PRINT_KINDS as readonly string[]).includes(value);
 }
 
 /** Server `next_statuses` when the API sent the list. Otherwise the local map. */

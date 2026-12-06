@@ -54,6 +54,12 @@ Code: `lib/mart-api/dropshipper.ts`, `lib/mart-api/admin-dropshipping.ts`, `app/
 
 - `/dropshipper/wallet` displays fixed payout schedule details (next payout date, Asia/Dhaka cutoff, effective per-plan minimum, no instant payout promise), plain-Bangla cancel/return rules, entry-type ledger filter, running balance, per-order profit breakdown modal, XLSX/PDF statement export, idempotent withdrawal requests (`Idempotency-Key`), and cancel-before-cutoff on pending requests.
 - `/admin/dropshipping/payouts` displays total partner liability, next payout run totals, overdue counts, per-run-date filter chips, and on-demand ledger reconciliation. Fixed payout weekdays, cutoff hour, holidays, and account-change cooldown are configured in `/admin/dropshipping/settings`.
+## Partner-Branded Invoice & Packing Slip (Phase 3 / F3A)
+
+Code: `app/admin/orders/_components/print-documents.tsx`, `app/admin/orders/_components/print-desk.tsx`, `app/dropshipper/orders/print/page.tsx`, `app/dropshipper/orders/page.tsx`, `lib/admin/download-print-pdf.ts`.
+
+- Both Admin Print Desk (`/admin/orders/print`) and Partner Print Desk (`/dropshipper/orders/print`) share `PrintDocuments` and `downloadPrintSheets`, supporting **Invoice** (with selling prices), **Packing Slip** (items & quantities only, no prices), **4×6 Parcel Label**, and both **A4 (210mm)** and **80mm Thermal** layouts.
+- Dropship orders automatically render with partner shop name, logo (text fallback when missing), helpline phone, optional address, and plan-gated `"Powered by Implesia"` footer (`hidePoweredBy`), with zero Implesia branding or internal wholesale/cost prices. Retail orders keep the existing Implesia invoice unchanged.
 ## Scheduler, Plan Expiry Hold & Nightly Summary (Phase 3B)
 
 Code: `app/admin/dropshipping/scheduler/page.tsx`, `app/dropshipper/_components/dropshipper-shell.tsx`, `app/s/[slug]/checkout/_components/store-checkout-view.tsx`, `lib/mart-api/admin-dropshipping.ts`.

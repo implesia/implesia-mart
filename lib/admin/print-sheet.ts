@@ -57,6 +57,10 @@ export type PrintOrder = {
   whiteLabelShopName?: string | null;
   whiteLabelShopPhone?: string | null;
   whiteLabelLogoUrl?: string | null;
+  whiteLabelShopAddress?: string | null;
+  whiteLabelStoreSlug?: string | null;
+  hidePoweredBy?: boolean;
+  trackingPageUrl?: string | null;
 };
 
 export function storefrontOrigin(siteUrl = SITE_URL) {
@@ -209,6 +213,19 @@ export function printOrderFromApi(body: Record<string, unknown>): PrintOrder {
     whiteLabelLogoUrl:
       typeof body.white_label_logo_url === "string" && body.white_label_logo_url.trim()
         ? body.white_label_logo_url.trim()
+        : null,
+    whiteLabelShopAddress:
+      typeof body.white_label_shop_address === "string" && body.white_label_shop_address.trim()
+        ? body.white_label_shop_address.trim()
+        : null,
+    whiteLabelStoreSlug:
+      typeof body.white_label_store_slug === "string" && body.white_label_store_slug.trim()
+        ? body.white_label_store_slug.trim()
+        : null,
+    hidePoweredBy: Boolean(body.hide_powered_by),
+    trackingPageUrl:
+      typeof body.tracking_page_url === "string" && body.tracking_page_url.trim()
+        ? body.tracking_page_url.trim()
         : null,
   };
 }
