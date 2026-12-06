@@ -2,6 +2,12 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 6 (Template Phase 1) — Shared Storefront Section Engine Types & Registry Skeleton (2026-12-06). Branch `feat/mp06-engine`.**
+  - Added shared TypeScript types (`lib/storefront-engine/types.ts`) and 23-section v1 registry skeleton (`lib/storefront-engine/registry.ts`) mirroring backend `SECTION_REGISTRY` and `StyleTokens` (no UI changes yet).
+  - Extended `PublicStorefront` (`lib/mart-api/public-stores.ts`) with optional `published_version?: PublicStoreVersion | null`.
+  - Files touched: `lib/storefront-engine/types.ts`, `lib/storefront-engine/registry.ts`, `lib/mart-api/public-stores.ts`, `tests/mp06-storefront-engine.test.ts`, `docs/CHANGELOG.md`, `docs/BUSINESS_LOGIC.md`.
+  - Backend (`implesia-mart-backend`): `feat/mp06-engine` (migration `0139_storefront_section_engine.py`, `store_templates`/`store_versions`/`store_pages`, `/api/v1/dropshipper/store/builder/*`, and `scripts/backfill_storefront_versions.py`).
+
 - **Fix dropshipper BFF allowlist for notification preferences and onboarding (2026-12-03).**
   - `GET`/`PATCH /api/dropshipper/notification-preferences` and `GET`/`POST /api/dropshipper/onboarding`, `/onboarding/dismiss`, `/onboarding/mark-shared` were rejected with 404 by `app/api/dropshipper/[...path]/route.ts` because those prefixes were missing from the allowlist. The partner notifications page and the dashboard checklist never reached the Mart API.
   - The allowlist now lives in `lib/dropshipper/bff-allowlist.ts` and includes `notification-preferences` and `onboarding`. Unknown prefixes and path traversal still return null (404).

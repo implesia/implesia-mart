@@ -33,6 +33,12 @@ Code: `app/admin/_components/dropshipping-badges-provider.tsx`, `app/admin/_conf
 - Staff with `dropshipping:read` permission see live pending queue badges on Dropshipping (total), Partners & KYC (applications + account changes), Plans & Subscriptions (plan payments), Payout Requests, and Wallet Top-Ups. Counts refresh every 60s and immediately on realtime `dropshipping.alert` events.
 - Partners manage per-category In-App and Web Push channels at `/dropshipper/notifications`. Money/Payouts and Account/Security alerts are locked ON (`locked: true`) and cannot be disabled. See backend `docs/BUSINESS_LOGIC.md` for the full notification matrix.
 - The dropshipper catch-all BFF forwards `notification-preferences` and `onboarding` (including dismiss and mark-shared). A prefix that is not on that allowlist is 404 and never reaches the Mart API.
+
+## Storefront Section Engine Types & Registry (Phase 6)
+
+Code: `lib/storefront-engine/types.ts`, `lib/storefront-engine/registry.ts`, `lib/mart-api/public-stores.ts`.
+
+- Frontend mirrors the backend's 23-type v1 `SECTION_REGISTRY` (14 general + 9 PDP) and `StyleTokens` schema. `PublicStorefront.published_version` is optional and `null` for legacy stores, keeping existing `/s/[slug]` rendering unchanged until Phase 7.
 ## Scheduler, Plan Expiry Hold & Nightly Summary (Phase 3B)
 
 Code: `app/admin/dropshipping/scheduler/page.tsx`, `app/dropshipper/_components/dropshipper-shell.tsx`, `app/s/[slug]/checkout/_components/store-checkout-view.tsx`, `lib/mart-api/admin-dropshipping.ts`.

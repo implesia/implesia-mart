@@ -1,0 +1,328 @@
+/**
+ * Frontend Section Registry skeleton mirroring `app/services/storefront_section_registry.py` (Phase 6).
+ * Single source of truth for allowed section types, variants, and page placement in the builder & renderer.
+ */
+
+import type {
+  SectionRegistrySpec,
+  SectionType,
+  StorePageType,
+  StyleTokens,
+} from "./types";
+
+const ALL_CONTENT_PAGES: readonly StorePageType[] = [
+  "home",
+  "products",
+  "about",
+  "contact",
+  "policy",
+  "custom",
+];
+const PDP_PAGES: readonly StorePageType[] = ["products"];
+
+export const DEFAULT_STYLE_TOKENS: StyleTokens = {
+  primary_color: "#0b5e56",
+  secondary_color: "#0f172a",
+  accent_color: "#f59e0b",
+  button_color: "#0b5e56",
+  button_text_color: "#ffffff",
+  header_bg: "#ffffff",
+  background_color: "#f8fafc",
+  font_heading: "hind_siliguri",
+  font_body: "hind_siliguri",
+  radius: "md",
+  density: "comfortable",
+  button_style: "solid",
+  card_style: "bordered",
+  header_style: "classic",
+};
+
+export const SECTION_REGISTRY: Record<SectionType, SectionRegistrySpec> = {
+  announcement_bar: {
+    type: "announcement_bar",
+    label_bn: "অ্যানাউন্সমেন্ট বার",
+    label_en: "Announcement Bar",
+    variants: ["default", "accent"],
+    allowed_pages: ALL_CONTENT_PAGES,
+    max_blocks: 3,
+    fields: [
+      { name: "text", kind: "text", max_length: 200, default: "সারা বাংলাদেশে ক্যাশ অন ডেলিভারি" },
+      { name: "link", kind: "link", default: { kind: "page_ref", value: "/" } },
+    ],
+  },
+  header: {
+    type: "header",
+    label_bn: "হেডার",
+    label_en: "Header",
+    variants: ["classic", "centered", "minimal"],
+    allowed_pages: ALL_CONTENT_PAGES,
+    max_blocks: 8,
+    fields: [
+      { name: "logo_url", kind: "image", max_length: 500, default: "" },
+      { name: "show_search", kind: "boolean", default: true },
+      { name: "show_cart", kind: "boolean", default: true },
+      { name: "sticky", kind: "boolean", default: true },
+    ],
+  },
+  hero: {
+    type: "hero",
+    label_bn: "হিরো ব্যানার",
+    label_en: "Hero Banner",
+    variants: ["split", "full_bleed", "slider"],
+    allowed_pages: ["home", "custom"],
+    max_blocks: 5,
+    fields: [
+      { name: "title", kind: "text", max_length: 160, default: "" },
+      { name: "subtitle", kind: "textarea", max_length: 400, default: "" },
+      { name: "cta_text", kind: "text", max_length: 60, default: "এখনই কিনুন" },
+      { name: "cta_link", kind: "link", default: { kind: "page_ref", value: "/products" } },
+      { name: "banner_image_url", kind: "image", max_length: 500, default: "" },
+      { name: "mobile_banner_url", kind: "image", max_length: 500, default: "" },
+    ],
+  },
+  trust_strip: {
+    type: "trust_strip",
+    label_bn: "ট্রাস্ট স্ট্রিপ",
+    label_en: "Trust Strip",
+    variants: ["default", "compact", "cards"],
+    allowed_pages: ["home", "about", "custom"],
+    max_blocks: 6,
+    fields: [{ name: "title", kind: "text", max_length: 120, default: "কেন আমাদের থেকে কিনবেন" }],
+  },
+  category_strip: {
+    type: "category_strip",
+    label_bn: "ক্যাটাগরি লিস্ট",
+    label_en: "Category Strip / Grid",
+    variants: ["strip", "grid"],
+    allowed_pages: ["home", "products", "custom"],
+    max_blocks: 12,
+    fields: [
+      { name: "title", kind: "text", max_length: 120, default: "ক্যাটাগরি অনুযায়ী দেখুন" },
+      { name: "subtitle", kind: "text", max_length: 200, default: "" },
+    ],
+  },
+  product_grid: {
+    type: "product_grid",
+    label_bn: "প্রোডাক্ট গ্রিড",
+    label_en: "Product Grid / Carousel",
+    variants: ["grid", "carousel"],
+    allowed_pages: ["home", "products", "custom"],
+    max_blocks: 0,
+    fields: [
+      { name: "title", kind: "text", max_length: 120, default: "জনপ্রিয় পণ্যসমূহ" },
+      { name: "subtitle", kind: "text", max_length: 200, default: "" },
+      {
+        name: "source",
+        kind: "select",
+        options: ["featured", "best_selling", "new", "by_category", "all"],
+        default: "featured",
+      },
+      { name: "category_slug", kind: "text", max_length: 80, default: "" },
+      { name: "limit", kind: "number", default: 8 },
+    ],
+  },
+  promo_banner: {
+    type: "promo_banner",
+    label_bn: "প্রোমো ব্যানার",
+    label_en: "Promo Banner",
+    variants: ["default", "split", "countdown"],
+    allowed_pages: ["home", "products", "custom"],
+    max_blocks: 0,
+    fields: [
+      { name: "title", kind: "text", max_length: 160, default: "বিশেষ অফার চলছে" },
+      { name: "subtitle", kind: "textarea", max_length: 300, default: "" },
+      { name: "image_url", kind: "image", max_length: 500, default: "" },
+      { name: "cta_text", kind: "text", max_length: 60, default: "অফার দেখুন" },
+      { name: "cta_link", kind: "link", default: { kind: "page_ref", value: "/products" } },
+    ],
+  },
+  image_with_text: {
+    type: "image_with_text",
+    label_bn: "ছবি ও টেক্সট",
+    label_en: "Image With Text",
+    variants: ["image_left", "image_right"],
+    allowed_pages: ["home", "about", "custom"],
+    max_blocks: 0,
+    fields: [
+      { name: "title", kind: "text", max_length: 160, default: "" },
+      { name: "body", kind: "rich_text", max_length: 12000, default: "" },
+      { name: "image_url", kind: "image", max_length: 500, default: "" },
+      { name: "cta_text", kind: "text", max_length: 60, default: "" },
+      { name: "cta_link", kind: "link", default: { kind: "page_ref", value: "/products" } },
+    ],
+  },
+  real_reviews: {
+    type: "real_reviews",
+    label_bn: "কাস্টমার রিভিউ",
+    label_en: "Verified Customer Reviews",
+    variants: ["grid", "carousel"],
+    allowed_pages: ["home", "about", "custom"],
+    max_blocks: 0,
+    fields: [
+      { name: "title", kind: "text", max_length: 120, default: "কাস্টমারদের মতামত" },
+      { name: "subtitle", kind: "text", max_length: 200, default: "" },
+      { name: "limit", kind: "number", default: 6 },
+    ],
+  },
+  faq: {
+    type: "faq",
+    label_bn: "সাধারণ প্রশ্নোত্তর",
+    label_en: "FAQ Accordion",
+    variants: ["default", "two_column"],
+    allowed_pages: ["home", "about", "contact", "policy", "custom"],
+    max_blocks: 20,
+    fields: [{ name: "title", kind: "text", max_length: 120, default: "সাধারণ প্রশ্নোত্তর" }],
+  },
+  rich_text: {
+    type: "rich_text",
+    label_bn: "রিচ টেক্সট",
+    label_en: "Rich Text",
+    variants: ["default", "narrow"],
+    allowed_pages: ALL_CONTENT_PAGES,
+    max_blocks: 0,
+    fields: [
+      { name: "title", kind: "text", max_length: 160, default: "" },
+      { name: "html", kind: "rich_text", max_length: 12000, default: "" },
+    ],
+  },
+  contact_info: {
+    type: "contact_info",
+    label_bn: "যোগাযোগের তথ্য ও ফর্ম",
+    label_en: "Contact Info & Form",
+    variants: ["default", "with_form"],
+    allowed_pages: ["contact", "about", "custom"],
+    max_blocks: 0,
+    fields: [
+      { name: "title", kind: "text", max_length: 120, default: "আমাদের সাথে যোগাযোগ করুন" },
+      { name: "phone", kind: "text", max_length: 32, default: "" },
+      { name: "whatsapp", kind: "text", max_length: 32, default: "" },
+      { name: "email", kind: "text", max_length: 120, default: "" },
+      { name: "address", kind: "textarea", max_length: 300, default: "" },
+      { name: "show_form", kind: "boolean", default: true },
+    ],
+  },
+  newsletter_whatsapp: {
+    type: "newsletter_whatsapp",
+    label_bn: "হোয়াটসঅ্যাপ / আপডেট সি-টি-এ",
+    label_en: "Newsletter / WhatsApp CTA",
+    variants: ["whatsapp", "newsletter"],
+    allowed_pages: ["home", "about", "contact", "custom"],
+    max_blocks: 0,
+    fields: [
+      { name: "title", kind: "text", max_length: 160, default: "অফার জানতে হোয়াটসঅ্যাপে যুক্ত হোন" },
+      { name: "subtitle", kind: "text", max_length: 240, default: "" },
+      { name: "cta_text", kind: "text", max_length: 60, default: "হোয়াটসঅ্যাপে মেসেজ দিন" },
+      { name: "cta_link", kind: "link", default: { kind: "whatsapp", value: "" } },
+    ],
+  },
+  footer: {
+    type: "footer",
+    label_bn: "ফুটার",
+    label_en: "Footer",
+    variants: ["default", "minimal"],
+    allowed_pages: ALL_CONTENT_PAGES,
+    max_blocks: 10,
+    fields: [
+      { name: "about_text", kind: "textarea", max_length: 500, default: "" },
+      { name: "copyright_text", kind: "text", max_length: 200, default: "" },
+      { name: "show_social", kind: "boolean", default: true },
+      { name: "show_whatsapp", kind: "boolean", default: true },
+    ],
+  },
+  pdp_gallery: {
+    type: "pdp_gallery",
+    label_bn: "প্রোডাক্ট গ্যালারি",
+    label_en: "PDP Image Gallery",
+    variants: ["default", "thumbs_left"],
+    allowed_pages: PDP_PAGES,
+    max_blocks: 0,
+    fields: [{ name: "enable_zoom", kind: "boolean", default: true }],
+  },
+  pdp_buy_box: {
+    type: "pdp_buy_box",
+    label_bn: "বাই বক্স",
+    label_en: "PDP Buy Box",
+    variants: ["default", "compact"],
+    allowed_pages: PDP_PAGES,
+    max_blocks: 0,
+    fields: [
+      { name: "show_delivery_estimate", kind: "boolean", default: true },
+      { name: "show_whatsapp_cta", kind: "boolean", default: true },
+    ],
+  },
+  pdp_trust_tiles: {
+    type: "pdp_trust_tiles",
+    label_bn: "ট্রাস্ট টাইলস",
+    label_en: "PDP Trust Tiles",
+    variants: ["default", "inline"],
+    allowed_pages: PDP_PAGES,
+    max_blocks: 4,
+    fields: [],
+  },
+  pdp_highlights: {
+    type: "pdp_highlights",
+    label_bn: "মূল বৈশিষ্ট্য",
+    label_en: "PDP Highlights",
+    variants: ["default"],
+    allowed_pages: PDP_PAGES,
+    max_blocks: 0,
+    fields: [{ name: "title", kind: "text", max_length: 120, default: "মূল বৈশিষ্ট্য" }],
+  },
+  pdp_specs: {
+    type: "pdp_specs",
+    label_bn: "স্পেসিফিকেশন",
+    label_en: "PDP Specs Table",
+    variants: ["default"],
+    allowed_pages: PDP_PAGES,
+    max_blocks: 0,
+    fields: [{ name: "title", kind: "text", max_length: 120, default: "স্পেসিফিকেশন" }],
+  },
+  pdp_tabs: {
+    type: "pdp_tabs",
+    label_bn: "প্রোডাক্ট ট্যাবস",
+    label_en: "PDP Overview / Specs / FAQ / Reviews Tabs",
+    variants: ["tabs", "accordion"],
+    allowed_pages: PDP_PAGES,
+    max_blocks: 0,
+    fields: [],
+  },
+  pdp_reviews: {
+    type: "pdp_reviews",
+    label_bn: "প্রোডাক্ট রিভিউ",
+    label_en: "PDP Customer Reviews",
+    variants: ["default"],
+    allowed_pages: PDP_PAGES,
+    max_blocks: 0,
+    fields: [{ name: "title", kind: "text", max_length: 120, default: "ক্রেতাদের রিভিউ" }],
+  },
+  pdp_related: {
+    type: "pdp_related",
+    label_bn: "সম্পর্কিত পণ্য",
+    label_en: "PDP Related Products",
+    variants: ["grid", "carousel"],
+    allowed_pages: PDP_PAGES,
+    max_blocks: 0,
+    fields: [
+      { name: "title", kind: "text", max_length: 120, default: "আরও দেখুন" },
+      { name: "limit", kind: "number", default: 4 },
+    ],
+  },
+  pdp_sticky_bar: {
+    type: "pdp_sticky_bar",
+    label_bn: "মোবাইল স্টিকি বার",
+    label_en: "PDP Sticky Mobile Buy Bar",
+    variants: ["default"],
+    allowed_pages: PDP_PAGES,
+    max_blocks: 0,
+    fields: [{ name: "cta_text", kind: "text", max_length: 48, default: "অর্ডার করুন" }],
+  },
+};
+
+export function isSectionAllowedOnPage(type: SectionType, pageType: StorePageType): boolean {
+  const spec = SECTION_REGISTRY[type];
+  return Boolean(spec && spec.allowed_pages.includes(pageType));
+}
+
+export function getSectionsForPageType(pageType: StorePageType): SectionRegistrySpec[] {
+  return Object.values(SECTION_REGISTRY).filter((spec) => spec.allowed_pages.includes(pageType));
+}

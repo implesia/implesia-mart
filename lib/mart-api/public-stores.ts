@@ -8,6 +8,7 @@ import { cache } from "react";
 import type { StoreTemplateId } from "@/lib/mart-api/dropshipper-store";
 import { API_BASE_URL } from "@/lib/mart-api/media-url";
 import { MartApiError, publicFetch } from "@/lib/mart-api/products";
+import type { PublicStoreVersion } from "@/lib/storefront-engine/types";
 
 export type PublicStoreThemeConfig = {
   primary_color: string;
@@ -118,6 +119,7 @@ export type PublicStorefront = {
   tiktok_pixel_id: string | null;
   plan_features?: PublicStorePlanFeatures;
   orders_on_hold?: boolean;
+  published_version?: PublicStoreVersion | null;
 };
 
 export type PublicStoreVariant = {
