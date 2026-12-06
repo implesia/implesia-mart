@@ -3,6 +3,7 @@ import type { NextRequest } from "next/server";
 
 import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/auth/cookies";
 import {
+  isEdgeCacheableStorefrontPath,
   isKnownMainHost,
   normalizeRequestHost,
   resolveCustomHost,
@@ -23,11 +24,11 @@ const EDGE_CACHE_CONTROL = "public, max-age=0, s-maxage=60, stale-while-revalida
 const FBCLID_RE = /^[A-Za-z0-9._-]{4,200}$/;
 const FBC_MAX_AGE_SECONDS = 7_776_000; // 90 days
 
-function isEdgeCacheablePublicPath(pathname: string): boolean {
+function isEdgeCacheablePublicPath(pathname: string, searchParams: URLSearchParams): boolean {
   if (pathname === "/") return true;
   if (pathname === "/products") return true;
   if (pathname.startsWith("/products/")) return true;
-  return false;
+  return isEdgeCacheableStorefrontPath(pathname, searchParams);
 }
 
 function hasAnyAuthCookie(request: NextRequest): boolean {
@@ -72,7 +73,7 @@ function nextWithPath(request: NextRequest, extraHeaders?: Record<string, string
 
   if (
     request.method === "GET" &&
-    isEdgeCacheablePublicPath(request.nextUrl.pathname) &&
+    isEdgeCacheablePublicPath(request.nextUrl.pathname, request.nextUrl.searchParams) &&
     !hasAnyAuthCookie(request)
   ) {
     response.headers.set("Cache-Control", EDGE_CACHE_CONTROL);

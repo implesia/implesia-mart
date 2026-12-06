@@ -93,8 +93,18 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
     async function fetchMe() {
       setLoading(true);
       try {
-        const res = await getDropshipperMe();
+        // Phase 15 perf: fire profile, subscription, and store fetches in parallel (1 roundtrip)
+        const [meRes, subRes, storeRes] = await Promise.allSettled([
+          getDropshipperMe(),
+          getMySubscription(),
+          getMyStore(),
+        ]);
         if (!active) return;
+        if (meRes.status !== "fulfilled") {
+          router.replace("/dropshipper/apply");
+          return;
+        }
+        const res = meRes.value;
         setSettings(res.settings);
         setProfile(res.profile);
         if (
@@ -105,27 +115,25 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
           router.replace("/dropshipper/apply");
           return;
         }
-        // Never fall back to profile.shopSlug — store.slug from GET /store is the single source of truth.
-        setStoreSlug(null);
-        setStorePublished(false);
-        setStorePublishedAt(null);
-
-        // Hydrate subscription, store slug/publish state, and analytics overview in parallel
-        const [subRes, storeRes, overviewRes] = await Promise.allSettled([
-          getMySubscription(),
-          getMyStore(),
-          getPartnerAnalyticsOverview(),
-        ]);
-        if (!active) return;
         if (subRes.status === "fulfilled") setSubscription(subRes.value);
         if (storeRes.status === "fulfilled") {
           setStoreSlug(storeRes.value.slug || null);
           setStorePublished(storeRes.value.isPublished);
           setStorePublishedAt(storeRes.value.publishedAt);
+        } else {
+          setStoreSlug(null);
+          setStorePublished(false);
+          setStorePublishedAt(null);
         }
-        if (overviewRes.status === "fulfilled") {
-          setAnalyticsOverview(overviewRes.value);
-        }
+        // Unblock portal shell immediately; hydrate heavy analytics overview in background
+        setLoading(false);
+        void getPartnerAnalyticsOverview()
+          .then((overview) => {
+            if (active) setAnalyticsOverview(overview);
+          })
+          .catch(() => {
+            /* non-critical background hydration */
+          });
       } catch {
         if (active) router.replace("/dropshipper/apply");
       } finally {

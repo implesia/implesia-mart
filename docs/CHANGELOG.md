@@ -2,6 +2,13 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 15 (Template Phase 8) — Storefront Performance, Edge Caching, Error Boundaries & QA Polish (2026-12-06). Branch `feat/mp15-storefront-qa` (chained from `feat/mp14-custom-domain`).**
+  - Parallelized `DropshipperShell` startup fetches (`getDropshipperMe`, `getMySubscription`, `getMyStore` in 1 roundtrip) and moved heavy `getPartnerAnalyticsOverview` to non-blocking background hydration to cut portal load waterfall.
+  - Added safe edge caching (`isEdgeCacheableStorefrontPath` in `lib/dropshipper-storefront/custom-host.ts` + `proxy.ts`) for unauthenticated public `/s/<slug>` home/products/content pages while strictly excluding checkout, order-status, warranty-claim, cart, previews, and tokenized URLs.
+  - Added Bangla-first Next.js error boundaries (`app/dropshipper/storefront/error.tsx` and `app/s/[slug]/error.tsx`) and idempotent GET network/5xx retry in `lib/storefront-engine/builder-api.ts`.
+  - Added `tests/mp15-storefront-qa.test.ts`.
+  - Files touched: `app/dropshipper/_components/dropshipper-shell.tsx`, `lib/dropshipper-storefront/custom-host.ts`, `proxy.ts`, `lib/storefront-engine/builder-api.ts`, `app/dropshipper/storefront/error.tsx`, `app/s/[slug]/error.tsx`, `tests/mp15-storefront-qa.test.ts`, `docs/CHANGELOG.md`.
+
 - **Phase 14 (Template Phase 7) — Business Custom Domain Host Routing, Sitemap & 3-Step Partner Wizard (2026-12-06). Branch `feat/mp14-custom-domain` (chained from `feat/mp13-premium-gating`).**
   - Added custom host resolution, 60s TTL cache, path rewriting, and canonical URL helpers (`lib/dropshipper-storefront/custom-host.ts`) wired into `proxy.ts`: unknown custom hosts return clean 404, suspended domains rewrite to `/store-moved` (Bangla + English "store moved" page with `/s/<slug>` link), active custom domains rewrite `/` -> `/s/<slug>` while keeping `/api/*` same-origin (zero CORS issues for cart, checkout, tracking, Turnstile, Meta CAPI) and redirecting `/s/<slug>` -> `/` cleanly.
   - Updated `app/s/[slug]/layout.tsx` (canonical & OG URLs prefer `primary_custom_domain`; `/s/<slug>` on main host permanently redirects to active `primary_custom_domain`) and `app/sitemap.ts` (emits store-specific sitemap on custom hosts).

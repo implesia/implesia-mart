@@ -13,27 +13,50 @@ async function bffBuilderJson<T>(
   subpath: string,
   init?: RequestInit,
 ): Promise<T> {
-  const res = await fetch(`/api/dropshipper/store/${subpath}`, {
-    ...init,
-    cache: "no-store",
-    headers: {
-      Accept: "application/json",
-      ...(init?.body ? { "Content-Type": "application/json" } : {}),
-      ...(init?.headers ?? {}),
-    },
-  });
-  if (!res.ok) {
-    let msg = `Request failed (${res.status})`;
+  const method = (init?.method ?? "GET").toUpperCase();
+  const maxAttempts = method === "GET" ? 2 : 1;
+  let lastError: unknown = null;
+
+  for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
     try {
-      const data = (await res.json()) as { detail?: unknown; message?: unknown };
-      if (typeof data.detail === "string" && data.detail) msg = data.detail;
-      else if (typeof data.message === "string" && data.message) msg = data.message;
-    } catch {
-      /* ignore */
+      const res = await fetch(`/api/dropshipper/store/${subpath}`, {
+        ...init,
+        cache: "no-store",
+        headers: {
+          Accept: "application/json",
+          ...(init?.body ? { "Content-Type": "application/json" } : {}),
+          ...(init?.headers ?? {}),
+        },
+      });
+      if (!res.ok) {
+        if (
+          attempt < maxAttempts &&
+          (res.status === 502 || res.status === 503 || res.status === 504)
+        ) {
+          await new Promise((r) => setTimeout(r, 350));
+          continue;
+        }
+        let msg = `Request failed (${res.status})`;
+        try {
+          const data = (await res.json()) as { detail?: unknown; message?: unknown };
+          if (typeof data.detail === "string" && data.detail) msg = data.detail;
+          else if (typeof data.message === "string" && data.message) msg = data.message;
+        } catch {
+          /* ignore */
+        }
+        throw new MartApiError(msg);
+      }
+      return (await res.json()) as T;
+    } catch (err) {
+      lastError = err;
+      if (attempt < maxAttempts && !(err instanceof MartApiError)) {
+        await new Promise((r) => setTimeout(r, 350));
+        continue;
+      }
+      throw err;
     }
-    throw new MartApiError(msg);
   }
-  return (await res.json()) as T;
+  throw lastError instanceof Error ? lastError : new MartApiError("Network request failed");
 }
 
 export type BuilderTemplateItem = {

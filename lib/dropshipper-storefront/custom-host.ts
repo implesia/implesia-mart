@@ -198,3 +198,39 @@ export function extractStoreSubpath(slug: string, rawPath: string | null): strin
   }
   return "";
 }
+
+const NON_CACHEABLE_STORE_SEGMENTS = new Set([
+  "checkout",
+  "order-status",
+  "warranty-claim",
+  "cart",
+]);
+
+/**
+ * Returns true only for public, non-personalized storefront pages safe to edge-cache.
+ * Never caches checkout, order-status, warranty-claim, draft previews, or tokenized URLs.
+ */
+export function isEdgeCacheableStorefrontPath(
+  pathname: string,
+  searchParams?: URLSearchParams,
+): boolean {
+  if (searchParams && (searchParams.has("token") || searchParams.has("preview"))) {
+    return false;
+  }
+  const match = /^\/s\/[^/]+(?:\/(.*))?$/i.exec(pathname);
+  if (!match) return false;
+  const rest = (match[1] ?? "").replace(/\/+$/, "");
+  if (!rest) return true;
+  const firstSegment = rest.split("/")[0]?.toLowerCase() ?? "";
+  if (NON_CACHEABLE_STORE_SEGMENTS.has(firstSegment)) {
+    return false;
+  }
+  return (
+    firstSegment === "products" ||
+    firstSegment === "p" ||
+    firstSegment === "about" ||
+    firstSegment === "faqs" ||
+    firstSegment === "policies" ||
+    firstSegment === "contact"
+  );
+}
