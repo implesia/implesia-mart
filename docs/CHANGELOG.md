@@ -2,6 +2,14 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Fix Staging Deploy Worker Name Doubling (`implesia-mart-staging-staging` → `implesia-mart-staging`) (2026-12-06). Branch `cursor/fix-staging-deploy-name-doubling-ff2c` → `testing`.**
+  - Fixed `scripts/deploy-staging.mjs` to remove `CLOUDFLARE_ENV` from wrangler's environment after vinext build completes. The env variable was causing wrangler to apply the `-staging` suffix a second time to the already-flattened config, creating `implesia-mart-staging-staging` instead of `implesia-mart-staging`.
+  - Added `runCapture()` helper and pre-deployment verification step that runs `wrangler deploy --dry-run`, parses its output to detect the final Worker name, and aborts with exit 1 if it doesn't match `implesia-mart-staging`.
+  - Added test case in `tests/staging-deploy-config.test.ts` to prevent Worker name suffix doubling.
+  - Updated `docs/HANDOFF.md` to clarify that `CLOUDFLARE_ENV=staging` is used only for the vinext build step, not for wrangler deploy.
+  - Files touched: `scripts/deploy-staging.mjs`, `tests/staging-deploy-config.test.ts`, `docs/CHANGELOG.md`, `docs/HANDOFF.md`.
+  - Root cause: vinext flattens `wrangler.jsonc` env.staging into `dist/server/wrangler.json` with `name: implesia-mart-staging`. When wrangler was invoked with `CLOUDFLARE_ENV=staging` still set, it applied the env suffix again, resulting in `implesia-mart-staging-staging`. The fix ensures wrangler receives a clean environment without `CLOUDFLARE_ENV`.
+
 - **Safe Staging Deploy for Cloudflare Workers (`implesia-mart-staging`) (2026-12-06). Branch `testing`.**
   - Added isolated `env.staging` in `wrangler.jsonc` targeting `implesia-mart-staging` (`workers_dev: true`, `routes: []`, `kv_namespaces: []`, staging API `https://implesia-mart-api-staging.72.60.199.155.sslip.io`, empty analytics/Turnstile/GSC vars) while keeping top-level production `implesia-mart` untouched.
   - Added guarded `scripts/deploy-staging.mjs` and npm scripts `deploy:staging`, `deploy:staging:dry`, and `deploy:prod` alias (preserving `deploy:vinext` unchanged); script hard-fails if resolved Worker name is not `implesia-mart-staging`, if any route/custom domain is present, or if production KV/URLs are referenced.

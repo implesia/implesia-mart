@@ -46,4 +46,11 @@ describe("Staging deploy config safety (wrangler.jsonc)", () => {
     assert.equal(siteUrl.includes("mart.implesia.com"), false);
     assert.equal(apiUrl.includes("mart-api.implesia.com"), false);
   });
+
+  it("prevents Worker name doubling (no -staging-staging suffix)", () => {
+    const staging = cfg.env?.staging;
+    assert.ok(staging);
+    assert.equal(staging.name, "implesia-mart-staging");
+    assert.equal(staging.name?.includes("-staging-staging"), false, "Name must never double the suffix");
+  });
 });

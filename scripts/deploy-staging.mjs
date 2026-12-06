@@ -43,6 +43,17 @@ function run(cmd, args, env) {
   if (res.status !== 0) process.exit(res.status ?? 1);
 }
 
+function runCapture(cmd, args, env) {
+  const res = spawnSync(cmd, args, {
+    cwd: rootDir,
+    env,
+    encoding: "utf8",
+    shell: false,
+  });
+  if (res.error) fail(`Failed to execute ${cmd}: ${res.error.message}`);
+  return { status: res.status ?? 1, stdout: res.stdout || "", stderr: res.stderr || "" };
+}
+
 // 1. Validate source wrangler.jsonc env.staging BEFORE building
 const sourceConfig = JSON.parse(stripJsoncComments(fs.readFileSync(wranglerPath, "utf8")));
 const prodKvIds = new Set((sourceConfig.kv_namespaces ?? []).map((kv) => kv.id).filter(Boolean));
@@ -119,8 +130,40 @@ console.log(
   `[deploy:staging] Verified resolved target: name=${resolved.name}, workers_dev=${resolved.workers_dev}, routes=[]`,
 );
 
-// 3. Deploy (or dry-run)
+// 3. Verify final Worker name via wrangler --dry-run
+const wranglerEnv = { ...process.env };
+delete wranglerEnv.CLOUDFLARE_ENV;
+
+console.log("[deploy:staging] Verifying final Worker name via wrangler --dry-run...");
+const dryRunResult = runCapture(
+  "npx",
+  ["wrangler", "deploy", "--dry-run", "--config", resolvedConfigPath, "--outdir", path.join(rootDir, "dist", "staging-verify")],
+  wranglerEnv,
+);
+
+if (dryRunResult.status !== 0) {
+  fail(`wrangler --dry-run failed with exit code ${dryRunResult.status}`);
+}
+
+const dryRunOutput = dryRunResult.stdout + dryRunResult.stderr;
+const workerNameMatch = dryRunOutput.match(/(?:Worker Name:|name:)\s+([^\s\n]+)/i);
+const detectedWorkerName = workerNameMatch ? workerNameMatch[1] : null;
+
+if (!detectedWorkerName) {
+  console.warn("[deploy:staging] WARNING: Could not detect Worker name from dry-run output.");
+  console.warn("[deploy:staging] Proceeding with resolved config verification only.");
+} else if (detectedWorkerName !== EXPECTED_WORKER) {
+  fail(
+    `wrangler would deploy to Worker "${detectedWorkerName}", expected "${EXPECTED_WORKER}". ` +
+    `This suggests CLOUDFLARE_ENV is leaking or the config is incorrect.`,
+  );
+} else {
+  console.log(`[deploy:staging] ✓ Confirmed wrangler will deploy to "${EXPECTED_WORKER}"`);
+}
+
+// 4. Deploy (or dry-run for user)
 const wranglerArgs = ["wrangler", "deploy", "--config", resolvedConfigPath];
+
 if (isDryRun) {
   wranglerArgs.push("--dry-run", "--outdir", path.join(rootDir, "dist", "staging-dry-run"));
   console.log("[deploy:staging] Running wrangler deploy --dry-run (no live deploy)...");
@@ -128,4 +171,4 @@ if (isDryRun) {
   console.log(`[deploy:staging] Deploying to Cloudflare Worker "${EXPECTED_WORKER}"...`);
 }
 
-run("npx", wranglerArgs, buildEnv);
+run("npx", wranglerArgs, wranglerEnv);

@@ -174,6 +174,7 @@ Auth errors shown to the user should use the API `error.code` and `errorText(cod
 - **Target Worker:** `implesia-mart-staging` (`https://implesia-mart-staging.implesiaitltd.workers.dev`)
 - **Staging API:** `https://implesia-mart-api-staging.72.60.199.155.sslip.io` (configured in `wrangler.jsonc` under `env.staging.vars`; can be overridden at deploy time via `STAGING_API_URL`)
 - **Isolation Guarantees:** `env.staging` sets `workers_dev: true`, `routes: []`, `kv_namespaces: []` (never reuses production KV `VINEXT_KV_CACHE`), and empty analytics/Turnstile/GSC IDs. `scripts/deploy-staging.mjs` validates both `wrangler.jsonc` and the built `dist/server/wrangler.json` and aborts if the resolved Worker name is not `implesia-mart-staging`, if any route/custom domain exists, or if any production KV ID or production URL is referenced.
+- **Worker Name Verification:** The script sets `CLOUDFLARE_ENV=staging` ONLY for the vinext build step (which flattens `wrangler.jsonc` env.staging into `dist/server/wrangler.json`). It then removes `CLOUDFLARE_ENV` before invoking wrangler, preventing wrangler from applying the env suffix a second time. The script runs `wrangler deploy --dry-run` first, parses its output to verify the final Worker name matches `implesia-mart-staging`, and aborts if any mismatch is detected (such as `implesia-mart-staging-staging`).
 - **Commands:**
   - Dry-run check (no live deploy): `npm run deploy:staging:dry`
   - Live staging deploy: `npm run deploy:staging`
