@@ -2,6 +2,11 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 13 (Template Phase 6) — Business Premium Gating UI, 7-Day Grace Banner & Multi-Page Products Catalog (2026-12-06). Branch `feat/mp13-premium-gating` (chained from `feat/mp12-pages-nav`).**
+  - Added `getPartnerGraceStatus()` (`lib/storefront-engine/builder-api.ts`) and created `PremiumGraceBanner` (7-day downgrade countdown & post-downgrade data-preservation notice) + `BusinessUpgradeModal` (Starter/Growth vs Business plan comparison) in `app/dropshipper/storefront/_components/premium-gating-ui.tsx`, wired into the Customize Editor.
+  - Created multi-page storefront products catalog `/s/[slug]/products` (`page.tsx` + `store-products-catalog.tsx`) with search, category filter, price sort, and verified-only filter (zero Implesia branding).
+  - Files touched: `lib/storefront-engine/builder-api.ts`, `app/dropshipper/storefront/_components/premium-gating-ui.tsx`, `app/dropshipper/storefront/customize/page.tsx`, `app/s/[slug]/products/page.tsx`, `app/s/[slug]/products/_components/store-products-catalog.tsx`, `tests/mp13-premium-gating.test.ts`, `docs/CHANGELOG.md`.
+
 - **Phase 12 (Template Phase 5) — Real Storefront Pages, Custom Page Route, Contact Form & Typed Link Picker Navigation (2026-12-06). Branch `feat/mp12-pages-nav` (chained from `feat/mp11-editor`).**
   - Created real storefront Contact page `/s/[slug]/contact` (`page.tsx` + `store-contact-view.tsx`, store contact details + Bangla contact form submitting to `POST /api/v1/public/stores/{slug}/contact`, zero Implesia branding).
   - Created Business-plan custom page route `/s/[slug]/p/[pageSlug]/page.tsx` rendering `StorePage` sections via `StorefrontSectionRenderer` with per-page SEO metadata.

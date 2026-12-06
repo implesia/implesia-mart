@@ -42,7 +42,7 @@ export type BuilderTemplateItem = {
   name_en: string;
   description_bn: string;
   description_en: string;
-  tier: "free" | "premium";
+  tier: "free" | "business";
   locked: boolean;
   preview_image_url: string;
   tags: string[];
@@ -217,4 +217,17 @@ export function markPartnerStoreInquiryRead(
     `inquiries/${encodeURIComponent(inquiryId)}/read`,
     { method: "PATCH" },
   );
+}
+
+export type PartnerGraceStatus = {
+  in_grace: boolean;
+  grace_ends_at: string | null;
+  days_remaining: number;
+  current_template_key: string;
+  downgraded_from_template_key: string | null;
+  can_use_premium: boolean;
+};
+
+export function getPartnerGraceStatus(): Promise<PartnerGraceStatus> {
+  return bffBuilderJson<PartnerGraceStatus>("builder/grace-status");
 }

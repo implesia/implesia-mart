@@ -24,6 +24,10 @@ import type { SectionInstance, SectionType, StyleTokens } from "@/lib/storefront
 import { cn } from "@/lib/utils";
 
 import { useDropshipperPortal } from "../../_components/dropshipper-shell";
+import {
+  BusinessUpgradeModal,
+  PremiumGraceBanner,
+} from "../_components/premium-gating-ui";
 
 type LeftMode = "sections" | "theme" | "templates" | "versions";
 
@@ -43,6 +47,7 @@ export default function StorefrontCustomizeEditorPage() {
   const [saving, setSaving] = useState(false);
   const [publishing, setPublishing] = useState(false);
   const [confirmPublish, setConfirmPublish] = useState(false);
+  const [upgradeModalOpen, setUpgradeModalOpen] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
 
@@ -350,6 +355,7 @@ export default function StorefrontCustomizeEditorPage() {
 
   return (
     <div className="flex flex-col gap-3">
+      <PremiumGraceBanner />
       {/* Top Bar */}
       <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-200 bg-white px-4 py-2.5 shadow-2xs">
         <div className="flex flex-wrap items-center gap-2">
@@ -862,12 +868,13 @@ export default function StorefrontCustomizeEditorPage() {
                     <p className="mt-1 text-[11px] text-slate-500">{tpl.description_bn}</p>
                     <div className="mt-2 flex items-center gap-2">
                       {tpl.locked ? (
-                        <Link
-                          href="/dropshipper/billing"
-                          className="rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-white"
+                        <button
+                          type="button"
+                          onClick={() => setUpgradeModalOpen(true)}
+                          className="rounded-lg bg-amber-500 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-amber-600"
                         >
                           {tx("Upgrade to Business")}
-                        </Link>
+                        </button>
                       ) : (
                         <button
                           type="button"
@@ -980,6 +987,11 @@ export default function StorefrontCustomizeEditorPage() {
           </div>
         </div>
       ) : null}
+
+      <BusinessUpgradeModal
+        open={upgradeModalOpen}
+        onClose={() => setUpgradeModalOpen(false)}
+      />
     </div>
   );
 }
