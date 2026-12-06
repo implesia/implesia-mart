@@ -3,7 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
-import { StorefrontSectionRenderer } from "@/app/s/[slug]/_components/section-renderer";
+import { LivePreviewFrame } from "./_components/live-preview-frame";
 import { StoreCartProvider } from "@/app/s/[slug]/_components/store-cart-context";
 import { StoreFooter, StoreHeader } from "@/app/s/[slug]/_components/store-chrome";
 import { FlashDealTemplate } from "@/app/s/[slug]/_components/templates/flash-deal";
@@ -145,12 +145,11 @@ export default async function OwnerStorefrontPreviewPage({
         <StoreHeader />
         <main className="flex-1">
           {store.published_version ? (
-            <StorefrontSectionRenderer
+            <LivePreviewFrame
               store={store}
-              version={store.published_version}
+              initialVersion={store.published_version}
               products={products.items}
               reviews={reviews}
-              pageKey="home"
             />
           ) : store.template_id === "minimal_boutique" ? (
             <MinimalBoutiqueTemplate store={store} products={products.items} reviews={reviews} />

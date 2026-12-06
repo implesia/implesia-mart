@@ -40,27 +40,39 @@ export const DROPSHIPPER_NAV_GROUPS: readonly DropshipperNavGroup[] = [
     ],
   },
   {
-    id: "more",
-    label: "More Tools",
-    icon: "apps",
+    id: "online_store",
+    label: "Online Store",
+    icon: "web",
     collapsible: true,
     items: [
       {
         href: "/dropshipper/storefront",
-        label: "Templates & Theme",
+        label: "Templates",
+        icon: "dashboard_customize",
+        exact: true,
+      },
+      {
+        href: "/dropshipper/storefront/customize",
+        label: "Customize",
         icon: "palette",
         exact: true,
       },
       {
+        href: "/dropshipper/storefront/pages",
+        label: "Pages",
+        icon: "article",
+        exact: true,
+      },
+      {
         href: "/dropshipper/storefront/navigation",
-        label: "Navbar & Footer",
+        label: "Navigation",
         icon: "view_agenda",
         exact: true,
       },
       {
-        href: "/dropshipper/storefront/sections",
-        label: "Sections & Pages",
-        icon: "article",
+        href: "/dropshipper/storefront/domain",
+        label: "Domain",
+        icon: "language",
         exact: true,
       },
       {
@@ -69,11 +81,25 @@ export const DROPSHIPPER_NAV_GROUPS: readonly DropshipperNavGroup[] = [
         icon: "query_stats",
         exact: true,
       },
+    ],
+  },
+  {
+    id: "more",
+    label: "More Tools",
+    icon: "apps",
+    collapsible: true,
+    items: [
       {
         href: "/dropshipper/analytics",
         label: "Profit & Ad-ROAS",
         icon: "monitoring",
         exact: false,
+      },
+      {
+        href: "/dropshipper/warranty-claims",
+        label: "Warranty Claims",
+        icon: "verified_user",
+        exact: true,
       },
       {
         href: "/dropshipper/products/new",

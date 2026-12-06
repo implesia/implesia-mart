@@ -27,10 +27,10 @@ const inter = Inter({
 const materialSymbols = localFont({
   src: "./fonts/material-symbols-outlined.woff2",
   variable: "--font-material-symbols",
-  display: "swap",
+  display: "block",
   weight: "400",
   adjustFontFallback: false,
-  preload: false,
+  preload: true,
 });
 
 // Dynamic so GOOGLE_SITE_VERIFICATION is read on the request (Workers runtime

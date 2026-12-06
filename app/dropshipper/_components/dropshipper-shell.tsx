@@ -77,13 +77,16 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
   const [notifOpen, setNotifOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
     core: true,
+    online_store: true,
     more: false,
   });
 
   useEffect(() => {
     if (isApplyRoute || authLoading) return;
     if (!isAuthenticated) {
-      router.replace(`/login?next=${encodeURIComponent(pathname || "/dropshipper")}`);
+      const nextPath =
+        typeof window !== "undefined" ? window.location.pathname : "/dropshipper";
+      router.replace(`/login?next=${encodeURIComponent(nextPath || "/dropshipper")}`);
       return;
     }
     let active = true;
@@ -133,7 +136,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
     return () => {
       active = false;
     };
-  }, [authLoading, isApplyRoute, isAuthenticated, pathname, refreshTick, router]);
+  }, [authLoading, isApplyRoute, isAuthenticated, refreshTick, router]);
 
   if (isApplyRoute) {
     return <>{children}</>;

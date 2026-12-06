@@ -283,6 +283,9 @@ body:has(.force-light) {
   font-style: normal;
   font-size: 24px;
   line-height: 1;
+  width: 1em;
+  height: 1em;
+  overflow: hidden;
   letter-spacing: normal;
   text-transform: none;
   display: inline-block;

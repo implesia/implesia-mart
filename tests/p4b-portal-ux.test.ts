@@ -18,8 +18,10 @@ const LEGACY_PORTAL_ROUTES = [
   "/dropshipper/wallet",
   "/dropshipper/messages",
   "/dropshipper/storefront",
+  "/dropshipper/storefront/customize",
+  "/dropshipper/storefront/pages",
   "/dropshipper/storefront/navigation",
-  "/dropshipper/storefront/sections",
+  "/dropshipper/storefront/domain",
   "/dropshipper/storefront/seo",
   "/dropshipper/analytics",
   "/dropshipper/products/new",
@@ -27,12 +29,16 @@ const LEGACY_PORTAL_ROUTES = [
   "/dropshipper/settings",
 ];
 
-test("Phase 4B nav keeps Core always visible and More Tools collapsible", () => {
-  assert.equal(DROPSHIPPER_NAV_GROUPS.length, 2);
-  const [core, more] = DROPSHIPPER_NAV_GROUPS;
+test("Phase 4B + Phase 11 nav keeps Core always visible, Online Store + More Tools collapsible", () => {
+  assert.equal(DROPSHIPPER_NAV_GROUPS.length, 3);
+  const [core, onlineStore, more] = DROPSHIPPER_NAV_GROUPS;
   assert.equal(core.id, "core");
   assert.equal(core.label, "Core");
   assert.equal(core.collapsible, false);
+
+  assert.equal(onlineStore.id, "online_store");
+  assert.equal(onlineStore.label, "Online Store");
+  assert.equal(onlineStore.collapsible, true);
 
   assert.equal(more.id, "more");
   assert.equal(more.label, "More Tools");
