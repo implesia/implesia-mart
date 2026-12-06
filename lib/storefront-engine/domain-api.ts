@@ -2,7 +2,7 @@
  * Phase 14: Partner Custom Domain API client (`/api/dropshipper/store/domains*`).
  */
 
-import { MartApiError } from "@/lib/mart-api/products";
+import { authorizedFetch, MartApiError } from "@/lib/mart-api/products";
 
 export type DnsValidationRecord = {
   type: string;
@@ -95,6 +95,82 @@ export function setPrimaryStoreDomain(domainId: string): Promise<StoreCustomDoma
 export function removeStoreDomain(domainId: string): Promise<{ removed: boolean }> {
   return bffDomainJson<{ removed: boolean }>(
     `domains/${encodeURIComponent(domainId)}`,
+    { method: "DELETE" },
+  );
+}
+
+async function adminDomainJson<T>(path: string, init?: RequestInit): Promise<T> {
+  const res = await authorizedFetch(`/api/v1/admin/dropshippers/${path}`, {
+    ...init,
+    cache: "no-store",
+    headers: {
+      Accept: "application/json",
+      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+      ...(init?.headers ?? {}),
+    },
+  });
+  if (!res.ok) {
+    let msg = `Request failed (${res.status})`;
+    try {
+      const data = (await res.json()) as { detail?: unknown; message?: unknown };
+      if (typeof data.detail === "string" && data.detail) msg = data.detail;
+      else if (typeof data.message === "string" && data.message) msg = data.message;
+    } catch {
+      /* ignore */
+    }
+    throw new MartApiError(msg);
+  }
+  return (await res.json()) as T;
+}
+
+export function adminListPartnerDomains(
+  partnerId: string,
+): Promise<StoreCustomDomainItem[]> {
+  return adminDomainJson<StoreCustomDomainItem[]>(
+    `${encodeURIComponent(partnerId)}/domains`,
+  );
+}
+
+export function adminAddPartnerDomain(
+  partnerId: string,
+  hostname: string,
+  overridePlan = false,
+): Promise<StoreCustomDomainItem> {
+  return adminDomainJson<StoreCustomDomainItem>(
+    `${encodeURIComponent(partnerId)}/domains`,
+    {
+      method: "POST",
+      body: JSON.stringify({ hostname, override_plan: overridePlan }),
+    },
+  );
+}
+
+export function adminCheckPartnerDomain(
+  partnerId: string,
+  domainId: string,
+): Promise<StoreCustomDomainItem> {
+  return adminDomainJson<StoreCustomDomainItem>(
+    `${encodeURIComponent(partnerId)}/domains/${encodeURIComponent(domainId)}/check`,
+    { method: "POST" },
+  );
+}
+
+export function adminSetPartnerPrimaryDomain(
+  partnerId: string,
+  domainId: string,
+): Promise<StoreCustomDomainItem> {
+  return adminDomainJson<StoreCustomDomainItem>(
+    `${encodeURIComponent(partnerId)}/domains/${encodeURIComponent(domainId)}/primary`,
+    { method: "POST" },
+  );
+}
+
+export function adminRemovePartnerDomain(
+  partnerId: string,
+  domainId: string,
+): Promise<{ removed: boolean }> {
+  return adminDomainJson<{ removed: boolean }>(
+    `${encodeURIComponent(partnerId)}/domains/${encodeURIComponent(domainId)}`,
     { method: "DELETE" },
   );
 }

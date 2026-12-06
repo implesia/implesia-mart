@@ -46,6 +46,7 @@ import {
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
+import { AdminPartnerDomainsCard } from "../_components/admin-partner-domains-card";
 import { StorefrontDiagnosticCard } from "../_components/storefront-diagnostic-card";
 
 type PartnerTab =
@@ -1078,6 +1079,7 @@ function PartnerDetailInner() {
           </div>
 
           <StorefrontDiagnosticCard profileId={partner.id} />
+          <AdminPartnerDomainsCard profileId={partner.id} />
         </div>
       ) : null}
 
