@@ -20,6 +20,7 @@ import {
   getPublicDeliveryLocations,
   type DeliveryLocationsCatalog,
 } from "@/lib/mart-api/delivery";
+import { readFirstTouchMarketingUtm } from "@/lib/mart-api/dropshipper-marketing";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 import {
   capturePublicIncompleteCheckout,
@@ -270,6 +271,7 @@ export function StoreCheckoutView({
         }
       }
 
+      const utm = readFirstTouchMarketingUtm(store.slug);
       const res = await createPublicStoreOrder(
         store.slug,
         {
@@ -286,6 +288,7 @@ export function StoreCheckoutView({
           address: address.trim(),
           note: note.trim(),
           ...turnstileRequestFields(turnstileTokenRef.current),
+          ...utm,
         },
         idempotencyRef.current,
       );

@@ -32,7 +32,15 @@ Code: `app/admin/_components/dropshipping-badges-provider.tsx`, `app/admin/_conf
 
 - Staff with `dropshipping:read` permission see live pending queue badges on Dropshipping (total), Partners & KYC (applications + account changes), Plans & Subscriptions (plan payments), Payout Requests, and Wallet Top-Ups. Counts refresh every 60s and immediately on realtime `dropshipping.alert` events.
 - Partners manage per-category In-App and Web Push channels at `/dropshipper/notifications`. Money/Payouts and Account/Security alerts are locked ON (`locked: true`) and cannot be disabled. See backend `docs/BUSINESS_LOGIC.md` for the full notification matrix.
-- The dropshipper catch-all BFF forwards `notification-preferences` and `onboarding` (including dismiss and mark-shared). A prefix that is not on that allowlist is 404 and never reaches the Mart API.
+- The dropshipper catch-all BFF forwards `notification-preferences`, `onboarding`, and `marketing-kit`. A prefix that is not on that allowlist is 404 and never reaches the Mart API.
+
+## Marketing Kit per Product (Phase 4 / F2)
+
+Code: `lib/mart-api/dropshipper-marketing.ts`, `app/dropshipper/_components/catalog-share-kit-modal.tsx`, `app/dropshipper/page.tsx`, `app/s/[slug]/_components/store-marketing-beacon.tsx`.
+
+- Partner catalog items open the full Marketing Kit modal via `/api/dropshipper/marketing-kit/products/{id}` with 3 Bangla caption templates, editable text, remembered custom footer (`PATCH /api/dropshipper/marketing-kit/footer`), 1-click `.zip` download, 1-click social shares (Facebook, WhatsApp, Messenger, Copy Link, Web Share) with UTM links built via `buildStoreBaseUrl` (`/s/{slug}` or future custom domain), and per-product Shares/Visits/Orders stats.
+- Storefront layout mounts `StoreMarketingBeacon` to store first-touch UTM params in `sessionStorage` and fire a single deduped `POST /api/v1/public/stores/{slug}/marketing-visit` beacon when landing on a product or landing-funnel page with `?utm_campaign=kit`. Storefront checkout and landing funnel attach the stored first-touch UTM fields to `createPublicStoreOrder`.
+- Storefront product pages emit OpenGraph + Twitter `summary_large_image` tags with absolute image URLs for rich Facebook/WhatsApp previews.
 ## Scheduler, Plan Expiry Hold & Nightly Summary (Phase 3B)
 
 Code: `app/admin/dropshipping/scheduler/page.tsx`, `app/dropshipper/_components/dropshipper-shell.tsx`, `app/s/[slug]/checkout/_components/store-checkout-view.tsx`, `lib/mart-api/admin-dropshipping.ts`.

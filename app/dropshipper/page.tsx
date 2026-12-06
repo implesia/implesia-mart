@@ -12,6 +12,11 @@ import {
   type DropshipOrderSummary,
   type DropshipperWalletSummary,
 } from "@/lib/mart-api/dropshipper";
+import {
+  getPartnerMarketingStats,
+  type PartnerMarketingStats,
+} from "@/lib/mart-api/dropshipper-marketing";
+import { mediaUrl } from "@/lib/mart-api/media-url";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
@@ -25,6 +30,7 @@ export default function DropshipperOverviewPage() {
     useDropshipperPortal();
   const [wallet, setWallet] = useState<DropshipperWalletSummary | null>(null);
   const [recentOrders, setRecentOrders] = useState<DropshipOrderSummary[]>([]);
+  const [marketingStats, setMarketingStats] = useState<PartnerMarketingStats | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
 
@@ -34,13 +40,15 @@ export default function DropshipperOverviewPage() {
       setLoading(true);
       setError("");
       try {
-        const [w, o] = await Promise.all([
+        const [w, o, m] = await Promise.all([
           getDropshipperWallet(),
           listDropshipOrders({ page: 1, pageSize: 8 }),
+          getPartnerMarketingStats(5).catch(() => null),
         ]);
         if (!active) return;
         setWallet(w);
         setRecentOrders(o.items);
+        setMarketingStats(m);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Failed to load dashboard.");
       } finally {
@@ -431,6 +439,81 @@ export default function DropshipperOverviewPage() {
             </tbody>
           </table>
         </div>
+      </section>
+
+      {/* Most Shared Products (Marketing Kit) */}
+      <section className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 pb-3">
+          <div>
+            <h2 className="text-sm font-bold text-slate-900">{tx("Most Shared Products")}</h2>
+            <p className="text-[11px] text-slate-500">
+              {tx("Marketing Kit performance — shares, storefront visits, and attributed orders.")}
+            </p>
+          </div>
+          <div className="flex items-center gap-3 text-xs">
+            <span className="rounded-full bg-slate-100 px-2.5 py-0.5 font-semibold text-slate-700">
+              {marketingStats?.total_shares ?? 0} {tx("shares")}
+            </span>
+            <span className="rounded-full bg-sky-50 px-2.5 py-0.5 font-semibold text-sky-700">
+              {marketingStats?.total_visits ?? 0} {tx("visits")}
+            </span>
+            <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 font-semibold text-emerald-700">
+              {marketingStats?.total_attributed_orders ?? 0} {tx("orders")}
+            </span>
+          </div>
+        </div>
+
+        {!marketingStats || marketingStats.most_shared.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/70 px-4 py-6 text-center text-xs text-slate-500">
+            {tx("Share products from your")}{" "}
+            <Link
+              href="/dropshipper/catalog"
+              className="font-semibold text-[#0b5e56] hover:underline"
+            >
+              {tx("Catalog Marketing Kit")}
+            </Link>{" "}
+            {tx("to track shares, visits, and attributed orders here.")}
+          </div>
+        ) : (
+          <div className="divide-y divide-slate-100">
+            {marketingStats.most_shared.map((item) => (
+              <div
+                key={item.product_id}
+                className="flex items-center justify-between gap-3 py-2.5"
+              >
+                <div className="flex min-w-0 items-center gap-3">
+                  {item.image_src ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img
+                      src={mediaUrl(item.image_src)}
+                      alt={item.product_title}
+                      className="h-10 w-10 rounded-lg border border-slate-200 object-cover"
+                    />
+                  ) : (
+                    <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-slate-100 text-slate-400">
+                      <MaterialIcon name="inventory_2" className="text-[18px]" />
+                    </div>
+                  )}
+                  <p className="truncate text-xs font-semibold text-slate-800">
+                    {item.product_title}
+                  </p>
+                </div>
+                <div className="flex shrink-0 items-center gap-3 text-xs tabular-nums">
+                  <span className="text-slate-600">
+                    <strong className="text-slate-900">{item.shares}</strong> {tx("shares")}
+                  </span>
+                  <span className="text-slate-600">
+                    <strong className="text-sky-700">{item.visits}</strong> {tx("visits")}
+                  </span>
+                  <span className="text-slate-600">
+                    <strong className="text-emerald-700">{item.attributed_orders}</strong>{" "}
+                    {tx("orders")}
+                  </span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </section>
     </div>
   );

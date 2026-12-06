@@ -48,7 +48,12 @@ export async function generateMetadata({
   const description = trimDescription(
     product.description || product.subtitle || `${product.title} at ${shopName}`,
   );
-  const image = product.image_src ? mediaUrl(product.image_src) : "";
+  const rawImage = product.image_src ? mediaUrl(product.image_src) : "";
+  const image = rawImage
+    ? /^https?:\/\//i.test(rawImage)
+      ? rawImage
+      : absoluteUrl(rawImage)
+    : "";
   const url = absoluteUrl(`/s/${store.slug}/products/${product.slug}`);
 
   return {
@@ -61,6 +66,12 @@ export async function generateMetadata({
       title: `${product.title} | ${shopName}`,
       description,
       ...(image ? { images: [{ url: image, alt: product.title }] } : {}),
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${product.title} | ${shopName}`,
+      description,
+      ...(image ? { images: [image] } : {}),
     },
     other: {
       "og:type": "product",

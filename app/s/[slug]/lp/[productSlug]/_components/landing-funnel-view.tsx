@@ -27,6 +27,7 @@ import {
   getPublicDeliveryLocations,
   type DeliveryLocationsCatalog,
 } from "@/lib/mart-api/delivery";
+import { readFirstTouchMarketingUtm } from "@/lib/mart-api/dropshipper-marketing";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 import {
   capturePublicIncompleteCheckout,
@@ -323,21 +324,25 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
         }
       }
 
+      const utm = readFirstTouchMarketingUtm(store.slug);
       const res = await createPublicStoreOrder(
         store.slug,
-        buildFunnelOrderPayload({
-          productId: product.product_id,
-          sourceType: product.source_type ?? "implesia",
-          variantId: selectedVariantId,
-          quantity,
-          customerName,
-          phone,
-          district,
-          area,
-          address,
-          note,
-          turnstileToken: turnstileTokenRef.current,
-        }),
+        {
+          ...buildFunnelOrderPayload({
+            productId: product.product_id,
+            sourceType: product.source_type ?? "implesia",
+            variantId: selectedVariantId,
+            quantity,
+            customerName,
+            phone,
+            district,
+            area,
+            address,
+            note,
+            turnstileToken: turnstileTokenRef.current,
+          }),
+          ...utm,
+        },
         idempotencyRef.current,
       );
       trackStorePurchase(res.total, res.order_number, res.analytics_event_id);
