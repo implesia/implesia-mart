@@ -39,6 +39,7 @@ import {
 } from "../../../_components/admin-ui";
 import { ImageField } from "../../../_components/image-field";
 import { useConfirmDelete } from "../../../_components/confirm-delete";
+import { DropshippingMenuQuickAdd } from "../../_components/dropshipping-menu-quick-add";
 import { useI18n } from "@/lib/i18n/provider";
 
 const SAME = (a: FooterAdmin, b: FooterAdmin) => JSON.stringify(a) === JSON.stringify(b);
@@ -464,6 +465,16 @@ export function FooterEditor() {
   return (
     <div className="min-w-0 space-y-4 sm:space-y-5">
       {header}
+
+      <DropshippingMenuQuickAdd
+        surface="footer"
+        current={saved}
+        onUpdated={(next, msg) => {
+          setSaved(next);
+          setDraft(next);
+          setNotice(msg);
+        }}
+      />
 
       {/* Quick overview stats */}
       <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">

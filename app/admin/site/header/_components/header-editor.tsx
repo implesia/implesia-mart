@@ -26,6 +26,7 @@ import {
 import { useConfirmDelete } from "../../../_components/confirm-delete";
 import { ImageField } from "../../../_components/image-field";
 import { Card, LinkList } from "../../footer/_components/footer-editor";
+import { DropshippingMenuQuickAdd } from "../../_components/dropshipping-menu-quick-add";
 import { useI18n } from "@/lib/i18n/provider";
 
 const SAME = (a: HeaderAdmin, b: HeaderAdmin) => JSON.stringify(a) === JSON.stringify(b);
@@ -375,6 +376,16 @@ export function HeaderEditor() {
   return (
     <div className="min-w-0 space-y-4 sm:space-y-5">
       {header}
+
+      <DropshippingMenuQuickAdd
+        surface="header"
+        current={saved}
+        onUpdated={(next, msg) => {
+          setSaved(next);
+          setDraft(next);
+          setNotice(msg);
+        }}
+      />
 
       {/* Quick overview strip */}
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
