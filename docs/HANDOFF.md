@@ -165,3 +165,24 @@ Auth errors shown to the user should use the API `error.code` and `errorText(cod
 
 - After deploy, an admin can open **Admin → Site → Header** and **Admin → Site → Footer** and click **Add Dropshipping link** once on each page to append `/dropshipping` to the live saved CMS menus without disturbing existing links (undoable in one click).
 - See backend `scripts/smoke_check_readonly.py` and backend `docs/HANDOFF.md` for read-only staging/production smoke checks.
+
+---
+
+## Cloudflare Workers Deploy: Staging vs Production (2026-12-06)
+
+### Staging (`implesia-mart-staging` — `workers.dev` only, zero custom domains)
+- **Target Worker:** `implesia-mart-staging` (`https://implesia-mart-staging.implesiaitltd.workers.dev`)
+- **Staging API:** `https://implesia-mart-api-staging.72.60.199.155.sslip.io` (configured in `wrangler.jsonc` under `env.staging.vars`; can be overridden at deploy time via `STAGING_API_URL`)
+- **Isolation Guarantees:** `env.staging` sets `workers_dev: true`, `routes: []`, `kv_namespaces: []` (never reuses production KV `VINEXT_KV_CACHE`), and empty analytics/Turnstile/GSC IDs. `scripts/deploy-staging.mjs` validates both `wrangler.jsonc` and the built `dist/server/wrangler.json` and aborts if the resolved Worker name is not `implesia-mart-staging`, if any route/custom domain exists, or if any production KV ID or production URL is referenced.
+- **Commands:**
+  - Dry-run check (no live deploy): `npm run deploy:staging:dry`
+  - Live staging deploy: `npm run deploy:staging`
+- **Required Environment Variables (names only — never commit values):**
+  - `CLOUDFLARE_API_TOKEN` — Cloudflare API token with **Account → Workers Scripts:Edit** (scoped to the staging Worker `implesia-mart-staging` if supported by your token policy; no Zone/DNS/Routes permissions needed for staging).
+  - `CLOUDFLARE_ACCOUNT_ID` — Cloudflare account ID (optional if already logged in via `wrangler login`).
+  - `STAGING_API_URL` / `STAGING_SITE_URL` — optional runtime overrides for the staging API/site URLs.
+
+### Production (`implesia-mart` — `mart.implesia.com`)
+- **Target Worker:** `implesia-mart` (binds custom domain `mart.implesia.com` + production KV `VINEXT_KV_CACHE`)
+- **Commands:** `npm run deploy:vinext` (or alias `npm run deploy:prod`) — deploys from `main` only.
+

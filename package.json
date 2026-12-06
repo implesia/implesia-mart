@@ -12,7 +12,10 @@
     "dev:vinext": "vinext dev --port 3001",
     "build:vinext": "vinext build",
     "start:vinext": "wrangler dev --config dist/server/wrangler.json",
-    "deploy:vinext": "vinext-cloudflare deploy"
+    "deploy:vinext": "vinext-cloudflare deploy",
+    "deploy:prod": "npm run deploy:vinext",
+    "deploy:staging": "node scripts/deploy-staging.mjs",
+    "deploy:staging:dry": "node scripts/deploy-staging.mjs --dry-run"
   },
   "dependencies": {
     "@base-ui/react": "^1.4.1",

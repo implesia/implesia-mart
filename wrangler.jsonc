@@ -39,5 +39,29 @@
     "NEXT_PUBLIC_META_PIXEL_ID": "1149497531150111",
     "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "0x4AAAAAAGQPLDjA0g1uJ5u7",
     "GOOGLE_SITE_VERIFICATION": "126I6wmatE4F-nJvY7NgOMSty08EXhOZW09YAtTUcfM"
+  },
+  "env": {
+    "staging": {
+      "name": "implesia-mart-staging",
+      "workers_dev": true,
+      "routes": [],
+      "assets": {
+        "directory": "dist/client",
+        "not_found_handling": "none",
+        "binding": "ASSETS"
+      },
+      "images": {
+        "binding": "IMAGES"
+      },
+      "kv_namespaces": [],
+      "vars": {
+        "NEXT_PUBLIC_SITE_URL": "https://implesia-mart-staging.implesiaitltd.workers.dev",
+        "NEXT_PUBLIC_MART_API_URL": "https://implesia-mart-api-staging.72.60.199.155.sslip.io",
+        "NEXT_PUBLIC_GA4_ID": "",
+        "NEXT_PUBLIC_META_PIXEL_ID": "",
+        "NEXT_PUBLIC_TURNSTILE_SITE_KEY": "",
+        "GOOGLE_SITE_VERIFICATION": ""
+      }
+    }
   }
 }
