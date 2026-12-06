@@ -2,6 +2,11 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Phase 10 (Template Phase 3) — Three Free Templates Renderer Upgrades & Builder API Client (2026-12-06). Branch `feat/mp10-free-templates` (chained from `feat/gf-f4-verified-warranty`).**
+  - Upgraded `StorefrontSectionRenderer` (`app/s/[slug]/_components/section-renderer.tsx`) to render `slider` hero controls (Flash Deal), `full_bleed` editorial centered hero + Playfair serif headings (Minimal Boutique), `split` hero (Modern Tech), and `density` spacing tokens (`compact` / `comfortable` / `spacious`), while preserving shared `is_verified` and `warranty_summary` slots across all templates.
+  - Created typed BFF builder API client `lib/storefront-engine/builder-api.ts` covering templates, demo previews, draft save/discard/publish, apply-template, deterministic `resetBuilderDefaults`, version history/restore, preview tokens, custom pages, link targets, and storefront contact inquiries.
+  - Files touched: `app/s/[slug]/_components/section-renderer.tsx`, `lib/storefront-engine/builder-api.ts`, `tests/mp10-free-templates.test.ts`, `docs/CHANGELOG.md`.
+
 - **Phase 9 (F4) — Verified Badge, Product Warranty Terms & Warranty Claims UI (2026-12-06). Branch `feat/gf-f4-verified-warranty` (chained from `feat/gf-f3b-order-tracking`).**
   - Added `"warranty-claims"` to `DROPSHIPPER_BFF_PREFIXES` (`lib/dropshipper/bff-allowlist.ts`) and created `lib/mart-api/warranty.ts` client helpers for storefront, partner, and admin warranty endpoints.
   - Created storefront warranty claim status page `/s/[slug]/warranty-claim` (`page.tsx` + `store-warranty-claim-view.tsx`, `noindex`, Bangla-first, zero Implesia branding, store theme tokens).

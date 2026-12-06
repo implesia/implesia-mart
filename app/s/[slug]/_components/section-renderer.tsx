@@ -223,6 +223,7 @@ export function StorefrontSectionRenderer({
   pageKey?: string;
 }) {
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
+  const [heroSlide, setHeroSlide] = useState(0);
   const tokens = version.style_tokens;
   const page = version.pages.find((p) => p.page_key === pageKey) ?? version.pages[0];
   const sections: SectionInstance[] = (page?.sections ?? []).filter((s) => s.enabled !== false);
@@ -230,6 +231,14 @@ export function StorefrontSectionRenderer({
   const shopName = store.brand_config.shop_name || store.slug;
   const rCls = radiusClass(tokens?.radius);
   const bCls = buttonStyleClass(tokens?.button_style);
+  const headingFontCls =
+    tokens?.font_heading === "playfair" ? "font-serif tracking-tight" : "font-extrabold";
+  const heroPadCls =
+    tokens?.density === "compact"
+      ? "py-8 sm:py-10"
+      : tokens?.density === "spacious"
+        ? "py-14 sm:py-20"
+        : "py-10 sm:py-14";
 
   function renderSection(sec: SectionInstance) {
     const s = sec.settings ?? {};
@@ -252,15 +261,34 @@ export function StorefrontSectionRenderer({
       }
 
       case "hero": {
-        const title = strSetting(s, "title", store.hero_config.title || shopName);
-        const subtitle = strSetting(
-          s,
-          "subtitle",
-          store.hero_config.subtitle || store.brand_config.tagline,
+        const slides = Array.isArray(sec.blocks) ? sec.blocks : [];
+        const isSlider = sec.variant === "slider" && slides.length > 0;
+        const activeSlide = isSlider ? slides[heroSlide % slides.length] : null;
+        const title = strSetting(
+          activeSlide ?? s,
+          "title",
+          strSetting(s, "title", store.hero_config.title || shopName),
         );
-        const ctaText = strSetting(s, "cta_text", store.hero_config.cta_text || "এখনই কিনুন");
+        const subtitle = strSetting(
+          activeSlide ?? s,
+          "subtitle",
+          strSetting(
+            s,
+            "subtitle",
+            store.hero_config.subtitle || store.brand_config.tagline,
+          ),
+        );
+        const ctaText = strSetting(
+          activeSlide ?? s,
+          "cta_text",
+          strSetting(s, "cta_text", store.hero_config.cta_text || "এখনই কিনুন"),
+        );
         const bannerImg = mediaUrl(
-          strSetting(s, "banner_image_url", store.hero_config.banner_image_url || ""),
+          strSetting(
+            activeSlide ?? s,
+            "image_url",
+            strSetting(s, "banner_image_url", store.hero_config.banner_image_url || ""),
+          ),
         );
         const isFullBleed = sec.variant === "full_bleed";
 
@@ -282,23 +310,50 @@ export function StorefrontSectionRenderer({
                 className="absolute inset-0 h-full w-full object-cover opacity-35"
               />
             ) : null}
-            <div className="relative mx-auto grid max-w-6xl items-center gap-6 px-4 py-10 sm:py-14 md:grid-cols-2">
-              <div className="space-y-4 text-white">
-                <h1 className="text-2xl font-extrabold leading-tight sm:text-4xl">{title}</h1>
+            <div
+              className={`relative mx-auto grid max-w-6xl items-center gap-6 px-4 ${heroPadCls} ${
+                isFullBleed ? "text-center md:grid-cols-1" : "md:grid-cols-2"
+              }`}
+            >
+              <div className={`space-y-4 text-white ${isFullBleed ? "mx-auto max-w-2xl" : ""}`}>
+                <h1 className={`text-2xl leading-tight sm:text-4xl ${headingFontCls}`}>
+                  {title}
+                </h1>
                 {subtitle ? (
-                  <p className="max-w-lg text-sm text-white/85 sm:text-base">{subtitle}</p>
+                  <p className={`text-sm text-white/85 sm:text-base ${isFullBleed ? "mx-auto max-w-xl" : "max-w-lg"}`}>
+                    {subtitle}
+                  </p>
                 ) : null}
-                <a
-                  href="#store-products"
-                  className={`inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold shadow-sm transition hover:opacity-95 ${bCls}`}
-                  style={{
-                    backgroundColor: "var(--ds-accent)",
-                    color: "#ffffff",
-                  }}
-                >
-                  {ctaText}
-                  <MaterialIcon name="arrow_forward" className="text-[16px]" />
-                </a>
+                <div className={`flex flex-wrap items-center gap-3 ${isFullBleed ? "justify-center" : ""}`}>
+                  <a
+                    href="#store-products"
+                    className={`inline-flex items-center gap-2 px-5 py-2.5 text-sm font-bold shadow-sm transition hover:opacity-95 ${bCls}`}
+                    style={{
+                      backgroundColor: "var(--ds-accent)",
+                      color: "#ffffff",
+                    }}
+                  >
+                    {ctaText}
+                    <MaterialIcon name="arrow_forward" className="text-[16px]" />
+                  </a>
+                  {isSlider && slides.length > 1 ? (
+                    <div className="inline-flex items-center gap-1.5">
+                      {slides.map((_, idx) => (
+                        <button
+                          key={idx}
+                          type="button"
+                          aria-label={`Slide ${idx + 1}`}
+                          onClick={() => setHeroSlide(idx)}
+                          className={`h-2.5 rounded-full transition-all ${
+                            idx === heroSlide % slides.length
+                              ? "w-6 bg-white"
+                              : "w-2.5 bg-white/40 hover:bg-white/70"
+                          }`}
+                        />
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
               </div>
               {!isFullBleed && bannerImg ? (
                 <div className={`overflow-hidden border border-white/15 bg-white/10 ${rCls}`}>
