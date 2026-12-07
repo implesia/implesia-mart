@@ -212,6 +212,8 @@ export type DropshipOrderQuote = {
     packagingFee: number;
     minSellingPrice: number;
   } | null;
+  lowProfitWarning?: boolean;
+  lowProfitThreshold?: number | null;
 };
 
 export type DropshipOrderCreateInput = DropshipOrderQuoteInput & {
@@ -803,6 +805,9 @@ export async function quoteDropshipOrder(
             ),
           }
         : null,
+    lowProfitWarning: Boolean(raw.low_profit_warning ?? false),
+    lowProfitThreshold:
+      typeof raw.low_profit_threshold === "number" ? raw.low_profit_threshold : null,
   };
 }
 

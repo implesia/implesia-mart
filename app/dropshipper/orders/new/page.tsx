@@ -852,6 +852,19 @@ function OfflineOrderContent() {
               </div>
             </dl>
 
+            {activeQuote?.lowProfitWarning ? (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+                <p className="font-semibold">
+                  কম প্রফিট সতর্কতা: এই অর্ডারে আপনার প্রফিট ৳
+                  {activeQuote.lowProfitThreshold ?? 20}-এর কম (৳{activeQuote.profitAmount})।
+                </p>
+                <p className="mt-0.5 text-[11px] text-amber-800">
+                  Low profit warning: your net profit (৳{activeQuote.profitAmount}) is below ৳
+                  {activeQuote.lowProfitThreshold ?? 20}. You can still place this order.
+                </p>
+              </div>
+            ) : null}
+
             {quoteError ? (
               <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{quoteError}</p>
             ) : null}

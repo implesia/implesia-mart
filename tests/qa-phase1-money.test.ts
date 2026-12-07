@@ -106,3 +106,42 @@ test("billing, top-up, and payout API helpers send Idempotency-Key and reuse it 
     globalThis.fetch = origFetch;
   }
 });
+
+test("quoteDropshipOrder maps low_profit_warning and low_profit_threshold", async () => {
+  const { quoteDropshipOrder } = await import("@/lib/mart-api/dropshipper");
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = (async () =>
+    new Response(
+      JSON.stringify({
+        lines: [],
+        delivery_zone: "inside",
+        total_weight_grams: 500,
+        shipping: 70,
+        weight_surcharge: 0,
+        wholesale_total: 1000,
+        platform_fee: 70,
+        customer_subtotal: 1080,
+        customer_total: 1150,
+        profit_amount: 10,
+        can_place_order: true,
+        blocked_reason: null,
+        fee_breakdown: { platform_fee: 50, packaging_fee: 20, min_selling_price: 1070 },
+        low_profit_warning: true,
+        low_profit_threshold: 20,
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    )) as typeof fetch;
+
+  try {
+    const q = await quoteDropshipOrder({
+      items: [{ productId: "p1", quantity: 1, sellingPrice: 1080 }],
+      district: "Dhaka",
+    });
+    assert.equal(q.profitAmount, 10);
+    assert.equal(q.lowProfitWarning, true);
+    assert.equal(q.lowProfitThreshold, 20);
+    assert.equal(q.feeBreakdown?.minSellingPrice, 1070);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});
