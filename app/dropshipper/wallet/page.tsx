@@ -64,6 +64,7 @@ export default function DropshipperWalletPage() {
   const [withdrawAmount, setWithdrawAmount] = useState("");
   const [withdrawIdemKey, setWithdrawIdemKey] = useState("");
   const [topupOpen, setTopupOpen] = useState(false);
+  const [topupIdemKey, setTopupIdemKey] = useState("");
   const [topupAmount, setTopupAmount] = useState("");
   const [topupMethod, setTopupMethod] = useState("bkash");
   const [topupSender, setTopupSender] = useState(profile.shopPhone);
@@ -108,8 +109,14 @@ export default function DropshipperWalletPage() {
     setWithdrawOpen(true);
   }
 
+  function openTopupModal() {
+    setTopupIdemKey(`tp-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`);
+    setTopupOpen(true);
+  }
+
   async function handleWithdraw(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     const amount = Number(withdrawAmount);
     if (!Number.isInteger(amount) || amount <= 0) return;
     setBusy(true);
@@ -120,6 +127,7 @@ export default function DropshipperWalletPage() {
         idempotencyKey: withdrawIdemKey || undefined,
       });
       setWithdrawOpen(false);
+      setWithdrawIdemKey("");
       setWithdrawAmount("");
       setToast(
         created.scheduledPayoutDate
@@ -165,6 +173,7 @@ export default function DropshipperWalletPage() {
 
   async function handleTopup(e: React.FormEvent) {
     e.preventDefault();
+    if (busy) return;
     const amount = Number(topupAmount);
     if (!Number.isInteger(amount) || amount <= 0) return;
     setBusy(true);
@@ -175,8 +184,10 @@ export default function DropshipperWalletPage() {
         paymentMethod: topupMethod,
         senderNumber: topupSender.trim(),
         transactionId: topupTrxId.trim(),
+        idempotencyKey: topupIdemKey || undefined,
       });
       setTopupOpen(false);
+      setTopupIdemKey("");
       setTopupAmount("");
       setTopupTrxId("");
       setToast("Top-up request submitted for admin verification.");
@@ -219,7 +230,7 @@ export default function DropshipperWalletPage() {
           </button>
           <button
             type="button"
-            onClick={() => setTopupOpen(true)}
+            onClick={openTopupModal}
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <MaterialIcon name="add_card" className="text-[16px]" />
