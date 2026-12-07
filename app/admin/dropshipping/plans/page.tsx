@@ -622,8 +622,15 @@ export default function AdminDropshippingPlansPage() {
                         </td>
                         <td className="px-4 py-2.5 font-mono text-xs text-neutral-700">
                           <p className="font-bold uppercase">{p.payment_method}</p>
-                          <p>
-                            {p.sender_number} {tx("· TrxID:")} {p.transaction_id}
+                          <p className="flex flex-wrap items-center gap-1.5">
+                            <span>
+                              {p.sender_number} {tx("· TrxID:")} {p.transaction_id}
+                            </span>
+                            {p.has_duplicate_trx_id ? (
+                              <span className="inline-flex rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 font-sans text-[10px] font-bold text-rose-700">
+                                {tx("Duplicate TrxID")}
+                              </span>
+                            ) : null}
                           </p>
                         </td>
                         <td className="px-4 py-2.5 text-right text-xs font-bold tabular-nums text-neutral-900">

@@ -250,7 +250,14 @@ export default function AdminDropshippingTopupsPage() {
                       </p>
                     </td>
                     <td className="px-3 py-2.5 font-mono text-xs font-semibold text-neutral-900">
-                      {topup.transactionId}
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span>{topup.transactionId}</span>
+                        {topup.hasDuplicateTrxId ? (
+                          <span className="inline-flex rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 font-sans text-[10px] font-bold text-rose-700">
+                            {tx("Duplicate TrxID")}
+                          </span>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="px-3 py-2.5 text-xs text-neutral-600">
                       {topup.createdAt ? formatDhakaDateTime(topup.createdAt) : "—"}
