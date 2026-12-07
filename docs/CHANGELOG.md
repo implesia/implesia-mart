@@ -2,6 +2,14 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **QA Fix Phase 1 — Money & Payments Integrity (2026-12-07). Branch `fix/qa-phase-1-money-payments` → `testing`.**
+  - **A-01 / Idempotency**: Added `lib/dropshipper/idempotency.ts` and wired stable per-attempt `Idempotency-Key` headers + in-flight double-submit guards into `subscribePlanWithWallet`, `createManualPlanPayment` (`app/dropshipper/billing/page.tsx`), and `createDropshipperTopup` (`app/dropshipper/wallet/page.tsx`), matching payout idempotency.
+  - **A-02 (Admin UI)**: Mapped `has_duplicate_trx_id` on admin top-up and plan-payment lists (`lib/mart-api/admin-dropshipping.ts`) and rendered a red `Duplicate TrxID` badge in `app/admin/dropshipping/topups/page.tsx` and `app/admin/dropshipping/plans/page.tsx`.
+  - **B-01**: Mapped `fee_breakdown` (`platformFee`, `packagingFee`, `minSellingPrice`) in `quoteDropshipOrder` (`lib/mart-api/dropshipper.ts`) and displayed the fee breakdown + negative-profit inline highlight/submit block in `app/dropshipper/orders/new/page.tsx`.
+  - Added `tests/qa-phase1-money.test.ts` covering `Idempotency-Key` forwarding/retry reuse and fee-breakdown formatting.
+  - Backend (`implesia-mart-backend`): paired with PR on `fix/qa-phase-1-money-payments` (migrations `0148`, `0149`).
+  - Files touched: `lib/dropshipper/idempotency.ts`, `lib/mart-api/dropshipper-hybrid.ts`, `lib/mart-api/dropshipper.ts`, `lib/mart-api/admin-dropshipping.ts`, `app/dropshipper/billing/page.tsx`, `app/dropshipper/wallet/page.tsx`, `app/dropshipper/orders/new/page.tsx`, `app/admin/dropshipping/topups/page.tsx`, `app/admin/dropshipping/plans/page.tsx`, `tests/qa-phase1-money.test.ts`, `docs/CHANGELOG.md`.
+
 - **Fix Staging Deploy Worker Name Doubling (`implesia-mart-staging-staging` → `implesia-mart-staging`) (2026-12-06). Branch `cursor/fix-staging-deploy-name-doubling-ff2c` → `testing`.**
   - Fixed `scripts/deploy-staging.mjs` to remove `CLOUDFLARE_ENV` from wrangler's environment after vinext build completes. The env variable was causing wrangler to apply the `-staging` suffix a second time to the already-flattened config, creating `implesia-mart-staging-staging` instead of `implesia-mart-staging`.
   - Added `runCapture()` helper and pre-deployment verification step that runs `wrangler deploy --dry-run`, parses its output to detect the final Worker name, and aborts with exit 1 if it doesn't match `implesia-mart-staging`.
