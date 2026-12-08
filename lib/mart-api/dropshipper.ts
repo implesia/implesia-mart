@@ -248,6 +248,7 @@ export type DropshipOrderSummary = {
   fulfillmentOwner: "implesia" | "partner";
   partnerFulfillmentStatus: string | null;
   sentToImplesiaAt: string | null;
+  needsAdminReview?: boolean;
 };
 
 export type DropshipOrderDetail = DropshipOrderSummary & {
@@ -502,6 +503,7 @@ function mapOrderSummary(raw: Record<string, unknown>): DropshipOrderSummary {
       typeof raw.partner_fulfillment_status === "string" ? raw.partner_fulfillment_status : null,
     sentToImplesiaAt:
       typeof raw.sent_to_implesia_at === "string" ? raw.sent_to_implesia_at : null,
+    needsAdminReview: Boolean(raw.needs_admin_review ?? false),
   };
 }
 

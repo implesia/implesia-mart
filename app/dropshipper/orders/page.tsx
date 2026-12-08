@@ -506,6 +506,7 @@ function MyOrdersContent() {
                   const isPendingPartner =
                     order.fulfillmentOwner === "implesia" &&
                     order.partnerFulfillmentStatus === "pending_partner";
+                  const isAdminReviewPending = isPendingPartner && Boolean(order.needsAdminReview);
                   const isSelfFulfilled = order.fulfillmentOwner === "partner";
                   const fraud = fraudMap[order.id];
                   const badge = orderStatusBadge(isPendingPartner, order.status, tx);
@@ -516,10 +517,13 @@ function MyOrdersContent() {
                           {isPendingPartner ? (
                             <input
                               type="checkbox"
-                              checked={selectedOrders.includes(order.number)}
-                              onChange={() => toggleOrderSelection(order.number)}
+                              disabled={isAdminReviewPending}
+                              checked={!isAdminReviewPending && selectedOrders.includes(order.number)}
+                              onChange={() => {
+                                if (!isAdminReviewPending) toggleOrderSelection(order.number);
+                              }}
                               aria-label={`Select ${order.number}`}
-                              className="mt-0.5 h-3.5 w-3.5 rounded accent-[#0b5e56]"
+                              className="mt-0.5 h-3.5 w-3.5 rounded accent-[#0b5e56] disabled:opacity-40"
                             />
                           ) : null}
                           <div>
@@ -627,14 +631,29 @@ function MyOrdersContent() {
                           {isPendingPartner ? (
                             <button
                               type="button"
-                              disabled={busyOrder === order.number}
+                              disabled={busyOrder === order.number || isAdminReviewPending}
+                              title={
+                                isAdminReviewPending
+                                  ? tx("Held pending admin pricing review")
+                                  : undefined
+                              }
                               onClick={() => void handleSendToImplesia(order.number)}
-                              className="inline-flex items-center gap-1 rounded-lg bg-[#0b5e56] px-2.5 py-1 text-xs font-bold text-white shadow-2xs hover:bg-[#094c45] disabled:opacity-50"
+                              className={cn(
+                                "inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-xs font-bold shadow-2xs disabled:opacity-60",
+                                isAdminReviewPending
+                                  ? "border border-amber-300 bg-amber-50 text-amber-800 cursor-not-allowed"
+                                  : "bg-[#0b5e56] text-white hover:bg-[#094c45]",
+                              )}
                             >
-                              <MaterialIcon name="send" className="text-[13px]" />
-                              {busyOrder === order.number
-                                ? tx("Sending...")
-                                : tx("Confirm & Send to Implesia")}
+                              <MaterialIcon
+                                name={isAdminReviewPending ? "hourglass_top" : "send"}
+                                className="text-[13px]"
+                              />
+                              {isAdminReviewPending
+                                ? tx("Admin review pending")
+                                : busyOrder === order.number
+                                  ? tx("Sending...")
+                                  : tx("Confirm & Send to Implesia")}
                             </button>
                           ) : null}
                           {!isSelfFulfilled ? (
