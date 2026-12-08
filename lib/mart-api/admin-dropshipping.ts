@@ -200,6 +200,7 @@ export type AdminDropshipperTopup = {
   shopName: string;
   shopPhone: string;
   userFullName: string;
+  hasDuplicateTrxId: boolean;
 };
 
 export type AdminDropshipperTopupListResponse = {
@@ -382,6 +383,7 @@ function mapTopup(raw: Record<string, unknown>): AdminDropshipperTopup {
     shopName: String(raw.shop_name ?? ""),
     shopPhone: String(raw.shop_phone ?? ""),
     userFullName: String(raw.user_full_name ?? ""),
+    hasDuplicateTrxId: Boolean(raw.has_duplicate_trx_id ?? false),
   };
 }
 
@@ -880,6 +882,7 @@ export type AdminPlanPaymentRequest = {
   created_at: string;
   shop_name?: string;
   shop_phone?: string;
+  has_duplicate_trx_id?: boolean;
 };
 
 export type AdminPartner360Overview = {

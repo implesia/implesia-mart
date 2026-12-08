@@ -345,26 +345,44 @@ export async function getMyBillingHistory(eventType?: string): Promise<PartnerHi
   return bffJson<PartnerHistoryResponse>(`billing/history${qs}`);
 }
 
-export async function subscribePlanWithWallet(input: {
-  plan_id: string;
-  billing_cycle: "monthly" | "yearly";
-  auto_renew?: boolean;
-}): Promise<EffectivePlan> {
+export async function subscribePlanWithWallet(
+  input: {
+    plan_id: string;
+    billing_cycle: "monthly" | "yearly";
+    auto_renew?: boolean;
+  },
+  idempotencyKey?: string,
+): Promise<EffectivePlan> {
+  const headers: Record<string, string> = {};
+  const trimmed = idempotencyKey?.trim();
+  if (trimmed) {
+    headers["Idempotency-Key"] = trimmed;
+  }
   return bffJson<EffectivePlan>("billing/subscribe-wallet", {
     method: "POST",
+    headers,
     body: JSON.stringify(input),
   });
 }
 
-export async function createManualPlanPayment(input: {
-  plan_id: string;
-  billing_cycle: "monthly" | "yearly";
-  payment_method: "bkash" | "nagad" | "rocket" | "bangla_qr" | "bank";
-  sender_number: string;
-  transaction_id: string;
-}): Promise<PlanPaymentRequest> {
+export async function createManualPlanPayment(
+  input: {
+    plan_id: string;
+    billing_cycle: "monthly" | "yearly";
+    payment_method: "bkash" | "nagad" | "rocket" | "bangla_qr" | "bank";
+    sender_number: string;
+    transaction_id: string;
+  },
+  idempotencyKey?: string,
+): Promise<PlanPaymentRequest> {
+  const headers: Record<string, string> = {};
+  const trimmed = idempotencyKey?.trim();
+  if (trimmed) {
+    headers["Idempotency-Key"] = trimmed;
+  }
   return bffJson<PlanPaymentRequest>("billing/manual-payment", {
     method: "POST",
+    headers,
     body: JSON.stringify(input),
   });
 }

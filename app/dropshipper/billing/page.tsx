@@ -5,6 +5,7 @@ import { Check, Minus } from "lucide-react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import { formatDhakaDateTime } from "@/lib/admin/order-timestamps";
+import { createAttemptIdempotencyKey } from "@/lib/dropshipper/idempotency";
 import {
   createManualPlanPayment,
   getMyBillingHistory,
@@ -50,6 +51,8 @@ export default function DropshipperBillingPage() {
   const [submittingManual, setSubmittingManual] = useState(false);
 
   const [reloadTick, setReloadTick] = useState(0);
+  const [walletIdemKeys, setWalletIdemKeys] = useState<Record<string, string>>({});
+  const [manualIdemKey, setManualIdemKey] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -81,16 +84,30 @@ export default function DropshipperBillingPage() {
   }, [reloadTick]);
 
   async function handleWalletSubscribe(plan: DropshipperPlan) {
+    if (busyPlanId !== null) return;
+    const attemptSlot = `${plan.id}:${cycle}`;
+    const idemKey = walletIdemKeys[attemptSlot] || createAttemptIdempotencyKey("sub");
+    if (!walletIdemKeys[attemptSlot]) {
+      setWalletIdemKeys((prev) => ({ ...prev, [attemptSlot]: idemKey }));
+    }
     setBusyPlanId(plan.id);
     setError("");
     setSuccessMsg("");
     try {
-      const updated = await subscribePlanWithWallet({
-        plan_id: plan.id,
-        billing_cycle: cycle,
-        auto_renew: true,
-      });
+      const updated = await subscribePlanWithWallet(
+        {
+          plan_id: plan.id,
+          billing_cycle: cycle,
+          auto_renew: true,
+        },
+        idemKey,
+      );
       setEffective(updated);
+      setWalletIdemKeys((prev) => {
+        const next = { ...prev };
+        delete next[attemptSlot];
+        return next;
+      });
       setSuccessMsg(`${plan.name} plan activated instantly from your wallet!`);
       reloadProfile();
       setReloadTick((t) => t + 1);
@@ -103,19 +120,27 @@ export default function DropshipperBillingPage() {
 
   async function handleManualSubmit(e: React.FormEvent) {
     e.preventDefault();
-    if (!manualPlan) return;
+    if (!manualPlan || submittingManual) return;
+    const idemKey = manualIdemKey || createAttemptIdempotencyKey("planpay");
+    if (!manualIdemKey) {
+      setManualIdemKey(idemKey);
+    }
     setSubmittingManual(true);
     setError("");
     setSuccessMsg("");
     try {
-      await createManualPlanPayment({
-        plan_id: manualPlan.id,
-        billing_cycle: cycle,
-        payment_method: payMethod,
-        sender_number: senderNumber.trim(),
-        transaction_id: trxId.trim(),
-      });
+      await createManualPlanPayment(
+        {
+          plan_id: manualPlan.id,
+          billing_cycle: cycle,
+          payment_method: payMethod,
+          sender_number: senderNumber.trim(),
+          transaction_id: trxId.trim(),
+        },
+        idemKey,
+      );
       setManualPlan(null);
+      setManualIdemKey("");
       setSenderNumber("");
       setTrxId("");
       setSuccessMsg(

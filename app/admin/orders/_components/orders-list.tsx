@@ -613,6 +613,11 @@ function OrderRow({
               {tx("Self-fulfilled")}
             </span>
           ) : null}
+          {order.needsAdminReview ? (
+            <span className="inline-flex items-center rounded-md bg-amber-100 px-1.5 py-0.5 text-[10px] font-bold text-amber-900 ring-1 ring-inset ring-amber-300/80">
+              {tx("Needs pricing review")}
+            </span>
+          ) : null}
           {order.callToConfirmFlag ? (
             <span className="inline-flex items-center rounded-md bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800 ring-1 ring-inset ring-amber-300/80">
               {tx("Call to Confirm")}

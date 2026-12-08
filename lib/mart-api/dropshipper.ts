@@ -207,6 +207,13 @@ export type DropshipOrderQuote = {
   profitAmount: number;
   canPlaceOrder: boolean;
   blockedReason: string | null;
+  feeBreakdown?: {
+    platformFee: number;
+    packagingFee: number;
+    minSellingPrice: number;
+  } | null;
+  lowProfitWarning?: boolean;
+  lowProfitThreshold?: number | null;
 };
 
 export type DropshipOrderCreateInput = DropshipOrderQuoteInput & {
@@ -241,6 +248,7 @@ export type DropshipOrderSummary = {
   fulfillmentOwner: "implesia" | "partner";
   partnerFulfillmentStatus: string | null;
   sentToImplesiaAt: string | null;
+  needsAdminReview?: boolean;
 };
 
 export type DropshipOrderDetail = DropshipOrderSummary & {
@@ -495,6 +503,7 @@ function mapOrderSummary(raw: Record<string, unknown>): DropshipOrderSummary {
       typeof raw.partner_fulfillment_status === "string" ? raw.partner_fulfillment_status : null,
     sentToImplesiaAt:
       typeof raw.sent_to_implesia_at === "string" ? raw.sent_to_implesia_at : null,
+    needsAdminReview: Boolean(raw.needs_admin_review ?? false),
   };
 }
 
@@ -784,6 +793,23 @@ export async function quoteDropshipOrder(
     profitAmount: Number(raw.profit_amount ?? 0),
     canPlaceOrder: Boolean(raw.can_place_order ?? true),
     blockedReason: typeof raw.blocked_reason === "string" ? raw.blocked_reason : null,
+    feeBreakdown:
+      raw.fee_breakdown && typeof raw.fee_breakdown === "object"
+        ? {
+            platformFee: Number(
+              (raw.fee_breakdown as Record<string, unknown>).platform_fee ?? 0,
+            ),
+            packagingFee: Number(
+              (raw.fee_breakdown as Record<string, unknown>).packaging_fee ?? 0,
+            ),
+            minSellingPrice: Number(
+              (raw.fee_breakdown as Record<string, unknown>).min_selling_price ?? 0,
+            ),
+          }
+        : null,
+    lowProfitWarning: Boolean(raw.low_profit_warning ?? false),
+    lowProfitThreshold:
+      typeof raw.low_profit_threshold === "number" ? raw.low_profit_threshold : null,
   };
 }
 
@@ -1090,10 +1116,16 @@ export async function createDropshipperTopup(input: {
   paymentMethod: string;
   senderNumber: string;
   transactionId: string;
+  idempotencyKey?: string;
 }): Promise<DropshipperTopup> {
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const trimmedKey = input.idempotencyKey?.trim();
+  if (trimmedKey) {
+    headers["Idempotency-Key"] = trimmedKey;
+  }
   const raw = await bffJson<Record<string, unknown>>("topups", {
     method: "POST",
-    headers: { "Content-Type": "application/json" },
+    headers,
     body: JSON.stringify({
       amount: input.amount,
       payment_method: input.paymentMethod,

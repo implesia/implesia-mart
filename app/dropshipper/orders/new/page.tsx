@@ -803,13 +803,67 @@ function OfflineOrderContent() {
                   −{formatTaka(activeQuote?.wholesaleTotal ?? liveEstimate.wholesaleTotal)}
                 </dd>
               </div>
-              <div className="flex justify-between rounded-xl border border-[#2bc0b5]/50 bg-[#d6f7f5]/50 px-3 py-2.5 text-sm">
-                <dt className="font-bold text-[#0b5e56]">{tx("Estimated Net Profit")}</dt>
-                <dd className="font-extrabold tabular-nums text-[#0b5e56]">
-                  +{formatTaka(activeQuote?.profitAmount ?? liveEstimate.netProfit)}
+              {activeQuote?.feeBreakdown ? (
+                <div className="rounded-lg border border-slate-100 bg-slate-50 px-2.5 py-2 text-[11px] text-slate-600 space-y-0.5">
+                  <div className="flex justify-between">
+                    <span>{tx("Platform Fee")}</span>
+                    <span className="tabular-nums">−{formatTaka(activeQuote.feeBreakdown.platformFee)}</span>
+                  </div>
+                  <div className="flex justify-between">
+                    <span>{tx("Packaging Fee")}</span>
+                    <span className="tabular-nums">−{formatTaka(activeQuote.feeBreakdown.packagingFee)}</span>
+                  </div>
+                  <div className="flex justify-between border-t border-slate-200/70 pt-1 font-semibold text-slate-700">
+                    <span>{tx("Min Selling Price")}</span>
+                    <span className="tabular-nums">{formatTaka(activeQuote.feeBreakdown.minSellingPrice)}</span>
+                  </div>
+                </div>
+              ) : null}
+              <div
+                className={cn(
+                  "flex justify-between rounded-xl border px-3 py-2.5 text-sm",
+                  (activeQuote?.profitAmount ?? liveEstimate.netProfit) < 0
+                    ? "border-rose-200 bg-rose-50"
+                    : "border-[#2bc0b5]/50 bg-[#d6f7f5]/50",
+                )}
+              >
+                <dt
+                  className={cn(
+                    "font-bold",
+                    (activeQuote?.profitAmount ?? liveEstimate.netProfit) < 0
+                      ? "text-rose-700"
+                      : "text-[#0b5e56]",
+                  )}
+                >
+                  {tx("Estimated Net Profit")}
+                </dt>
+                <dd
+                  className={cn(
+                    "font-extrabold tabular-nums",
+                    (activeQuote?.profitAmount ?? liveEstimate.netProfit) < 0
+                      ? "text-rose-700"
+                      : "text-[#0b5e56]",
+                  )}
+                >
+                  {(activeQuote?.profitAmount ?? liveEstimate.netProfit) < 0
+                    ? formatTaka(activeQuote?.profitAmount ?? liveEstimate.netProfit)
+                    : `+${formatTaka(activeQuote?.profitAmount ?? liveEstimate.netProfit)}`}
                 </dd>
               </div>
             </dl>
+
+            {activeQuote?.lowProfitWarning ? (
+              <div className="rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-xs font-medium text-amber-900">
+                <p className="font-semibold">
+                  কম প্রফিট সতর্কতা: এই অর্ডারে আপনার প্রফিট ৳
+                  {activeQuote.lowProfitThreshold ?? 20}-এর কম (৳{activeQuote.profitAmount})।
+                </p>
+                <p className="mt-0.5 text-[11px] text-amber-800">
+                  Low profit warning: your net profit (৳{activeQuote.profitAmount}) is below ৳
+                  {activeQuote.lowProfitThreshold ?? 20}. You can still place this order.
+                </p>
+              </div>
+            ) : null}
 
             {quoteError ? (
               <p className="rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">{quoteError}</p>
@@ -826,6 +880,7 @@ function OfflineOrderContent() {
               disabled={
                 submitting ||
                 !allLinesValid ||
+                (activeQuote?.profitAmount ?? liveEstimate.netProfit) < 0 ||
                 (activeQuote !== null && !activeQuote.canPlaceOrder)
               }
               className="w-full rounded-xl bg-[#0b5e56] px-4 py-2.5 text-sm font-bold text-white shadow-xs transition hover:bg-[#094c45] disabled:opacity-50"
