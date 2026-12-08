@@ -166,7 +166,10 @@ function MyOrdersContent() {
   const pendingConfirmable = useMemo(
     () =>
       filteredItems.filter(
-        (o) => o.fulfillmentOwner === "implesia" && o.partnerFulfillmentStatus === "pending_partner",
+        (o) =>
+          o.fulfillmentOwner === "implesia" &&
+          o.partnerFulfillmentStatus === "pending_partner" &&
+          !o.needsAdminReview,
       ),
     [filteredItems],
   );

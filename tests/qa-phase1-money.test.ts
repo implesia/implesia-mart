@@ -145,3 +145,63 @@ test("quoteDropshipOrder maps low_profit_warning and low_profit_threshold", asyn
     globalThis.fetch = origFetch;
   }
 });
+
+test("approveOrderPricingReview posts to approve-pricing-review and clears needsAdminReview", async () => {
+  const { approveOrderPricingReview } = await import("@/lib/mart-api/orders");
+  const seen: { url: string; method?: string }[] = [];
+  const origFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
+    seen.push({ url: String(input), method: init?.method });
+    return new Response(
+      JSON.stringify({
+        id: "ord-123",
+        number: "IM-001",
+        source: "direct",
+        origin: "online",
+        status: "new",
+        call_status: "pending",
+        payment_status: "unpaid",
+        payment_method: "cod",
+        payment_reference: "",
+        anonymous: true,
+        customer_name: "Buyer",
+        phone: "01700000001",
+        email: "",
+        district: "Dhaka",
+        area: "Mirpur",
+        address: "Road 1",
+        notes: "",
+        delivery_zone: "inside",
+        subtotal: 1020,
+        shipping: 70,
+        total: 1090,
+        total_weight_grams: 500,
+        coupon_code: null,
+        coupon_discount: 0,
+        manual_discount: 0,
+        paid_amount: 0,
+        due_amount: 1090,
+        courier_name: "",
+        tracking_number: "",
+        printed_at: null,
+        ordered_at: null,
+        created_at: "2026-12-07T00:00:00Z",
+        delivered_at: null,
+        returned_at: null,
+        items: [],
+        partner_fulfillment_status: "pending_partner",
+        needs_admin_review: false,
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  }) as typeof fetch;
+
+  try {
+    const updated = await approveOrderPricingReview("ord-123");
+    assert.ok(seen[0].url.includes("/api/v1/admin/orders/ord-123/approve-pricing-review"));
+    assert.equal(seen[0].method, "POST");
+    assert.equal(updated.needsAdminReview, false);
+  } finally {
+    globalThis.fetch = origFetch;
+  }
+});

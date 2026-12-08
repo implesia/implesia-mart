@@ -196,6 +196,7 @@ export type MartOrder = {
   fulfillmentOwner?: string | null;
   partnerFulfillmentStatus?: string | null;
   callToConfirmFlag?: boolean;
+  needsAdminReview?: boolean;
   sentToImplesiaAt?: string | null;
   forwardedSource?: string | null;
   dropshipWholesaleTotal?: number | null;
@@ -352,6 +353,7 @@ type ApiOrder = {
   fulfillment_owner?: string | null;
   partner_fulfillment_status?: string | null;
   call_to_confirm_flag?: boolean;
+  needs_admin_review?: boolean;
   sent_to_implesia_at?: string | null;
   forwarded_source?: string | null;
   dropship_wholesale_total?: number | null;
@@ -527,6 +529,7 @@ export function mapOrder(body: ApiOrder): MartOrder {
         ? body.partner_fulfillment_status
         : null,
     callToConfirmFlag: Boolean(body.call_to_confirm_flag),
+    needsAdminReview: Boolean(body.needs_admin_review),
     sentToImplesiaAt:
       typeof body.sent_to_implesia_at === "string" ? body.sent_to_implesia_at : null,
     forwardedSource:
@@ -1283,4 +1286,17 @@ export async function reviewAdminReturnRequest(
     );
   }
   return mapAdminReturn((await response.json()) as ApiAdminReturn);
+}
+
+export async function approveOrderPricingReview(orderId: string): Promise<MartOrder> {
+  const response = await authorizedFetch(
+    `/api/v1/admin/orders/${encodeURIComponent(orderId)}/approve-pricing-review`,
+    { method: "POST" },
+  );
+  if (!response.ok) {
+    throw new MartApiError(
+      await readError(response, "Could not approve pricing review for this order."),
+    );
+  }
+  return mapOrder((await response.json()) as ApiOrder);
 }
