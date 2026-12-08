@@ -47,6 +47,7 @@ import { CallStatusBadge, DuplicateWarning, HistoryBadge, OriginBadge, PaymentSt
 import { CustomerRiskBadge } from "./customer-risk-badge";
 import { ProductPicker } from "./product-picker";
 import { SteadfastOrderCard } from "./steadfast-order-card";
+import { useAdminPermissions } from "@/app/admin/_hooks/use-admin-permissions";
 import { useI18n } from "@/lib/i18n/provider";
 
 const FLOW: OrderStatus[] = ["new", "confirmed", "packed", "shipped", "delivered"];
@@ -87,6 +88,8 @@ export function OrderDetail({ orderId }: { orderId: string }) {
   const { tx } = useI18n();
   const router = useRouter();
   const canDelete = useIsSuperadmin();
+  const { canWrite } = useAdminPermissions();
+  const canWriteOrders = canWrite("orders");
   const [order, setOrder] = useState<MartOrder | null>(null);
   const [missing, setMissing] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -108,6 +111,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
   const [collecting, setCollecting] = useState(false);
   const [approveReviewOpen, setApproveReviewOpen] = useState(false);
   const [approvingReview, setApprovingReview] = useState(false);
+  const [approveReviewError, setApproveReviewError] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -305,11 +309,14 @@ export function OrderDetail({ orderId }: { orderId: string }) {
             {order.printedAt ? <p className="mt-1 text-[11px] font-medium text-slate-400">{tx("Printed")} {formatDhakaDateTime(order.printedAt)}</p> : null}
           </div>
           <div className="flex flex-wrap gap-2">
-            {order.needsAdminReview ? (
+            {order.needsAdminReview && canWriteOrders ? (
               <button
                 type="button"
                 disabled={approvingReview}
-                onClick={() => setApproveReviewOpen(true)}
+                onClick={() => {
+                  setApproveReviewError(null);
+                  setApproveReviewOpen(true);
+                }}
                 className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg bg-amber-600 px-4 text-sm font-semibold text-white shadow-sm transition hover:bg-amber-700 disabled:opacity-50"
               >
                 <MaterialIcon name="verified" className="text-[16px]" />
@@ -364,11 +371,22 @@ export function OrderDetail({ orderId }: { orderId: string }) {
                 "This clears the pricing-review hold on this storefront order so the partner can confirm and forward it to Implesia.",
               )}
             </p>
+            {approveReviewError ? (
+              <p
+                role="alert"
+                className="mt-3 rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs font-medium text-rose-700"
+              >
+                {approveReviewError}
+              </p>
+            ) : null}
             <div className="mt-5 flex justify-end gap-2">
               <button
                 type="button"
                 disabled={approvingReview}
-                onClick={() => setApproveReviewOpen(false)}
+                onClick={() => {
+                  setApproveReviewError(null);
+                  setApproveReviewOpen(false);
+                }}
                 className="h-9 rounded-lg border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
               >
                 {tx("Cancel")}
@@ -378,14 +396,14 @@ export function OrderDetail({ orderId }: { orderId: string }) {
                 disabled={approvingReview}
                 onClick={async () => {
                   setApprovingReview(true);
-                  setError(null);
+                  setApproveReviewError(null);
                   try {
                     const updated = await approveOrderPricingReview(order.id);
                     setOrder(updated);
                     setApproveReviewOpen(false);
                     setNotice(tx("Pricing review approved. The partner can now forward this order."));
                   } catch (reason) {
-                    setError(
+                    setApproveReviewError(
                       reason instanceof MartApiError
                         ? reason.message
                         : "Could not approve pricing review.",
