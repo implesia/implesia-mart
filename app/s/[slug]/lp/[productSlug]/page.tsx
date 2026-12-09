@@ -25,6 +25,9 @@ export async function generateMetadata({ params }: FunnelPageProps): Promise<Met
   }
   if (storeResult.status !== "ok") return { title: "Product Not Found" };
   const store = storeResult.store;
+  if (!isStoreFeatureAllowed(store, "allow_landing_funnel")) {
+    return { title: "Product Not Found", robots: { index: false, follow: false } };
+  }
   const product = await getPublicStoreProduct(store.slug, productSlug);
   if (!product) return { title: "Product Not Found" };
   const shopName = store.brand_config.shop_name || store.slug;

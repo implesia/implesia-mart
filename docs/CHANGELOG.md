@@ -2,6 +2,14 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **QA Fix Phase 2 — Plan Limits, Scheduler & Entitlements (2026-12-09). Branch `fix/qa-phase-2-plan-limits-entitlements` → `testing`.**
+  - **Consistent `plan_limit` (403)**: Added `PlanLimitApiError`, `isPlanLimitError`, and `parsePlanLimitPayload` in `lib/mart-api/dropshipper-hybrid.ts` so standardized `403 plan_limit` responses surface server messages and an `Upgrade Plan` button on `app/dropshipper/products/new/page.tsx`.
+  - **A-05**: Added `hidden_over_plan_limit` to `ExternalProduct` and rendered a `Hidden: over plan limit` badge linking to `/dropshipper/billing` on `app/dropshipper/products/page.tsx`.
+  - **A-17**: Gated `generateMetadata` in `app/s/[slug]/lp/[productSlug]/page.tsx` on `allow_landing_funnel`.
+  - Added `tests/plan-limit-errors.test.ts` verifying `plan_limit` error parsing and guard.
+  - Backend (`implesia-mart-backend`): paired with PR on `fix/qa-phase-2-plan-limits-entitlements` (no migrations).
+  - Files touched: `lib/mart-api/dropshipper-hybrid.ts`, `app/dropshipper/products/page.tsx`, `app/dropshipper/products/new/page.tsx`, `app/s/[slug]/lp/[productSlug]/page.tsx`, `tests/plan-limit-errors.test.ts`, `docs/CHANGELOG.md`.
+
 - **QA Fix Phase 1 — Money & Payments Integrity (2026-12-07). Branch `fix/qa-phase-1-money-payments` → `testing`.**
   - **A-01 / Idempotency**: Added `lib/dropshipper/idempotency.ts` and wired stable per-attempt `Idempotency-Key` headers + in-flight double-submit guards into `subscribePlanWithWallet`, `createManualPlanPayment` (`app/dropshipper/billing/page.tsx`), and `createDropshipperTopup` (`app/dropshipper/wallet/page.tsx`), matching payout idempotency.
   - **A-02 (Admin UI)**: Mapped `has_duplicate_trx_id` on admin top-up and plan-payment lists (`lib/mart-api/admin-dropshipping.ts`) and rendered a red `Duplicate TrxID` badge in `app/admin/dropshipping/topups/page.tsx` and `app/admin/dropshipping/plans/page.tsx`.

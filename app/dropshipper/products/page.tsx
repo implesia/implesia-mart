@@ -32,6 +32,7 @@ type UnifiedRow = {
   stock: number | null;
   isActive: boolean;
   isFeatured: boolean;
+  hiddenOverPlanLimit?: boolean;
 };
 
 export default function DropshipperProductsPage() {
@@ -94,6 +95,7 @@ export default function DropshipperProductsPage() {
       stock: p.stock,
       isActive: p.is_active,
       isFeatured: p.is_featured,
+      hiddenOverPlanLimit: Boolean(p.hidden_over_plan_limit),
     }));
     const all = [...imp, ...ext];
     const q = search.trim().toLowerCase();
@@ -287,16 +289,27 @@ export default function DropshipperProductsPage() {
                       </div>
                     </td>
                     <td className="px-3 py-2.5">
-                      <span
-                        className={cn(
-                          "inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
-                          row.source === "external"
-                            ? "bg-amber-100 text-amber-800"
-                            : "bg-[#d6f7f5] text-[#0b5e56]",
-                        )}
-                      >
-                        {row.source === "external" ? tx("External") : tx("Implesia")}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span
+                          className={cn(
+                            "inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
+                            row.source === "external"
+                              ? "bg-amber-100 text-amber-800"
+                              : "bg-[#d6f7f5] text-[#0b5e56]",
+                          )}
+                        >
+                          {row.source === "external" ? tx("External") : tx("Implesia")}
+                        </span>
+                        {row.hiddenOverPlanLimit ? (
+                          <Link
+                            href="/dropshipper/billing"
+                            className="inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-200 hover:bg-rose-100"
+                            title={tx("Upgrade your plan to make this product visible on your storefront again")}
+                          >
+                            {tx("Hidden: over plan limit")}
+                          </Link>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="px-3 py-2.5 text-right">
                       <p className="text-xs font-bold tabular-nums text-slate-900">

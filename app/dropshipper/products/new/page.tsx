@@ -7,6 +7,7 @@ import { Suspense, useEffect, useState } from "react";
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import {
   createExternalProduct,
+  isPlanLimitError,
   listExternalProducts,
   updateExternalProduct,
   uploadExternalProductImage,
@@ -39,6 +40,7 @@ function ExternalProductFormContent() {
   const [saving, setSaving] = useState(false);
   const [loadingEdit, setLoadingEdit] = useState(Boolean(editId));
   const [error, setError] = useState("");
+  const [isPlanLimitErr, setIsPlanLimitErr] = useState(false);
 
   const maxExternal = subscription?.plan.max_external_products ?? null;
   const usedExternal = subscription?.usage.external_products_count ?? 0;
@@ -119,6 +121,7 @@ function ExternalProductFormContent() {
       router.push("/dropshipper/products");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save external product.");
+      setIsPlanLimitErr(isPlanLimitError(err));
     } finally {
       setSaving(false);
     }
@@ -169,8 +172,16 @@ function ExternalProductFormContent() {
       ) : null}
 
       {error ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
-          {error}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
+          <span>{error}</span>
+          {isPlanLimitErr ? (
+            <Link
+              href="/dropshipper/billing"
+              className="shrink-0 rounded-lg bg-[#0b5e56] px-3 py-1.5 font-bold text-white hover:bg-[#094c45]"
+            >
+              {tx("Upgrade Plan")}
+            </Link>
+          ) : null}
         </div>
       ) : null}
 
