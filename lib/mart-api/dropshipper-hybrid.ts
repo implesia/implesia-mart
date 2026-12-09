@@ -13,6 +13,84 @@ import { MartApiError } from "@/lib/mart-api/products";
 
 const BFF_BASE = "/api/dropshipper";
 
+export type PlanLimitErrorInfo = {
+  code: "plan_limit";
+  message: string;
+  messageBn: string;
+  requiredPlan: string | null;
+  currentPlan: string | null;
+  limit: number | null;
+};
+
+export class PlanLimitApiError extends MartApiError {
+  readonly status: number;
+  readonly messageBn: string;
+  readonly requiredPlan: string | null;
+  readonly currentPlan: string | null;
+  readonly limit: number | null;
+
+  constructor(info: PlanLimitErrorInfo, status = 403) {
+    super(info.message, { kind: "request", code: "plan_limit" });
+    this.name = "PlanLimitApiError";
+    this.status = status;
+    this.messageBn = info.messageBn;
+    this.requiredPlan = info.requiredPlan;
+    this.currentPlan = info.currentPlan;
+    this.limit = info.limit;
+  }
+}
+
+export function isPlanLimitError(error: unknown): error is PlanLimitApiError {
+  return (
+    error instanceof PlanLimitApiError ||
+    (error instanceof MartApiError && error.code === "plan_limit")
+  );
+}
+
+export function parsePlanLimitPayload(parsed: Record<string, unknown>): PlanLimitErrorInfo | null {
+  const errObj =
+    parsed.error && typeof parsed.error === "object"
+      ? (parsed.error as Record<string, unknown>)
+      : null;
+  if (!errObj || errObj.code !== "plan_limit") return null;
+  const details =
+    errObj.details && typeof errObj.details === "object"
+      ? (errObj.details as Record<string, unknown>)
+      : {};
+  const message =
+    typeof errObj.message === "string" && errObj.message.trim()
+      ? errObj.message.trim()
+      : "Your current plan does not include this feature. Please upgrade.";
+  const messageBn =
+    typeof errObj.message_bn === "string" && errObj.message_bn.trim()
+      ? errObj.message_bn.trim()
+      : typeof details.message_bn === "string" && details.message_bn.trim()
+        ? details.message_bn.trim()
+        : message;
+  const requiredPlan =
+    typeof errObj.required_plan === "string"
+      ? errObj.required_plan
+      : typeof details.required_plan === "string"
+        ? details.required_plan
+        : null;
+  const currentPlan =
+    typeof errObj.current_plan === "string"
+      ? errObj.current_plan
+      : typeof details.current_plan === "string"
+        ? details.current_plan
+        : null;
+  const rawLimit = errObj.limit ?? details.limit;
+  const limit = typeof rawLimit === "number" && Number.isFinite(rawLimit) ? rawLimit : null;
+  return {
+    code: "plan_limit",
+    message,
+    messageBn,
+    requiredPlan,
+    currentPlan,
+    limit,
+  };
+}
+
 async function bffJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BFF_BASE}/${path}`, {
     ...init,
@@ -36,9 +114,15 @@ async function bffJson<T>(path: string, init?: RequestInit): Promise<T> {
     parsed = {};
   }
   if (!res.ok) {
-    const errObj = parsed.error as { message?: string } | undefined;
+    const planLimit = parsePlanLimitPayload(parsed);
+    if (planLimit) {
+      throw new PlanLimitApiError(planLimit, res.status);
+    }
+    const errObj = parsed.error as { message?: string; code?: string } | undefined;
     const detail = typeof parsed.detail === "string" ? parsed.detail : undefined;
-    throw new MartApiError(errObj?.message || detail || "Request failed.");
+    throw new MartApiError(errObj?.message || detail || "Request failed.", {
+      code: typeof errObj?.code === "string" ? errObj.code : null,
+    });
   }
   return parsed as T;
 }
@@ -422,6 +506,7 @@ export type ExternalProduct = {
   variants_json: Record<string, unknown>[];
   is_featured: boolean;
   is_active: boolean;
+  hidden_over_plan_limit?: boolean;
   created_at: string;
   updated_at: string;
 };
