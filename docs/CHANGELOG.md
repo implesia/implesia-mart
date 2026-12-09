@@ -2,6 +2,13 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **QA Fix Phase 4 — Storefront Performance & Scale (2026-12-09). Branch `fix/qa-phase-4-storefront-performance-scale` → `testing`.**
+  - **B-11 (Custom-Domain Edge Caching)**: Added `shouldEdgeCacheCustomHostResponse` in `lib/dropshipper-storefront/custom-host.ts` and wired `Cache-Control: public, max-age=0, s-maxage=60, stale-while-revalidate=300` + `Vary: Accept-Encoding, Host` into `routeCustomHost` in `proxy.ts` for anonymous GET storefront pages (excluding checkout, order-status, warranty-claim, cart, lp, preview, token, fbclid, and authenticated requests).
+  - **A-13 (External Products Pagination)**: Added `listExternalProductsPage` and `getExternalProductPaginationMeta` in `lib/mart-api/dropshipper-hybrid.ts` (keeping `listExternalProducts` backward compatible) and rendered pagination controls on `app/dropshipper/products/page.tsx` only when `total > 100`.
+  - Added `tests/qa-phase4-scale.test.ts`.
+  - Backend (`implesia-mart-backend`): paired with `fix/qa-phase-4-storefront-performance-scale` (index-only migration `0151`).
+  - Files touched: `lib/dropshipper-storefront/custom-host.ts`, `proxy.ts`, `lib/mart-api/dropshipper-hybrid.ts`, `app/dropshipper/products/page.tsx`, `tests/qa-phase4-scale.test.ts`, `docs/CHANGELOG.md`.
+
 - **QA Fix Phase 3 — Review Fixes (2026-12-09). Branch `fix/qa-phase-3-security-abuse` → `testing`.**
   - **A-08 (Turnstile on Register & Partner Apply)**: Mounted existing `StoreTurnstile` widget on `app/(client)/register/page.tsx` and step 3 of `app/dropshipper/apply/page.tsx`, awaited Turnstile tokens when configured, reset the widget on error, and forwarded `turnstile_token` through `lib/mart-api/customer.ts`, `app/api/customer/register/route.ts`, and `lib/mart-api/dropshipper.ts` to the backend.
   - Added tests in `tests/qa-phase3-security.test.ts` verifying `turnstile_token` forwarding for both customer registration and partner application.

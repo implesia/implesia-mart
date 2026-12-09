@@ -6,7 +6,8 @@ import { useEffect, useMemo, useState } from "react";
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import {
   deleteExternalProduct,
-  listExternalProducts,
+  getExternalProductPaginationMeta,
+  listExternalProductsPage,
   type ExternalProduct,
 } from "@/lib/mart-api/dropshipper-hybrid";
 import {
@@ -42,8 +43,11 @@ export default function DropshipperProductsPage() {
   const [externalProducts, setExternalProducts] = useState<ExternalProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const EXTERNAL_PAGE_LIMIT = 100;
   const [sourceFilter, setSourceFilter] = useState<"all" | "implesia" | "external">("all");
   const [search, setSearch] = useState("");
+  const [extPage, setExtPage] = useState(1);
+  const [extTotal, setExtTotal] = useState(0);
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -55,10 +59,14 @@ export default function DropshipperProductsPage() {
       setLoading(true);
       setError("");
       try {
-        const [sp, ep] = await Promise.all([listStoreProducts(), listExternalProducts()]);
+        const [sp, ep] = await Promise.all([
+          listStoreProducts(),
+          listExternalProductsPage({ page: extPage, limit: EXTERNAL_PAGE_LIMIT }),
+        ]);
         if (!active) return;
         setStoreProducts(sp.items);
-        setExternalProducts(ep);
+        setExternalProducts(ep.items);
+        setExtTotal(ep.total);
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Failed to load products.");
       } finally {
@@ -69,7 +77,7 @@ export default function DropshipperProductsPage() {
     return () => {
       active = false;
     };
-  }, [reloadTick]);
+  }, [extPage, reloadTick]);
 
   const rows = useMemo<UnifiedRow[]>(() => {
     const imp: UnifiedRow[] = storeProducts.map((p) => ({
@@ -361,6 +369,36 @@ export default function DropshipperProductsPage() {
             </tbody>
           </table>
         </div>
+        {(() => {
+          const pag = getExternalProductPaginationMeta(extTotal, extPage, EXTERNAL_PAGE_LIMIT);
+          if (!pag.showControls) return null;
+          return (
+            <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs text-slate-600">
+              <span>
+                {tx("External products page")} {pag.page} / {pag.totalPages} ({pag.total}{" "}
+                {tx("total")})
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!pag.hasPrev || loading}
+                  onClick={() => setExtPage((p) => Math.max(1, p - 1))}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                >
+                  {tx("Previous")}
+                </button>
+                <button
+                  type="button"
+                  disabled={!pag.hasNext || loading}
+                  onClick={() => setExtPage((p) => Math.min(pag.totalPages, p + 1))}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                >
+                  {tx("Next")}
+                </button>
+              </div>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );
