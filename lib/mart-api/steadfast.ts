@@ -521,8 +521,15 @@ function readBucket(source: Record<string, unknown>, keys: string[]): SteadfastK
 }
 
 export function extractOverviewKpis(parcelStates: Record<string, unknown>): SteadfastOverviewKpis {
-  const nested = asRecord(parcelStates.data);
-  const src = Object.keys(nested).length > 0 ? { ...parcelStates, ...nested } : parcelStates;
+  const nestedData = asRecord(parcelStates.data);
+  const nestedStates = asRecord(parcelStates.states);
+  const dataStates = asRecord(nestedData.states);
+  const src: Record<string, unknown> = {
+    ...parcelStates,
+    ...nestedData,
+    ...nestedStates,
+    ...dataStates,
+  };
   return {
     inReview: readBucket(src, ["in_review", "inReview", "pending_review"]),
     deliveryProcessing: readBucket(src, [

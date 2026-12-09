@@ -219,9 +219,15 @@ export function CourierHub() {
     setNotice(null);
     try {
       const res = await syncLocations();
-      setNotice(
-        `Synced ${res.syncedCount} delivery thanas across ${res.districtsCount} districts from Steadfast.`,
-      );
+      if (res.syncedCount > 0) {
+        setNotice(
+          `Synced ${res.syncedCount} delivery thanas across ${res.districtsCount} districts from Steadfast.`,
+        );
+      } else {
+        setError(
+          "Steadfast returned 0 delivery thanas. Existing saved locations were kept unchanged.",
+        );
+      }
     } catch (reason) {
       setError(
         reason instanceof MartApiError ? reason.message : "Could not sync delivery thanas.",
@@ -307,6 +313,11 @@ export function CourierHub() {
   }
 
   const kpis = extractOverviewKpis(overview?.parcelStates ?? {});
+  const totalActiveParcels =
+    kpis.inReview.count + kpis.deliveryProcessing.count + kpis.codProcessing.count;
+  const totalPendingCod =
+    kpis.inReview.codAmount + kpis.deliveryProcessing.codAmount + kpis.codProcessing.codAmount;
+  const liveBalance = balance?.currentBalance ?? overview?.balance ?? ping?.balance ?? null;
   const filteredReturns = returns.filter((r) => {
     if (returnFilter === "received") return r.isReturnReceived;
     if (returnFilter === "in_transit") return !r.isReturnReceived;
@@ -400,8 +411,70 @@ export function CourierHub() {
         </p>
       ) : null}
 
-      {/* Top 4 Lightweight KPI Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* Live Pipeline & Balance Summary Banner */}
+      <section className="flex flex-col gap-3 rounded-xl border border-slate-200 bg-gradient-to-r from-[#0b3d39] via-teal-900 to-slate-900 p-4 text-white shadow-sm sm:flex-row sm:items-center sm:justify-between sm:px-5">
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2">
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-teal-200">
+              {tx("Active Steadfast Pipeline")}
+            </p>
+            <div className="mt-0.5 flex items-baseline gap-2">
+              <span className="text-2xl font-bold tabular-nums">
+                {loadingOverview ? "…" : totalActiveParcels.toLocaleString("en-US")}
+              </span>
+              <span className="text-xs font-medium text-teal-100/80">
+                {totalActiveParcels === 1 ? tx("parcel in transit/review") : tx("parcels in transit/review")}
+              </span>
+            </div>
+          </div>
+
+          <div className="hidden h-8 w-px bg-white/15 sm:block" />
+
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-teal-200">
+              {tx("Pending COD in Courier")}
+            </p>
+            <p className="mt-0.5 text-2xl font-bold tabular-nums text-emerald-300">
+              {loadingOverview ? "…" : formatTaka(totalPendingCod)}
+            </p>
+          </div>
+
+          <div className="hidden h-8 w-px bg-white/15 sm:block" />
+
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-wider text-teal-200">
+              {tx("Current Balance (Payable)")}
+            </p>
+            <p className="mt-0.5 text-2xl font-bold tabular-nums">
+              {loadingOverview
+                ? "…"
+                : liveBalance != null
+                  ? formatTaka(Math.round(liveBalance))
+                  : "—"}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-2 self-start sm:self-center">
+          {overview ? (
+            <span className="rounded-full bg-white/10 px-2.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-teal-100 ring-1 ring-white/15">
+              {overview.cached ? tx("60s Cache") : tx("Live")}
+            </span>
+          ) : null}
+          <button
+            type="button"
+            disabled={loadingOverview || pinging}
+            onClick={() => void loadHeaderAndOverview()}
+            className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-white/15 px-3 text-xs font-semibold text-white transition hover:bg-white/25 disabled:opacity-50"
+          >
+            <RefreshCw className={cn("h-3.5 w-3.5", (loadingOverview || pinging) && "animate-spin")} />
+            {tx("Refresh")}
+          </button>
+        </div>
+      </section>
+
+      {/* Top 4 Parcel State KPI Cards */}
+      <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
         <KpiCard
           label={tx("In Review")}
           count={kpis.inReview.count}
@@ -1006,24 +1079,54 @@ function KpiCard({
 }) {
   const { tx } = useI18n();
   const iconColors = {
-    indigo: "bg-indigo-50 text-indigo-700",
-    teal: "bg-teal-50 text-[#0b3d39]",
-    amber: "bg-amber-50 text-amber-700",
-    rose: "bg-rose-50 text-rose-700",
+    indigo: "bg-indigo-50 text-indigo-700 ring-indigo-100",
+    teal: "bg-teal-50 text-[#0b3d39] ring-teal-200/70",
+    amber: "bg-amber-50 text-amber-700 ring-amber-200/70",
+    rose: "bg-rose-50 text-rose-700 ring-rose-200/70",
   };
+  const activeBorder = {
+    indigo: "border-indigo-200 bg-indigo-50/20",
+    teal: "border-teal-200 bg-teal-50/20",
+    amber: "border-amber-200 bg-amber-50/20",
+    rose: "border-rose-200 bg-rose-50/20",
+  };
+  const isActive = !loading && count > 0;
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
+    <div
+      className={cn(
+        "rounded-xl border bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] transition",
+        isActive ? activeBorder[accent] : "border-slate-200",
+      )}
+    >
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs font-semibold uppercase tracking-wide text-slate-500">{label}</p>
-        <span className={cn("flex h-8 w-8 items-center justify-center rounded-lg", iconColors[accent])}>
+        <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">{label}</p>
+        <span
+          className={cn(
+            "flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ring-1 ring-inset",
+            iconColors[accent],
+          )}
+        >
           {icon}
         </span>
       </div>
-      <p className="mt-2 text-2xl font-bold tabular-nums text-slate-900">
-        {loading ? "…" : count.toLocaleString("en-US")}
-      </p>
-      <p className="mt-0.5 text-xs font-medium tabular-nums text-slate-500">
-        {loading ? tx("Loading…") : codAmount > 0 ? `COD ${formatTaka(codAmount)}` : tx("Parcels")}
+      <div className="mt-2.5 flex items-baseline justify-between gap-2">
+        <p className="text-2xl font-bold tabular-nums text-slate-900">
+          {loading ? "…" : count.toLocaleString("en-US")}
+        </p>
+        {!loading && codAmount > 0 ? (
+          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[11px] font-bold tabular-nums text-emerald-800 ring-1 ring-inset ring-emerald-200">
+            {formatTaka(codAmount)}
+          </span>
+        ) : null}
+      </div>
+      <p className="mt-1 text-[11px] font-medium tabular-nums text-slate-500">
+        {loading
+          ? tx("Loading…")
+          : codAmount > 0
+            ? `${tx("Pending COD:")} ${formatTaka(codAmount)}`
+            : count === 1
+              ? tx("1 parcel")
+              : `${count} ${tx("parcels")}`}
       </p>
     </div>
   );

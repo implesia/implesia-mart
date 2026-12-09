@@ -186,3 +186,20 @@ test("Courier Hub route is registered under Order Management with orders RBAC & 
   assert.equal(isSuperadmin("editor"), false);
   assert.equal(isSuperadmin("viewer"), false);
 });
+
+test("extractOverviewKpis unwraps nested parcel_states.states from live Steadfast responses", () => {
+  const kpis = extractOverviewKpis({
+    status: 200,
+    states: {
+      in_review: { count: 0, cod_amount: 0 },
+      delivery_processing: { count: 1, cod_amount: 1530 },
+      cod_processing: { count: 2, cod_amount: 3200 },
+      return_requests: { count: 1 },
+    },
+  });
+  assert.deepEqual(kpis.inReview, { count: 0, codAmount: 0 });
+  assert.deepEqual(kpis.deliveryProcessing, { count: 1, codAmount: 1530 });
+  assert.deepEqual(kpis.codProcessing, { count: 2, codAmount: 3200 });
+  assert.deepEqual(kpis.returnRequests, { count: 1, codAmount: 0 });
+});
+
