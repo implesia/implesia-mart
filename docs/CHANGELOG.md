@@ -2,6 +2,11 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **QA Fix Phase 2 — Review Verification (2026-12-09). Branch `fix/qa-phase-2-plan-limits-entitlements` → `testing`.**
+  - Audited all plan-gated dropshipper screens (templates/theme, custom pages, custom domains, SEO/GTM/CAPI, offline orders, incomplete orders, external products) to verify zero callers depend on HTTP `422` or legacy codes (`plan_feature_locked`, `business_plan_required`, `custom_page_limit_reached`) and all surface server error messages.
+  - Preserved `app/s/[slug]/lp/[productSlug]/page.tsx` storefront gate and existing Upgrade CTA placements pending product decision.
+  - Files touched: `docs/CHANGELOG.md`.
+
 - **QA Fix Phase 2 — Plan Limits, Scheduler & Entitlements (2026-12-09). Branch `fix/qa-phase-2-plan-limits-entitlements` → `testing`.**
   - **Consistent `plan_limit` (403)**: Added `PlanLimitApiError`, `isPlanLimitError`, and `parsePlanLimitPayload` in `lib/mart-api/dropshipper-hybrid.ts` so standardized `403 plan_limit` responses surface server messages and an `Upgrade Plan` button on `app/dropshipper/products/new/page.tsx`.
   - **A-05**: Added `hidden_over_plan_limit` to `ExternalProduct` and rendered a `Hidden: over plan limit` badge linking to `/dropshipper/billing` on `app/dropshipper/products/page.tsx`.
