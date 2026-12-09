@@ -3,9 +3,9 @@ import type { NextRequest } from "next/server";
 
 import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/auth/cookies";
 import {
+  deriveRequestHost,
   isEdgeCacheableStorefrontPath,
   isKnownMainHost,
-  normalizeRequestHost,
   resolveCustomHost,
   rewritePathForCustomHost,
 } from "@/lib/dropshipper-storefront/custom-host";
@@ -157,9 +157,7 @@ async function route(request: NextRequest) {
     });
   }
 
-  const incomingHost = normalizeRequestHost(
-    request.headers.get("x-forwarded-host") || request.headers.get("host"),
-  );
+  const incomingHost = deriveRequestHost(request.headers);
   if (incomingHost && !isKnownMainHost(incomingHost)) {
     return routeCustomHost(request, incomingHost);
   }
