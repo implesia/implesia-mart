@@ -2,8 +2,9 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useState, type FormEvent } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 
+import { StoreTurnstile } from "@/app/s/[slug]/_components/store-turnstile";
 import { Container } from "../_components/common/container";
 import { MaterialIcon } from "../_components/common/material-icon";
 import { useCustomerAuth } from "../_providers/customer-auth-provider";
@@ -14,8 +15,10 @@ import {
 } from "@/lib/dropshipper-storefront/nav-injection";
 import { useI18n } from "@/lib/i18n/provider";
 import { MartApiError } from "@/lib/mart-api/products";
+import { shouldWaitForTurnstileToken, waitForTurnstileToken } from "@/lib/turnstile";
 
 const BD_PHONE_REGEX = /^(?:\+?880|880)?01[3-9]\d{8}$/;
+const TURNSTILE_SITE_KEY = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "").trim();
 
 function RegisterForm() {
   const router = useRouter();
@@ -44,6 +47,22 @@ function RegisterForm() {
   const [error, setError] = useState("");
   const [phoneError, setPhoneError] = useState("");
   const [passwordError, setPasswordError] = useState("");
+
+  const turnstileTokenRef = useRef("");
+  const turnstileResetRef = useRef<(() => void) | null>(null);
+  const turnstileWaitersRef = useRef<Array<(token: string) => void>>([]);
+
+  const handleTurnstileToken = useCallback((token: string) => {
+    turnstileTokenRef.current = token;
+    if (token && turnstileWaitersRef.current.length > 0) {
+      const pending = turnstileWaitersRef.current.splice(0);
+      for (const resolve of pending) resolve(token);
+    }
+  }, []);
+
+  const bindTurnstileReset = useCallback((reset: (() => void) | null) => {
+    turnstileResetRef.current = reset;
+  }, []);
 
   // Redirect if already logged in
   useEffect(() => {
@@ -102,16 +121,31 @@ function RegisterForm() {
     setError("");
 
     try {
+      let token = turnstileTokenRef.current;
+      if (shouldWaitForTurnstileToken(TURNSTILE_SITE_KEY, token)) {
+        token = await waitForTurnstileToken(
+          () => turnstileTokenRef.current,
+          (cb) => {
+            turnstileWaitersRef.current.push(cb);
+            return () => {
+              const idx = turnstileWaitersRef.current.indexOf(cb);
+              if (idx >= 0) turnstileWaitersRef.current.splice(idx, 1);
+            };
+          },
+        );
+      }
       await register({
         fullName: fullName.trim(),
         phone: phone.trim(),
         email: email.trim() || undefined,
         password,
+        turnstileToken: token || undefined,
       });
       router.push(nextUrl);
       router.refresh();
     } catch (err) {
       setBusy(false);
+      turnstileResetRef.current?.();
       if (err instanceof MartApiError) {
         setError(errorText(err.code, err.message));
       } else {
@@ -365,6 +399,12 @@ function RegisterForm() {
             </p>
           ) : null}
         </div>
+
+        <StoreTurnstile
+          siteKey={TURNSTILE_SITE_KEY}
+          onToken={handleTurnstileToken}
+          bindReset={bindTurnstileReset}
+        />
 
         <button
           type="submit"

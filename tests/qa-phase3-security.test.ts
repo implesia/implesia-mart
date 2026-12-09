@@ -5,7 +5,54 @@ import test from "node:test";
 
 import { deriveRequestHost } from "../lib/dropshipper-storefront/custom-host";
 import { resolveStoreNavHref, safeExternalSocialUrl } from "../lib/dropshipper-storefront/funnel";
+import { buildCustomerRegisterPayload } from "../lib/mart-api/customer";
 import { buildDropshipperApplyPayload } from "../lib/mart-api/dropshipper";
+
+test("A-08: buildCustomerRegisterPayload and buildDropshipperApplyPayload include turnstile_token", () => {
+  const regWithToken = buildCustomerRegisterPayload({
+    fullName: "Test Buyer",
+    phone: "01700000000",
+    email: "buyer@example.com",
+    password: "password123",
+    turnstileToken: "ts-reg-token-123",
+  });
+  assert.equal(regWithToken.turnstile_token, "ts-reg-token-123");
+
+  const regWithoutToken = buildCustomerRegisterPayload({
+    fullName: "Test Buyer",
+    phone: "01700000000",
+    password: "password123",
+  });
+  assert.equal("turnstile_token" in regWithoutToken, false);
+
+  const applyWithToken = buildDropshipperApplyPayload({
+    shopName: "Test Shop",
+    shopPhone: "01700000000",
+    email: "login@example.com",
+    payoutMethod: "bkash",
+    payoutAccountNumber: "01700000000",
+    turnstileToken: "ts-apply-token-456",
+  });
+  assert.equal(applyWithToken.turnstile_token, "ts-apply-token-456");
+
+  const routeSrc = fs.readFileSync(
+    path.join(process.cwd(), "app/api/customer/register/route.ts"),
+    "utf8",
+  );
+  assert.match(routeSrc, /turnstile_token/);
+
+  const regPageSrc = fs.readFileSync(
+    path.join(process.cwd(), "app/(client)/register/page.tsx"),
+    "utf8",
+  );
+  assert.match(regPageSrc, /<StoreTurnstile/);
+
+  const applyPageSrc = fs.readFileSync(
+    path.join(process.cwd(), "app/dropshipper/apply/page.tsx"),
+    "utf8",
+  );
+  assert.match(applyPageSrc, /<StoreTurnstile/);
+});
 
 test("A-07: resolveStoreNavHref blocks javascript:, data:, vbscript:, and http:// schemes", () => {
   assert.equal(resolveStoreNavHref("my-shop", "javascript:alert(1)"), "/s/my-shop");

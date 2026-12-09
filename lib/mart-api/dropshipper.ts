@@ -111,6 +111,7 @@ export type DropshipperApplyInput = {
   payoutAccountName?: string;
   bankName?: string | null;
   bankBranch?: string | null;
+  turnstileToken?: string;
 };
 
 export type DropshipperProfileUpdateInput = Partial<
@@ -592,6 +593,7 @@ export function buildDropshipperApplyPayload(
     payout_account_name: input.payoutAccountName ?? "",
     bank_name: input.bankName ?? null,
     bank_branch: input.bankBranch ?? null,
+    ...(input.turnstileToken?.trim() ? { turnstile_token: input.turnstileToken.trim() } : {}),
   };
 }
 

@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import { useCustomerAuth } from "@/app/(client)/_providers/customer-auth-provider";
+import { StoreTurnstile } from "@/app/s/[slug]/_components/store-turnstile";
 import { previewShopSlug } from "@/lib/dropshipper/helpers";
 import {
   DropshipperApiError,
@@ -18,8 +19,10 @@ import {
   type PayoutMethod,
 } from "@/lib/mart-api/dropshipper";
 import { useI18n } from "@/lib/i18n/provider";
+import { shouldWaitForTurnstileToken, waitForTurnstileToken } from "@/lib/turnstile";
 
 const APPLY_DRAFT_KEY = "im_dropshipper_apply_draft_v1";
+const TURNSTILE_SITE_KEY = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "").trim();
 
 export default function DropshipperApplyPage() {
   const { tx, errorText, locale } = useI18n();
@@ -33,6 +36,22 @@ export default function DropshipperApplyPage() {
   const [draftRestored, setDraftRestored] = useState(false);
   const [profile, setProfile] = useState<DropshipperProfile | null>(null);
   const [settings, setSettings] = useState<DropshippingSettingsSummary | null>(null);
+
+  const turnstileTokenRef = useRef("");
+  const turnstileResetRef = useRef<(() => void) | null>(null);
+  const turnstileWaitersRef = useRef<Array<(token: string) => void>>([]);
+
+  const handleTurnstileToken = useCallback((token: string) => {
+    turnstileTokenRef.current = token;
+    if (token && turnstileWaitersRef.current.length > 0) {
+      const pending = turnstileWaitersRef.current.splice(0);
+      for (const resolve of pending) resolve(token);
+    }
+  }, []);
+
+  const bindTurnstileReset = useCallback((reset: (() => void) | null) => {
+    turnstileResetRef.current = reset;
+  }, []);
   const [submitting, setSubmitting] = useState(false);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -281,6 +300,19 @@ export default function DropshipperApplyPage() {
     setSubmitting(true);
     setError("");
     try {
+      let token = turnstileTokenRef.current;
+      if (shouldWaitForTurnstileToken(TURNSTILE_SITE_KEY, token)) {
+        token = await waitForTurnstileToken(
+          () => turnstileTokenRef.current,
+          (cb) => {
+            turnstileWaitersRef.current.push(cb);
+            return () => {
+              const idx = turnstileWaitersRef.current.indexOf(cb);
+              if (idx >= 0) turnstileWaitersRef.current.splice(idx, 1);
+            };
+          },
+        );
+      }
       const created = await applyDropshipper({
         shopName: shopName.trim(),
         shopPhone: shopPhone.trim(),
@@ -298,6 +330,7 @@ export default function DropshipperApplyPage() {
         payoutAccountName: payoutAccountName.trim(),
         bankName: payoutMethod === "bank" ? bankName.trim() : null,
         bankBranch: payoutMethod === "bank" ? bankBranch.trim() : null,
+        turnstileToken: token || undefined,
       });
       try {
         window.localStorage.removeItem(APPLY_DRAFT_KEY);
@@ -306,6 +339,7 @@ export default function DropshipperApplyPage() {
       }
       setProfile(created);
     } catch (err) {
+      turnstileResetRef.current?.();
       if (err instanceof DropshipperApiError) {
         setError(errorText(err.code, err.message));
       } else {
@@ -857,6 +891,14 @@ export default function DropshipperApplyPage() {
               ) : null}
             </div>
           </section>
+
+          {step === 3 ? (
+            <StoreTurnstile
+              siteKey={TURNSTILE_SITE_KEY}
+              onToken={handleTurnstileToken}
+              bindReset={bindTurnstileReset}
+            />
+          ) : null}
 
           <div className="flex items-center justify-between gap-3">
             {step > 1 ? (

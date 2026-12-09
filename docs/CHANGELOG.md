@@ -2,6 +2,12 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **QA Fix Phase 3 — Review Fixes (2026-12-09). Branch `fix/qa-phase-3-security-abuse` → `testing`.**
+  - **A-08 (Turnstile on Register & Partner Apply)**: Mounted existing `StoreTurnstile` widget on `app/(client)/register/page.tsx` and step 3 of `app/dropshipper/apply/page.tsx`, awaited Turnstile tokens when configured, reset the widget on error, and forwarded `turnstile_token` through `lib/mart-api/customer.ts`, `app/api/customer/register/route.ts`, and `lib/mart-api/dropshipper.ts` to the backend.
+  - Added tests in `tests/qa-phase3-security.test.ts` verifying `turnstile_token` forwarding for both customer registration and partner application.
+  - Backend (`implesia-mart-backend`): paired with `fix/qa-phase-3-security-abuse`.
+  - Files touched: `lib/mart-api/customer.ts`, `app/api/customer/register/route.ts`, `app/(client)/register/page.tsx`, `lib/mart-api/dropshipper.ts`, `app/dropshipper/apply/page.tsx`, `tests/qa-phase3-security.test.ts`, `docs/CHANGELOG.md`.
+
 - **QA Fix Phase 3 — Security & Abuse Hardening (2026-12-09). Branch `fix/qa-phase-3-security-abuse` → `testing`.**
   - **A-07**: Wrapped hero `cta_href` through `resolveStoreNavHref` in all three templates (`modern-tech.tsx`, `minimal-boutique.tsx`, `flash-deal.tsx`) and replaced unsafe `https://` prefixing on social URLs with `safeExternalSocialUrl` in `lib/dropshipper-storefront/funnel.ts` + `store-chrome.tsx`.
   - **B-02**: Prefilled and locked login email when present on `app/dropshipper/apply/page.tsx` and added optional Business Contact Email (`contact_email`) in `lib/mart-api/dropshipper.ts`.
