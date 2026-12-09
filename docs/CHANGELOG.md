@@ -2,6 +2,22 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **QA Fix Phase 3 — Review Fixes (2026-12-09). Branch `fix/qa-phase-3-security-abuse` → `testing`.**
+  - **A-08 (Turnstile on Register & Partner Apply)**: Mounted existing `StoreTurnstile` widget on `app/(client)/register/page.tsx` and step 3 of `app/dropshipper/apply/page.tsx`, awaited Turnstile tokens when configured, reset the widget on error, and forwarded `turnstile_token` through `lib/mart-api/customer.ts`, `app/api/customer/register/route.ts`, and `lib/mart-api/dropshipper.ts` to the backend.
+  - Added tests in `tests/qa-phase3-security.test.ts` verifying `turnstile_token` forwarding for both customer registration and partner application.
+  - Backend (`implesia-mart-backend`): paired with `fix/qa-phase-3-security-abuse`.
+  - Files touched: `lib/mart-api/customer.ts`, `app/api/customer/register/route.ts`, `app/(client)/register/page.tsx`, `lib/mart-api/dropshipper.ts`, `app/dropshipper/apply/page.tsx`, `tests/qa-phase3-security.test.ts`, `docs/CHANGELOG.md`.
+
+- **QA Fix Phase 3 — Security & Abuse Hardening (2026-12-09). Branch `fix/qa-phase-3-security-abuse` → `testing`.**
+  - **A-07**: Wrapped hero `cta_href` through `resolveStoreNavHref` in all three templates (`modern-tech.tsx`, `minimal-boutique.tsx`, `flash-deal.tsx`) and replaced unsafe `https://` prefixing on social URLs with `safeExternalSocialUrl` in `lib/dropshipper-storefront/funnel.ts` + `store-chrome.tsx`.
+  - **B-02**: Prefilled and locked login email when present on `app/dropshipper/apply/page.tsx` and added optional Business Contact Email (`contact_email`) in `lib/mart-api/dropshipper.ts`.
+  - **B-11**: Added `deriveRequestHost` in `lib/dropshipper-storefront/custom-host.ts` and updated `proxy.ts` to derive host from `Host` only (ignoring client-spoofed `X-Forwarded-Host`).
+  - **Support Chat**: Stopped `app/dropshipper/messages/page.tsx` from auto-creating empty support conversations on mount; loads existing thread via GET and creates lazily on first message send.
+  - **Admin Sign-Out**: Updated `logoutSession` in `lib/auth/bff.ts` to revoke `implesia_cust_refresh` (best-effort) and clear both admin and customer storefront cookies.
+  - Added `tests/qa-phase3-security.test.ts`.
+  - Backend (`implesia-mart-backend`): paired with `fix/qa-phase-3-security-abuse` (additive migration `0150`).
+  - Files touched: `lib/dropshipper-storefront/funnel.ts`, `lib/dropshipper-storefront/custom-host.ts`, `lib/mart-api/dropshipper.ts`, `lib/auth/bff.ts`, `proxy.ts`, `app/s/[slug]/_components/store-chrome.tsx`, `app/s/[slug]/_components/templates/modern-tech.tsx`, `app/s/[slug]/_components/templates/minimal-boutique.tsx`, `app/s/[slug]/_components/templates/flash-deal.tsx`, `app/dropshipper/apply/page.tsx`, `app/dropshipper/messages/page.tsx`, `tests/qa-phase3-security.test.ts`, `docs/CHANGELOG.md`.
+
 - **QA Fix Phase 2 — Review Verification (2026-12-09). Branch `fix/qa-phase-2-plan-limits-entitlements` → `testing`.**
   - Audited all plan-gated dropshipper screens (templates/theme, custom pages, custom domains, SEO/GTM/CAPI, offline orders, incomplete orders, external products) to verify zero callers depend on HTTP `422` or legacy codes (`plan_feature_locked`, `business_plan_required`, `custom_page_limit_reached`) and all surface server error messages.
   - Preserved `app/s/[slug]/lp/[productSlug]/page.tsx` storefront gate and existing Upgrade CTA placements pending product decision.

@@ -80,6 +80,15 @@ export function isKnownMainHost(rawHost: string | null | undefined): boolean {
   return false;
 }
 
+/**
+ * Derive the authoritative request host from `Host` header only (B-11).
+ * Client-supplied `X-Forwarded-Host` is ignored so spoofed headers cannot route
+ * or poison custom-domain resolution.
+ */
+export function deriveRequestHost(headers: { get(name: string): string | null }): string {
+  return normalizeRequestHost(headers.get("host"));
+}
+
 export function clearCustomHostCache(): void {
   hostCache.clear();
 }

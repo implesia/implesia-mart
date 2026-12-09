@@ -22,6 +22,7 @@ export async function POST(request: Request) {
     phone?: string;
     email?: string;
     password?: string;
+    turnstile_token?: string;
   };
 
   try {
@@ -30,6 +31,7 @@ export async function POST(request: Request) {
       phone?: string;
       email?: string;
       password?: string;
+      turnstile_token?: string;
     };
   } catch {
     return NextResponse.json(
@@ -42,6 +44,8 @@ export async function POST(request: Request) {
   const phone = body.phone?.trim() ?? "";
   const password = body.password ?? "";
   const email = body.email?.trim() || undefined;
+  const turnstileToken =
+    typeof body.turnstile_token === "string" ? body.turnstile_token.trim() : "";
 
   if (!fullName || !phone || !password) {
     return NextResponse.json(
@@ -60,6 +64,7 @@ export async function POST(request: Request) {
         phone,
         email,
         password,
+        ...(turnstileToken ? { turnstile_token: turnstileToken } : {}),
       }),
       cache: "no-store",
     });

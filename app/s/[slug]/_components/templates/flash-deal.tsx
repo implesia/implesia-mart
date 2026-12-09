@@ -12,6 +12,7 @@ import {
   Truck,
 } from "lucide-react";
 
+import { resolveStoreNavHref } from "@/lib/dropshipper-storefront/funnel";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 import type { PublicStoreProduct } from "@/lib/mart-api/public-stores";
 
@@ -201,7 +202,7 @@ export function FlashDealTemplate({ store, products, reviews = [] }: StoreTempla
                 )}
                 <div className="mt-6 flex justify-center">
                   <a
-                    href={store.hero_config.cta_href || "#all-products"}
+                    href={resolveStoreNavHref(store.slug, store.hero_config.cta_href || "#all-products")}
                     className="inline-flex items-center gap-2 rounded-full px-8 py-3.5 text-sm font-black uppercase tracking-wider shadow-xl transition hover:scale-103"
                     style={{
                       backgroundColor: "var(--ds-btn)",

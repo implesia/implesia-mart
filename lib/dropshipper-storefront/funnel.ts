@@ -138,8 +138,29 @@ export function resolveStoreNavHref(slug: string, rawHref: string): string {
   if (href.startsWith("#")) return `${base}${href}`;
   if (href.startsWith("/s/")) return href;
   if (href.startsWith("/")) return `${base}${href}`;
-  if (/^https?:\/\//i.test(href) || href.startsWith("tel:") || href.startsWith("mailto:")) {
+  if (/^https:\/\//i.test(href) || href.startsWith("tel:") || href.startsWith("mailto:")) {
     return href;
   }
   return base;
+}
+
+/**
+ * Validates a partner-authored external social URL (Facebook, Instagram, YouTube).
+ * Rejects dangerous schemes (javascript:, data:, vbscript:) and bare non-URL strings
+ * instead of blindly prefixing `https://` (A-07).
+ */
+export function safeExternalSocialUrl(raw: string | undefined | null): string | null {
+  if (!raw) return null;
+  const trimmed = raw.trim();
+  if (!trimmed) return null;
+  if (/^(javascript|data|vbscript):/i.test(trimmed)) return null;
+  if (!/^https?:\/\//i.test(trimmed)) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    if (!parsed.hostname) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
 }

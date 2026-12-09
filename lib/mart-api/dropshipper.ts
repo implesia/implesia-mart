@@ -98,6 +98,7 @@ export type DropshipperApplyInput = {
   shopName: string;
   shopPhone: string;
   email?: string;
+  contactEmail?: string;
   shopSlug?: string;
   shopLogoUrl?: string | null;
   shopAddress?: string;
@@ -110,6 +111,7 @@ export type DropshipperApplyInput = {
   payoutAccountName?: string;
   bankName?: string | null;
   bankBranch?: string | null;
+  turnstileToken?: string;
 };
 
 export type DropshipperProfileUpdateInput = Partial<
@@ -576,6 +578,9 @@ export function buildDropshipperApplyPayload(
     shop_name: input.shopName,
     shop_phone: input.shopPhone,
     ...(input.email?.trim() ? { email: input.email.trim().toLowerCase() } : {}),
+    ...(input.contactEmail?.trim()
+      ? { contact_email: input.contactEmail.trim().toLowerCase() }
+      : {}),
     ...(input.shopSlug ? { shop_slug: input.shopSlug } : {}),
     shop_logo_url: input.shopLogoUrl ?? null,
     shop_address: input.shopAddress ?? "",
@@ -588,6 +593,7 @@ export function buildDropshipperApplyPayload(
     payout_account_name: input.payoutAccountName ?? "",
     bank_name: input.bankName ?? null,
     bank_branch: input.bankBranch ?? null,
+    ...(input.turnstileToken?.trim() ? { turnstile_token: input.turnstileToken.trim() } : {}),
   };
 }
 

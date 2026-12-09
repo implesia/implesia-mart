@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, ShoppingBag, Star } from "lucide-react";
 
+import { resolveStoreNavHref } from "@/lib/dropshipper-storefront/funnel";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 import type { PublicStoreProduct } from "@/lib/mart-api/public-stores";
 
@@ -149,7 +150,7 @@ export function MinimalBoutiqueTemplate({ store, products, reviews = [] }: Store
                   )}
                   <div className="mt-7 flex flex-wrap gap-3">
                     <a
-                      href={store.hero_config.cta_href || "#all-products"}
+                      href={resolveStoreNavHref(store.slug, store.hero_config.cta_href || "#all-products")}
                       className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-xs font-bold uppercase tracking-wider transition hover:opacity-90"
                       style={{
                         backgroundColor: "var(--ds-btn)",

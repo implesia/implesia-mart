@@ -14,6 +14,7 @@ import {
   Zap,
 } from "lucide-react";
 
+import { resolveStoreNavHref } from "@/lib/dropshipper-storefront/funnel";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 import type { PublicStoreProduct } from "@/lib/mart-api/public-stores";
 
@@ -213,7 +214,7 @@ export function ModernTechTemplate({ store, products, reviews = [] }: StoreTempl
                   )}
                   <div className="mt-6 flex flex-wrap items-center gap-3">
                     <a
-                      href={store.hero_config.cta_href || "#all-products"}
+                      href={resolveStoreNavHref(store.slug, store.hero_config.cta_href || "#all-products")}
                       className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold shadow-lg transition hover:opacity-95"
                       style={{
                         backgroundColor: "var(--ds-btn)",

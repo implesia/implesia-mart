@@ -14,6 +14,7 @@ import {
 import {
   isStoreFeatureAllowed,
   resolveStoreNavHref,
+  safeExternalSocialUrl,
 } from "@/lib/dropshipper-storefront/funnel";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 
@@ -29,11 +30,7 @@ export function buildWhatsAppHref(rawPhone: string, message?: string): string | 
 }
 
 function safeExternalUrl(raw: string | undefined): string | null {
-  if (!raw) return null;
-  const trimmed = raw.trim();
-  if (!trimmed) return null;
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
+  return safeExternalSocialUrl(raw);
 }
 
 export function StoreHeader() {
