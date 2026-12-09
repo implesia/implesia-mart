@@ -8,6 +8,7 @@ import {
   isKnownMainHost,
   resolveCustomHost,
   rewritePathForCustomHost,
+  shouldEdgeCacheCustomHostResponse,
 } from "@/lib/dropshipper-storefront/custom-host";
 import { HSTS_VALUE, wantsHsts } from "@/lib/hsts";
 import { catalogPageRedirect } from "@/lib/mart-api/catalog-page-guard";
@@ -136,7 +137,19 @@ async function routeCustomHost(request: NextRequest, host: string) {
   const rewriteUrl = request.nextUrl.clone();
   rewriteUrl.pathname = action.target;
   const response = NextResponse.rewrite(rewriteUrl, { request: { headers: reqHeaders } });
-  attachFbclidCookie(request, response);
+  const attachedFbclid = attachFbclidCookie(request, response);
+  if (
+    shouldEdgeCacheCustomHostResponse({
+      method: request.method,
+      rewrittenPath: action.target,
+      searchParams: request.nextUrl.searchParams,
+      hasAuthCookie: hasAnyAuthCookie(request),
+      attachedFbclidCookie: attachedFbclid,
+    })
+  ) {
+    response.headers.set("Cache-Control", EDGE_CACHE_CONTROL);
+    response.headers.set("Vary", "Accept-Encoding, Host");
+  }
   return response;
 }
 

@@ -243,3 +243,21 @@ export function isEdgeCacheableStorefrontPath(
     firstSegment === "contact"
   );
 }
+
+/**
+ * B-11: Determines whether a rewritten custom-domain storefront response is safe to edge-cache.
+ * Enforces GET-only, no auth cookies, no _fbc Set-Cookie mutation, and the same storefront
+ * path/query exclusions (checkout, order-status, warranty-claim, cart, lp, token, preview).
+ */
+export function shouldEdgeCacheCustomHostResponse(input: {
+  method: string;
+  rewrittenPath: string;
+  searchParams?: URLSearchParams;
+  hasAuthCookie: boolean;
+  attachedFbclidCookie?: boolean;
+}): boolean {
+  if (input.method.toUpperCase() !== "GET") return false;
+  if (input.hasAuthCookie) return false;
+  if (input.attachedFbclidCookie) return false;
+  return isEdgeCacheableStorefrontPath(input.rewrittenPath, input.searchParams);
+}
