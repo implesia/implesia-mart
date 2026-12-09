@@ -152,3 +152,61 @@ test("the report mapper keeps the contract and survives a missing courier block"
   assert.equal(bare.summary.totalOrders, 0);
   assert.throws(() => mapCustomerReport(null));
 });
+
+test("customer report mapper normalizes 0-1 success_rate and preserves Steadfast ratio metadata", () => {
+  const report = mapCustomerReport({
+    phone: "01701577158",
+    customer: null,
+    summary: {
+      total_orders: 1,
+      by_status: { new: 0, confirmed: 1, packed: 0, shipped: 0, delivered: 0, cancelled: 0, returned: 0 },
+      delivered_count: 0,
+      cancelled_count: 0,
+      returned_count: 0,
+      success_rate: 0.5,
+      total_spent: 0,
+      first_order_at: "2026-12-08T11:37:34.622089Z",
+      last_order_at: "2026-12-08T11:37:34.622089Z",
+      online_count: 1,
+      offline_count: 0,
+    },
+    orders: [],
+    courier_check: {
+      enabled: true,
+      checked_at: "2026-12-08T12:00:00Z",
+      stale: false,
+      totals: { total_parcels: 0, delivered: 0, returned_or_cancelled: 0, success_rate: 0.84 },
+      risk_level: "low",
+      providers: [
+        {
+          provider: "steadfast",
+          status: "ok",
+          total_parcels: null,
+          delivered: null,
+          returned_or_cancelled: null,
+          success_rate: 0.84,
+          error_message: null,
+          delivery_ratio: 84,
+          cancellation_ratio: 15,
+          volume_band: "high",
+          volume_range: "25+",
+          fraud_reports_count: 0,
+          fraud_categories: [],
+          fraud_keywords: [],
+          reported_by_you: false,
+        },
+      ],
+    },
+  });
+  assert.equal(report.summary.successRate, 50);
+  assert.equal(report.courierCheck.totals.successRate, 84);
+  assert.equal(report.courierCheck.riskLevel, "low");
+  const sf = report.courierCheck.providers[0];
+  assert.equal(sf?.deliveryRatio, 84);
+  assert.equal(sf?.cancellationRatio, 15);
+  assert.equal(sf?.volumeBand, "high");
+  assert.equal(sf?.volumeRange, "25+");
+  assert.equal(sf?.fraudReportsCount, 0);
+  assert.equal(sf?.reportedByYou, false);
+});
+

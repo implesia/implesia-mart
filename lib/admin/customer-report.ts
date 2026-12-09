@@ -70,6 +70,14 @@ export type CourierProviderRow = {
   returnedOrCancelled: number;
   successRate: number | null;
   errorMessage: string | null;
+  deliveryRatio?: number | null;
+  cancellationRatio?: number | null;
+  volumeBand?: string | null;
+  volumeRange?: string | null;
+  fraudReportsCount?: number | null;
+  fraudCategories?: string[];
+  fraudKeywords?: string[];
+  reportedByYou?: boolean;
 };
 
 export type CourierTotals = {
@@ -206,12 +214,41 @@ function readNumber(value: unknown) {
 
 function readRate(value: unknown): number | null {
   if (value == null || value === "") return null;
+  let parsed: number | null = null;
+  if (typeof value === "number" && Number.isFinite(value)) parsed = value;
+  else if (typeof value === "string" && value.trim()) {
+    const n = Number(value);
+    if (Number.isFinite(n)) parsed = n;
+  }
+  if (parsed == null) return null;
+  // Backend sends 0–1 ratios (e.g. 0.84 for 84%, 1.0 for 100%). Normalize to 0–100 percent.
+  if (parsed > 0 && parsed <= 1) return Math.round(parsed * 10000) / 100;
+  return parsed;
+}
+
+function readPercent(value: unknown): number | null {
+  if (value == null || value === "") return null;
   if (typeof value === "number" && Number.isFinite(value)) return value;
   if (typeof value === "string" && value.trim()) {
     const parsed = Number(value);
     if (Number.isFinite(parsed)) return parsed;
   }
   return null;
+}
+
+function readNullableNumber(value: unknown): number | null {
+  if (value == null || value === "") return null;
+  if (typeof value === "number" && Number.isFinite(value)) return value;
+  if (typeof value === "string" && value.trim()) {
+    const parsed = Number(value);
+    if (Number.isFinite(parsed)) return parsed;
+  }
+  return null;
+}
+
+function readStringList(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+  return value.filter((item): item is string => typeof item === "string" && item.trim().length > 0);
 }
 
 function readText(value: unknown) {
@@ -240,6 +277,14 @@ export function mapCourierCheck(body: unknown): CourierCheck {
         returnedOrCancelled: readNumber(provider.returned_or_cancelled),
         successRate: readRate(provider.success_rate),
         errorMessage: readNullableText(provider.error_message),
+        deliveryRatio: readPercent(provider.delivery_ratio),
+        cancellationRatio: readPercent(provider.cancellation_ratio),
+        volumeBand: readNullableText(provider.volume_band),
+        volumeRange: readNullableText(provider.volume_range),
+        fraudReportsCount: readNullableNumber(provider.fraud_reports_count),
+        fraudCategories: readStringList(provider.fraud_categories),
+        fraudKeywords: readStringList(provider.fraud_keywords),
+        reportedByYou: provider.reported_by_you === true,
       } satisfies CourierProviderRow,
     ];
   });
