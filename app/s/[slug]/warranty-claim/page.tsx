@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 
 import { StoreWarrantyClaimView } from "./_components/store-warranty-claim-view";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Warranty Claim",
   robots: { index: false, follow: false },

@@ -13,6 +13,8 @@ import { readTurnstileSiteKey } from "@/lib/turnstile";
 import { StoreErrorView } from "../../_components/store-error-view";
 import { LandingFunnelView } from "./_components/landing-funnel-view";
 
+export const dynamic = "force-dynamic";
+
 type FunnelPageProps = {
   params: Promise<{ slug: string; productSlug: string }>;
 };

@@ -6,6 +6,8 @@ import { DELIVERY_ETA_SENTENCE_EN } from "@/lib/delivery-copy";
 import { getPublicStorefrontResult } from "@/lib/mart-api/public-stores";
 import { StoreErrorView } from "../_components/store-error-view";
 
+export const revalidate = 300;
+
 export async function generateMetadata({
   params,
 }: {

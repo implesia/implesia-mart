@@ -9,6 +9,12 @@ import {
 import { StorefrontSectionRenderer } from "../../_components/section-renderer";
 import { StoreErrorView } from "../../_components/store-error-view";
 
+export const revalidate = 300;
+
+export function generateStaticParams() {
+  return [];
+}
+
 export async function generateMetadata({
   params,
 }: {

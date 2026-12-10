@@ -7,6 +7,8 @@ import { I18nProvider } from "@/lib/i18n/provider";
 
 import { DropshipperShell } from "./_components/dropshipper-shell";
 
+export const dynamic = "force-dynamic";
+
 export const metadata = {
   title: "Dropshipper Partner Portal — Implesia Mart",
   description: "Wholesale catalog, white-label orders, profit wallet, and live support.",

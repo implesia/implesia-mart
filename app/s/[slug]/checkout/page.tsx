@@ -5,6 +5,8 @@ import { readTurnstileSiteKey } from "@/lib/turnstile";
 
 import { StoreCheckoutView } from "./_components/store-checkout-view";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Checkout",
   robots: { index: false, follow: false },

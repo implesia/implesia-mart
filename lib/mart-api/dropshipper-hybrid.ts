@@ -511,12 +511,72 @@ export type ExternalProduct = {
   updated_at: string;
 };
 
+export type ExternalProductPageResult = {
+  items: ExternalProduct[];
+  total: number;
+  page: number;
+  limit: number;
+};
+
+export function getExternalProductPaginationMeta(total: number, page: number, limit: number) {
+  const safeLimit = Math.max(1, limit);
+  const safeTotal = Math.max(0, total);
+  const totalPages = Math.max(1, Math.ceil(safeTotal / safeLimit));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  return {
+    showControls: safeTotal > safeLimit,
+    page: safePage,
+    limit: safeLimit,
+    total: safeTotal,
+    totalPages,
+    hasPrev: safePage > 1,
+    hasNext: safePage < totalPages,
+  };
+}
+
+export async function listExternalProductsPage(params?: {
+  q?: string;
+  activeOnly?: boolean;
+  page?: number;
+  limit?: number;
+  signal?: AbortSignal;
+}): Promise<ExternalProductPageResult> {
+  const sp = new URLSearchParams();
+  if (params?.q?.trim()) sp.set("q", params.q.trim());
+  if (params?.activeOnly) sp.set("active_only", "true");
+  if (params?.page && params.page > 0) sp.set("page", String(params.page));
+  if (params?.limit && params.limit > 0) sp.set("limit", String(params.limit));
+  const qs = sp.toString() ? `?${sp.toString()}` : "";
+  const data = await bffJson<{
+    items: ExternalProduct[];
+    total: number;
+    page?: number;
+    limit?: number;
+  }>(`external-products${qs}`, params?.signal ? { signal: params.signal } : undefined);
+  const items = data.items ?? [];
+  return {
+    items,
+    total: typeof data.total === "number" ? data.total : items.length,
+    page: typeof data.page === "number" ? data.page : (params?.page ?? 1),
+    limit: typeof data.limit === "number" ? data.limit : (params?.limit ?? 100),
+  };
+}
+
+export async function getExternalProduct(productId: string): Promise<ExternalProduct> {
+  return bffJson<ExternalProduct>(`external-products/${encodeURIComponent(productId)}`);
+}
+
 export async function listExternalProducts(q?: string): Promise<ExternalProduct[]> {
-  const qs = q ? `?q=${encodeURIComponent(q)}` : "";
-  const data = await bffJson<{ items: ExternalProduct[]; total: number }>(
-    `external-products${qs}`,
-  );
-  return data.items ?? [];
+  const pageSize = 200;
+  const first = await listExternalProductsPage({ q, page: 1, limit: pageSize });
+  const all = [...first.items];
+  const totalPages = Math.ceil(first.total / pageSize);
+  for (let p = 2; p <= totalPages; p += 1) {
+    const next = await listExternalProductsPage({ q, page: p, limit: pageSize });
+    all.push(...next.items);
+    if (next.items.length === 0) break;
+  }
+  return all;
 }
 
 export async function createExternalProduct(input: {
