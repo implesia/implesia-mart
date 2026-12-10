@@ -561,9 +561,21 @@ export async function listExternalProductsPage(params?: {
   };
 }
 
+export async function getExternalProduct(productId: string): Promise<ExternalProduct> {
+  return bffJson<ExternalProduct>(`external-products/${encodeURIComponent(productId)}`);
+}
+
 export async function listExternalProducts(q?: string): Promise<ExternalProduct[]> {
-  const data = await listExternalProductsPage({ q });
-  return data.items;
+  const pageSize = 200;
+  const first = await listExternalProductsPage({ q, page: 1, limit: pageSize });
+  const all = [...first.items];
+  const totalPages = Math.ceil(first.total / pageSize);
+  for (let p = 2; p <= totalPages; p += 1) {
+    const next = await listExternalProductsPage({ q, page: p, limit: pageSize });
+    all.push(...next.items);
+    if (next.items.length === 0) break;
+  }
+  return all;
 }
 
 export async function createExternalProduct(input: {

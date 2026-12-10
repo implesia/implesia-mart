@@ -59,9 +59,10 @@ export default function DropshipperProductsPage() {
       setLoading(true);
       setError("");
       try {
+        const qParam = search.trim() || undefined;
         const [sp, ep] = await Promise.all([
           listStoreProducts(),
-          listExternalProductsPage({ page: extPage, limit: EXTERNAL_PAGE_LIMIT }),
+          listExternalProductsPage({ q: qParam, page: extPage, limit: EXTERNAL_PAGE_LIMIT }),
         ]);
         if (!active) return;
         setStoreProducts(sp.items);
@@ -77,7 +78,7 @@ export default function DropshipperProductsPage() {
     return () => {
       active = false;
     };
-  }, [extPage, reloadTick]);
+  }, [extPage, reloadTick, search]);
 
   const rows = useMemo<UnifiedRow[]>(() => {
     const imp: UnifiedRow[] = storeProducts.map((p) => ({
@@ -192,7 +193,10 @@ export default function DropshipperProductsPage() {
             <button
               key={val}
               type="button"
-              onClick={() => setSourceFilter(val)}
+              onClick={() => {
+                setSourceFilter(val);
+                setExtPage(1);
+              }}
               className={cn(
                 "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
                 sourceFilter === val
@@ -207,7 +211,10 @@ export default function DropshipperProductsPage() {
         <input
           type="search"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setExtPage(1);
+          }}
           placeholder={tx("Search product title or slug...")}
           className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-[#0b5e56] focus:outline-none sm:w-64"
         />

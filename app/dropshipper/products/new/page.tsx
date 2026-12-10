@@ -8,7 +8,7 @@ import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import {
   createExternalProduct,
   isPlanLimitError,
-  listExternalProducts,
+  getExternalProduct,
   updateExternalProduct,
   uploadExternalProductImage,
 } from "@/lib/mart-api/dropshipper-hybrid";
@@ -48,12 +48,12 @@ function ExternalProductFormContent() {
 
   useEffect(() => {
     if (!editId) return;
+    const targetId = editId;
     let active = true;
     async function loadExisting() {
       setLoadingEdit(true);
       try {
-        const list = await listExternalProducts();
-        const found = list.find((p) => p.id === editId);
+        const found = await getExternalProduct(targetId);
         if (active && found) {
           setTitle(found.title);
           setDescription(found.description);
