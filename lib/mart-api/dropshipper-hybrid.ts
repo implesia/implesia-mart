@@ -539,6 +539,7 @@ export async function listExternalProductsPage(params?: {
   activeOnly?: boolean;
   page?: number;
   limit?: number;
+  signal?: AbortSignal;
 }): Promise<ExternalProductPageResult> {
   const sp = new URLSearchParams();
   if (params?.q?.trim()) sp.set("q", params.q.trim());
@@ -551,7 +552,7 @@ export async function listExternalProductsPage(params?: {
     total: number;
     page?: number;
     limit?: number;
-  }>(`external-products${qs}`);
+  }>(`external-products${qs}`, params?.signal ? { signal: params.signal } : undefined);
   const items = data.items ?? [];
   return {
     items,

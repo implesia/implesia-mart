@@ -46,6 +46,7 @@ export default function DropshipperProductsPage() {
   const EXTERNAL_PAGE_LIMIT = 100;
   const [sourceFilter, setSourceFilter] = useState<"all" | "implesia" | "external">("all");
   const [search, setSearch] = useState("");
+  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [extPage, setExtPage] = useState(1);
   const [extTotal, setExtTotal] = useState(0);
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
@@ -54,31 +55,47 @@ export default function DropshipperProductsPage() {
   const [reloadTick, setReloadTick] = useState(0);
 
   useEffect(() => {
+    const timer = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [search]);
+
+  useEffect(() => {
+    const controller = new AbortController();
     let active = true;
     async function load() {
       setLoading(true);
       setError("");
       try {
-        const qParam = search.trim() || undefined;
+        const qParam = debouncedSearch.trim() || undefined;
         const [sp, ep] = await Promise.all([
           listStoreProducts(),
-          listExternalProductsPage({ q: qParam, page: extPage, limit: EXTERNAL_PAGE_LIMIT }),
+          listExternalProductsPage({
+            q: qParam,
+            page: extPage,
+            limit: EXTERNAL_PAGE_LIMIT,
+            signal: controller.signal,
+          }),
         ]);
-        if (!active) return;
+        if (!active || controller.signal.aborted) return;
         setStoreProducts(sp.items);
         setExternalProducts(ep.items);
         setExtTotal(ep.total);
       } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : "Failed to load products.");
+        if (!active || controller.signal.aborted) return;
+        if (err instanceof Error && err.name === "AbortError") return;
+        setError(err instanceof Error ? err.message : "Failed to load products.");
       } finally {
-        if (active) setLoading(false);
+        if (active && !controller.signal.aborted) setLoading(false);
       }
     }
     void load();
     return () => {
       active = false;
+      controller.abort();
     };
-  }, [extPage, reloadTick, search]);
+  }, [extPage, reloadTick, debouncedSearch]);
 
   const rows = useMemo<UnifiedRow[]>(() => {
     const imp: UnifiedRow[] = storeProducts.map((p) => ({

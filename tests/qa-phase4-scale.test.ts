@@ -5,11 +5,16 @@ import test from "node:test";
 
 import {
   buildStoreCanonicalUrl,
-  shouldEdgeCacheCustomHostResponse,
+  clearStoreRoutingCache,
+  computeMainHostStoreRedirect,
+  isEdgeCacheableStorefrontPath,
+  resolveStoreRouting,
 } from "../lib/dropshipper-storefront/custom-host.ts";
+import { createDebouncedSearchRunner } from "../lib/debounced-search.ts";
 import { getExternalProductPaginationMeta } from "../lib/mart-api/dropshipper-hybrid.ts";
 import {
   parseRevalidateTagsBody,
+  revalidateTagsWithConcurrency,
   signRevalidatePayload,
   verifyRevalidateSignature,
 } from "../lib/revalidate-auth.ts";
@@ -17,7 +22,10 @@ import {
 const ROOT = process.cwd();
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
-test("B4: cacheable storefront routes export revalidate=300, no force-dynamic, and no headers()/cookies()", () => {
+test("B2/B4: cacheable storefront routes export revalidate=300, no force-dynamic, no headers()/cookies(), and root layout has no connection()", () => {
+  const rootLayoutSrc = read("app/layout.tsx");
+  assert.ok(!/\bconnection\s*\(/.test(rootLayoutSrc), "app/layout.tsx must not call connection()");
+
   const cacheableRoutes = [
     "app/s/[slug]/page.tsx",
     "app/s/[slug]/products/page.tsx",
@@ -64,42 +72,31 @@ test("B4: every non-cacheable route and signed-in layout explicitly exports forc
   }
 });
 
-test("B4: proxy.ts sets no public Cache-Control, handles custom-host/slug redirects, and keeps _fbc non-cacheable", () => {
+test("B2/S4: proxy.ts sets no edge-cache headers, avoids request-header overrides on cacheable storefront routes, and keeps _fbc cookie", () => {
   const proxySrc = read("proxy.ts");
   assert.ok(!proxySrc.includes("EDGE_CACHE_CONTROL"), "proxy.ts must not set EDGE_CACHE_CONTROL");
   assert.ok(!proxySrc.includes("s-maxage=60"), "proxy.ts must not set public s-maxage");
+  assert.ok(proxySrc.includes("NextResponse.next()"), "proxy.ts must return plain NextResponse.next() on cacheable storefront paths");
+  assert.ok(proxySrc.includes("NextResponse.rewrite(rewriteUrl)"), "proxy.ts must return plain NextResponse.rewrite(rewriteUrl) on cacheable custom-host rewrites");
   assert.ok(proxySrc.includes("resolveStoreRouting"), "proxy.ts must perform pre-cache store routing redirects");
   assert.ok(proxySrc.includes("/api/internal/revalidate"), "proxy.ts must pass through /api/internal/revalidate on custom hosts");
   assert.ok(proxySrc.includes('response.cookies.set("_fbc"'), "proxy.ts must keep _fbc cookie attachment");
 
-  // fbclid responses set a cookie and are never cacheable
+  // Non-cacheable storefront segments and preview/token queries are never treated as cacheable
+  assert.equal(isEdgeCacheableStorefrontPath("/s/qa-test-shop"), true);
+  assert.equal(isEdgeCacheableStorefrontPath("/s/qa-test-shop/products/heater"), true);
+  assert.equal(isEdgeCacheableStorefrontPath("/s/qa-test-shop/checkout"), false);
+  assert.equal(isEdgeCacheableStorefrontPath("/s/qa-test-shop/order-status"), false);
+  assert.equal(isEdgeCacheableStorefrontPath("/s/qa-test-shop/warranty-claim"), false);
+  assert.equal(isEdgeCacheableStorefrontPath("/s/qa-test-shop/lp/heater"), false);
   assert.equal(
-    shouldEdgeCacheCustomHostResponse({
-      method: "GET",
-      rewrittenPath: "/s/qa-test-shop",
-      searchParams: new URLSearchParams("fbclid=IwAR123456"),
-      hasAuthCookie: false,
-      attachedFbclidCookie: true,
-    }),
+    isEdgeCacheableStorefrontPath("/s/qa-test-shop", new URLSearchParams("token=abc")),
     false,
   );
-  // Auth cookies never get a public cache policy
-  for (const pathItem of [
-    "/s/qa-test-shop/checkout",
-    "/s/qa-test-shop/order-status",
-    "/admin",
-    "/dropshipper",
-  ]) {
-    assert.equal(
-      shouldEdgeCacheCustomHostResponse({
-        method: "GET",
-        rewrittenPath: pathItem,
-        searchParams: new URLSearchParams(),
-        hasAuthCookie: true,
-      }),
-      false,
-    );
-  }
+  assert.equal(
+    isEdgeCacheableStorefrontPath("/s/qa-test-shop", new URLSearchParams("preview=1")),
+    false,
+  );
 
   // Canonical URL is host-independent (identical regardless of incoming Host)
   const mainCanonical = buildStoreCanonicalUrl(
@@ -127,21 +124,19 @@ test("B4: public-stores fetches use store/product ISR tags while checkout/quote/
   );
   assert.ok(src.includes("/draft-preview?token="), "draft preview exists");
   assert.ok(src.includes("/order-tracking"), "order tracking exists");
-  // Ensure draft preview and order tracking still explicitly pass cache: "no-store"
   const draftIdx = src.indexOf("getPublicStoreDraftPreview");
   const trackIdx = src.indexOf("lookupPublicStoreOrderTracking");
   assert.ok(src.slice(draftIdx, draftIdx + 500).includes('cache: "no-store"'));
   assert.ok(src.slice(trackIdx, trackIdx + 600).includes('cache: "no-store"'));
 });
 
-test("B4: revalidate auth rejects bad/expired signature and >100 tags, accepts valid signed payload", () => {
+test("S1/B4: revalidate auth, { expire: 0 } hard purge, bounded concurrency, and 502 on failure/partial failure", async () => {
   const secret = "test-revalidate-secret-value";
   const nowMs = 1_700_000_000_000;
   const ts = String(Math.floor(nowMs / 1000));
   const body = JSON.stringify({ tags: ["store:qa-test-shop", "product:qa-test-shop:heater"] });
   const sig = signRevalidatePayload(secret, ts, body);
 
-  // Valid signature
   assert.deepEqual(
     verifyRevalidateSignature({
       secret,
@@ -153,7 +148,6 @@ test("B4: revalidate auth rejects bad/expired signature and >100 tags, accepts v
     { ok: true },
   );
 
-  // Bad signature -> rejected
   const badSig = verifyRevalidateSignature({
     secret,
     timestampHeader: ts,
@@ -163,7 +157,6 @@ test("B4: revalidate auth rejects bad/expired signature and >100 tags, accepts v
   });
   assert.equal(badSig.ok, false);
 
-  // Expired timestamp (>5 min old) -> rejected
   const expiredTs = String(Math.floor(nowMs / 1000) - 301);
   const expiredSig = signRevalidatePayload(secret, expiredTs, body);
   const expired = verifyRevalidateSignature({
@@ -175,38 +168,229 @@ test("B4: revalidate auth rejects bad/expired signature and >100 tags, accepts v
   });
   assert.equal(expired.ok, false);
 
-  // >100 tags -> rejected
   const tooMany = parseRevalidateTagsBody(
     JSON.stringify({ tags: Array.from({ length: 101 }, (_, i) => `store:s-${i}`) }),
   );
   assert.equal(tooMany.ok, false);
 
-  // Valid tags parsed cleanly
   const okTags = parseRevalidateTagsBody(body);
   assert.deepEqual(okTags, {
     ok: true,
     tags: ["store:qa-test-shop", "product:qa-test-shop:heater"],
   });
 
-  // Route handler calls revalidateTag for each tag
+  // S1: success -> all succeeded, 0 failed
+  const okRes = await revalidateTagsWithConcurrency(
+    ["store:a", "store:b", "store:c"],
+    async () => {},
+    2,
+  );
+  assert.deepEqual(okRes.succeeded.sort(), ["store:a", "store:b", "store:c"]);
+  assert.deepEqual(okRes.failed, []);
+
+  // S1: total failure -> all in failed
+  const allFail = await revalidateTagsWithConcurrency(
+    ["store:x", "store:y"],
+    async () => {
+      throw new Error("kv down");
+    },
+    2,
+  );
+  assert.deepEqual(allFail.succeeded, []);
+  assert.deepEqual(allFail.failed.sort(), ["store:x", "store:y"]);
+
+  // S1: partial failure -> reports both succeeded and failed
+  const partial = await revalidateTagsWithConcurrency(
+    ["store:ok", "store:bad", "store:ok2"],
+    async (tag) => {
+      if (tag === "store:bad") throw new Error("purge error");
+    },
+    2,
+  );
+  assert.deepEqual(partial.succeeded.sort(), ["store:ok", "store:ok2"]);
+  assert.deepEqual(partial.failed, ["store:bad"]);
+
+  // Route handler awaits revalidateTagsWithConcurrency with { expire: 0 } and returns 502 on failure
   const routeSrc = read("app/api/internal/revalidate/route.ts");
-  assert.ok(routeSrc.includes('revalidateTag(tag, "max")'));
+  assert.ok(routeSrc.includes("revalidateTag(tag, { expire: 0 })"), "route must use { expire: 0 } for immediate eviction");
+  assert.ok(routeSrc.includes("status: 502"), "route must return 502 when any tag fails");
 });
 
-test("A3: external product pagination, single-product edit fetch, and >100 picker paging", () => {
+test("S3: resolveStoreRouting calls lightweight /routing endpoint with 60s cache and guards redirect loops", async () => {
+  clearStoreRoutingCache();
+  const requestedUrls: string[] = [];
+  const fakeFetch = (async (input: RequestInfo | URL) => {
+    const url = String(input);
+    requestedUrls.push(url);
+    if (url.includes("/old-shop/routing")) {
+      return new Response(
+        JSON.stringify({
+          slug: "old-shop",
+          canonical_slug: "new-shop",
+          redirect_slug: "new-shop",
+          primary_custom_domain: null,
+          is_published: true,
+        }),
+        { status: 200, headers: { "Content-Type": "application/json" } },
+      );
+    }
+    return new Response(
+      JSON.stringify({
+        slug: "custom-shop",
+        canonical_slug: "custom-shop",
+        redirect_slug: null,
+        primary_custom_domain: "shop.example.com",
+        is_published: true,
+      }),
+      { status: 200, headers: { "Content-Type": "application/json" } },
+    );
+  }) as typeof fetch;
+
+  const r1 = await resolveStoreRouting("old-shop", fakeFetch);
+  const r2 = await resolveStoreRouting("old-shop", fakeFetch);
+  assert.equal(requestedUrls.length, 1, "second call within 60s must hit in-memory cache");
+  assert.ok(requestedUrls[0].endsWith("/api/v1/public/stores/old-shop/routing"));
+  assert.equal(r1?.redirectSlug, "new-shop");
+  assert.deepEqual(r1, r2);
+
+  // Rename redirect
+  assert.equal(
+    computeMainHostStoreRedirect({
+      slug: "old-shop",
+      pathname: "/s/old-shop/products",
+      search: "?sort=new",
+      routing: r1,
+    }),
+    "/s/new-shop/products?sort=new",
+  );
+
+  // Custom-domain redirect
+  const custom = await resolveStoreRouting("custom-shop", fakeFetch);
+  assert.equal(
+    computeMainHostStoreRedirect({
+      slug: "custom-shop",
+      pathname: "/s/custom-shop/about",
+      search: "",
+      routing: custom,
+    }),
+    "https://shop.example.com/about",
+  );
+
+  // Loop guard: A -> A never redirects
+  assert.equal(
+    computeMainHostStoreRedirect({
+      slug: "loop-shop",
+      pathname: "/s/loop-shop",
+      search: "",
+      routing: {
+        canonicalSlug: "loop-shop",
+        redirectSlug: "loop-shop",
+        primaryCustomDomain: null,
+        isPublished: true,
+      },
+    }),
+    null,
+  );
+
+  // Loop guard: capped at 1 redirect when __sr=1 is present
+  assert.equal(
+    computeMainHostStoreRedirect({
+      slug: "old-shop",
+      pathname: "/s/old-shop",
+      search: "?__sr=1",
+      routing: r1,
+    }),
+    null,
+  );
+});
+
+test("A3/S4: external product pagination preserves all A-13 assertions, single-product edit fetch, and >100 picker paging", () => {
+  // Restored A-13 assertions: <=100 hides controls, exactly 100 hides controls, >100 shows controls with hasPrev/hasNext & page 3
   const small = getExternalProductPaginationMeta(42, 1, 100);
   assert.equal(small.showControls, false);
+  assert.equal(small.hasPrev, false);
+  assert.equal(small.hasNext, false);
 
-  const multi = getExternalProductPaginationMeta(235, 1, 100);
-  assert.equal(multi.showControls, true);
-  assert.equal(multi.totalPages, 3);
+  const exact100 = getExternalProductPaginationMeta(100, 1, 100);
+  assert.equal(exact100.showControls, false);
+  assert.equal(exact100.totalPages, 1);
+  assert.equal(exact100.hasPrev, false);
+  assert.equal(exact100.hasNext, false);
+
+  const page1 = getExternalProductPaginationMeta(235, 1, 100);
+  assert.equal(page1.showControls, true);
+  assert.equal(page1.totalPages, 3);
+  assert.equal(page1.hasPrev, false);
+  assert.equal(page1.hasNext, true);
+
+  const page3 = getExternalProductPaginationMeta(235, 3, 100);
+  assert.equal(page3.showControls, true);
+  assert.equal(page3.page, 3);
+  assert.equal(page3.hasPrev, true);
+  assert.equal(page3.hasNext, false);
+
+  const clamped = getExternalProductPaginationMeta(235, 9, 100);
+  assert.equal(clamped.page, 3);
+  assert.equal(clamped.hasPrev, true);
+  assert.equal(clamped.hasNext, false);
 
   const editPageSrc = read("app/dropshipper/products/new/page.tsx");
   assert.ok(editPageSrc.includes("getExternalProduct(targetId)"), "edit mode must fetch by ID");
 
   const listPageSrc = read("app/dropshipper/products/page.tsx");
   assert.ok(listPageSrc.includes("q: qParam"), "products page must send search query to API");
+  assert.ok(listPageSrc.includes("AbortController"), "products page must cancel stale search requests");
+  assert.ok(listPageSrc.includes("350"), "products page must debounce search input");
 
   const hybridApiSrc = read("lib/mart-api/dropshipper-hybrid.ts");
   assert.ok(hybridApiSrc.includes("for (let p = 2; p <= totalPages; p += 1)"), "picker listExternalProducts must page past 100");
 });
+
+test("S5: debounced search fires one request on rapid typing and ignores stale out-of-order responses", async () => {
+  const calls: string[] = [];
+  const received: string[] = [];
+  const runner = createDebouncedSearchRunner<string, string>({
+    delayMs: 30,
+    fetcher: async (q) => {
+      calls.push(q);
+      return `res:${q}`;
+    },
+    onSuccess: (res) => received.push(res),
+  });
+
+  runner.schedule("h");
+  runner.schedule("he");
+  runner.schedule("hea");
+  runner.schedule("heater");
+  await new Promise((r) => setTimeout(r, 70));
+  assert.deepEqual(calls, ["heater"]);
+  assert.deepEqual(received, ["res:heater"]);
+
+  // Stale out-of-order response is aborted & ignored
+  const results: string[] = [];
+  const signals: AbortSignal[] = [];
+  let resolveFirst!: (val: string) => void;
+  let resolveSecond!: (val: string) => void;
+
+  const raceRunner = createDebouncedSearchRunner<string, string>({
+    delayMs: 0,
+    fetcher: (q, signal) => {
+      signals.push(signal);
+      return new Promise<string>((resolve) => {
+        if (q === "old") resolveFirst = resolve;
+        else resolveSecond = resolve;
+      });
+    },
+    onSuccess: (val) => results.push(val),
+  });
+
+  raceRunner.schedule("old", true);
+  raceRunner.schedule("new", true);
+  assert.equal(signals[0].aborted, true, "first request must be aborted when second starts");
+  resolveSecond("fresh-new");
+  await new Promise((r) => setTimeout(r, 10));
+  resolveFirst("stale-old");
+  await new Promise((r) => setTimeout(r, 10));
+  assert.deepEqual(results, ["fresh-new"]);
+});
+
