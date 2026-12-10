@@ -74,3 +74,30 @@ export function parseRevalidateTagsBody(
   }
   return { ok: true, tags };
 }
+
+export async function revalidateTagsWithConcurrency(
+  tags: readonly string[],
+  invalidateFn: (tag: string) => void | Promise<void>,
+  concurrency = 10,
+): Promise<{ succeeded: string[]; failed: string[] }> {
+  const succeeded: string[] = [];
+  const failed: string[] = [];
+  const limit = Math.max(1, Math.min(concurrency, tags.length || 1));
+  let cursor = 0;
+
+  async function worker() {
+    while (cursor < tags.length) {
+      const idx = cursor++;
+      const tag = tags[idx];
+      try {
+        await Promise.resolve(invalidateFn(tag));
+        succeeded.push(tag);
+      } catch {
+        failed.push(tag);
+      }
+    }
+  }
+
+  await Promise.all(Array.from({ length: limit }, () => worker()));
+  return { succeeded, failed };
+}

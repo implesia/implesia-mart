@@ -244,36 +244,24 @@ export function isEdgeCacheableStorefrontPath(
   );
 }
 
-/**
- * B-11: Determines whether a rewritten custom-domain storefront response is safe to edge-cache.
- * Enforces GET-only, no auth cookies, no _fbc Set-Cookie mutation, and the same storefront
- * path/query exclusions (checkout, order-status, warranty-claim, cart, lp, token, preview).
- */
-export function shouldEdgeCacheCustomHostResponse(input: {
-  method: string;
-  rewrittenPath: string;
-  searchParams?: URLSearchParams;
-  hasAuthCookie: boolean;
-  attachedFbclidCookie?: boolean;
-}): boolean {
-  if (input.method.toUpperCase() !== "GET") return false;
-  if (input.hasAuthCookie) return false;
-  if (input.attachedFbclidCookie) return false;
-  return isEdgeCacheableStorefrontPath(input.rewrittenPath, input.searchParams);
-}
-
 export type ResolvedStoreRouting = {
+  canonicalSlug: string;
   redirectSlug: string | null;
   primaryCustomDomain: string | null;
+  isPublished: boolean;
 };
 
 const STORE_ROUTING_TTL_MS = 60_000;
 const storeRoutingCache = new Map<string, { value: ResolvedStoreRouting; expiresAt: number }>();
 
+export function clearStoreRoutingCache(): void {
+  storeRoutingCache.clear();
+}
+
 /**
- * B2: Lightweight 60s cached lookup used in proxy.ts before the Workers Cache stage
- * to perform main-host `/s/<slug>` -> primary custom domain and slug-rename 308 redirects
- * without reading `headers()` inside the ISR storefront layout.
+ * S3: Lightweight 60s cached lookup calling `GET /api/v1/public/stores/{slug}/routing`
+ * in proxy.ts before the Workers Cache stage so main-host `/s/<slug>` -> primary custom
+ * domain and slug-rename 308 redirects never invoke the heavy full store endpoint.
  */
 export async function resolveStoreRouting(
   slug: string,
@@ -291,42 +279,73 @@ export async function resolveStoreRouting(
   ).replace(/\/+$/, "");
   try {
     const res = await fetchImpl(
-      `${apiBase}/api/v1/public/stores/${encodeURIComponent(normalized)}`,
+      `${apiBase}/api/v1/public/stores/${encodeURIComponent(normalized)}/routing`,
       {
         headers: { Accept: "application/json" },
-        redirect: "manual",
         signal: AbortSignal.timeout(2_500),
       },
     );
-    if (res.status === 301 || res.status === 302 || res.status === 307 || res.status === 308) {
-      let target = res.headers.get("x-store-redirect-slug")?.trim().toLowerCase() || null;
-      if (!target) {
-        const loc = res.headers.get("location") || "";
-        const m = loc.match(/\/public\/stores\/([a-z0-9-]+)/i);
-        target = m?.[1]?.toLowerCase() ?? null;
-      }
-      const value: ResolvedStoreRouting = {
-        redirectSlug: target && target !== normalized ? target : null,
-        primaryCustomDomain: null,
-      };
-      storeRoutingCache.set(normalized, { value, expiresAt: now + STORE_ROUTING_TTL_MS });
-      return value;
-    }
     if (!res.ok) {
       return null;
     }
-    const body = (await res.json()) as { primary_custom_domain?: string | null };
+    const body = (await res.json()) as {
+      canonical_slug?: string | null;
+      redirect_slug?: string | null;
+      primary_custom_domain?: string | null;
+      is_published?: boolean;
+    };
+    const canonicalSlug = (body.canonical_slug || normalized).trim().toLowerCase();
+    const rawRedirect =
+      typeof body.redirect_slug === "string" && body.redirect_slug.trim()
+        ? body.redirect_slug.trim().toLowerCase()
+        : null;
     const domain =
       typeof body.primary_custom_domain === "string" && body.primary_custom_domain.trim()
         ? body.primary_custom_domain.trim().toLowerCase()
         : null;
     const value: ResolvedStoreRouting = {
-      redirectSlug: null,
+      canonicalSlug,
+      redirectSlug: rawRedirect && rawRedirect !== normalized ? rawRedirect : null,
       primaryCustomDomain: domain,
+      isPublished: Boolean(body.is_published),
     };
     storeRoutingCache.set(normalized, { value, expiresAt: now + STORE_ROUTING_TTL_MS });
     return value;
   } catch {
     return null;
   }
+}
+
+/**
+ * S3: Compute a single-hop 308 redirect target for main-host `/s/<slug>` requests
+ * with loop protection:
+ * - Never redirects to the same path or same slug (prevents A->A or A->B->A loops).
+ * - If a store has both a slug rename and an active primary custom domain, jumps directly
+ *   to the primary custom domain in a single redirect.
+ * - Caps redirects at 1 hop if `__sr=1` is already present in query params.
+ */
+export function computeMainHostStoreRedirect(input: {
+  slug: string;
+  pathname: string;
+  search: string;
+  routing: ResolvedStoreRouting | null;
+}): string | null {
+  const { slug, pathname, search, routing } = input;
+  if (!routing || !routing.isPublished) return null;
+  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
+  if (params.get("__sr") === "1") return null;
+
+  const suffix = extractStoreSubpath(slug, pathname);
+  if (routing.primaryCustomDomain) {
+    return `https://${routing.primaryCustomDomain}${suffix || "/"}${search}`;
+  }
+  if (routing.redirectSlug) {
+    const currentNorm = slug.trim().toLowerCase();
+    const targetNorm = routing.redirectSlug.trim().toLowerCase();
+    if (!targetNorm || targetNorm === currentNorm) return null;
+    const nextPathname = `/s/${targetNorm}${suffix}`;
+    if (nextPathname.toLowerCase() === pathname.toLowerCase()) return null;
+    return `${nextPathname}${search}`;
+  }
+  return null;
 }
