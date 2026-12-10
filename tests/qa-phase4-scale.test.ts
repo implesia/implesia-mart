@@ -5,9 +5,11 @@ import path from "node:path";
 import test from "node:test";
 
 import {
+  STORE_ROUTING_MAX_ENTRIES,
   buildStoreCanonicalUrl,
   clearStoreRoutingCache,
   computeMainHostStoreRedirect,
+  getStoreRoutingCacheSize,
   isEdgeCacheableStorefrontPath,
   resolveStoreRouting,
 } from "../lib/dropshipper-storefront/custom-host.ts";
@@ -393,5 +395,86 @@ test("S5/F5: shared createDebouncedSearchRunner fires one request on rapid typin
   await new Promise((r) => setTimeout(r, 10));
   assert.deepEqual(results, ["fresh-new"]);
 });
+
+test("G3: /routing in-memory cache is capped at 1000 entries, evicts oldest-first, and prunes expired entries", async () => {
+  clearStoreRoutingCache();
+  assert.equal(STORE_ROUTING_MAX_ENTRIES, 1000);
+
+  const fetchedSlugs: string[] = [];
+  const baseNow = 1_700_000_000_000;
+  const mockFetch = async (input: string | URL | Request): Promise<Response> => {
+    const url = String(input);
+    const match = url.match(/\/stores\/([^/]+)\/routing$/);
+    const slug = match ? decodeURIComponent(match[1]) : "unknown";
+    fetchedSlugs.push(slug);
+    return new Response(
+      JSON.stringify({ canonical_slug: slug, primary_custom_domain: null }),
+      { status: 200, headers: { "content-type": "application/json" } },
+    );
+  };
+
+  // Insert 1005 distinct slugs -> cache must remain <= 1000 and oldest 5 evicted
+  for (let i = 0; i < 1005; i += 1) {
+    const res = await resolveStoreRouting(
+      `slug-${i}`,
+      mockFetch as typeof fetch,
+      baseNow + i,
+    );
+    assert.equal(res?.canonicalSlug, `slug-${i}`);
+  }
+  assert.equal(getStoreRoutingCacheSize(), 1000);
+  assert.equal(fetchedSlugs.length, 1005);
+
+  // Recent slug-1004 is still cached (no new fetch)
+  await resolveStoreRouting("slug-1004", mockFetch as typeof fetch, baseNow + 2_000);
+  assert.equal(fetchedSlugs.length, 1005, "recent slug must still be cached");
+
+  // Oldest slug-0 was evicted (triggers a new fetch) and keeps size <= 1000
+  await resolveStoreRouting("slug-0", mockFetch as typeof fetch, baseNow + 2_000);
+  assert.equal(fetchedSlugs.length, 1006, "oldest slug-0 must have been evicted");
+  assert.equal(getStoreRoutingCacheSize(), 1000);
+
+  // After TTL (> 60s), expired entries are not returned and are opportunistically pruned on write
+  const expiredRes = await resolveStoreRouting(
+    "slug-1004",
+    mockFetch as typeof fetch,
+    baseNow + 65_000,
+  );
+  assert.equal(expiredRes?.canonicalSlug, "slug-1004");
+  assert.equal(fetchedSlugs.length, 1007, "expired entry must trigger a fresh fetch");
+  assert.equal(
+    getStoreRoutingCacheSize(),
+    1,
+    "opportunistic pruning on write must drop all previously expired entries",
+  );
+  clearStoreRoutingCache();
+});
+
+test("G4: shared edge-tag test vector matches backend exactly (249-char, store >80, mixed case, Bengali, non-BMP emoji)", () => {
+  // Must stay byte-for-byte identical to test_g4_shared_edge_tag_test_vector in implesia-mart-backend.
+  const sharedVector: Array<["store" | "product", string, string, string]> = [
+    ["product", "Demo-Shop", "Heater-1", "product:demo-shop:Heater-1"],
+    ["product", "s".repeat(80), "p".repeat(160), `product:${"s".repeat(80)}:h:84df74942c731045`],
+    ["product", "x".repeat(85), "y".repeat(120), "product:h:309d21ed65c4b079:h:24c4850aaa7a3f04"],
+    ["product", "MixedCase-Shop", "Winter-Jacket-2026", "product:mixedcase-shop:Winter-Jacket-2026"],
+    ["product", "bangla-shop", `রুম-হিটার-${"ক".repeat(190)}`, "product:bangla-shop:h:385101be94e8b032"],
+    // Non-BMP emoji: 180 code points -> total 199 code points <= 200 (not hashed; parity with Python len())
+    ["product", "emoji-shop", "🔥".repeat(180), `product:emoji-shop:${"🔥".repeat(180)}`],
+    // Non-BMP emoji: 190 code points -> total 209 code points > 200 (hashed)
+    ["product", "emoji-shop", "🔥".repeat(190), "product:emoji-shop:h:bfce0f4da6e01eae"],
+    ["store", "My-Shop", "", "store:my-shop"],
+    ["store", "z".repeat(205), "", "store:h:a666c3c6bf3753e1"],
+  ];
+
+  for (const [kind, storeSlug, productSlug, expected] of sharedVector) {
+    const actual =
+      kind === "store"
+        ? buildStoreEdgeTag(storeSlug)
+        : buildProductEdgeTag(storeSlug, productSlug);
+    assert.equal(actual, expected);
+    assert.ok([...actual].length <= 200, `tag exceeded 200 code points: ${actual}`);
+  }
+});
+
 
 

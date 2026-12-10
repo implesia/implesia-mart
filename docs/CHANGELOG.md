@@ -2,6 +2,12 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **QA Fix Phase 4 v5 — Final Hardening G3/G4 (2026-12-10). Branch `fix/qa-phase-4-storefront-performance-scale` → `testing`.**
+  - **G3 (Bounded `/routing` cache)**: Capped `storeRoutingCache` in `lib/dropshipper-storefront/custom-host.ts` at `STORE_ROUTING_MAX_ENTRIES = 1000` with oldest-first Map insertion-order eviction (re-inserting on update) and opportunistic expiry pruning on write.
+  - **G4 (Shared edge-tag vector & code-point length parity)**: Updated `lib/edge-tags.ts` to measure tag length in Unicode code points (`[...value].length`, matching Python `len()`) and documented ASCII/BMP expectations; added the shared 9-entry test vector (including 249-char product tag, store slug > 80, mixed case, Bengali, and non-BMP emoji) to `tests/qa-phase4-scale.test.ts`.
+  - **Backend (`implesia-mart-backend`)**: Paired with `fix/qa-phase-4-storefront-performance-scale` (G1 narrowed 4xx dead-letter + Retry-After, G2 bounded 7d/10k dead-letter sorted set, G4 identical shared tag vector).
+  - Files touched: `lib/dropshipper-storefront/custom-host.ts`, `lib/edge-tags.ts`, `tests/qa-phase4-scale.test.ts`, `docs/CHANGELOG.md`.
+
 - **QA Fix Phase 4 v4 — Follow-Up Fixes F1/F2/F4/F5 (2026-12-10). Branch `fix/qa-phase-4-storefront-performance-scale` → `testing`.**
   - **F1 (Safe <=200-char edge tags & tolerant revalidate batch)**: Added zero-dep `lib/edge-tags.ts` (`buildStoreEdgeTag`, `buildProductEdgeTag`, hashing over-long >200-char product tags as `product:<store>:h:<sha1[:16]>` matching backend) and wired it into `lib/mart-api/public-stores.ts`. Updated `parseRevalidateTagsBody` + `POST /api/internal/revalidate` to drop invalid tags and still purge valid ones (`200` with `{ revalidated, tags, rejected }`), keeping `400` for malformed JSON and `401` for bad HMAC.
   - **F2/F5 (`/routing` 404 negative cache & cleanup)**: Removed `isPublished` and unused `__sr` loop-guard from `lib/dropshipper-storefront/custom-host.ts` (keeping same-slug/same-path guard), and negative-cached `404` responses from `/routing` for 60s.

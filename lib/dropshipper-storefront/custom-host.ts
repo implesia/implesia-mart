@@ -251,6 +251,7 @@ export type ResolvedStoreRouting = {
 };
 
 const STORE_ROUTING_TTL_MS = 60_000;
+export const STORE_ROUTING_MAX_ENTRIES = 1_000;
 const storeRoutingCache = new Map<
   string,
   { value: ResolvedStoreRouting | null; expiresAt: number }
@@ -260,21 +261,50 @@ export function clearStoreRoutingCache(): void {
   storeRoutingCache.clear();
 }
 
+export function getStoreRoutingCacheSize(): number {
+  return storeRoutingCache.size;
+}
+
+function setStoreRoutingCache(
+  key: string,
+  value: ResolvedStoreRouting | null,
+  now: number,
+): void {
+  // Opportunistically prune expired entries on write (G3)
+  for (const [k, entry] of storeRoutingCache) {
+    if (entry.expiresAt <= now) {
+      storeRoutingCache.delete(k);
+    }
+  }
+  // Re-insert on update so Map insertion order tracks recency
+  storeRoutingCache.delete(key);
+  while (storeRoutingCache.size >= STORE_ROUTING_MAX_ENTRIES) {
+    const oldestKey = storeRoutingCache.keys().next().value;
+    if (oldestKey === undefined) break;
+    storeRoutingCache.delete(oldestKey);
+  }
+  storeRoutingCache.set(key, { value, expiresAt: now + STORE_ROUTING_TTL_MS });
+}
+
 /**
- * S3 / F2 / F5: Lightweight 60s cached lookup calling `GET /api/v1/public/stores/{slug}/routing`
- * in proxy.ts before the Workers Cache stage. Negative-caches 404 responses for 60s so unknown
- * or non-live slugs do not hit the backend on every request.
+ * S3 / F2 / F5 / G3: Lightweight 60s cached lookup calling `GET /api/v1/public/stores/{slug}/routing`
+ * in proxy.ts before the Workers Cache stage. Negative-caches 404 responses for 60s and caps
+ * total in-memory entries at 1000 (oldest-first eviction + opportunistic expiry pruning).
  */
 export async function resolveStoreRouting(
   slug: string,
   fetchImpl: typeof fetch = fetch,
+  nowMs?: number,
 ): Promise<ResolvedStoreRouting | null> {
   const normalized = slug.trim().toLowerCase();
   if (!normalized) return null;
-  const now = Date.now();
+  const now = nowMs ?? Date.now();
   const hit = storeRoutingCache.get(normalized);
-  if (hit && hit.expiresAt > now) {
-    return hit.value;
+  if (hit) {
+    if (hit.expiresAt > now) {
+      return hit.value;
+    }
+    storeRoutingCache.delete(normalized);
   }
   const apiBase = (
     process.env.NEXT_PUBLIC_MART_API_URL || "https://mart-api.implesia.com"
@@ -288,7 +318,7 @@ export async function resolveStoreRouting(
       },
     );
     if (res.status === 404) {
-      storeRoutingCache.set(normalized, { value: null, expiresAt: now + STORE_ROUTING_TTL_MS });
+      setStoreRoutingCache(normalized, null, now);
       return null;
     }
     if (!res.ok) {
@@ -313,7 +343,7 @@ export async function resolveStoreRouting(
       redirectSlug: rawRedirect && rawRedirect !== normalized ? rawRedirect : null,
       primaryCustomDomain: domain,
     };
-    storeRoutingCache.set(normalized, { value, expiresAt: now + STORE_ROUTING_TTL_MS });
+    setStoreRoutingCache(normalized, value, now);
     return value;
   } catch {
     return null;

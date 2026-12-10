@@ -85,20 +85,33 @@ function shortSha1(value: string): string {
   return sha1Hex(value).slice(0, 16);
 }
 
+function codePointLength(value: string): number {
+  return [...value].length;
+}
+
+/**
+ * Build a <=200-code-point store edge tag matching backend `build_store_tag` (F1/G4).
+ * Slugs are expected to be ASCII/BMP (no emoji); length is measured in Unicode code points
+ * (`[...str].length` == Python `len(str)`) so non-BMP chars produce identical outputs.
+ */
 export function buildStoreEdgeTag(storeSlug: string): string {
   const clean = storeSlug.trim().toLowerCase();
   if (!clean) return "";
   const raw = `store:${clean}`;
-  if (raw.length <= MAX_EDGE_TAG_LENGTH) return raw;
+  if (codePointLength(raw) <= MAX_EDGE_TAG_LENGTH) return raw;
   return `store:h:${shortSha1(clean)}`;
 }
 
+/**
+ * Build a <=200-code-point product edge tag matching backend `build_product_tag` (F1/G4).
+ */
 export function buildProductEdgeTag(storeSlug: string, productSlug: string): string {
   const cleanStore = storeSlug.trim().toLowerCase();
   const cleanProduct = productSlug.trim();
   if (!cleanStore || !cleanProduct) return "";
   const raw = `product:${cleanStore}:${cleanProduct}`;
-  if (raw.length <= MAX_EDGE_TAG_LENGTH) return raw;
-  const storePart = cleanStore.length <= 80 ? cleanStore : `h:${shortSha1(cleanStore)}`;
+  if (codePointLength(raw) <= MAX_EDGE_TAG_LENGTH) return raw;
+  const storePart =
+    codePointLength(cleanStore) <= 80 ? cleanStore : `h:${shortSha1(cleanStore)}`;
   return `product:${storePart}:h:${shortSha1(cleanProduct)}`;
 }
