@@ -2,6 +2,14 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **QA Fix Phase 4 v4 — Follow-Up Fixes F1/F2/F4/F5 (2026-12-10). Branch `fix/qa-phase-4-storefront-performance-scale` → `testing`.**
+  - **F1 (Safe <=200-char edge tags & tolerant revalidate batch)**: Added zero-dep `lib/edge-tags.ts` (`buildStoreEdgeTag`, `buildProductEdgeTag`, hashing over-long >200-char product tags as `product:<store>:h:<sha1[:16]>` matching backend) and wired it into `lib/mart-api/public-stores.ts`. Updated `parseRevalidateTagsBody` + `POST /api/internal/revalidate` to drop invalid tags and still purge valid ones (`200` with `{ revalidated, tags, rejected }`), keeping `400` for malformed JSON and `401` for bad HMAC.
+  - **F2/F5 (`/routing` 404 negative cache & cleanup)**: Removed `isPublished` and unused `__sr` loop-guard from `lib/dropshipper-storefront/custom-host.ts` (keeping same-slug/same-path guard), and negative-cached `404` responses from `/routing` for 60s.
+  - **F4 (Honest purge failure signal)**: Removed fake `revalidateTagsWithConcurrency` and called `revalidateTag(tag, { expire: 0 })` in a simple loop; CDN purge errors (including `429`) are logged internally by vinext and self-heal after the 300s ISR lifetime, while data-cache throws still surface `502`.
+  - **F5 (Single debounced search implementation)**: Wired `createDebouncedSearchRunner` (`lib/debounced-search.ts`) directly into `app/dropshipper/products/page.tsx` so tests cover the exact page implementation.
+  - **Backend (`implesia-mart-backend`)**: Paired with `fix/qa-phase-4-storefront-performance-scale` (matching `build_product_tag`, 4xx dead-letter queue, non-live `/routing` 404, `le=100` rate clamp).
+  - Files touched: `lib/edge-tags.ts`, `lib/mart-api/public-stores.ts`, `lib/revalidate-auth.ts`, `app/api/internal/revalidate/route.ts`, `lib/dropshipper-storefront/custom-host.ts`, `app/dropshipper/products/page.tsx`, `tests/qa-phase4-scale.test.ts`, `docs/CHANGELOG.md`.
+
 - **QA Fix Phase 4 v3 — Blockers B1/B2 & Should-Fix S1/S3/S4/S5 (2026-12-10). Branch `fix/qa-phase-4-storefront-performance-scale` → `testing`.**
   - **B1 (Lockfile sync)**: Regenerated `package-lock.json` for `vinext@1.4.8`, `@vinext/cloudflare@1.5.1`, `@vitejs/plugin-rsc@^0.5.37`, and `react*@^19.3.1` and verified clean `npm ci`.
   - **B2 (Runtime Workers Cache activation)**: Removed `await connection()` from `app/layout.tsx` root `generateMetadata`; updated `proxy.ts` to return plain `NextResponse.next()` / `NextResponse.rewrite(rewriteUrl)` without request-header overrides on cacheable storefront paths and custom-host rewrites so vinext's `canUseSharedWorkerResponseStage` stays enabled at runtime.

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
@@ -11,10 +12,10 @@ import {
   resolveStoreRouting,
 } from "../lib/dropshipper-storefront/custom-host.ts";
 import { createDebouncedSearchRunner } from "../lib/debounced-search.ts";
+import { buildProductEdgeTag, buildStoreEdgeTag } from "../lib/edge-tags.ts";
 import { getExternalProductPaginationMeta } from "../lib/mart-api/dropshipper-hybrid.ts";
 import {
   parseRevalidateTagsBody,
-  revalidateTagsWithConcurrency,
   signRevalidatePayload,
   verifyRevalidateSignature,
 } from "../lib/revalidate-auth.ts";
@@ -82,7 +83,6 @@ test("B2/S4: proxy.ts sets no edge-cache headers, avoids request-header override
   assert.ok(proxySrc.includes("/api/internal/revalidate"), "proxy.ts must pass through /api/internal/revalidate on custom hosts");
   assert.ok(proxySrc.includes('response.cookies.set("_fbc"'), "proxy.ts must keep _fbc cookie attachment");
 
-  // Non-cacheable storefront segments and preview/token queries are never treated as cacheable
   assert.equal(isEdgeCacheableStorefrontPath("/s/qa-test-shop"), true);
   assert.equal(isEdgeCacheableStorefrontPath("/s/qa-test-shop/products/heater"), true);
   assert.equal(isEdgeCacheableStorefrontPath("/s/qa-test-shop/checkout"), false);
@@ -98,7 +98,6 @@ test("B2/S4: proxy.ts sets no edge-cache headers, avoids request-header override
     false,
   );
 
-  // Canonical URL is host-independent (identical regardless of incoming Host)
   const mainCanonical = buildStoreCanonicalUrl(
     "qa-test-shop",
     "shop.example.com",
@@ -115,12 +114,12 @@ test("B2/S4: proxy.ts sets no edge-cache headers, avoids request-header override
   assert.equal(mainCanonical, customCanonical);
 });
 
-test("B4: public-stores fetches use store/product ISR tags while checkout/quote/tracking stay no-store", () => {
+test("F1/B4: public-stores fetches use safe <=200-char edge tag builders while checkout/quote/tracking stay no-store", () => {
   const src = read("lib/mart-api/public-stores.ts");
-  assert.ok(src.includes("tags: [`store:${normalized}`]"), "store/products/reviews must tag store:<slug>");
+  assert.ok(src.includes("buildStoreEdgeTag(normalized)"), "store/products/reviews must use buildStoreEdgeTag");
   assert.ok(
-    src.includes("tags: [`store:${normalizedStore}`, `product:${normalizedStore}:${normalizedProduct}`]"),
-    "product detail must tag store and product",
+    src.includes("buildProductEdgeTag(normalizedStore, normalizedProduct)"),
+    "product detail must use buildProductEdgeTag",
   );
   assert.ok(src.includes("/draft-preview?token="), "draft preview exists");
   assert.ok(src.includes("/order-tracking"), "order tracking exists");
@@ -128,9 +127,19 @@ test("B4: public-stores fetches use store/product ISR tags while checkout/quote/
   const trackIdx = src.indexOf("lookupPublicStoreOrderTracking");
   assert.ok(src.slice(draftIdx, draftIdx + 500).includes('cache: "no-store"'));
   assert.ok(src.slice(trackIdx, trackIdx + 600).includes('cache: "no-store"'));
+
+  // F1: 249-char product tag matches backend SHA-1[:16] rule and fits <=200 chars
+  const longStore = "s".repeat(80);
+  const longProduct = "p".repeat(160);
+  const expectedHash = createHash("sha1").update(longProduct, "utf8").digest("hex").slice(0, 16);
+  const built = buildProductEdgeTag(longStore, longProduct);
+  assert.ok(built.length <= 200, `expected <=200 chars, got ${built.length}`);
+  assert.equal(built, `product:${longStore}:h:${expectedHash}`);
+  assert.equal(buildStoreEdgeTag("qa-test-shop"), "store:qa-test-shop");
+  assert.equal(buildProductEdgeTag("demo-shop", "heater-1"), "product:demo-shop:heater-1");
 });
 
-test("S1/B4: revalidate auth, { expire: 0 } hard purge, bounded concurrency, and 502 on failure/partial failure", async () => {
+test("F1/F4/B4: revalidate auth, tolerant tag parsing (drops bad tags), and honest sync loop", () => {
   const secret = "test-revalidate-secret-value";
   const nowMs = 1_700_000_000_000;
   const ts = String(Math.floor(nowMs / 1000));
@@ -177,51 +186,41 @@ test("S1/B4: revalidate auth, { expire: 0 } hard purge, bounded concurrency, and
   assert.deepEqual(okTags, {
     ok: true,
     tags: ["store:qa-test-shop", "product:qa-test-shop:heater"],
+    rejected: [],
   });
 
-  // S1: success -> all succeeded, 0 failed
-  const okRes = await revalidateTagsWithConcurrency(
-    ["store:a", "store:b", "store:c"],
-    async () => {},
-    2,
+  // F1: batch containing one over-long/bad tag still accepts & purges valid tags
+  const overlong = `product:${"s".repeat(80)}:${"p".repeat(160)}`;
+  const mixed = parseRevalidateTagsBody(
+    JSON.stringify({ tags: ["store:good-1", overlong, "", "store:good-2"] }),
   );
-  assert.deepEqual(okRes.succeeded.sort(), ["store:a", "store:b", "store:c"]);
-  assert.deepEqual(okRes.failed, []);
+  assert.deepEqual(mixed, {
+    ok: true,
+    tags: ["store:good-1", "store:good-2"],
+    rejected: [overlong, ""],
+  });
 
-  // S1: total failure -> all in failed
-  const allFail = await revalidateTagsWithConcurrency(
-    ["store:x", "store:y"],
-    async () => {
-      throw new Error("kv down");
-    },
-    2,
-  );
-  assert.deepEqual(allFail.succeeded, []);
-  assert.deepEqual(allFail.failed.sort(), ["store:x", "store:y"]);
+  // F1: 249-char product tag built via buildProductEdgeTag is accepted by parser
+  const safeLongTag = buildProductEdgeTag("s".repeat(80), "p".repeat(160));
+  const parsedSafe = parseRevalidateTagsBody(JSON.stringify({ tags: [safeLongTag] }));
+  assert.deepEqual(parsedSafe, { ok: true, tags: [safeLongTag], rejected: [] });
 
-  // S1: partial failure -> reports both succeeded and failed
-  const partial = await revalidateTagsWithConcurrency(
-    ["store:ok", "store:bad", "store:ok2"],
-    async (tag) => {
-      if (tag === "store:bad") throw new Error("purge error");
-    },
-    2,
-  );
-  assert.deepEqual(partial.succeeded.sort(), ["store:ok", "store:ok2"]);
-  assert.deepEqual(partial.failed, ["store:bad"]);
-
-  // Route handler awaits revalidateTagsWithConcurrency with { expire: 0 } and returns 502 on failure
+  // F4: Route handler uses simple loop with { expire: 0 } and returns rejected list on 200
   const routeSrc = read("app/api/internal/revalidate/route.ts");
-  assert.ok(routeSrc.includes("revalidateTag(tag, { expire: 0 })"), "route must use { expire: 0 } for immediate eviction");
-  assert.ok(routeSrc.includes("status: 502"), "route must return 502 when any tag fails");
+  assert.ok(routeSrc.includes("revalidateTag(tag, { expire: 0 })"), "route must use { expire: 0 }");
+  assert.ok(!routeSrc.includes("revalidateTagsWithConcurrency"), "fake concurrency helper must be removed");
+  assert.ok(routeSrc.includes("rejected: parsed.rejected"), "route must report rejected tags");
 });
 
-test("S3: resolveStoreRouting calls lightweight /routing endpoint with 60s cache and guards redirect loops", async () => {
+test("S3/F2/F5: resolveStoreRouting calls /routing, negative-caches 404 for 60s, and guards same-slug/path loops", async () => {
   clearStoreRoutingCache();
   const requestedUrls: string[] = [];
   const fakeFetch = (async (input: RequestInfo | URL) => {
     const url = String(input);
     requestedUrls.push(url);
+    if (url.includes("/unknown-shop/routing")) {
+      return new Response(JSON.stringify({ detail: "Store not found" }), { status: 404 });
+    }
     if (url.includes("/old-shop/routing")) {
       return new Response(
         JSON.stringify({
@@ -229,7 +228,6 @@ test("S3: resolveStoreRouting calls lightweight /routing endpoint with 60s cache
           canonical_slug: "new-shop",
           redirect_slug: "new-shop",
           primary_custom_domain: null,
-          is_published: true,
         }),
         { status: 200, headers: { "Content-Type": "application/json" } },
       );
@@ -240,7 +238,6 @@ test("S3: resolveStoreRouting calls lightweight /routing endpoint with 60s cache
         canonical_slug: "custom-shop",
         redirect_slug: null,
         primary_custom_domain: "shop.example.com",
-        is_published: true,
       }),
       { status: 200, headers: { "Content-Type": "application/json" } },
     );
@@ -252,6 +249,17 @@ test("S3: resolveStoreRouting calls lightweight /routing endpoint with 60s cache
   assert.ok(requestedUrls[0].endsWith("/api/v1/public/stores/old-shop/routing"));
   assert.equal(r1?.redirectSlug, "new-shop");
   assert.deepEqual(r1, r2);
+
+  // F5: 404 from /routing is negative-cached for 60s
+  const miss1 = await resolveStoreRouting("unknown-shop", fakeFetch);
+  const miss2 = await resolveStoreRouting("unknown-shop", fakeFetch);
+  assert.equal(miss1, null);
+  assert.equal(miss2, null);
+  assert.equal(
+    requestedUrls.filter((u) => u.includes("/unknown-shop/routing")).length,
+    1,
+    "404 routing lookup must be negative-cached for 60s",
+  );
 
   // Rename redirect
   assert.equal(
@@ -286,26 +294,17 @@ test("S3: resolveStoreRouting calls lightweight /routing endpoint with 60s cache
         canonicalSlug: "loop-shop",
         redirectSlug: "loop-shop",
         primaryCustomDomain: null,
-        isPublished: true,
       },
     }),
     null,
   );
 
-  // Loop guard: capped at 1 redirect when __sr=1 is present
-  assert.equal(
-    computeMainHostStoreRedirect({
-      slug: "old-shop",
-      pathname: "/s/old-shop",
-      search: "?__sr=1",
-      routing: r1,
-    }),
-    null,
-  );
+  // F5: unused __sr query param logic removed
+  const customHostSrc = read("lib/dropshipper-storefront/custom-host.ts");
+  assert.ok(!customHostSrc.includes("__sr"), "unused __sr param should be removed");
 });
 
-test("A3/S4: external product pagination preserves all A-13 assertions, single-product edit fetch, and >100 picker paging", () => {
-  // Restored A-13 assertions: <=100 hides controls, exactly 100 hides controls, >100 shows controls with hasPrev/hasNext & page 3
+test("A3/S4/F5: external product pagination preserves all A-13 assertions, single-product edit fetch, and debounced-search wiring", () => {
   const small = getExternalProductPaginationMeta(42, 1, 100);
   assert.equal(small.showControls, false);
   assert.equal(small.hasPrev, false);
@@ -338,15 +337,17 @@ test("A3/S4: external product pagination preserves all A-13 assertions, single-p
   assert.ok(editPageSrc.includes("getExternalProduct(targetId)"), "edit mode must fetch by ID");
 
   const listPageSrc = read("app/dropshipper/products/page.tsx");
-  assert.ok(listPageSrc.includes("q: qParam"), "products page must send search query to API");
-  assert.ok(listPageSrc.includes("AbortController"), "products page must cancel stale search requests");
-  assert.ok(listPageSrc.includes("350"), "products page must debounce search input");
+  assert.ok(
+    listPageSrc.includes("createDebouncedSearchRunner"),
+    "products page must use shared createDebouncedSearchRunner",
+  );
+  assert.ok(listPageSrc.includes("delayMs: 350"), "products page must debounce search input by 350ms");
 
   const hybridApiSrc = read("lib/mart-api/dropshipper-hybrid.ts");
   assert.ok(hybridApiSrc.includes("for (let p = 2; p <= totalPages; p += 1)"), "picker listExternalProducts must page past 100");
 });
 
-test("S5: debounced search fires one request on rapid typing and ignores stale out-of-order responses", async () => {
+test("S5/F5: shared createDebouncedSearchRunner fires one request on rapid typing and ignores stale out-of-order responses", async () => {
   const calls: string[] = [];
   const received: string[] = [];
   const runner = createDebouncedSearchRunner<string, string>({
@@ -366,7 +367,6 @@ test("S5: debounced search fires one request on rapid typing and ignores stale o
   assert.deepEqual(calls, ["heater"]);
   assert.deepEqual(received, ["res:heater"]);
 
-  // Stale out-of-order response is aborted & ignored
   const results: string[] = [];
   const signals: AbortSignal[] = [];
   let resolveFirst!: (val: string) => void;
@@ -393,4 +393,5 @@ test("S5: debounced search fires one request on rapid typing and ignores stale o
   await new Promise((r) => setTimeout(r, 10));
   assert.deepEqual(results, ["fresh-new"]);
 });
+
 

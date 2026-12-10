@@ -248,20 +248,22 @@ export type ResolvedStoreRouting = {
   canonicalSlug: string;
   redirectSlug: string | null;
   primaryCustomDomain: string | null;
-  isPublished: boolean;
 };
 
 const STORE_ROUTING_TTL_MS = 60_000;
-const storeRoutingCache = new Map<string, { value: ResolvedStoreRouting; expiresAt: number }>();
+const storeRoutingCache = new Map<
+  string,
+  { value: ResolvedStoreRouting | null; expiresAt: number }
+>();
 
 export function clearStoreRoutingCache(): void {
   storeRoutingCache.clear();
 }
 
 /**
- * S3: Lightweight 60s cached lookup calling `GET /api/v1/public/stores/{slug}/routing`
- * in proxy.ts before the Workers Cache stage so main-host `/s/<slug>` -> primary custom
- * domain and slug-rename 308 redirects never invoke the heavy full store endpoint.
+ * S3 / F2 / F5: Lightweight 60s cached lookup calling `GET /api/v1/public/stores/{slug}/routing`
+ * in proxy.ts before the Workers Cache stage. Negative-caches 404 responses for 60s so unknown
+ * or non-live slugs do not hit the backend on every request.
  */
 export async function resolveStoreRouting(
   slug: string,
@@ -285,6 +287,10 @@ export async function resolveStoreRouting(
         signal: AbortSignal.timeout(2_500),
       },
     );
+    if (res.status === 404) {
+      storeRoutingCache.set(normalized, { value: null, expiresAt: now + STORE_ROUTING_TTL_MS });
+      return null;
+    }
     if (!res.ok) {
       return null;
     }
@@ -292,7 +298,6 @@ export async function resolveStoreRouting(
       canonical_slug?: string | null;
       redirect_slug?: string | null;
       primary_custom_domain?: string | null;
-      is_published?: boolean;
     };
     const canonicalSlug = (body.canonical_slug || normalized).trim().toLowerCase();
     const rawRedirect =
@@ -307,7 +312,6 @@ export async function resolveStoreRouting(
       canonicalSlug,
       redirectSlug: rawRedirect && rawRedirect !== normalized ? rawRedirect : null,
       primaryCustomDomain: domain,
-      isPublished: Boolean(body.is_published),
     };
     storeRoutingCache.set(normalized, { value, expiresAt: now + STORE_ROUTING_TTL_MS });
     return value;
@@ -317,12 +321,8 @@ export async function resolveStoreRouting(
 }
 
 /**
- * S3: Compute a single-hop 308 redirect target for main-host `/s/<slug>` requests
- * with loop protection:
- * - Never redirects to the same path or same slug (prevents A->A or A->B->A loops).
- * - If a store has both a slug rename and an active primary custom domain, jumps directly
- *   to the primary custom domain in a single redirect.
- * - Caps redirects at 1 hop if `__sr=1` is already present in query params.
+ * S3 / F5: Compute a single-hop 308 redirect target for main-host `/s/<slug>` requests
+ * with loop protection (never redirects to the same slug or same path).
  */
 export function computeMainHostStoreRedirect(input: {
   slug: string;
@@ -331,9 +331,7 @@ export function computeMainHostStoreRedirect(input: {
   routing: ResolvedStoreRouting | null;
 }): string | null {
   const { slug, pathname, search, routing } = input;
-  if (!routing || !routing.isPublished) return null;
-  const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
-  if (params.get("__sr") === "1") return null;
+  if (!routing) return null;
 
   const suffix = extractStoreSubpath(slug, pathname);
   if (routing.primaryCustomDomain) {

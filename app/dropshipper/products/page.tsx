@@ -1,9 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
+import { createDebouncedSearchRunner } from "@/lib/debounced-search";
 import {
   deleteExternalProduct,
   getExternalProductPaginationMeta,
@@ -46,56 +47,68 @@ export default function DropshipperProductsPage() {
   const EXTERNAL_PAGE_LIMIT = 100;
   const [sourceFilter, setSourceFilter] = useState<"all" | "implesia" | "external">("all");
   const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
   const [extPage, setExtPage] = useState(1);
   const [extTotal, setExtTotal] = useState(0);
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
+  const prevSearchRef = useRef(search);
+
+  const searchRunnerRef = useRef<ReturnType<
+    typeof createDebouncedSearchRunner<
+      { q?: string; page: number },
+      { sp: DropshipperStoreProduct[]; ep: ExternalProduct[]; total: number }
+    >
+  > | null>(null);
 
   useEffect(() => {
-    const timer = setTimeout(() => {
-      setDebouncedSearch(search);
-    }, 350);
-    return () => clearTimeout(timer);
-  }, [search]);
-
-  useEffect(() => {
-    const controller = new AbortController();
-    let active = true;
-    async function load() {
-      setLoading(true);
-      setError("");
-      try {
-        const qParam = debouncedSearch.trim() || undefined;
+    const runner = createDebouncedSearchRunner<
+      { q?: string; page: number },
+      { sp: DropshipperStoreProduct[]; ep: ExternalProduct[]; total: number }
+    >({
+      delayMs: 350,
+      fetcher: async ({ q, page }, signal) => {
+        setLoading(true);
+        setError("");
         const [sp, ep] = await Promise.all([
           listStoreProducts(),
           listExternalProductsPage({
-            q: qParam,
-            page: extPage,
+            q,
+            page,
             limit: EXTERNAL_PAGE_LIMIT,
-            signal: controller.signal,
+            signal,
           }),
         ]);
-        if (!active || controller.signal.aborted) return;
-        setStoreProducts(sp.items);
-        setExternalProducts(ep.items);
-        setExtTotal(ep.total);
-      } catch (err) {
-        if (!active || controller.signal.aborted) return;
-        if (err instanceof Error && err.name === "AbortError") return;
+        return { sp: sp.items, ep: ep.items, total: ep.total };
+      },
+      onSuccess: ({ sp, ep, total }) => {
+        setStoreProducts(sp);
+        setExternalProducts(ep);
+        setExtTotal(total);
+      },
+      onError: (err) => {
         setError(err instanceof Error ? err.message : "Failed to load products.");
-      } finally {
-        if (active && !controller.signal.aborted) setLoading(false);
-      }
-    }
-    void load();
+      },
+      onSettled: () => {
+        setLoading(false);
+      },
+    });
+    searchRunnerRef.current = runner;
     return () => {
-      active = false;
-      controller.abort();
+      runner.cancel();
+      searchRunnerRef.current = null;
     };
-  }, [extPage, reloadTick, debouncedSearch]);
+  }, []);
+
+  useEffect(() => {
+    const isTyping = prevSearchRef.current !== search;
+    prevSearchRef.current = search;
+    searchRunnerRef.current?.schedule(
+      { q: search.trim() || undefined, page: extPage },
+      !isTyping,
+    );
+  }, [extPage, reloadTick, search]);
 
   const rows = useMemo<UnifiedRow[]>(() => {
     const imp: UnifiedRow[] = storeProducts.map((p) => ({
