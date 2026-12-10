@@ -5,6 +5,7 @@
 
 import { cache } from "react";
 
+import { buildProductEdgeTag, buildStoreEdgeTag } from "@/lib/edge-tags";
 import type { StoreTemplateId } from "@/lib/mart-api/dropshipper-store";
 import { API_BASE_URL } from "@/lib/mart-api/media-url";
 import { MartApiError, publicFetch } from "@/lib/mart-api/products";
@@ -302,7 +303,7 @@ export async function fetchPublicStorefrontResult(
   try {
     const response = await fetchImpl(`${API_BASE_URL}/api/v1/public/stores/${encoded}`, {
       headers: { Accept: "application/json" },
-      next: { revalidate: 300, tags: [`store:${normalized}`] },
+      next: { revalidate: 300, tags: [buildStoreEdgeTag(normalized)] },
       credentials: "omit",
       redirect: "manual",
       signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
@@ -404,7 +405,7 @@ export async function getPublicStoreProducts(
       `${API_BASE_URL}/api/v1/public/stores/${encoded}/products${qs ? `?${qs}` : ""}`,
       {
         headers: { Accept: "application/json" },
-        next: { revalidate: 300, tags: [`store:${normalized}`] },
+        next: { revalidate: 300, tags: [buildStoreEdgeTag(normalized)] },
         credentials: "omit",
         signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
       },
@@ -432,7 +433,10 @@ export const getPublicStoreProduct = cache(
           headers: { Accept: "application/json" },
           next: {
             revalidate: 300,
-            tags: [`store:${normalizedStore}`, `product:${normalizedStore}:${normalizedProduct}`],
+            tags: [
+              buildStoreEdgeTag(normalizedStore),
+              buildProductEdgeTag(normalizedStore, normalizedProduct),
+            ],
           },
           credentials: "omit",
           signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
@@ -533,7 +537,7 @@ export async function getPublicStoreReviews(
       `${API_BASE_URL}/api/v1/public/stores/${encoded}/reviews${suffix}`,
       {
         headers: { Accept: "application/json" },
-        next: { revalidate: 300, tags: [`store:${normalized}`] },
+        next: { revalidate: 300, tags: [buildStoreEdgeTag(normalized)] },
         credentials: "omit",
         signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
       },
