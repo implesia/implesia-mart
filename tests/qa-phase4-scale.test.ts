@@ -25,6 +25,50 @@ import {
 const ROOT = process.cwd();
 const read = (rel: string) => fs.readFileSync(path.join(ROOT, rel), "utf8");
 
+const DYNAMIC_REQUEST_API = /\b(?:headers|cookies|connection|draftMode|unstable_noStore|noStore)\s*\(/;
+
+function listSourceFiles(dir: string): string[] {
+  const out: string[] = [];
+  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+    const abs = path.join(dir, entry.name);
+    if (entry.isDirectory()) out.push(...listSourceFiles(abs));
+    else if (entry.name.endsWith(".ts") || entry.name.endsWith(".tsx")) out.push(abs);
+  }
+  return out;
+}
+
+test("B2: root not-found, root layout, and the cacheable /s tree do not call dynamic request APIs", () => {
+  const dynamicStorefrontPrefixes = [
+    "app/s/[slug]/checkout/",
+    "app/s/[slug]/order-status/",
+    "app/s/[slug]/warranty-claim/",
+    "app/s/[slug]/lp/",
+  ];
+  const storefrontFiles = listSourceFiles(path.join(ROOT, "app/s/[slug]"))
+    .map((abs) => path.relative(ROOT, abs).split(path.sep).join("/"))
+    .filter((rel) => !dynamicStorefrontPrefixes.some((prefix) => rel.startsWith(prefix)));
+  const guarded = ["app/not-found.tsx", "app/layout.tsx", ...storefrontFiles];
+
+  for (const rel of guarded) {
+    const src = read(rel);
+    assert.ok(!src.includes("next/headers"), `${rel} must not import next/headers`);
+    assert.ok(!src.includes('from "next/server"'), `${rel} must not import next/server`);
+    assert.ok(!DYNAMIC_REQUEST_API.test(src), `${rel} must not call a dynamic request API`);
+  }
+
+  const notFoundSrc = read("app/not-found.tsx");
+  assert.ok(notFoundSrc.startsWith('"use client"'), "root not-found must be a client component");
+  assert.ok(notFoundSrc.includes("usePathname("), "root not-found must read the path with usePathname()");
+  assert.ok(
+    notFoundSrc.includes('path.startsWith("/products/")'),
+    "missing retail products keep the /products/ 404",
+  );
+  assert.ok(
+    notFoundSrc.includes("এই পণ্যটি এখন আর পাওয়া যাচ্ছে না"),
+    "missing retail products keep the product 404 message",
+  );
+});
+
 test("B2/B4: cacheable storefront routes export revalidate=300, no force-dynamic, no headers()/cookies(), and root layout has no connection()", () => {
   const rootLayoutSrc = read("app/layout.tsx");
   assert.ok(!/\bconnection\s*\(/.test(rootLayoutSrc), "app/layout.tsx must not call connection()");

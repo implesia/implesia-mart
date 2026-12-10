@@ -2,6 +2,12 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **QA Fix Phase 4 — Storefront ISR no-store from root not-found (2026-12-10). Branch `fix/qa-phase-4-not-found-cache` → `testing`.**
+  - **Root cause**: `app/not-found.tsx` called `headers()` to read `x-implesia-path`. vinext inserts that root not-found as the `NotFoundBoundary` fallback inside every route, including cacheable `/s/[slug]` pages (and `/` rewritten to them on custom hosts). The dynamic request API marked those renders dynamic, so Workers Cache admission answered `cache-control: no-store, must-revalidate` and `x-vinext-cache: BYPASS`. `/checkout` and `/dropshipper` stay `force-dynamic`.
+  - **Change**: Root not-found is a client component and chooses the retail product 404 copy (`এই পণ্যটি এখন আর পাওয়া যাচ্ছে না` for `/products/…`) with `usePathname()`. No `headers()`, `cookies()`, or `connection()` in the root not-found, root layout, or cacheable `/s/[slug]` tree.
+  - **Backend**: no change.
+  - Files touched: `app/not-found.tsx`, `tests/qa-phase4-scale.test.ts`, `docs/CHANGELOG.md`.
+
 - **QA Fix Phase 4 v5 — Final Hardening G3/G4 (2026-12-10). Branch `fix/qa-phase-4-storefront-performance-scale` → `testing`.**
   - **G3 (Bounded `/routing` cache)**: Capped `storeRoutingCache` in `lib/dropshipper-storefront/custom-host.ts` at `STORE_ROUTING_MAX_ENTRIES = 1000` with oldest-first Map insertion-order eviction (re-inserting on update) and opportunistic expiry pruning on write.
   - **G4 (Shared edge-tag vector & code-point length parity)**: Updated `lib/edge-tags.ts` to measure tag length in Unicode code points (`[...value].length`, matching Python `len()`) and documented ASCII/BMP expectations; added the shared 9-entry test vector (including 249-char product tag, store slug > 80, mixed case, Bengali, and non-BMP emoji) to `tests/qa-phase4-scale.test.ts`.
