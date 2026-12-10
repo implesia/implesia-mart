@@ -5,6 +5,8 @@ import { notFound, permanentRedirect } from "next/navigation";
 import { getPublicStorefrontResult } from "@/lib/mart-api/public-stores";
 import { StoreErrorView } from "../_components/store-error-view";
 
+export const revalidate = 300;
+
 export async function generateMetadata({
   params,
 }: {

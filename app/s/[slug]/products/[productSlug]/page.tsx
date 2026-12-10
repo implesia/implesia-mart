@@ -13,7 +13,11 @@ import { absoluteUrl, trimDescription } from "@/lib/seo";
 import { StoreErrorView } from "../../_components/store-error-view";
 import { StoreProductDetail } from "./_components/store-product-detail";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
+
+export function generateStaticParams() {
+  return [];
+}
 
 type ProductPageParams = {
   params: Promise<{ slug: string; productSlug: string }>;

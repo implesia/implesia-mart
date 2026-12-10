@@ -4,6 +4,8 @@ import type { Metadata } from "next";
 import { AdminI18n } from "./_components/admin-i18n";
 import { AdminShell } from "./_components/admin-shell";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Admin",
   robots: { index: false, follow: false },

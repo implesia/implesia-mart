@@ -302,7 +302,7 @@ export async function fetchPublicStorefrontResult(
   try {
     const response = await fetchImpl(`${API_BASE_URL}/api/v1/public/stores/${encoded}`, {
       headers: { Accept: "application/json" },
-      cache: "no-store",
+      next: { revalidate: 300, tags: [`store:${normalized}`] },
       credentials: "omit",
       redirect: "manual",
       signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
@@ -389,7 +389,8 @@ export async function getPublicStoreProducts(
     pageSize?: number;
   } = {},
 ): Promise<PublicStoreProductListResponse> {
-  const encoded = encodeURIComponent(slug.trim().toLowerCase());
+  const normalized = slug.trim().toLowerCase();
+  const encoded = encodeURIComponent(normalized);
   const sp = new URLSearchParams();
   if (params.q) sp.set("q", params.q);
   if (params.category) sp.set("category", params.category);
@@ -403,7 +404,7 @@ export async function getPublicStoreProducts(
       `${API_BASE_URL}/api/v1/public/stores/${encoded}/products${qs ? `?${qs}` : ""}`,
       {
         headers: { Accept: "application/json" },
-        cache: "no-store",
+        next: { revalidate: 300, tags: [`store:${normalized}`] },
         credentials: "omit",
         signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
       },
@@ -419,15 +420,20 @@ export async function getPublicStoreProducts(
 
 export const getPublicStoreProduct = cache(
   async (slug: string, productSlug: string): Promise<PublicStoreProduct | null> => {
-    const encodedStore = encodeURIComponent(slug.trim().toLowerCase());
-    const encodedProduct = encodeURIComponent(productSlug.trim());
+    const normalizedStore = slug.trim().toLowerCase();
+    const normalizedProduct = productSlug.trim();
+    const encodedStore = encodeURIComponent(normalizedStore);
+    const encodedProduct = encodeURIComponent(normalizedProduct);
     if (!encodedStore || !encodedProduct) return null;
     try {
       const response = await fetch(
         `${API_BASE_URL}/api/v1/public/stores/${encodedStore}/products/${encodedProduct}`,
         {
           headers: { Accept: "application/json" },
-          cache: "no-store",
+          next: {
+            revalidate: 300,
+            tags: [`store:${normalizedStore}`, `product:${normalizedStore}:${normalizedProduct}`],
+          },
           credentials: "omit",
           signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
         },
@@ -517,14 +523,20 @@ export async function getPublicStoreReviews(
   options?: { productSlug?: string; limit?: number },
 ): Promise<PublicStoreReviewListResponse> {
   try {
-    const encoded = encodeURIComponent(slug.trim().toLowerCase());
+    const normalized = slug.trim().toLowerCase();
+    const encoded = encodeURIComponent(normalized);
     const qs = new URLSearchParams();
     if (options?.productSlug) qs.set("product_slug", options.productSlug);
     if (options?.limit) qs.set("limit", String(options.limit));
     const suffix = qs.toString() ? `?${qs.toString()}` : "";
-    const response = await publicFetch(
-      `/api/v1/public/stores/${encoded}/reviews${suffix}`,
-      { cache: "no-store" },
+    const response = await fetch(
+      `${API_BASE_URL}/api/v1/public/stores/${encoded}/reviews${suffix}`,
+      {
+        headers: { Accept: "application/json" },
+        next: { revalidate: 300, tags: [`store:${normalized}`] },
+        credentials: "omit",
+        signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
+      },
     );
     if (!response.ok) return { items: [], total: 0, average_rating: 0 };
     return (await response.json()) as PublicStoreReviewListResponse;

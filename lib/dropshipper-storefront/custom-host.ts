@@ -261,3 +261,72 @@ export function shouldEdgeCacheCustomHostResponse(input: {
   if (input.attachedFbclidCookie) return false;
   return isEdgeCacheableStorefrontPath(input.rewrittenPath, input.searchParams);
 }
+
+export type ResolvedStoreRouting = {
+  redirectSlug: string | null;
+  primaryCustomDomain: string | null;
+};
+
+const STORE_ROUTING_TTL_MS = 60_000;
+const storeRoutingCache = new Map<string, { value: ResolvedStoreRouting; expiresAt: number }>();
+
+/**
+ * B2: Lightweight 60s cached lookup used in proxy.ts before the Workers Cache stage
+ * to perform main-host `/s/<slug>` -> primary custom domain and slug-rename 308 redirects
+ * without reading `headers()` inside the ISR storefront layout.
+ */
+export async function resolveStoreRouting(
+  slug: string,
+  fetchImpl: typeof fetch = fetch,
+): Promise<ResolvedStoreRouting | null> {
+  const normalized = slug.trim().toLowerCase();
+  if (!normalized) return null;
+  const now = Date.now();
+  const hit = storeRoutingCache.get(normalized);
+  if (hit && hit.expiresAt > now) {
+    return hit.value;
+  }
+  const apiBase = (
+    process.env.NEXT_PUBLIC_MART_API_URL || "https://mart-api.implesia.com"
+  ).replace(/\/+$/, "");
+  try {
+    const res = await fetchImpl(
+      `${apiBase}/api/v1/public/stores/${encodeURIComponent(normalized)}`,
+      {
+        headers: { Accept: "application/json" },
+        redirect: "manual",
+        signal: AbortSignal.timeout(2_500),
+      },
+    );
+    if (res.status === 301 || res.status === 302 || res.status === 307 || res.status === 308) {
+      let target = res.headers.get("x-store-redirect-slug")?.trim().toLowerCase() || null;
+      if (!target) {
+        const loc = res.headers.get("location") || "";
+        const m = loc.match(/\/public\/stores\/([a-z0-9-]+)/i);
+        target = m?.[1]?.toLowerCase() ?? null;
+      }
+      const value: ResolvedStoreRouting = {
+        redirectSlug: target && target !== normalized ? target : null,
+        primaryCustomDomain: null,
+      };
+      storeRoutingCache.set(normalized, { value, expiresAt: now + STORE_ROUTING_TTL_MS });
+      return value;
+    }
+    if (!res.ok) {
+      return null;
+    }
+    const body = (await res.json()) as { primary_custom_domain?: string | null };
+    const domain =
+      typeof body.primary_custom_domain === "string" && body.primary_custom_domain.trim()
+        ? body.primary_custom_domain.trim().toLowerCase()
+        : null;
+    const value: ResolvedStoreRouting = {
+      redirectSlug: null,
+      primaryCustomDomain: domain,
+    };
+    storeRoutingCache.set(normalized, { value, expiresAt: now + STORE_ROUTING_TTL_MS });
+    return value;
+  } catch {
+    return null;
+  }
+}
