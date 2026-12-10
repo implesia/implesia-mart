@@ -3,8 +3,9 @@ import type { NextRequest } from "next/server";
 
 import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/auth/cookies";
 import {
+  computeMainHostStoreRedirect,
   deriveRequestHost,
-  extractStoreSubpath,
+  isEdgeCacheableStorefrontPath,
   isKnownMainHost,
   resolveCustomHost,
   resolveStoreRouting,
@@ -40,6 +41,13 @@ function attachFbclidCookie(request: NextRequest, response: NextResponse): boole
 }
 
 function nextWithPath(request: NextRequest, extraHeaders?: Record<string, string>) {
+  // B2: Never override request headers on cacheable storefront routes — vinext skips
+  // the shared Workers Cache stage whenever `hasMiddlewareRequestHeaderOverrides` is true.
+  if (!extraHeaders && isEdgeCacheableStorefrontPath(request.nextUrl.pathname, request.nextUrl.searchParams)) {
+    const response = NextResponse.next();
+    attachFbclidCookie(request, response);
+    return response;
+  }
   const headers = new Headers(request.headers);
   headers.set("x-implesia-path", request.nextUrl.pathname);
   if (extraHeaders) {
@@ -101,12 +109,21 @@ async function routeCustomHost(request: NextRequest, host: string) {
     return NextResponse.redirect(dest, 308);
   }
 
+  const rewriteUrl = request.nextUrl.clone();
+  rewriteUrl.pathname = action.target;
+
+  // B2: For cacheable storefront pages, rewrite WITHOUT modifying request headers so
+  // vinext's Workers Cache gateway (`canUseSharedWorkerResponseStage`) stays enabled.
+  if (isEdgeCacheableStorefrontPath(action.target, request.nextUrl.searchParams)) {
+    const response = NextResponse.rewrite(rewriteUrl);
+    attachFbclidCookie(request, response);
+    return response;
+  }
+
   const reqHeaders = new Headers(request.headers);
   reqHeaders.set("x-implesia-path", pathname);
   reqHeaders.set("x-implesia-custom-host", host);
   reqHeaders.set("x-implesia-store-slug", resolved.slug);
-  const rewriteUrl = request.nextUrl.clone();
-  rewriteUrl.pathname = action.target;
   const response = NextResponse.rewrite(rewriteUrl, { request: { headers: reqHeaders } });
   attachFbclidCookie(request, response);
   return response;
@@ -134,23 +151,23 @@ async function route(request: NextRequest) {
     return routeCustomHost(request, incomingHost);
   }
 
-  // B2: Handle main-host `/s/<slug>` -> primary custom domain and slug-rename 308 redirects
-  // in proxy.ts before the Workers Cache stage so app/s/[slug]/layout.tsx never reads headers().
+  // B2 / S3: Handle main-host `/s/<slug>` -> primary custom domain and slug-rename 308
+  // redirects in proxy.ts via the lightweight `/routing` endpoint before the Workers Cache stage.
   const storeMatch = /^\/s\/([^/]+)(\/.*)?$/i.exec(pathname);
   if (storeMatch && request.method === "GET") {
     const slug = storeMatch[1];
     const routing = await resolveStoreRouting(slug);
-    if (routing?.redirectSlug) {
-      const suffix = extractStoreSubpath(slug, pathname);
-      const dest = new URL(`/s/${routing.redirectSlug}${suffix}${search}`, request.url);
+    const redirectTarget = computeMainHostStoreRedirect({
+      slug,
+      pathname,
+      search,
+      routing,
+    });
+    if (redirectTarget) {
+      const dest = redirectTarget.startsWith("https://")
+        ? redirectTarget
+        : new URL(redirectTarget, request.url);
       return NextResponse.redirect(dest, 308);
-    }
-    if (routing?.primaryCustomDomain) {
-      const suffix = extractStoreSubpath(slug, pathname);
-      return NextResponse.redirect(
-        `https://${routing.primaryCustomDomain}${suffix || "/"}${search}`,
-        308,
-      );
     }
   }
 
