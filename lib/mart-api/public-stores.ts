@@ -256,6 +256,68 @@ export type PublicStoreOrderCreateResponse = {
 
 const SSR_TIMEOUT_MS = 6_000;
 
+/** Page ISR lifetime for `/s/[slug]`. Kept in lockstep with `export const revalidate`. */
+export const STOREFRONT_PAGE_REVALIDATE_SECONDS = 300;
+
+/**
+ * Node keeps the tagged fetch in the process data cache (`revalidateTag` clears
+ * that one process). Cloudflare Workers do not: staging has no KV binding, so
+ * vinext falls back to isolate-local memory, and a purge handled by another
+ * isolate cannot see it. Persisting the published JSON there re-caches a 200
+ * after `/api/internal/revalidate` has already purged the HTML edge entry.
+ */
+export function storefrontFetchPersistsAcrossRequests(): boolean {
+  const userAgent = globalThis.navigator?.userAgent ?? "";
+  return !userAgent.includes("Cloudflare-Workers");
+}
+
+function acceptHeaders(extra?: RequestInit): Headers {
+  const headers = new Headers(extra?.headers);
+  if (!headers.has("Accept")) headers.set("Accept", "application/json");
+  return headers;
+}
+
+/**
+ * Read init for public store JSON.
+ *
+ * On Workers the subrequest is `cache: "no-store"` so Cloudflare cannot replay
+ * `Cache-Control: public, s-maxage, stale-while-revalidate` from the API.
+ * `cache: "no-store"` on the page render itself would mark `/s/[slug]` dynamic
+ * and drop Workers Cache; callers on Workers run this fetch inside
+ * `unstable_cache` so the page stays ISR and still collects `store:<slug>`.
+ * On Node the same call keeps the 300s tagged fetch cache.
+ */
+export function publicStorefrontReadInit(tags: string[], extra?: RequestInit): RequestInit {
+  const base: RequestInit = {
+    ...extra,
+    headers: acceptHeaders(extra),
+    credentials: "omit",
+  };
+  if (!storefrontFetchPersistsAcrossRequests()) {
+    return { ...base, cache: "no-store" };
+  }
+  const liveTags = tags.filter((tag) => tag.length > 0);
+  return {
+    ...base,
+    next: { revalidate: STOREFRONT_PAGE_REVALIDATE_SECONDS, tags: liveTags },
+  };
+}
+
+async function withStorefrontReadCache<T>(
+  keyParts: string[],
+  tags: string[],
+  load: () => Promise<T>,
+): Promise<T> {
+  if (storefrontFetchPersistsAcrossRequests()) return load();
+  const liveTags = tags.filter((tag) => tag.length > 0);
+  if (liveTags.length === 0) return load();
+  // Imported only on Workers. Next.js rejects `revalidate: 0`; vinext treats
+  // it as "do not store". The page segment `revalidate = 300` is unchanged,
+  // and the tags still purge that HTML.
+  const { unstable_cache } = await import("next/cache");
+  return unstable_cache(load, keyParts, { revalidate: 0, tags: liveTags })();
+}
+
 async function readApiError(response: Response, fallback: string): Promise<string> {
   try {
     const body = (await response.json()) as {
@@ -301,13 +363,13 @@ export async function fetchPublicStorefrontResult(
   if (!normalized) return { status: "not_found" };
   const encoded = encodeURIComponent(normalized);
   try {
-    const response = await fetchImpl(`${API_BASE_URL}/api/v1/public/stores/${encoded}`, {
-      headers: { Accept: "application/json" },
-      next: { revalidate: 300, tags: [buildStoreEdgeTag(normalized)] },
-      credentials: "omit",
-      redirect: "manual",
-      signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
-    });
+    const response = await fetchImpl(
+      `${API_BASE_URL}/api/v1/public/stores/${encoded}`,
+      publicStorefrontReadInit([buildStoreEdgeTag(normalized)], {
+        redirect: "manual",
+        signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
+      }),
+    );
 
     if (
       response.status === 301 ||
@@ -365,7 +427,13 @@ export async function fetchPublicStorefrontResult(
  */
 export const getPublicStorefrontResult = cache(
   async (slug: string): Promise<PublicStorefrontResult> => {
-    return fetchPublicStorefrontResult(slug);
+    const normalized = slug.trim().toLowerCase();
+    if (!normalized) return { status: "not_found" };
+    return withStorefrontReadCache(
+      ["public-storefront", normalized],
+      [buildStoreEdgeTag(normalized)],
+      () => fetchPublicStorefrontResult(normalized),
+    );
   },
 );
 
@@ -401,14 +469,16 @@ export async function getPublicStoreProducts(
   const qs = sp.toString();
 
   try {
-    const response = await fetch(
-      `${API_BASE_URL}/api/v1/public/stores/${encoded}/products${qs ? `?${qs}` : ""}`,
-      {
-        headers: { Accept: "application/json" },
-        next: { revalidate: 300, tags: [buildStoreEdgeTag(normalized)] },
-        credentials: "omit",
-        signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
-      },
+    const response = await withStorefrontReadCache(
+      ["public-store-products", normalized, qs],
+      [buildStoreEdgeTag(normalized)],
+      () =>
+        fetch(
+          `${API_BASE_URL}/api/v1/public/stores/${encoded}/products${qs ? `?${qs}` : ""}`,
+          publicStorefrontReadInit([buildStoreEdgeTag(normalized)], {
+            signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
+          }),
+        ),
     );
     if (!response.ok) {
       return { items: [], total: 0, page: 1, page_size: 24, pages: 0 };
@@ -427,20 +497,20 @@ export const getPublicStoreProduct = cache(
     const encodedProduct = encodeURIComponent(normalizedProduct);
     if (!encodedStore || !encodedProduct) return null;
     try {
-      const response = await fetch(
-        `${API_BASE_URL}/api/v1/public/stores/${encodedStore}/products/${encodedProduct}`,
-        {
-          headers: { Accept: "application/json" },
-          next: {
-            revalidate: 300,
-            tags: [
-              buildStoreEdgeTag(normalizedStore),
-              buildProductEdgeTag(normalizedStore, normalizedProduct),
-            ],
-          },
-          credentials: "omit",
-          signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
-        },
+      const productTags = [
+        buildStoreEdgeTag(normalizedStore),
+        buildProductEdgeTag(normalizedStore, normalizedProduct),
+      ];
+      const response = await withStorefrontReadCache(
+        ["public-store-product", normalizedStore, normalizedProduct],
+        productTags,
+        () =>
+          fetch(
+            `${API_BASE_URL}/api/v1/public/stores/${encodedStore}/products/${encodedProduct}`,
+            publicStorefrontReadInit(productTags, {
+              signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
+            }),
+          ),
       );
       if (!response.ok) return null;
       return (await response.json()) as PublicStoreProduct;
@@ -533,14 +603,16 @@ export async function getPublicStoreReviews(
     if (options?.productSlug) qs.set("product_slug", options.productSlug);
     if (options?.limit) qs.set("limit", String(options.limit));
     const suffix = qs.toString() ? `?${qs.toString()}` : "";
-    const response = await fetch(
-      `${API_BASE_URL}/api/v1/public/stores/${encoded}/reviews${suffix}`,
-      {
-        headers: { Accept: "application/json" },
-        next: { revalidate: 300, tags: [buildStoreEdgeTag(normalized)] },
-        credentials: "omit",
-        signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
-      },
+    const response = await withStorefrontReadCache(
+      ["public-store-reviews", normalized, suffix],
+      [buildStoreEdgeTag(normalized)],
+      () =>
+        fetch(
+          `${API_BASE_URL}/api/v1/public/stores/${encoded}/reviews${suffix}`,
+          publicStorefrontReadInit([buildStoreEdgeTag(normalized)], {
+            signal: AbortSignal.timeout(SSR_TIMEOUT_MS),
+          }),
+        ),
     );
     if (!response.ok) return { items: [], total: 0, average_rating: 0 };
     return (await response.json()) as PublicStoreReviewListResponse;
