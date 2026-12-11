@@ -173,6 +173,18 @@ test("F1/B4: public-stores fetches use safe <=200-char edge tag builders while c
   const trackIdx = src.indexOf("lookupPublicStoreOrderTracking");
   assert.ok(src.slice(draftIdx, draftIdx + 500).includes('cache: "no-store"'));
   assert.ok(src.slice(trackIdx, trackIdx + 600).includes('cache: "no-store"'));
+  assert.ok(
+    src.includes("revalidate: 0"),
+    "Workers storefront reads must not persist published JSON in isolate memory",
+  );
+  assert.ok(
+    src.includes('cache: "no-store"'),
+    "Workers refill must bypass the Cloudflare subrequest cache",
+  );
+  assert.ok(
+    src.includes("STOREFRONT_PAGE_REVALIDATE_SECONDS"),
+    "Node data cache stays aligned with the 300s page ISR",
+  );
 
   // F1: 249-char product tag matches backend SHA-1[:16] rule and fits <=200 chars
   const longStore = "s".repeat(80);

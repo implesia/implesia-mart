@@ -314,6 +314,7 @@ export async function resolveStoreRouting(
       `${apiBase}/api/v1/public/stores/${encodeURIComponent(normalized)}/routing`,
       {
         headers: { Accept: "application/json" },
+        cache: "no-store",
         signal: AbortSignal.timeout(2_500),
       },
     );

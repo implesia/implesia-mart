@@ -6,6 +6,9 @@ import { validateStoreSlug } from "../lib/mart-api/dropshipper-store.ts";
 import {
   extractRedirectSlug,
   fetchPublicStorefrontResult,
+  publicStorefrontReadInit,
+  STOREFRONT_PAGE_REVALIDATE_SECONDS,
+  storefrontFetchPersistsAcrossRequests,
 } from "../lib/mart-api/public-stores.ts";
 
 test("fetchPublicStorefrontResult returns ok on 200", async () => {
@@ -115,6 +118,55 @@ test("Studio status badge and link always match saved server state", () => {
     storeHref: null,
     isPreview: true,
   });
+});
+
+function withUserAgent<T>(userAgent: string | null, run: () => T): T {
+  const previous = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  Object.defineProperty(globalThis, "navigator", {
+    configurable: true,
+    value: userAgent === null ? undefined : { userAgent },
+  });
+  try {
+    return run();
+  } finally {
+    if (previous) Object.defineProperty(globalThis, "navigator", previous);
+    else delete (globalThis as { navigator?: unknown }).navigator;
+  }
+}
+
+test("unpublished storefront refills bypass shared caches on Workers and stay tagged on Node", () => {
+  const tags = ["store:naogaon-electronics"];
+  const workersInit = withUserAgent("Cloudflare-Workers", () =>
+    publicStorefrontReadInit(tags, { redirect: "manual" }),
+  );
+  assert.equal(workersInit.cache, "no-store");
+  assert.equal(workersInit.next, undefined);
+  assert.equal(workersInit.redirect, "manual");
+  assert.equal(withUserAgent("Cloudflare-Workers", () => storefrontFetchPersistsAcrossRequests()), false);
+
+  const nodeInit = withUserAgent("Node.js", () => publicStorefrontReadInit(tags));
+  assert.equal(nodeInit.cache, undefined);
+  assert.deepEqual(nodeInit.next, {
+    revalidate: STOREFRONT_PAGE_REVALIDATE_SECONDS,
+    tags,
+  });
+  assert.equal(STOREFRONT_PAGE_REVALIDATE_SECONDS, 300);
+  assert.equal(withUserAgent("Node.js", () => storefrontFetchPersistsAcrossRequests()), true);
+});
+
+test("fetchPublicStorefrontResult asks Workers not to reuse a cached published body", async () => {
+  let seen: RequestInit | undefined;
+  const fakeFetch = (async (_input: RequestInfo | URL, init?: RequestInit) => {
+    seen = init;
+    return new Response(null, { status: 404 });
+  }) as typeof fetch;
+
+  const result = await withUserAgent("Cloudflare-Workers", () =>
+    fetchPublicStorefrontResult("naogaon-electronics", fakeFetch),
+  );
+  assert.equal(result.status, "not_found");
+  assert.equal(seen?.cache, "no-store");
+  assert.equal(seen?.next, undefined);
 });
 
 test("validateStoreSlug enforces ASCII format and reserved words", () => {
