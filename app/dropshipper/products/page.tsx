@@ -147,10 +147,18 @@ export default function DropshipperProductsPage() {
     });
   }, [externalProducts, search, sourceFilter, storeProducts]);
 
+  const allowLandingFunnel = Boolean(subscription?.plan.allow_landing_funnel);
+
+  function productPublicPath(slug: string): string {
+    return allowLandingFunnel
+      ? `/s/${storeSlug}/lp/${slug}`
+      : `/s/${storeSlug}/products/${slug}`;
+  }
+
   function copyFunnelLink(row: UnifiedRow) {
     if (!storeSlug) return;
     const origin = typeof window !== "undefined" ? window.location.origin : "https://mart.implesia.com";
-    const url = `${origin}/s/${storeSlug}/lp/${row.slug}`;
+    const url = `${origin}${productPublicPath(row.slug)}`;
     void navigator.clipboard?.writeText(url);
     setCopiedId(row.id);
     setTimeout(() => setCopiedId((prev) => (prev === row.id ? null : prev)), 2000);
@@ -327,7 +335,7 @@ export default function DropshipperProductsPage() {
                             {row.title}
                           </p>
                           <p className="font-mono text-[10px] text-slate-400">
-                            {storeSlug ? `/s/${storeSlug}/lp/${row.slug}` : tx("Store not set up yet")}
+                            {storeSlug ? productPublicPath(row.slug) : tx("Store not set up yet")}
                             {storeSlug && !storePublished ? ` (${tx("Draft")})` : ""}
                           </p>
                         </div>
