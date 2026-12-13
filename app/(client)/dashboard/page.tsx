@@ -31,7 +31,7 @@ import {
 import { useI18n } from "@/lib/i18n/provider";
 
 export default function DashboardOverviewPage() {
-  const { tx } = useI18n();
+  const { tx, locale } = useI18n();
   const { customer } = useCustomerAuth();
   const [stats, setStats] = useState<CustomerDashboardStats | null>(null);
   const [recentOrders, setRecentOrders] = useState<CustomerOrderSummary[]>([]);
@@ -260,7 +260,7 @@ export default function DashboardOverviewPage() {
 
           {error ? (
             <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-300">
-              {error}
+              {tx(error)}
             </div>
           ) : loading ? (
             <div className="mt-4 space-y-2.5">
@@ -316,7 +316,7 @@ export default function DashboardOverviewPage() {
                           #{order.number}
                         </Link>
                         <p className="mt-0.5 text-[10px] text-neutral-400 dark:text-neutral-500">
-                          {formatBanglaDate(order.createdAt)}
+                          {formatBanglaDate(order.createdAt, false, locale)}
                         </p>
                       </td>
                       <td className="py-3 pr-3 text-neutral-800 dark:text-neutral-200">
@@ -334,7 +334,10 @@ export default function DashboardOverviewPage() {
                               className="max-w-[130px] truncate font-medium"
                               title={order.firstItemTitle || ""}
                             >
-                              {order.firstItemTitle || `${order.itemsCount}টি আইটেম`}
+                              {order.firstItemTitle ||
+                                (locale === "en"
+                                  ? `${order.itemsCount} ${order.itemsCount === 1 ? "item" : "items"}`
+                                  : `${order.itemsCount}টি আইটেম`)}
                             </p>
                             <p className="text-[10px] text-neutral-400 uppercase">
                               {order.paymentMethod || "COD"} · {order.itemsCount} {tx("পিস")}

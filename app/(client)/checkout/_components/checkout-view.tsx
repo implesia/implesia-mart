@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 
 import { track } from "@/lib/analytics";
+import { useI18n } from "@/lib/i18n/provider";
 import { cn } from "@/lib/utils";
 
 import { Container } from "../../_components/common/container";
@@ -77,6 +78,7 @@ export function CheckoutView({
 }
 
 function CheckoutReadyView({ productHref }: { productHref: string }) {
+  const { tx } = useI18n();
   const { status, quote, quoteReady, pricingMessage } = useCheckoutForm();
   const beganCheckout = useRef(false);
   useEffect(() => {
@@ -123,16 +125,16 @@ function CheckoutReadyView({ productHref }: { productHref: string }) {
               />
             </span>
             <h2 className="mb-2 text-xl font-semibold text-neutral-950">
-              {checkoutCopy.emptyTitle}
+              {tx(checkoutCopy.emptyTitle)}
             </h2>
             <p className="mx-auto mb-6 max-w-md text-sm leading-relaxed text-neutral-600">
-              {pricingMessage ?? checkoutCopy.emptyBody}
+              {pricingMessage ? tx(pricingMessage) : tx(checkoutCopy.emptyBody)}
             </p>
             <Link
               href="/products"
               className="inline-flex h-10 w-full max-w-xs items-center justify-center rounded-full bg-primary px-8 text-sm font-semibold text-on-primary transition-colors hover:bg-primary/80 sm:w-auto"
             >
-              {checkoutCopy.emptyCta}
+              {tx(checkoutCopy.emptyCta)}
             </Link>
           </section>
         </Container>

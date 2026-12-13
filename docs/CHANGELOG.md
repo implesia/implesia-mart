@@ -2,6 +2,13 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **i18n EN toggle mixed-language gap fixes (2026-12-13). Branch `fix/i18n-en-gaps` → `testing`.**
+  - Audited and localized all remaining hardcoded Bengali strings across the Cart Drawer, `/checkout` flow (breadcrumbs, header, shipping/delivery zones, payment methods, coupon, order summary, place order CTA, mobile nav, success modal, and validation/pricing errors), Customer Dashboard Overview (`DashboardOrderStatusBadge`, `formatBanglaDate`, items count fallback), Footer (`Footer` description/sections/links/trust points/copyright/WhatsApp CTA), and 404 / Admin 404 pages (`app/not-found.tsx` via client cookie snapshot preserving `/s/[slug]` ISR + new `app/admin/not-found.tsx`).
+  - Added 140 EN+BN phrase pairs to `lib/i18n/phrases.ts` (full key parity), added optional `locale` parameter to `maxQuantityText()` and `formatBanglaDate()`, and preserved Bangla (`bn`) as the default portal language.
+  - Added regression test `tests/i18n-en-gaps.test.ts`.
+  - **Backend (`implesia-mart-backend`):** no change.
+  - Files touched: `lib/i18n/phrases.ts`, `lib/mart-api/pricing.ts`, `app/(client)/_components/cart/cart-drawer.tsx`, `app/(client)/_components/common/footer.tsx`, `app/(client)/products/_components/product-breadcrumbs.tsx`, `app/(client)/checkout/_components/{checkout-page-header,checkout-view,checkout-mobile-nav,checkout-place-order-button,checkout-coupon,checkout-shipping-form,checkout-payment-method,checkout-order-summary,checkout-success}.tsx`, `app/(client)/dashboard/_components/dashboard-ui.tsx`, `app/(client)/dashboard/page.tsx`, `app/not-found.tsx`, `app/admin/not-found.tsx`, `tests/i18n-en-gaps.test.ts`, `docs/CHANGELOG.md`.
+
 - **QA Fix Phase 8 — Final regression and staging verification (2026-12-13). Branch `fix/qa-phase-8-regression` → `testing`. No behaviour change.**
   - Added `docs/qa-staging-checklist.md` covering the full manual staging verification flow on `https://implesia-mart-staging.implesiaitltd.workers.dev/`.
   - Verified full `npm run lint`, `npm run typecheck`, `npm test` (617 passed, 0 failed), `npm run build`, and local production server smoke checks (`/`, `/dropshipping`, `/dropshipper`, `/s/qa-test-shop`, `/s/qa-test-shop/checkout` → HTTP 200).

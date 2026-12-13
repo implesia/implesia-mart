@@ -11,6 +11,7 @@ import {
   type FooterConfig,
   type FooterLink,
 } from "@/lib/footer-view";
+import { useI18n } from "@/lib/i18n/provider";
 import { contactChannel, type ContactDetails } from "@/lib/mart-api/contact-details";
 import { cn } from "@/lib/utils";
 import { FacebookIcon, LinkedinIcon, WhatsAppIcon } from "./brand-icons";
@@ -31,40 +32,57 @@ const socialClass = cn(
 );
 
 /** One footer link: a site path uses the router, anything else is a plain anchor. */
-function FooterAnchor({ item, className }: { item: FooterLink; className: string }) {
+function FooterAnchor({
+  item,
+  className,
+  tx,
+}: {
+  item: FooterLink;
+  className: string;
+  tx: (src: string) => string;
+}) {
   const href = safeFooterHref(item.href);
   if (!href) return null;
+  const label = tx(item.label);
   if (isExternalFooterHref(href)) {
     return (
       <a href={href} target="_blank" rel="noopener noreferrer" className={className}>
-        {item.label}
+        {label}
       </a>
     );
   }
   if (href.startsWith("/")) {
     return (
       <Link href={href} className={className}>
-        {item.label}
+        {label}
       </Link>
     );
   }
   return (
     <a href={href} className={className}>
-      {item.label}
+      {label}
     </a>
   );
 }
 
-function FooterColumn({ title, links }: { title: string; links: readonly FooterLink[] }) {
+function FooterColumn({
+  title,
+  links,
+  tx,
+}: {
+  title: string;
+  links: readonly FooterLink[];
+  tx: (src: string) => string;
+}) {
   return (
     <div>
       <h2 className="mb-4 text-sm font-semibold tracking-[0.12em] text-white uppercase sm:text-base">
-        {title}
+        {tx(title)}
       </h2>
       <ul className="space-y-3">
         {links.map((item, index) => (
           <li key={`${index}-${item.label}`}>
-            <FooterAnchor item={item} className={linkClass} />
+            <FooterAnchor item={item} className={linkClass} tx={tx} />
           </li>
         ))}
       </ul>
@@ -84,6 +102,7 @@ export default function Footer({
   details: ContactDetails | null;
   config: FooterConfig;
 }) {
+  const { tx } = useI18n();
   const year = new Date().getFullYear();
   const phoneChannel = config.showContact ? contactChannel(details, "call") : undefined;
   const emailChannel = config.showContact ? contactChannel(details, "mail") : undefined;
@@ -123,7 +142,7 @@ export default function Footer({
             />
             {config.description ? (
               <p className="mt-5 max-w-sm text-sm leading-relaxed text-white/75 sm:text-[15px]">
-                {config.description}
+                {tx(config.description)}
               </p>
             ) : null}
             {config.address ? (
@@ -212,7 +231,7 @@ export default function Footer({
                       : undefined
                   }
                 >
-                  <FooterColumn title={section.title} links={section.links} />
+                  <FooterColumn title={section.title} links={section.links} tx={tx} />
                 </div>
               ))}
             </div>
@@ -229,7 +248,7 @@ export default function Footer({
                   className="inline-flex items-center gap-2 text-sm text-white/75"
                 >
                   <MaterialIcon name={item.icon} className="text-[18px] text-white" />
-                  {item.label}
+                  {tx(item.label)}
                 </li>
               ))}
             </ul>
@@ -245,7 +264,7 @@ export default function Footer({
                 )}
               >
                 <WhatsAppIcon className="mr-2 size-4" />
-                WhatsApp-এ চ্যাট
+                {tx("WhatsApp-এ চ্যাট")}
               </a>
             ) : null}
           </div>
@@ -262,7 +281,7 @@ export default function Footer({
             />
             <span className="hidden h-4 w-px bg-white/15 sm:block" aria-hidden />
             <p className="text-center text-xs text-white/75 sm:text-left sm:text-sm">
-              {copyrightLine(config.copyrightText, year)}
+              {copyrightLine(tx(config.copyrightText), year)}
             </p>
           </div>
 
@@ -272,7 +291,12 @@ export default function Footer({
               className="flex flex-wrap items-center justify-center gap-x-1 text-sm text-white/75 sm:gap-x-2 sm:text-xs"
             >
               {config.legalLinks.map((item, index) => (
-                <FooterAnchor key={`${index}-${item.label}`} item={item} className={legalClass} />
+                <FooterAnchor
+                  key={`${index}-${item.label}`}
+                  item={item}
+                  className={legalClass}
+                  tx={tx}
+                />
               ))}
             </nav>
           ) : null}

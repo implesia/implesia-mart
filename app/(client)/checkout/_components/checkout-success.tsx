@@ -6,6 +6,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
 import { trackPurchase } from "@/lib/analytics";
+import { useI18n } from "@/lib/i18n/provider";
 
 import { MaterialIcon } from "../../_components/common/material-icon";
 import { checkoutCopy } from "../../_data/checkout/checkout";
@@ -104,13 +105,14 @@ const STEPS = [
 ] as const;
 
 export function CheckoutSuccess() {
+  const { tx } = useI18n();
   const { orderNumber, shipping, quote, placedOrder } = useCheckoutForm();
   const titleId = useId();
   const descriptionId = useId();
   const dialogRef = useRef<HTMLDivElement>(null);
   const [copied, setCopied] = useState(false);
   const firstName = shipping.name.trim().split(/\s+/)[0] ?? "";
-  const title = firstName ? `অভিনন্দন, ${firstName}!` : "অভিনন্দন!";
+  const title = firstName ? `${tx("অভিনন্দন")}, ${firstName}!` : tx("অভিনন্দন!");
   const itemCount = quote?.itemCount ?? 0;
   const total = placedOrder?.total ?? quote?.total ?? 0;
   const couponCode = placedOrder?.couponCode;
@@ -248,7 +250,7 @@ export function CheckoutSuccess() {
           className="order-line text-[11px] font-semibold tracking-[0.16em] text-primary uppercase"
           style={{ ["--delay" as string]: "0.28s" }}
         >
-          অর্ডার কনফার্ম
+          {tx("অর্ডার কনফার্ম")}
         </p>
         <h2
           id={titleId}
@@ -262,7 +264,7 @@ export function CheckoutSuccess() {
           className="order-line mx-auto mt-2 max-w-sm text-sm leading-relaxed text-neutral-600"
           style={{ ["--delay" as string]: "0.4s" }}
         >
-          {checkoutCopy.successBody}
+          {tx(checkoutCopy.successBody)}
         </p>
 
         {orderNumber ? (
@@ -270,20 +272,20 @@ export function CheckoutSuccess() {
             className="order-line mt-5 rounded-2xl bg-[#f5f6f8] px-4 py-3.5"
             style={{ ["--delay" as string]: "0.46s" }}
           >
-            <p className="text-xs text-neutral-500">অর্ডার নম্বর</p>
+            <p className="text-xs text-neutral-500">{tx("অর্ডার নম্বর")}</p>
             <p className="mt-1 font-mono text-xl font-semibold tracking-[0.08em] text-neutral-950">
               {orderNumber}
             </p>
             <p className="mt-2 text-[11px] leading-relaxed text-neutral-500">
-              এই ব্রাউজারে সেভ হয়েছে। পরে আমার অর্ডার থেকে দেখা যাবে।
+              {tx("এই ব্রাউজারে সেভ হয়েছে। পরে আমার অর্ডার থেকে দেখা যাবে।")}
             </p>
             {couponCode ? (
               <p className="mt-2 text-sm font-medium text-[#0b5e56]" data-testid="success-coupon">
-                কুপন {couponCode}
+                {tx("কুপন")} {couponCode}
                 {couponDiscount != null && couponDiscount > 0
-                  ? ` · ছাড় ${formatCartMoney(couponDiscount)}`
+                  ? ` · ${tx("ছাড়")} ${formatCartMoney(couponDiscount)}`
                   : couponDiscount === 0
-                    ? " · ফ্রি ডেলিভারি"
+                    ? ` · ${tx("ফ্রি ডেলিভারি")}`
                     : ""}
               </p>
             ) : null}
@@ -296,7 +298,7 @@ export function CheckoutSuccess() {
                 name={copied ? "check" : "content_copy"}
                 className="text-[14px]"
               />
-              {copied ? "কপি হয়েছে" : "নম্বর কপি করুন"}
+              {copied ? tx("কপি হয়েছে") : tx("নম্বর কপি করুন")}
             </button>
           </div>
         ) : null}
@@ -307,15 +309,15 @@ export function CheckoutSuccess() {
         >
           <Fact
             icon="shopping_bag"
-            label="পণ্য"
+            label={tx("পণ্য")}
             value={itemCount > 0 ? String(itemCount) : "—"}
           />
           <Fact
             icon="payments"
-            label="মোট"
+            label={tx("মোট")}
             value={total > 0 ? formatCartMoney(total) : "—"}
           />
-          <Fact icon="local_shipping" label="পেমেন্ট" value="COD" />
+          <Fact icon="local_shipping" label={tx("পেমেন্ট")} value="COD" />
         </div>
 
         <ol
@@ -334,7 +336,7 @@ export function CheckoutSuccess() {
                 <MaterialIcon name={step.icon} className="text-[14px]" />
               </span>
               <span className="mt-1 block text-[11px] leading-snug font-medium text-neutral-800">
-                {step.label}
+                {tx(step.label)}
               </span>
             </li>
           ))}
@@ -349,7 +351,7 @@ export function CheckoutSuccess() {
               href={`/order-status?number=${encodeURIComponent(orderNumber)}`}
               className="inline-flex h-11 items-center justify-center rounded-full bg-primary px-5 text-sm font-semibold text-on-primary transition-colors hover:bg-primary/80"
             >
-              {checkoutCopy.successTrack}
+              {tx(checkoutCopy.successTrack)}
             </Link>
           ) : null}
           <div className="flex gap-2">
@@ -357,7 +359,7 @@ export function CheckoutSuccess() {
               href="/products"
               className="inline-flex h-11 flex-1 items-center justify-center rounded-full border border-neutral-200 bg-white px-5 text-sm font-semibold text-neutral-950 transition-colors hover:border-primary/40"
             >
-              {checkoutCopy.successShop}
+              {tx(checkoutCopy.successShop)}
             </Link>
             <Link
               href="/"
@@ -365,7 +367,7 @@ export function CheckoutSuccess() {
                 "inline-flex h-11 flex-1 items-center justify-center rounded-full border border-neutral-200 bg-white px-5 text-sm font-semibold text-neutral-950 transition-colors hover:border-primary/40",
               )}
             >
-              {checkoutCopy.successHome}
+              {tx(checkoutCopy.successHome)}
             </Link>
           </div>
         </div>

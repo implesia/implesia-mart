@@ -2,6 +2,7 @@
 
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useI18n } from "@/lib/i18n/provider";
 import { cn } from "@/lib/utils";
 
 import { MaterialIcon } from "../../_components/common/material-icon";
@@ -38,8 +39,9 @@ function FieldLabel({
 }
 
 function FieldError({ message }: { message?: string }) {
+  const { tx } = useI18n();
   if (!message) return null;
-  return <p className="mt-1.5 text-xs text-red-500">{message}</p>;
+  return <p className="mt-1.5 text-xs text-red-500">{tx(message)}</p>;
 }
 
 const ZONES: { id: DeliveryZone; label: string; hint: string }[] = [
@@ -116,6 +118,7 @@ function AreaChip({
 }
 
 export function CheckoutShippingForm({ className }: CheckoutShippingFormProps) {
+  const { tx, locale } = useI18n();
   const { customer, isAuthenticated } = useCustomerAuth();
   const { shipping, setShippingField, errors, rates, deliveryZone, zoneKnown, chooseDeliveryZone, pricingBusy } =
     useCheckoutForm();
@@ -144,9 +147,11 @@ export function CheckoutShippingForm({ className }: CheckoutShippingFormProps) {
         </span>
         <div className="min-w-0">
           <h2 className="text-lg font-semibold tracking-tight text-neutral-950">
-            {checkoutCopy.shippingTitle}
+            {tx(checkoutCopy.shippingTitle)}
           </h2>
-          <p className="mt-1 text-sm leading-relaxed text-neutral-600">{checkoutCopy.shippingHint}</p>
+          <p className="mt-1 text-sm leading-relaxed text-neutral-600">
+            {tx(checkoutCopy.shippingHint)}
+          </p>
         </div>
       </div>
 
@@ -154,16 +159,25 @@ export function CheckoutShippingForm({ className }: CheckoutShippingFormProps) {
         <div className="mb-5 flex items-center gap-2 rounded-xl border border-emerald-200/90 bg-emerald-50/80 px-3.5 py-2.5 text-xs text-emerald-900">
           <MaterialIcon name="verified_user" className="text-[18px] text-emerald-700" />
           <span>
-            লগইন করা প্রোফাইল (<strong>{customer.fullName}</strong>) থেকে আপনার ঠিকানার তথ্য যুক্ত করা হয়েছে।
+            {locale === "en" ? (
+              <>
+                Your address details were autofilled from your signed-in profile (
+                <strong>{customer.fullName}</strong>).
+              </>
+            ) : (
+              <>
+                লগইন করা প্রোফাইল (<strong>{customer.fullName}</strong>) থেকে আপনার ঠিকানার তথ্য যুক্ত করা হয়েছে।
+              </>
+            )}
           </span>
         </div>
       ) : null}
 
       <fieldset className="mb-5">
-        <legend className="mb-2 text-sm font-medium text-neutral-700">ডেলিভারি এলাকা</legend>
+        <legend className="mb-2 text-sm font-medium text-neutral-700">{tx("ডেলিভারি এলাকা")}</legend>
         {visibleZones.length === 0 ? (
           <p className="rounded-xl bg-amber-50 px-3.5 py-3 text-sm leading-relaxed text-amber-950">
-            এখন সব ডেলিভারি এলাকা বন্ধ। অর্ডার করা যাবে না।
+            {tx("এখন সব ডেলিভারি এলাকা বন্ধ। অর্ডার করা যাবে না।")}
           </p>
         ) : null}
         <div className="grid gap-2">
@@ -189,8 +203,10 @@ export function CheckoutShippingForm({ className }: CheckoutShippingFormProps) {
                     className="size-4 accent-primary"
                   />
                   <span className="min-w-0 flex-1">
-                    <span className="block text-sm font-medium text-neutral-950">{zone.label}</span>
-                    <span className="block text-xs text-neutral-500">{zone.hint}</span>
+                    <span className="block text-sm font-medium text-neutral-950">
+                      {tx(zone.label)}
+                    </span>
+                    <span className="block text-xs text-neutral-500">{tx(zone.hint)}</span>
                   </span>
                   <span className="text-sm font-semibold tabular-nums text-neutral-950">
                     {price == null ? "—" : `৳${price.toLocaleString("en-US")}`}
@@ -198,8 +214,12 @@ export function CheckoutShippingForm({ className }: CheckoutShippingFormProps) {
                 </label>
                 {zone.id === "suburban" ? (
                   <div className="border-t border-neutral-200/80 px-3.5 pt-3 pb-3.5">
-                    <p className="text-xs font-medium text-neutral-700">এই চার্জে যে এলাকা পড়ে</p>
-                    <p className="mt-2 text-[11px] font-medium tracking-wide text-neutral-500">উপজেলা</p>
+                    <p className="text-xs font-medium text-neutral-700">
+                      {tx("এই চার্জে যে এলাকা পড়ে")}
+                    </p>
+                    <p className="mt-2 text-[11px] font-medium tracking-wide text-neutral-500">
+                      {tx("উপজেলা")}
+                    </p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       {SUBURBAN_UPAZILAS.map((name) => (
                         <AreaChip
@@ -211,7 +231,7 @@ export function CheckoutShippingForm({ className }: CheckoutShippingFormProps) {
                       ))}
                     </div>
                     <p className="mt-3 text-[11px] font-medium tracking-wide text-neutral-500">
-                      আশপাশের এলাকা
+                      {tx("আশপাশের এলাকা")}
                     </p>
                     <div className="mt-1.5 flex flex-wrap gap-1.5">
                       {SUBURBAN_LOCALITIES.map((name) => (
@@ -224,8 +244,9 @@ export function CheckoutShippingForm({ className }: CheckoutShippingFormProps) {
                       ))}
                     </div>
                     <p className="mt-2.5 text-xs leading-relaxed text-neutral-500">
-                      এলাকায় ট্যাপ করলে ঠিকানায় বসে যাবে। নবাবগঞ্জ মানে ঢাকা জেলার উপজেলা।
-                      চাঁপাইনবাবগঞ্জ ঢাকার বাইরে।
+                      {tx(
+                        "এলাকায় ট্যাপ করলে ঠিকানায় বসে যাবে। নবাবগঞ্জ মানে ঢাকা জেলার উপজেলা। চাঁপাইনবাবগঞ্জ ঢাকার বাইরে।",
+                      )}
                     </p>
                   </div>
                 ) : null}
@@ -234,20 +255,20 @@ export function CheckoutShippingForm({ className }: CheckoutShippingFormProps) {
           })}
         </div>
         <p className="mt-2 text-xs leading-relaxed text-neutral-500">
-          জেলা ও এলাকা দেখে চার্জ ঠিক হয়। তালিকার বাইরের ঢাকার এলাকা সিটি চার্জে পড়ে।
+          {tx("জেলা ও এলাকা দেখে চার্জ ঠিক হয়। তালিকার বাইরের ঢাকার এলাকা সিটি চার্জে পড়ে।")}
         </p>
       </fieldset>
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <div className="min-w-0">
           <FieldLabel htmlFor="checkout-name" required>
-            পুরো নাম
+            {tx("পুরো নাম")}
           </FieldLabel>
           <Input
             id="checkout-name"
             name="name"
             autoComplete="name"
-            placeholder="যেমন: রাকিব হাসান"
+            placeholder={tx("যেমন: রাকিব হাসান")}
             value={shipping.name}
             onChange={(e) => setShippingField("name", e.target.value)}
             className={cn(fieldClass, errors.name && "border-red-400")}
@@ -258,7 +279,7 @@ export function CheckoutShippingForm({ className }: CheckoutShippingFormProps) {
 
         <div className="min-w-0">
           <FieldLabel htmlFor="checkout-phone" required>
-            মোবাইল নম্বর
+            {tx("মোবাইল নম্বর")}
           </FieldLabel>
           <Input
             id="checkout-phone"
@@ -276,7 +297,7 @@ export function CheckoutShippingForm({ className }: CheckoutShippingFormProps) {
         </div>
 
         <div className="min-w-0 sm:col-span-2">
-          <FieldLabel htmlFor="checkout-email">ইমেইল (ঐচ্ছিক)</FieldLabel>
+          <FieldLabel htmlFor="checkout-email">{tx("ইমেইল (ঐচ্ছিক)")}</FieldLabel>
           <Input
             id="checkout-email"
             name="email"
@@ -293,14 +314,14 @@ export function CheckoutShippingForm({ className }: CheckoutShippingFormProps) {
 
         <div className="min-w-0">
           <FieldLabel htmlFor="checkout-district" required>
-            জেলা
+            {tx("জেলা")}
           </FieldLabel>
           <Input
             id="checkout-district"
             name="district"
             list={districtSuggestions.length > 0 ? "checkout-district-list" : undefined}
             autoComplete="address-level1"
-            placeholder="যেমন: ঢাকা"
+            placeholder={tx("যেমন: ঢাকা")}
             value={shipping.district}
             onChange={(e) => setShippingField("district", e.target.value)}
             className={cn(fieldClass, errors.district && "border-red-400")}
@@ -318,14 +339,14 @@ export function CheckoutShippingForm({ className }: CheckoutShippingFormProps) {
 
         <div className="min-w-0">
           <FieldLabel htmlFor="checkout-area" required>
-            এলাকা / থানা
+            {tx("এলাকা / থানা")}
           </FieldLabel>
           <Input
             id="checkout-area"
             name="area"
             list={areaSuggestions.length > 0 ? "checkout-area-list" : undefined}
             autoComplete="address-level2"
-            placeholder="যেমন: ধানমন্ডি"
+            placeholder={tx("যেমন: ধানমন্ডি")}
             value={shipping.area}
             onChange={(e) => setShippingField("area", e.target.value)}
             className={cn(fieldClass, errors.area && "border-red-400")}
@@ -343,13 +364,13 @@ export function CheckoutShippingForm({ className }: CheckoutShippingFormProps) {
 
         <div className="min-w-0 sm:col-span-2">
           <FieldLabel htmlFor="checkout-address" required>
-            সম্পূর্ণ ঠিকানা
+            {tx("সম্পূর্ণ ঠিকানা")}
           </FieldLabel>
           <Textarea
             id="checkout-address"
             name="address"
             rows={3}
-            placeholder="বাড়ি/ফ্ল্যাট নং, রোড, ল্যান্ডমার্ক..."
+            placeholder={tx("বাড়ি/ফ্ল্যাট নং, রোড, ল্যান্ডমার্ক...")}
             value={shipping.address}
             onChange={(e) => setShippingField("address", e.target.value)}
             className={cn(
@@ -362,12 +383,12 @@ export function CheckoutShippingForm({ className }: CheckoutShippingFormProps) {
         </div>
 
         <div className="min-w-0 sm:col-span-2">
-          <FieldLabel htmlFor="checkout-notes">অর্ডার নোট (ঐচ্ছিক)</FieldLabel>
+          <FieldLabel htmlFor="checkout-notes">{tx("অর্ডার নোট (ঐচ্ছিক)")}</FieldLabel>
           <Textarea
             id="checkout-notes"
             name="notes"
             rows={2}
-            placeholder="ডেলিভারি সংক্রান্ত কোনো বিশেষ নির্দেশনা থাকলে লিখুন"
+            placeholder={tx("ডেলিভারি সংক্রান্ত কোনো বিশেষ নির্দেশনা থাকলে লিখুন")}
             value={shipping.notes}
             onChange={(e) => setShippingField("notes", e.target.value)}
             className="min-h-[68px] resize-none rounded-xl border-neutral-200 bg-[#f5f6f8] px-3.5 py-3 text-sm shadow-none focus-visible:border-primary focus-visible:ring-primary/30"
