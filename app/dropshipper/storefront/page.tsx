@@ -463,6 +463,7 @@ export default function DropshipperStorefrontStudioPage() {
         {activeTab === "templates" ? (
           <TemplatesTab
             selected={draft.templateId}
+            publishedTemplateId={store?.isPublished ? store.templateId : null}
             onSelect={(templateId) => setDraft({ ...draft, templateId })}
           />
         ) : activeTab === "theme" ? (
