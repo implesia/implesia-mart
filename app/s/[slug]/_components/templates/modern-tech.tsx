@@ -15,6 +15,7 @@ import {
 } from "lucide-react";
 
 import { resolveStoreNavHref } from "@/lib/dropshipper-storefront/funnel";
+import { useI18n } from "@/lib/i18n/provider";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 import type { PublicStoreProduct } from "@/lib/mart-api/public-stores";
 
@@ -30,6 +31,7 @@ import {
 } from "./shared";
 
 export function ModernTechTemplate({ store, products, reviews = [] }: StoreTemplateProps) {
+  const { tx } = useI18n();
   const router = useRouter();
   const storeHref = useStoreHref();
   const { addItem } = useStoreCart();
@@ -263,10 +265,10 @@ export function ModernTechTemplate({ store, products, reviews = [] }: StoreTempl
                     </span>
                     <div>
                       <p className="text-xs font-extrabold text-slate-900 sm:text-sm">
-                        {badge.title}
+                        {tx(badge.title)}
                       </p>
                       <p className="mt-0.5 text-[11px] text-slate-500">
-                        {badge.subtitle}
+                        {tx(badge.subtitle)}
                       </p>
                     </div>
                   </div>

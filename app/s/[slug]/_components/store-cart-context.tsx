@@ -21,6 +21,7 @@ import {
   writeStoreCart,
   type StoreCartItem,
 } from "@/lib/dropshipper-storefront/theme";
+import { useI18n } from "@/lib/i18n/provider";
 import type { PublicStorefront } from "@/lib/mart-api/public-stores";
 
 import { StoreProductImage } from "./store-product-image";
@@ -158,6 +159,7 @@ export function useStoreCart() {
 }
 
 function StoreCartDrawer() {
+  const { tx } = useI18n();
   const {
     store,
     items,
@@ -181,20 +183,20 @@ function StoreCartDrawer() {
       <aside
         role="dialog"
         aria-modal="true"
-        aria-label="Shopping cart"
+        aria-label={tx("Shopping cart")}
         className="relative z-10 flex h-full w-full max-w-md flex-col bg-white shadow-2xl"
       >
         <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
           <div className="flex items-center gap-2">
             <ShoppingBag className="h-5 w-5" style={{ color: "var(--ds-primary)" }} />
             <h2 className="text-base font-bold text-slate-900">
-              Your Cart ({itemCount})
+              {tx("Your Cart")} ({itemCount})
             </h2>
           </div>
           <button
             type="button"
             onClick={closeDrawer}
-            aria-label="Close cart"
+            aria-label={tx("Close cart")}
             className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
           >
             <X className="h-5 w-5" />
@@ -207,9 +209,9 @@ function StoreCartDrawer() {
               <div className="mb-3 flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400">
                 <ShoppingBag className="h-6 w-6" />
               </div>
-              <p className="text-sm font-semibold text-slate-800">Your cart is empty</p>
+              <p className="text-sm font-semibold text-slate-800">{tx("Your cart is empty")}</p>
               <p className="mt-1 text-xs text-slate-500">
-                Add products to proceed with Cash on Delivery checkout.
+                {tx("Add products to proceed with Cash on Delivery checkout.")}
               </p>
             </div>
           ) : (
@@ -250,7 +252,7 @@ function StoreCartDrawer() {
                             onClick={() =>
                               setQuantity(item.productId, item.variantId, item.quantity - 1)
                             }
-                            aria-label="Decrease quantity"
+                            aria-label={tx("Decrease quantity")}
                             className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-700 hover:bg-slate-50"
                           >
                             <Minus className="h-3.5 w-3.5" />
@@ -263,7 +265,7 @@ function StoreCartDrawer() {
                             onClick={() =>
                               setQuantity(item.productId, item.variantId, item.quantity + 1)
                             }
-                            aria-label="Increase quantity"
+                            aria-label={tx("Increase quantity")}
                             className="flex h-7 w-7 items-center justify-center rounded-md border border-slate-200 text-slate-700 hover:bg-slate-50"
                           >
                             <Plus className="h-3.5 w-3.5" />
@@ -271,7 +273,7 @@ function StoreCartDrawer() {
                           <button
                             type="button"
                             onClick={() => removeItem(item.productId, item.variantId)}
-                            aria-label="Remove item"
+                            aria-label={tx("Remove item")}
                             className="ml-1 rounded-md p-1.5 text-slate-400 hover:bg-rose-50 hover:text-rose-600"
                           >
                             <Trash2 className="h-3.5 w-3.5" />
@@ -288,7 +290,7 @@ function StoreCartDrawer() {
         {items.length > 0 && (
           <div className="border-t border-slate-200 bg-slate-50 px-5 py-4">
             <div className="mb-3 flex items-center justify-between text-sm">
-              <span className="text-slate-600">Subtotal</span>
+              <span className="text-slate-600">{tx("Subtotal")}</span>
               <span className="text-lg font-extrabold text-slate-900">
                 ৳{subtotal.toLocaleString()}
               </span>
@@ -302,7 +304,7 @@ function StoreCartDrawer() {
                 color: "var(--ds-btn-text)",
               }}
             >
-              Proceed to Checkout (COD)
+              {tx("Proceed to Checkout (COD)")}
             </Link>
           </div>
         )}

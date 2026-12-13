@@ -44,7 +44,25 @@ function validationMessages(list: unknown[]): string[] {
   return out;
 }
 
-export function parseApiErrorBody(body: unknown, fallback = "Request failed."): ParsedApiError {
+function detectActiveClientLocale(): "bn" | "en" | null {
+  if (typeof document === "undefined") return null;
+  const docLang = (document.documentElement.lang || "").toLowerCase();
+  if (docLang === "bn" || docLang === "en") return docLang;
+  for (const part of document.cookie.split(";")) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith("im_lang=")) {
+      const val = trimmed.slice("im_lang=".length).trim().toLowerCase();
+      if (val === "bn" || val === "en") return val;
+    }
+  }
+  return null;
+}
+
+export function parseApiErrorBody(
+  body: unknown,
+  fallback = "Request failed.",
+  locale?: "bn" | "en",
+): ParsedApiError {
   if (Array.isArray(body)) {
     const msgs = validationMessages(body);
     return {
@@ -88,7 +106,12 @@ export function parseApiErrorBody(body: unknown, fallback = "Request failed."): 
     message = text(err?.details);
   }
 
-  if (!message && messageBn) message = messageBn;
+  const activeLocale = locale ?? detectActiveClientLocale();
+  if (activeLocale === "bn" && messageBn) {
+    message = messageBn;
+  } else if (!message && messageBn) {
+    message = messageBn;
+  }
 
   return {
     message: message || fallback,

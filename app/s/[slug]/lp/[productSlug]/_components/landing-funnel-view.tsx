@@ -52,6 +52,7 @@ import {
   trackStoreViewContent,
 } from "../../../_components/store-tracking";
 import { StoreTurnstile } from "../../../_components/store-turnstile";
+import { useI18n } from "@/lib/i18n/provider";
 import {
   STORE_TRUST_BADGES,
   discountPercent,
@@ -77,6 +78,7 @@ type Props = {
 };
 
 export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Props) {
+  const { tx } = useI18n();
   const brand = store.brand_config;
   const shopName = brand.shop_name || store.slug;
   const logo = brand.logo_url ? mediaUrl(brand.logo_url) : "";
@@ -543,7 +545,7 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
                   color: "var(--ds-btn-text)",
                 }}
               >
-                Order Now — Cash on Delivery
+                {tx("Order Now — Cash on Delivery")}
               </a>
 
               {/* Trust Strip */}
@@ -553,7 +555,7 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
                     key={b.title}
                     className="rounded-xl border border-slate-100 bg-slate-50/80 p-2.5 text-center"
                   >
-                    <p className="text-[11px] font-extrabold text-slate-900">{b.title}</p>
+                    <p className="text-[11px] font-extrabold text-slate-900">{tx(b.title)}</p>
                   </div>
                 ))}
               </div>
@@ -564,7 +566,7 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
         {/* Product Description & Specs */}
         {product.description ? (
           <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h2 className="text-lg font-black text-slate-950">Product Details & Highlights</h2>
+            <h2 className="text-lg font-black text-slate-950">{tx("Product Details & Highlights")}</h2>
             <div className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">
               {product.description}
             </div>
@@ -582,14 +584,13 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
               <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-50 text-emerald-600">
                 <PackageCheck className="h-8 w-8" />
               </div>
-              <h2 className="text-2xl font-black text-slate-950">Order Confirmed!</h2>
+              <h2 className="text-2xl font-black text-slate-950">{tx("Order Confirmed!")}</h2>
               <p className="text-sm text-slate-600">
-                Order <strong className="font-mono text-slate-950">{confirmed.order_number}</strong>{" "}
-                has been placed with <strong>{shopName}</strong>. Total COD Payable:{" "}
+                {tx("Order Number")}: <strong className="font-mono text-slate-950">{confirmed.order_number}</strong>{" "}
+                · <strong>{shopName}</strong> · {tx("Total Payable (COD)")}:{" "}
                 <strong style={{ color: "var(--ds-primary)" }}>
                   ৳{confirmed.total.toLocaleString()}
                 </strong>
-                .
               </p>
               <div className="flex flex-wrap justify-center gap-3 pt-2">
                 <Link
@@ -600,13 +601,13 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
                     color: "var(--ds-btn-text)",
                   }}
                 >
-                  Track Your Order
+                  {tx("Track Your Order")}
                 </Link>
                 <Link
                   href={`/s/${store.slug}`}
                   className="rounded-xl border border-slate-300 px-5 py-2.5 text-sm font-bold text-slate-800"
                 >
-                  Visit Storefront
+                  {tx("Visit Storefront")}
                 </Link>
               </div>
             </div>
@@ -614,10 +615,10 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
             <form onSubmit={handleSubmit} className="space-y-6">
               <div className="text-center">
                 <h2 className="text-xl font-black text-slate-950 sm:text-2xl">
-                  Order Now — Cash on Delivery
+                  {tx("Order Now — Cash on Delivery")}
                 </h2>
                 <p className="mt-1 text-xs text-slate-500">
-                  Fill out your shipping details below to confirm your order in 30 seconds.
+                  {tx("Fill out your shipping details below to confirm your order in 30 seconds.")}
                 </p>
               </div>
 
@@ -648,7 +649,7 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
-                    aria-label="Decrease quantity"
+                    aria-label={tx("Decrease quantity")}
                     onClick={() => setQuantity((q) => Math.max(1, q - 1))}
                     className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700"
                   >
@@ -659,7 +660,7 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
                   </span>
                   <button
                     type="button"
-                    aria-label="Increase quantity"
+                    aria-label={tx("Increase quantity")}
                     onClick={() => setQuantity((q) => Math.min(20, q + 1))}
                     className="flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300 bg-white text-slate-700"
                   >
@@ -671,20 +672,20 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
               {/* Customer Inputs */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">Full Name *</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">{tx("Full Name *")}</label>
                   <input
                     type="text"
                     required
                     value={customerName}
                     onFocus={fireCheckoutOnce}
                     onChange={(e) => setCustomerName(e.target.value)}
-                    placeholder="Your full name"
+                    placeholder={tx("Your full name")}
                     className="h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
                   />
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-bold text-slate-700">
-                    Mobile Number (11 Digits) *
+                    {tx("Mobile Number *")}
                   </label>
                   <input
                     type="tel"
@@ -697,7 +698,7 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
                   />
                 </div>
                 <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">District *</label>
+                  <label className="mb-1 block text-xs font-bold text-slate-700">{tx("District *")}</label>
                   <input
                     type="text"
                     required
@@ -707,7 +708,7 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
                       setDistrict(e.target.value);
                       setArea("");
                     }}
-                    placeholder="Select or type district"
+                    placeholder={tx("Select or type district")}
                     className="h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
                   />
                   <datalist id="lp-district-list">
@@ -718,14 +719,14 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
                 </div>
                 <div>
                   <label className="mb-1 block text-xs font-bold text-slate-700">
-                    Thana / Area
+                    {tx("Thana / Area")}
                   </label>
                   <input
                     type="text"
                     list="lp-area-list"
                     value={area}
                     onChange={(e) => setArea(e.target.value)}
-                    placeholder="Select or type thana/area"
+                    placeholder={tx("Select or type thana/area")}
                     className="h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
                   />
                   <datalist id="lp-area-list">
@@ -736,26 +737,26 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
                 </div>
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-bold text-slate-700">
-                    Full Delivery Address *
+                    {tx("Full Address (House, Road, Landmark) *")}
                   </label>
                   <textarea
                     rows={2}
                     required
                     value={address}
                     onChange={(e) => setAddress(e.target.value)}
-                    placeholder="House #, Road #, Area, Landmark"
+                    placeholder={tx("House #, Road #, Sector/Block, nearby landmark")}
                     className="w-full rounded-xl border border-slate-300 p-3 text-sm outline-none focus:border-slate-900"
                   />
                 </div>
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-bold text-slate-700">
-                    Delivery Note (Optional)
+                    {tx("Delivery Note (Optional)")}
                   </label>
                   <input
                     type="text"
                     value={note}
                     onChange={(e) => setNote(e.target.value)}
-                    placeholder="e.g. Call before delivery"
+                    placeholder={tx("e.g. Call before delivery")}
                     className="h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
                   />
                 </div>
@@ -765,7 +766,7 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
               <div className="space-y-2 rounded-2xl bg-slate-50 p-4 text-sm">
                 <div className="flex justify-between">
                   <span className="text-slate-600">
-                    Product ({quantity} × ৳{unitPrice.toLocaleString()})
+                    {tx("Subtotal")} ({quantity} × ৳{unitPrice.toLocaleString()})
                   </span>
                   <span className="font-bold text-slate-900 tabular-nums">
                     ৳{(quote?.subtotal ?? subtotal).toLocaleString()}
@@ -774,10 +775,10 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
                 <div className="flex items-center justify-between">
                   <span className="inline-flex items-center gap-1.5 text-slate-600">
                     <Truck className="h-3.5 w-3.5" />
-                    Delivery Charge
+                    {tx("Delivery Charge")}
                     {quote ? (
                       <span className="rounded bg-white px-1.5 py-0.5 text-[11px] text-slate-500">
-                        {ZONE_LABELS[quote.delivery_zone] ?? quote.delivery_zone}
+                        {tx(ZONE_LABELS[quote.delivery_zone] ?? quote.delivery_zone)}
                       </span>
                     ) : null}
                   </span>
@@ -792,7 +793,7 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
                   </span>
                 </div>
                 <div className="flex items-center justify-between border-t border-slate-200 pt-2.5 text-base">
-                  <span className="font-extrabold text-slate-950">Total Payable (COD)</span>
+                  <span className="font-extrabold text-slate-950">{tx("Total Payable (COD)")}</span>
                   <span
                     className="text-xl font-black tabular-nums"
                     style={{ color: "var(--ds-primary)" }}
@@ -831,12 +832,12 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
                 {submitting ? (
                   <>
                     <Loader2 className="h-5 w-5 animate-spin" />
-                    {verifyingTurnstile ? TURNSTILE_WAITING_MESSAGE : "Confirming Order..."}
+                    {verifyingTurnstile ? tx(TURNSTILE_WAITING_MESSAGE) : tx("Placing Order...")}
                   </>
                 ) : (
                   <>
                     <ShieldCheck className="h-5 w-5" />
-                    Confirm Order — ৳{displayTotal.toLocaleString()} (COD)
+                    {tx("Confirm Order")} — ৳{displayTotal.toLocaleString()} (COD)
                   </>
                 )}
               </button>
@@ -857,7 +858,7 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
               color: "var(--ds-btn-text)",
             }}
           >
-            Order Now · ৳{unitPrice.toLocaleString()} (COD)
+            {tx("Order Now")} · ৳{unitPrice.toLocaleString()} (COD)
           </a>
         </div>
       ) : null}

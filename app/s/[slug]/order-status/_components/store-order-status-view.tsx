@@ -13,6 +13,7 @@ import {
   XCircle,
 } from "lucide-react";
 
+import { useI18n } from "@/lib/i18n/provider";
 import {
   lookupPublicStoreOrderTracking,
   type PublicStoreOrderTrackingResponse,
@@ -29,6 +30,7 @@ export function StoreOrderStatusView({
   initialOrder?: string;
   initialToken?: string;
 }) {
+  const { locale, tx } = useI18n();
   const { store } = useStoreCart();
   const [orderNumber, setOrderNumber] = useState(initialOrder);
   const [phone, setPhone] = useState("");
@@ -58,7 +60,7 @@ export function StoreOrderStatusView({
           setError(
             err instanceof MartApiError
               ? err.message
-              : "অর্ডারটি খুঁজে পাওয়া যায়নি। অর্ডার নম্বর এবং ফোন নম্বর দিয়ে চেষ্টা করুন।",
+              : tx("Order not found. Please check your order number and phone number."),
           );
         }
       } finally {
@@ -69,7 +71,7 @@ export function StoreOrderStatusView({
     return () => {
       active = false;
     };
-  }, [initialToken, store.slug]);
+  }, [initialToken, store.slug, tx]);
 
   async function handleLookup(e: React.FormEvent) {
     e.preventDefault();
@@ -77,7 +79,7 @@ export function StoreOrderStatusView({
     const num = orderNumber.replace(/\s+/g, "").toUpperCase();
     const digits = phone.replace(/\D/g, "");
     if (!num || digits.length < 10) {
-      setError("অর্ডার নম্বর এবং ১১ সংখ্যার মোবাইল নম্বর সঠিকভাবে লিখুন।");
+      setError(tx("Please enter your order number and a valid 11-digit mobile number."));
       return;
     }
 
@@ -93,7 +95,7 @@ export function StoreOrderStatusView({
       setError(
         err instanceof MartApiError
           ? err.message
-          : "অর্ডারটি খুঁজে পাওয়া যায়নি। অর্ডার নম্বর এবং ফোন নম্বর সঠিকভাবে দিন।",
+          : tx("Order not found. Please check your order number and phone number."),
       );
     } finally {
       setLoading(false);
@@ -105,7 +107,9 @@ export function StoreOrderStatusView({
         store.brand_config.whatsapp ||
           store.brand_config.phone ||
           result.shop_phone,
-        `আসসালামু আলাইকুম ${result.shop_name}, আমার অর্ডার #${result.order_number} সম্পর্কে জানতে চাই।`,
+        locale === "bn"
+          ? `আসসালামু আলাইকুম ${result.shop_name}, আমার অর্ডার #${result.order_number} সম্পর্কে জানতে চাই।`
+          : `Hello ${result.shop_name}, I have a question about my order #${result.order_number}.`,
       )
     : null;
 
@@ -124,10 +128,10 @@ export function StoreOrderStatusView({
           </span>
           <div>
             <h1 className="text-xl font-black text-slate-950">
-              অর্ডার ট্র্যাক করুন
+              {tx("Track Your Order")}
             </h1>
             <p className="text-xs text-slate-500">
-              আপনার অর্ডার নম্বর এবং অর্ডারে ব্যবহৃত মোবাইল নম্বর দিয়ে লাইভ আপডেট দেখুন।
+              {tx("Enter your order number and mobile number to see live delivery updates.")}
             </p>
           </div>
         </div>
@@ -138,7 +142,7 @@ export function StoreOrderStatusView({
             required
             value={orderNumber}
             onChange={(e) => setOrderNumber(e.target.value)}
-            placeholder="অর্ডার নম্বর (যেমন: IM-...)"
+            placeholder={tx("Order Number (e.g. IM-...)")}
             className="h-11 rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
           />
           <input
@@ -146,7 +150,7 @@ export function StoreOrderStatusView({
             required
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="মোবাইল নম্বর (01XXXXXXXXX)"
+            placeholder={tx("Mobile Number (01XXXXXXXXX)")}
             className="h-11 rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
           />
           <button
@@ -163,7 +167,7 @@ export function StoreOrderStatusView({
             ) : (
               <Search className="h-4 w-4" />
             )}
-            স্ট্যাটাস দেখুন
+            {tx("Check Status")}
           </button>
         </form>
 
@@ -181,7 +185,7 @@ export function StoreOrderStatusView({
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
                 <p className="text-xs font-semibold uppercase tracking-wider text-slate-400">
-                  অর্ডার নম্বর
+                  {tx("Order Number")}
                 </p>
                 <p className="font-mono text-lg font-black text-slate-950">
                   {result.order_number}
@@ -189,7 +193,7 @@ export function StoreOrderStatusView({
                 {result.placed_at_dhaka ? (
                   <p className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500">
                     <Clock className="h-3 w-3" />
-                    {result.placed_at_dhaka} (Dhaka)
+                    {result.placed_at_dhaka} ({tx("Dhaka")})
                   </p>
                 ) : null}
               </div>
@@ -201,11 +205,11 @@ export function StoreOrderStatusView({
                     : "var(--ds-primary)",
                 }}
               >
-                {result.status_label_bn}
+                {locale === "bn" ? result.status_label_bn : result.status_label_en}
               </span>
             </div>
 
-            {/* Bangla + English Status Timeline */}
+            {/* Localized Status Timeline */}
             <ol className="space-y-3 rounded-2xl border border-slate-100 bg-slate-50/70 p-4">
               {result.timeline.map((step, idx) => {
                 const isBadStep =
@@ -247,10 +251,7 @@ export function StoreOrderStatusView({
                                 : "text-sm font-medium text-slate-400"
                           }
                         >
-                          {step.label_bn}{" "}
-                          <span className="text-[11px] font-normal text-slate-400">
-                            ({step.label_en})
-                          </span>
+                          {locale === "bn" ? step.label_bn : step.label_en}
                         </p>
                         {step.timestamp_dhaka ? (
                           <span className="text-[11px] font-medium text-slate-500">
@@ -272,7 +273,7 @@ export function StoreOrderStatusView({
                   style={{ color: "var(--ds-primary)" }}
                 />
                 <div>
-                  <p className="font-semibold text-slate-500">ডেলিভারি এলাকা</p>
+                  <p className="font-semibold text-slate-500">{tx("Delivery Area")}</p>
                   <p className="font-bold text-slate-900">
                     {result.delivery_summary}
                   </p>
@@ -285,9 +286,9 @@ export function StoreOrderStatusView({
                     style={{ color: "var(--ds-primary)" }}
                   />
                   <div>
-                    <p className="font-semibold text-slate-500">কুরিয়ার তথ্য</p>
+                    <p className="font-semibold text-slate-500">{tx("Courier Info")}</p>
                     <p className="font-bold text-slate-900">
-                      {result.courier_name || "Courier"}
+                      {result.courier_name || tx("Courier")}
                       {result.tracking_code ? (
                         <span className="ml-1.5 font-mono text-slate-700">
                           ({result.tracking_code})
@@ -302,7 +303,7 @@ export function StoreOrderStatusView({
             {/* Items & Totals */}
             <div className="rounded-2xl border border-slate-200 p-4 text-sm">
               <p className="mb-3 text-xs font-bold uppercase tracking-wider text-slate-400">
-                অর্ডারকৃত পণ্য ({result.items.length})
+                {tx("Ordered Items")} ({result.items.length})
               </p>
               <ul className="divide-y divide-slate-100">
                 {result.items.map((item, i) => (
@@ -327,27 +328,27 @@ export function StoreOrderStatusView({
               </ul>
               <div className="mt-3 space-y-1 border-t border-slate-100 pt-3 text-xs">
                 <div className="flex justify-between text-slate-500">
-                  <span>সাবটোটাল</span>
+                  <span>{tx("Subtotal")}</span>
                   <span className="tabular-nums">
                     ৳{result.subtotal.toLocaleString()}
                   </span>
                 </div>
                 <div className="flex justify-between text-slate-500">
-                  <span>ডেলিভারি চার্জ</span>
+                  <span>{tx("Delivery Charge")}</span>
                   <span className="tabular-nums">
                     ৳{result.shipping.toLocaleString()}
                   </span>
                 </div>
                 {result.discount > 0 ? (
                   <div className="flex justify-between text-emerald-700">
-                    <span>ডিসকাউন্ট</span>
+                    <span>{tx("Discount")}</span>
                     <span className="tabular-nums">
                       -৳{result.discount.toLocaleString()}
                     </span>
                   </div>
                 ) : null}
                 <div className="flex justify-between pt-1.5 text-sm font-black">
-                  <span className="text-slate-900">সর্বমোট</span>
+                  <span className="text-slate-900">{tx("Total Payable")}</span>
                   <span
                     className="tabular-nums"
                     style={{ color: "var(--ds-primary)" }}
@@ -366,13 +367,13 @@ export function StoreOrderStatusView({
                 className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-white transition hover:bg-emerald-600"
               >
                 <MessageCircle className="h-4 w-4" />
-                সাহায্য প্রয়োজন? WhatsApp-এ মেসেজ দিন
+                {tx("Need help? Message us on WhatsApp")}
               </a>
             )}
 
             {result.show_powered_by && (
               <p className="pt-2 text-center text-[11px] text-slate-400">
-                Powered by Storefront Platform
+                {tx("Powered by Storefront Platform")}
               </p>
             )}
           </div>

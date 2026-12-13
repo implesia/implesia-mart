@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Loader2, Search, ShieldCheck } from "lucide-react";
 
+import { useI18n } from "@/lib/i18n/provider";
 import { MartApiError } from "@/lib/mart-api/products";
 import {
   listPublicStoreWarrantyClaims,
@@ -18,6 +19,7 @@ export function StoreWarrantyClaimView({
   initialOrder?: string;
   initialToken?: string;
 }) {
+  const { locale, tx } = useI18n();
   const { store } = useStoreCart();
   const [orderNumber, setOrderNumber] = useState(initialOrder);
   const [phone, setPhone] = useState("");
@@ -43,7 +45,7 @@ export function StoreWarrantyClaimView({
       setError(
         err instanceof MartApiError
           ? err.message
-          : "অর্ডারটি খুঁজে পাওয়া যায়নি। অর্ডার নম্বর এবং মোবাইল নম্বর সঠিকভাবে দিন।",
+          : tx("Order not found. Please check your order number and phone number."),
       );
     } finally {
       setLoading(false);
@@ -62,10 +64,10 @@ export function StoreWarrantyClaimView({
           </span>
           <div>
             <h1 className="text-xl font-black text-slate-950">
-              ওয়ারেন্টি ক্লেইম ও স্ট্যাটাস
+              {tx("Warranty Claim & Status")}
             </h1>
             <p className="text-xs text-slate-500">
-              আপনার ডেলিভার্ড অর্ডারের ওয়ারেন্টি ক্লেইম স্ট্যাটাস দেখুন।
+              {tx("Check the warranty claim status for your delivered order.")}
             </p>
           </div>
         </div>
@@ -76,7 +78,7 @@ export function StoreWarrantyClaimView({
             required={!initialToken}
             value={orderNumber}
             onChange={(e) => setOrderNumber(e.target.value)}
-            placeholder="অর্ডার নম্বর (যেমন: IM-...)"
+            placeholder={tx("Order Number (e.g. IM-...)")}
             className="h-11 rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
           />
           <input
@@ -84,7 +86,7 @@ export function StoreWarrantyClaimView({
             required={!initialToken}
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="মোবাইল নম্বর (01XXXXXXXXX)"
+            placeholder={tx("Mobile Number (01XXXXXXXXX)")}
             className="h-11 rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
           />
           <button
@@ -101,7 +103,7 @@ export function StoreWarrantyClaimView({
             ) : (
               <Search className="h-4 w-4" />
             )}
-            স্ট্যাটাস দেখুন
+            {tx("Check Status")}
           </button>
         </form>
 
@@ -118,7 +120,7 @@ export function StoreWarrantyClaimView({
           <div className="mt-6 space-y-3 border-t border-slate-200 pt-6">
             {claims.length === 0 ? (
               <p className="rounded-xl bg-slate-50 p-4 text-center text-xs text-slate-500">
-                এই অর্ডারের জন্য এখনো কোনো ওয়ারেন্টি ক্লেইম জমা দেওয়া হয়নি।
+                {tx("No warranty claim has been submitted for this order yet.")}
               </p>
             ) : (
               claims.map((claim) => (
@@ -132,23 +134,23 @@ export function StoreWarrantyClaimView({
                         {claim.claim_number}
                       </p>
                       <p className="text-xs text-slate-600">
-                        {claim.product_title} · পরিমাণ: {claim.quantity}
+                        {claim.product_title} · {tx("Quantity")}: {claim.quantity}
                       </p>
                     </div>
                     <span
                       className="rounded-full px-3 py-1 text-xs font-bold text-white"
                       style={{ backgroundColor: "var(--ds-primary)" }}
                     >
-                      {claim.status_label_bn}
+                      {locale === "bn" ? claim.status_label_bn : (claim.status_label_en || claim.status)}
                     </span>
                   </div>
                   {claim.rejection_reason ? (
                     <p className="mt-2 rounded-lg bg-rose-50 px-3 py-2 text-xs text-rose-700">
-                      কারণ: {claim.rejection_reason}
+                      {tx("Reason")}: {claim.rejection_reason}
                     </p>
                   ) : null}
                   <p className="mt-2 text-[11px] text-slate-400">
-                    জমা: {claim.created_at_dhaka} · আপডেট: {claim.updated_at_dhaka}
+                    {tx("Submitted")}: {claim.created_at_dhaka} · {tx("Updated")}: {claim.updated_at_dhaka}
                   </p>
                 </div>
               ))

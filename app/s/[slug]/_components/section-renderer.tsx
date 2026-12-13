@@ -4,6 +4,7 @@ import { StoreLink as Link } from "@/lib/dropshipper-storefront/preview-context"
 import { useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
+import { useI18n } from "@/lib/i18n/provider";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 import type {
   PublicStoreProduct,
@@ -66,6 +67,7 @@ export function StoreProductCard({
   storeSlug: string;
   tokens?: Partial<StyleTokens>;
 }) {
+  const { tx } = useI18n();
   const { addItem } = useStoreCart();
   const [added, setAdded] = useState(false);
 
@@ -123,12 +125,12 @@ export function StoreProductCard({
         {product.is_verified ? (
           <span className="absolute right-2 top-2 inline-flex items-center gap-0.5 rounded-full bg-emerald-600/95 px-2 py-0.5 text-[10px] font-bold text-white shadow-xs">
             <MaterialIcon name="verified" className="text-[12px]" />
-            {product.verified_label || "যাচাইকৃত পণ্য"}
+            {product.verified_label || tx("Verified Product")}
           </span>
         ) : null}
         {!product.in_stock ? (
           <span className="absolute inset-0 flex items-center justify-center bg-slate-900/50 text-xs font-bold text-white">
-            স্টক শেষ
+            {tx("Out of Stock")}
           </span>
         ) : null}
       </Link>
@@ -176,7 +178,7 @@ export function StoreProductCard({
                   : { backgroundColor: "var(--ds-btn)", color: "var(--ds-btn-text)" }
               }
             >
-              অপশন দেখুন
+              {tx("View Options")}
             </Link>
           ) : (
             <button
@@ -190,7 +192,11 @@ export function StoreProductCard({
                   : { backgroundColor: "var(--ds-btn)", color: "var(--ds-btn-text)" }
               }
             >
-              {added ? "কার্টে যোগ হয়েছে ✓" : product.in_stock ? "অর্ডার করুন" : "স্টক শেষ"}
+              {added
+                ? tx("Added to Cart ✓")
+                : product.in_stock
+                  ? tx("Order Now")
+                  : tx("Out of Stock")}
             </button>
           )}
         </div>
@@ -222,6 +228,7 @@ export function StorefrontSectionRenderer({
   reviews: PublicStoreReviewItem[];
   pageKey?: string;
 }) {
+  const { tx } = useI18n();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
   const [heroSlide, setHeroSlide] = useState(0);
   const tokens = version.style_tokens;
@@ -281,7 +288,7 @@ export function StorefrontSectionRenderer({
         const ctaText = strSetting(
           activeSlide ?? s,
           "cta_text",
-          strSetting(s, "cta_text", store.hero_config.cta_text || "এখনই কিনুন"),
+          strSetting(s, "cta_text", store.hero_config.cta_text || tx("Shop Now")),
         );
         const bannerImg = mediaUrl(
           strSetting(
@@ -377,7 +384,10 @@ export function StorefrontSectionRenderer({
                 title: String(b.title || ""),
                 subtitle: String(b.subtitle || ""),
               }))
-            : STORE_TRUST_BADGES;
+            : STORE_TRUST_BADGES.map((b) => ({
+                title: tx(b.title),
+                subtitle: tx(b.subtitle),
+              }));
         return (
           <section key={sec.id} className="mx-auto max-w-6xl px-4 py-6">
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -405,7 +415,7 @@ export function StorefrontSectionRenderer({
 
       case "category_strip": {
         if (categories.length === 0) return null;
-        const title = strSetting(s, "title", "ক্যাটাগরি");
+        const title = strSetting(s, "title", tx("Categories"));
         return (
           <section key={sec.id} className="mx-auto max-w-6xl px-4 py-5">
             <h2 className="mb-3 text-base font-bold text-slate-900">{title}</h2>
@@ -422,7 +432,7 @@ export function StorefrontSectionRenderer({
                   selectedCategory === "all" ? { backgroundColor: "var(--ds-primary)" } : undefined
                 }
               >
-                সব পণ্য ({products.length})
+                {tx("All Products")} ({products.length})
               </button>
               {categories.map((cat) => (
                 <button
@@ -464,7 +474,11 @@ export function StorefrontSectionRenderer({
         const shown = list.slice(0, limit);
         if (shown.length === 0) return null;
 
-        const title = strSetting(s, "title", source === "featured" ? "ফিচার্ড পণ্য" : "সকল পণ্য");
+        const title = strSetting(
+          s,
+          "title",
+          source === "featured" ? tx("Featured Products") : tx("All Products"),
+        );
         const subtitle = strSetting(s, "subtitle");
         const isCarousel = sec.variant === "carousel";
 
@@ -496,9 +510,9 @@ export function StorefrontSectionRenderer({
       }
 
       case "promo_banner": {
-        const title = strSetting(s, "title", "বিশেষ অফার");
+        const title = strSetting(s, "title", tx("Special Offer"));
         const subtitle = strSetting(s, "subtitle");
-        const ctaText = strSetting(s, "cta_text", "অফার দেখুন");
+        const ctaText = strSetting(s, "cta_text", tx("View Offers"));
         return (
           <section key={sec.id} className="mx-auto max-w-6xl px-4 py-6">
             <div
@@ -525,7 +539,7 @@ export function StorefrontSectionRenderer({
       case "real_reviews": {
         // Strictly hide when there are zero real approved reviews!
         if (!reviews || reviews.length === 0) return null;
-        const title = strSetting(s, "title", "কাস্টমারদের মতামত");
+        const title = strSetting(s, "title", tx("Customer Reviews"));
         const limit = numSetting(s, "limit", 6);
         return (
           <section key={sec.id} className="mx-auto max-w-6xl px-4 py-6">
@@ -556,7 +570,7 @@ export function StorefrontSectionRenderer({
 
       case "faq": {
         if (!sec.blocks || sec.blocks.length === 0) return null;
-        const title = strSetting(s, "title", "সাধারণ প্রশ্নোত্তর");
+        const title = strSetting(s, "title", tx("Frequently Asked Questions"));
         return (
           <section key={sec.id} className="mx-auto max-w-4xl px-4 py-6">
             <h2 className="mb-4 text-lg font-extrabold text-slate-900">{title}</h2>
@@ -601,8 +615,8 @@ export function StorefrontSectionRenderer({
         if (!wa) return null;
         const digits = wa.replace(/\D/g, "");
         const waHref = `https://wa.me/${digits.startsWith("88") ? digits : `88${digits}`}`;
-        const title = strSetting(s, "title", "অর্ডার বা তথ্যের জন্য হোয়াটসঅ্যাপে মেসেজ দিন");
-        const ctaText = strSetting(s, "cta_text", "হোয়াটসঅ্যাপে কথা বলুন");
+        const title = strSetting(s, "title", tx("Message us on WhatsApp for orders or inquiries"));
+        const ctaText = strSetting(s, "cta_text", tx("Chat on WhatsApp"));
         return (
           <section key={sec.id} className="mx-auto max-w-6xl px-4 py-6">
             <div

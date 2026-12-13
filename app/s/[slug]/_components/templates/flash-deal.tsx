@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 
 import { resolveStoreNavHref } from "@/lib/dropshipper-storefront/funnel";
+import { useI18n } from "@/lib/i18n/provider";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 import type { PublicStoreProduct } from "@/lib/mart-api/public-stores";
 
@@ -28,6 +29,7 @@ import {
 } from "./shared";
 
 export function FlashDealTemplate({ store, products, reviews = [] }: StoreTemplateProps) {
+  const { tx } = useI18n();
   const router = useRouter();
   const storeHref = useStoreHref();
   const { addItem, itemCount, subtotal } = useStoreCart();
@@ -242,9 +244,9 @@ export function FlashDealTemplate({ store, products, reviews = [] }: StoreTempla
                     )}
                     <div>
                       <p className="text-xs font-extrabold text-slate-900">
-                        {badge.title}
+                        {tx(badge.title)}
                       </p>
-                      <p className="text-[11px] text-slate-500">{badge.subtitle}</p>
+                      <p className="text-[11px] text-slate-500">{tx(badge.subtitle)}</p>
                     </div>
                   </div>
                 ))}

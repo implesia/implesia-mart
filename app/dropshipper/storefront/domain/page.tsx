@@ -81,7 +81,7 @@ export default function StorefrontDomainPage() {
         setError(null);
       } catch (err) {
         if (!active) return;
-        setError(err instanceof Error ? err.message : "ডোমেইন লোড করা যায়নি।");
+        setError(err instanceof Error ? err.message : tx("Failed to load domains."));
       } finally {
         if (active) setLoading(false);
       }
@@ -90,7 +90,7 @@ export default function StorefrontDomainPage() {
     return () => {
       active = false;
     };
-  }, [isBusiness, activeWizardDomainId]);
+  }, [isBusiness, activeWizardDomainId, tx]);
 
   async function copyValue(key: string, value: string) {
     try {
@@ -120,7 +120,7 @@ export default function StorefrontDomainPage() {
           : `${created.hostname} added. Copy the DNS records below to your registrar.`,
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ডোমেইন যোগ করা যায়নি।");
+      setError(err instanceof Error ? err.message : tx("Failed to add domain."));
     } finally {
       setSubmitting(false);
     }
@@ -140,22 +140,18 @@ export default function StorefrontDomainPage() {
             : `${updated.hostname} is now live with SSL!`,
         );
       } else if (updated.status === "failed") {
-        setError(updated.last_error || "DNS যাচাই ব্যর্থ হয়েছে। রেকর্ডগুলো আবার মিলিয়ে দেখুন।");
+        setError(updated.last_error || tx("DNS verification failed. Please double-check your records."));
       } else if (updated.status === "pending_dns") {
         setError(
-          locale === "bn"
-            ? "DNS রেকর্ড এখনো পাওয়া যায়নি — নিচের রেকর্ডগুলো আপনার ডোমেইন প্যানেলে যোগ করে আবার চেষ্টা করুন।"
-            : "DNS not found — add the records shown below in your domain panel and check again.",
+          tx("DNS not found — add the records shown below in your domain panel and check again."),
         );
       } else {
         setNotice(
-          locale === "bn"
-            ? "DNS যাচাই ও SSL সেটআপ চলছে — কয়েক মিনিট পর আবার 'এখনই যাচাই করুন' চাপুন।"
-            : "DNS verified / SSL provisioning in progress — check again shortly.",
+          tx("DNS verified / SSL provisioning in progress — check again shortly."),
         );
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ডোমেইন যাচাই করা যায়নি।");
+      setError(err instanceof Error ? err.message : tx("Failed to verify domain."));
     } finally {
       setBusyId(null);
     }
@@ -179,7 +175,7 @@ export default function StorefrontDomainPage() {
           : `${updated.hostname} is now your primary domain.`,
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "প্রাইমারি ডোমেইন পরিবর্তন করা যায়নি।");
+      setError(err instanceof Error ? err.message : tx("Failed to update primary domain."));
     } finally {
       setBusyId(null);
     }
@@ -197,9 +193,9 @@ export default function StorefrontDomainPage() {
       if (activeWizardDomainId === domainId) {
         setActiveWizardDomainId(refreshed[0]?.id ?? null);
       }
-      setNotice(locale === "bn" ? "কাস্টম ডোমেইনটি সরানো হয়েছে।" : "Custom domain removed.");
+      setNotice(tx("Custom domain removed."));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "ডোমেইন সরানো যায়নি।");
+      setError(err instanceof Error ? err.message : tx("Failed to remove domain."));
     } finally {
       setBusyId(null);
     }
@@ -213,11 +209,11 @@ export default function StorefrontDomainPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-bold tracking-tight text-slate-900">
-          {tx("স্টোর ডোমেইন (Store Domain)")}
+          {tx("Store Domain")}
         </h1>
         <p className="text-xs text-slate-500">
           {tx(
-            "আপনার নিজস্ব ব্র্যান্ড ডোমেইন (যেমন shop.yourbrand.com) যুক্ত করুন এবং DNS ও SSL স্ট্যাটাস দেখুন।",
+            "Connect your own brand domain (e.g. shop.yourbrand.com) and track DNS & SSL status.",
           )}
         </p>
       </div>
@@ -226,7 +222,7 @@ export default function StorefrontDomainPage() {
       <div className="rounded-2xl border border-slate-200 bg-white p-5 flex flex-wrap items-center justify-between gap-3">
         <div>
           <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-            {tx("ডিফল্ট স্টোর লিংক (Default Store URL)")}
+            {tx("Default Store URL")}
           </p>
           <p className="mt-1 font-mono text-sm font-bold text-[#0b5e56] break-all">
             {defaultUrl || "—"}
@@ -239,7 +235,7 @@ export default function StorefrontDomainPage() {
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100"
           >
             <MaterialIcon name="content_copy" className="text-[15px]" />
-            {copiedKey === "default-url" ? tx("কপি হয়েছে") : tx("কপি করুন")}
+            {copiedKey === "default-url" ? tx("Copied") : tx("Copy")}
           </button>
         ) : null}
       </div>
@@ -253,11 +249,11 @@ export default function StorefrontDomainPage() {
             </div>
             <div className="space-y-1">
               <h2 className="text-base font-bold text-slate-900">
-                {tx("কাস্টম ডোমেইন শুধু Business প্ল্যানে চালু আছে")}
+                {tx("Custom domains are available on the Business plan")}
               </h2>
               <p className="text-xs text-slate-600 leading-relaxed">
                 {tx(
-                  "নিজস্ব ডোমেইন (যেমন shop.yourbrand.com), অটো SSL সার্টিফিকেট এবং /s/slug থেকে অটো রিডাইরেক্ট চালু করতে Business প্ল্যানে আপগ্রেড করুন।",
+                  "Upgrade to the Business plan to connect your own domain (e.g. shop.yourbrand.com), get automatic SSL certificates, and redirect from /s/slug.",
                 )}
               </p>
             </div>
@@ -268,7 +264,7 @@ export default function StorefrontDomainPage() {
               className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b5e56] px-4 py-2.5 text-xs font-bold text-white hover:bg-[#094c45]"
             >
               <MaterialIcon name="workspace_premium" className="text-[16px]" />
-              {tx("Business প্ল্যানে আপগ্রেড করুন")}
+              {tx("Upgrade to Business")}
             </Link>
           </div>
         </div>
@@ -290,21 +286,21 @@ export default function StorefrontDomainPage() {
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
               {[
                 {
-                  step: "১",
-                  title: "ডোমেইন লিখুন",
-                  sub: "Enter domain",
+                  step: "1",
+                  title: tx("Enter Domain"),
+                  sub: tx("Add your custom hostname"),
                   done: domains.length > 0,
                 },
                 {
-                  step: "২",
-                  title: "DNS রেকর্ড যুক্ত করুন",
-                  sub: "Copy DNS records",
+                  step: "2",
+                  title: tx("Add DNS Records"),
+                  sub: tx("Copy records to your registrar"),
                   done: Boolean(wizardDomain && wizardDomain.status !== "pending_dns"),
                 },
                 {
-                  step: "৩",
-                  title: "যাচাই ও SSL লাইভ",
-                  sub: "Check now & Go live",
+                  step: "3",
+                  title: tx("Verify & Go Live"),
+                  sub: tx("Check DNS & activate SSL"),
                   done: Boolean(
                     wizardDomain &&
                       wizardDomain.status === "active" &&
@@ -340,7 +336,7 @@ export default function StorefrontDomainPage() {
             {/* Step 1: Add domain form */}
             <form onSubmit={(e) => void handleAddDomain(e)} className="space-y-2.5">
               <label className="block text-xs font-bold text-slate-800">
-                {tx("ধাপ ১: আপনার ডোমেইন নাম লিখুন (যেমন shop.yourbrand.com)")}
+                {tx("Step 1: Enter your domain name (e.g. shop.yourbrand.com)")}
               </label>
               <div className="flex flex-col gap-2 sm:flex-row">
                 <input
@@ -356,13 +352,13 @@ export default function StorefrontDomainPage() {
                   disabled={submitting || !hostnameInput.trim()}
                   className="rounded-xl bg-[#0b5e56] px-5 py-2.5 text-xs font-bold text-white hover:bg-[#094c45] disabled:opacity-50"
                 >
-                  {submitting ? tx("যোগ হচ্ছে...") : tx("ডোমেইন যোগ করুন")}
+                  {submitting ? tx("Adding...") : tx("Add Domain")}
                 </button>
               </div>
               {inputApexHint ? (
                 <p className="rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
                   {tx(
-                    "পরামর্শ: রুট (apex) ডোমেইনের পরিবর্তে 'www.' বা 'shop.' সাবডোমেইন ব্যবহার করা সবচেয়ে সহজ ও নির্ভরযোগ্য।",
+                    "Tip: Using a subdomain like 'www.' or 'shop.' is easier and more reliable than a root (apex) domain.",
                   )}
                 </p>
               ) : null}
@@ -374,7 +370,7 @@ export default function StorefrontDomainPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
                     <p className="text-xs font-bold text-slate-900">
-                      {tx("ধাপ ২: আপনার ডোমেইন রেজিস্ট্রারে নিচের DNS রেকর্ড যুক্ত করুন")}
+                      {tx("Step 2: Add these DNS records at your domain registrar")}
                     </p>
                     <p className="font-mono text-xs text-[#0b5e56] font-semibold mt-0.5">
                       {wizardDomain.hostname}
@@ -388,8 +384,8 @@ export default function StorefrontDomainPage() {
                   >
                     <MaterialIcon name="refresh" className="text-[16px]" />
                     {busyId === wizardDomain.id
-                      ? tx("যাচাই হচ্ছে...")
-                      : tx("ধাপ ৩: এখনই যাচাই করুন (Check now)")}
+                      ? tx("Checking...")
+                      : tx("Step 3: Check Now")}
                   </button>
                 </div>
 
@@ -403,10 +399,10 @@ export default function StorefrontDomainPage() {
                   <table className="w-full text-left text-xs">
                     <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase text-slate-500">
                       <tr>
-                        <th className="px-3 py-2">Type</th>
-                        <th className="px-3 py-2">Host / Name</th>
-                        <th className="px-3 py-2">Value / Target</th>
-                        <th className="px-3 py-2 text-right">Copy</th>
+                        <th className="px-3 py-2">{tx("Type")}</th>
+                        <th className="px-3 py-2">{tx("Host / Name")}</th>
+                        <th className="px-3 py-2">{tx("Value / Target")}</th>
+                        <th className="px-3 py-2 text-right">{tx("Copy")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-slate-100 font-mono">
@@ -423,7 +419,7 @@ export default function StorefrontDomainPage() {
                                 onClick={() => void copyValue(rowKey, rec.value)}
                                 className="rounded-lg border border-slate-200 px-2.5 py-1 font-sans text-[11px] font-semibold text-slate-700 hover:bg-slate-50"
                               >
-                                {copiedKey === rowKey ? tx("কপি হয়েছে") : tx("কপি")}
+                                {copiedKey === rowKey ? tx("Copied") : tx("Copy")}
                               </button>
                             </td>
                           </tr>
@@ -443,23 +439,21 @@ export default function StorefrontDomainPage() {
                       name={showRegistrarTips ? "expand_less" : "expand_more"}
                       className="text-[16px]"
                     />
-                    {tx("রেজিস্ট্রার গাইড (Cloudflare, Namecheap, GoDaddy, Hostinger)")}
+                    {tx("Registrar Guide (Cloudflare, Namecheap, GoDaddy, Hostinger)")}
                   </button>
                   {showRegistrarTips ? (
                     <ul className="mt-2 space-y-1.5 rounded-xl border border-slate-200 bg-white p-3 text-xs text-slate-600 list-disc list-inside">
                       <li>
-                        <strong>Cloudflare DNS:</strong> CNAME রেকর্ড যুক্ত করার সময় Proxy status{" "}
-                        <span className="font-mono">DNS only (Grey cloud)</span> রাখুন যতক্ষণ না
-                        SSL লাইভ হয়।
+                        <strong>Cloudflare DNS:</strong>{" "}
+                        {tx("Keep Proxy status set to DNS only (Grey cloud) while adding the CNAME record until SSL becomes active.")}
                       </li>
                       <li>
-                        <strong>Namecheap / GoDaddy / Hostinger:</strong> DNS Management-এ গিয়ে
-                        উপরের CNAME এবং TXT রেকর্ড হুবহু বসান। সাধারণত ৫–৩০ মিনিটের মধ্যে DNS
-                        আপডেট হয়।
+                        <strong>Namecheap / GoDaddy / Hostinger:</strong>{" "}
+                        {tx("Open DNS Management and add the exact CNAME and TXT records above. DNS changes usually propagate within 5–30 minutes.")}
                       </li>
                       <li>
-                        <strong>টিপস:</strong> যদি একই নামে আগে কোনো A বা CNAME রেকর্ড থাকে, সেটি
-                        সরিয়ে নতুন CNAME দিন।
+                        <strong>{tx("Tip:")}</strong>{" "}
+                        {tx("If an older A or CNAME record already exists for the same host, remove it before adding the new CNAME.")}
                       </li>
                     </ul>
                   ) : null}
@@ -471,14 +465,14 @@ export default function StorefrontDomainPage() {
           {/* Connected domains list */}
           <div className="rounded-2xl border border-slate-200 bg-white p-5 space-y-3">
             <h2 className="text-sm font-bold text-slate-900">
-              {tx("সংযুক্ত ডোমেইনসমূহ (Connected Domains)")}
+              {tx("Connected Domains")}
             </h2>
 
             {loading ? (
-              <p className="text-xs text-slate-500 py-4">{tx("লোড হচ্ছে...")}</p>
+              <p className="text-xs text-slate-500 py-4">{tx("Loading...")}</p>
             ) : domains.length === 0 ? (
               <p className="rounded-xl border border-dashed border-slate-200 py-6 text-center text-xs text-slate-500">
-                {tx("এখনো কোনো কাস্টম ডোমেইন যুক্ত করা হয়নি। উপরে আপনার ডোমেইন লিখে শুরু করুন।")}
+                {tx("No custom domains connected yet. Enter your domain above to get started.")}
               </p>
             ) : (
               <div className="space-y-3">
@@ -502,11 +496,11 @@ export default function StorefrontDomainPage() {
                           <span
                             className={`rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${chip.className}`}
                           >
-                            {locale === "bn" ? `${chip.labelBn} (${chip.labelEn})` : chip.labelEn}
+                            {locale === "bn" ? chip.labelBn : chip.labelEn}
                           </span>
                           {item.is_primary ? (
                             <span className="rounded-full bg-[#0b5e56] px-2.5 py-0.5 text-[11px] font-bold text-white">
-                              {tx("প্রাইমারি (Primary)")}
+                              {tx("Primary")}
                             </span>
                           ) : null}
                         </div>
@@ -518,7 +512,7 @@ export default function StorefrontDomainPage() {
                             disabled={isBusy || item.status === "suspended"}
                             className="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                           >
-                            {isBusy ? tx("যাচাই হচ্ছে...") : tx("এখনই যাচাই করুন")}
+                            {isBusy ? tx("Checking...") : tx("Check Now")}
                           </button>
 
                           {item.status === "active" && !item.is_primary ? (
@@ -528,7 +522,7 @@ export default function StorefrontDomainPage() {
                               disabled={isBusy}
                               className="rounded-lg border border-[#0b5e56] px-3 py-1.5 text-xs font-semibold text-[#0b5e56] hover:bg-[#0b5e56]/5 disabled:opacity-50"
                             >
-                              {tx("প্রাইমারি করুন")}
+                              {tx("Set Primary")}
                             </button>
                           ) : null}
 
@@ -540,14 +534,14 @@ export default function StorefrontDomainPage() {
                                 disabled={isBusy}
                                 className="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-bold text-white hover:bg-rose-700 disabled:opacity-50"
                               >
-                                {tx("নিশ্চিত সরান")}
+                                {tx("Confirm Remove")}
                               </button>
                               <button
                                 type="button"
                                 onClick={() => setConfirmRemoveId(null)}
                                 className="rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs text-slate-600"
                               >
-                                {tx("বাতিল")}
+                                {tx("Cancel")}
                               </button>
                             </div>
                           ) : (
@@ -557,7 +551,7 @@ export default function StorefrontDomainPage() {
                               disabled={isBusy}
                               className="rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-semibold text-rose-600 hover:bg-rose-50 disabled:opacity-50"
                             >
-                              {tx("সরান")}
+                              {tx("Remove")}
                             </button>
                           )}
                         </div>

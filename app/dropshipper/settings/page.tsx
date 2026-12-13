@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   DropshipperApiError,
@@ -8,6 +8,7 @@ import {
   uploadDropshipperMedia,
   type PayoutMethod,
 } from "@/lib/mart-api/dropshipper";
+import { getMyStore, updateMyStore } from "@/lib/mart-api/dropshipper-store";
 
 import { useDropshipperPortal } from "../_components/dropshipper-shell";
 import { useI18n } from "@/lib/i18n/provider";
@@ -22,6 +23,8 @@ export default function DropshipperSettingsPage() {
   const [shopLogoPreview, setShopLogoPreview] = useState<string | null>(profile.shopLogoUrl);
   const [businessUrl, setBusinessUrl] = useState(profile.businessUrl);
   const [shopAddress, setShopAddress] = useState(profile.shopAddress);
+  const [defaultLanguage, setDefaultLanguage] = useState<"bn" | "en">("bn");
+  const [initialDefaultLanguage, setInitialDefaultLanguage] = useState<"bn" | "en" | null>(null);
 
   const [payoutMethod, setPayoutMethod] = useState<PayoutMethod>(profile.payoutMethod);
   const [payoutAccountNumber, setPayoutAccountNumber] = useState(profile.payoutAccountNumber);
@@ -37,6 +40,23 @@ export default function DropshipperSettingsPage() {
   const [error, setError] = useState("");
   const [savedMsg, setSavedMsg] = useState("");
 
+  useEffect(() => {
+    let active = true;
+    void getMyStore()
+      .then((store) => {
+        if (!active) return;
+        const lang = store.defaultLanguage === "en" ? "en" : "bn";
+        setDefaultLanguage(lang);
+        setInitialDefaultLanguage(lang);
+      })
+      .catch(() => {
+        // Store might not be initialized yet; keep default "bn".
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   async function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -47,7 +67,7 @@ export default function DropshipperSettingsPage() {
       setShopLogoUrl(res.url ?? undefined);
       setShopLogoPreview(res.previewUrl);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Logo upload failed.");
+      setError(err instanceof Error ? err.message : tx("Logo upload failed."));
     } finally {
       setUploading(false);
     }
@@ -72,6 +92,10 @@ export default function DropshipperSettingsPage() {
         bankBranch: payoutMethod === "bank" ? bankBranch.trim() : null,
         ...(profile.autoForwardLocked ? {} : { autoForwardOrders }),
       });
+      if (initialDefaultLanguage !== null && defaultLanguage !== initialDefaultLanguage) {
+        await updateMyStore({ defaultLanguage });
+        setInitialDefaultLanguage(defaultLanguage);
+      }
       reloadProfile();
       setSavedMsg(tx("Shop branding and payout settings saved."));
       setTimeout(() => setSavedMsg(""), 3500);
@@ -176,6 +200,24 @@ export default function DropshipperSettingsPage() {
                 className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm"
               />
             </div>
+            {initialDefaultLanguage !== null ? (
+              <div className="sm:col-span-2">
+                <label className="mb-1 block text-xs font-semibold text-slate-700">
+                  {tx("Storefront Default Language")}
+                </label>
+                <select
+                  value={defaultLanguage}
+                  onChange={(e) => setDefaultLanguage(e.target.value === "en" ? "en" : "bn")}
+                  className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm sm:max-w-xs"
+                >
+                  <option value="bn">বাংলা (Bangla)</option>
+                  <option value="en">English</option>
+                </select>
+                <p className="mt-1 text-[11px] text-slate-500">
+                  {tx("Default language shown to new shoppers on your storefront. Shoppers can still switch languages anytime.")}
+                </p>
+              </div>
+            ) : null}
           </div>
         </section>
 

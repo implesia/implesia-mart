@@ -3,7 +3,11 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import type { Locale, Surface } from "./locale";
-import { writeLocaleCookies } from "./locale";
+import {
+  readStorefrontLocaleCookie,
+  writeLocaleCookies,
+  writeStorefrontLocaleCookie,
+} from "./locale";
 import { syncSavedLanguage } from "./preferences";
 import { errorText, phrase, translate } from "./translate";
 
@@ -21,15 +25,32 @@ const I18nContext = createContext<I18nValue | null>(null);
 export function I18nProvider({
   initialLocale,
   surface,
+  storeSlug,
   children,
 }: {
   initialLocale: Locale;
   surface: Surface;
+  storeSlug?: string;
   children: ReactNode;
 }) {
-  const [locale, setLocaleState] = useState(initialLocale);
+  const [locale, setLocaleState] = useState<Locale>(initialLocale);
 
   useEffect(() => {
+    if (typeof document !== "undefined") {
+      document.documentElement.lang = locale;
+    }
+  }, [locale]);
+
+  useEffect(() => {
+    if (surface === "storefront") {
+      const saved = readStorefrontLocaleCookie(storeSlug);
+      if (saved && saved !== initialLocale) {
+        // Hydrate shopper preference client-side so ISR HTML stays edge-cacheable.
+        const id = window.setTimeout(() => setLocaleState(saved), 0);
+        return () => window.clearTimeout(id);
+      }
+      return;
+    }
     if (surface === "auth") return;
     let cancelled = false;
     void syncSavedLanguage(surface).then((saved) => {
@@ -42,7 +63,7 @@ export function I18nProvider({
     };
     // Apply the saved choice once when this surface mounts.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [surface]);
+  }, [surface, storeSlug]);
 
   const value = useMemo<I18nValue>(() => {
     return {
@@ -53,11 +74,15 @@ export function I18nProvider({
       errorText: (code, fallback) => errorText(locale, code, fallback),
       setLocale: (next) => {
         setLocaleState(next);
+        if (surface === "storefront") {
+          writeStorefrontLocaleCookie(storeSlug, next);
+          return;
+        }
         writeLocaleCookies(surface, next);
         if (surface !== "auth") void syncSavedLanguage(surface, next);
       },
     };
-  }, [locale, surface]);
+  }, [locale, surface, storeSlug]);
 
   return <I18nContext.Provider value={value}>{children}</I18nContext.Provider>;
 }

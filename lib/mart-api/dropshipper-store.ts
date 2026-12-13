@@ -120,6 +120,7 @@ export type DropshipperStore = {
   publishedAt: string | null;
   publishReadiness: StorePublishReadiness | null;
   templateId: StoreTemplateId;
+  defaultLanguage: "bn" | "en";
   themeConfig: StoreThemeConfig;
   brandConfig: StoreBrandConfig;
   heroConfig: StoreHeroConfig;
@@ -277,6 +278,7 @@ function mapStore(raw: Record<string, unknown>): DropshipperStore {
     publishedAt: typeof raw.published_at === "string" ? raw.published_at : null,
     publishReadiness: mapReadiness(raw.publish_readiness),
     templateId: (raw.template_id as StoreTemplateId) ?? "modern_tech",
+    defaultLanguage: raw.default_language === "en" ? "en" : "bn",
     themeConfig: {
       primaryColor: String(t.primary_color ?? "#4F46E5"),
       secondaryColor: String(t.secondary_color ?? "#0F172A"),
@@ -452,6 +454,7 @@ export async function updateMyStore(patch: {
   slug?: string;
   isPublished?: boolean;
   templateId?: StoreTemplateId;
+  defaultLanguage?: "bn" | "en";
   themeConfig?: StoreThemeConfig;
   brandConfig?: StoreBrandConfig;
   heroConfig?: StoreHeroConfig;
@@ -464,6 +467,7 @@ export async function updateMyStore(patch: {
   if (patch.slug !== undefined) body.slug = patch.slug;
   if (patch.isPublished !== undefined) body.is_published = patch.isPublished;
   if (patch.templateId !== undefined) body.template_id = patch.templateId;
+  if (patch.defaultLanguage !== undefined) body.default_language = patch.defaultLanguage;
   if (patch.themeConfig) {
     body.theme_config = {
       primary_color: patch.themeConfig.primaryColor,

@@ -4,6 +4,8 @@ import { StoreLink as Link } from "@/lib/dropshipper-storefront/preview-context"
 import { useState } from "react";
 import { Loader2, Mail, MapPin, MessageCircle, Phone, Send } from "lucide-react";
 
+import { useI18n } from "@/lib/i18n/provider";
+import { parseApiErrorBody } from "@/lib/mart-api/parse-api-error";
 import type { PublicStorefront } from "@/lib/mart-api/public-stores";
 import { buildWhatsAppHref } from "../../_components/store-chrome";
 
@@ -12,11 +14,14 @@ const API_BASE_URL = (
 ).replace(/\/+$/, "");
 
 export function StoreContactView({ store }: { store: PublicStorefront }) {
+  const { locale, tx } = useI18n();
   const brand = store.brand_config;
   const shopName = brand.shop_name || store.slug;
   const waHref = buildWhatsAppHref(
     brand.whatsapp || brand.phone,
-    `আসসালামু আলাইকুম ${shopName}, আমার একটি প্রশ্ন আছে।`,
+    locale === "bn"
+      ? `আসসালামু আলাইকুম ${shopName}, আমার একটি প্রশ্ন আছে।`
+      : `Hello ${shopName}, I have a question.`,
   );
 
   const [name, setName] = useState("");
@@ -48,16 +53,23 @@ export function StoreContactView({ store }: { store: PublicStorefront }) {
         },
       );
       if (!res.ok) {
-        const data = (await res.json().catch(() => ({}))) as { detail?: string };
-        throw new Error(data.detail || "বার্তা পাঠানো যায়নি। আবার চেষ্টা করুন।");
+        const data = await res.json().catch(() => null);
+        const parsed = parseApiErrorBody(
+          data,
+          tx("Could not send your message. Please try again."),
+          locale,
+        );
+        throw new Error(parsed.message);
       }
-      setSentMsg("আপনার বার্তাটি সফলভাবে পাঠানো হয়েছে। শীঘ্রই যোগাযোগ করা হবে।");
+      setSentMsg(tx("Your message has been sent successfully. We will get back to you soon."));
       setName("");
       setPhone("");
       setEmail("");
       setMessage("");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "বার্তা পাঠানো যায়নি।");
+      setError(
+        err instanceof Error ? err.message : tx("Could not send your message. Please try again."),
+      );
     } finally {
       setSubmitting(false);
     }
@@ -70,16 +82,16 @@ export function StoreContactView({ store }: { store: PublicStorefront }) {
         className="text-xs font-bold hover:underline"
         style={{ color: "var(--ds-primary)" }}
       >
-        ← {shopName}-এ ফিরে যান
+        ← {tx("Back to")} {shopName}
       </Link>
 
       <div className="mt-4 grid gap-6 md:grid-cols-2">
         <div className="space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
           <h1 className="text-2xl font-black tracking-tight text-slate-950">
-            যোগাযোগ করুন
+            {tx("Contact Us")}
           </h1>
           <p className="text-xs text-slate-500">
-            যেকোনো পণ্য বা অর্ডার সংক্রান্ত তথ্যের জন্য আমাদের সাথে যোগাযোগ করুন।
+            {tx("Reach out to us for any questions about products or your orders.")}
           </p>
 
           <div className="space-y-3 pt-2 text-sm text-slate-700">
@@ -117,7 +129,7 @@ export function StoreContactView({ store }: { store: PublicStorefront }) {
               className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-white hover:bg-emerald-600"
             >
               <MessageCircle className="h-4 w-4" />
-              WhatsApp-এ মেসেজ দিন
+              {tx("Message on WhatsApp")}
             </a>
           ) : null}
         </div>
@@ -127,7 +139,7 @@ export function StoreContactView({ store }: { store: PublicStorefront }) {
           className="space-y-3 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs"
         >
           <h2 className="text-base font-extrabold text-slate-950">
-            সরাসরি মেসেজ পাঠান
+            {tx("Send a Direct Message")}
           </h2>
           <input
             type="text"
@@ -135,21 +147,21 @@ export function StoreContactView({ store }: { store: PublicStorefront }) {
             minLength={2}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="আপনার নাম *"
+            placeholder={tx("Your Name *")}
             className="h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
           />
           <input
             type="tel"
             value={phone}
             onChange={(e) => setPhone(e.target.value)}
-            placeholder="মোবাইল নম্বর (01XXXXXXXXX)"
+            placeholder={tx("Mobile Number (01XXXXXXXXX)")}
             className="h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
           />
           <input
             type="email"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="ইমেইল (ঐচ্ছিক)"
+            placeholder={tx("Email (Optional)")}
             className="h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
           />
           <textarea
@@ -158,7 +170,7 @@ export function StoreContactView({ store }: { store: PublicStorefront }) {
             rows={4}
             value={message}
             onChange={(e) => setMessage(e.target.value)}
-            placeholder="আপনার বার্তা লিখুন *"
+            placeholder={tx("Write your message *")}
             className="w-full rounded-xl border border-slate-300 p-3.5 text-sm outline-none focus:border-slate-900"
           />
 
@@ -187,7 +199,7 @@ export function StoreContactView({ store }: { store: PublicStorefront }) {
             ) : (
               <Send className="h-4 w-4" />
             )}
-            বার্তা পাঠান
+            {tx("Send Message")}
           </button>
         </form>
       </div>

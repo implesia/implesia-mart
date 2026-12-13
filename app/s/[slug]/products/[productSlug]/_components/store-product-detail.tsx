@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
+import { useI18n } from "@/lib/i18n/provider";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 import {
   quotePublicStoreOrder,
@@ -29,6 +30,7 @@ export function StoreProductDetail({
   relatedProducts?: PublicStoreProduct[];
   reviews?: PublicStoreReviewItem[];
 }) {
+  const { locale, tx } = useI18n();
   const router = useRouter();
   const storeHref = useStoreHref();
   const { store, addItem } = useStoreCart();
@@ -141,16 +143,18 @@ export function StoreProductDetail({
   const waDigits = rawWa.replace(/\D/g, "");
   const waHref = waDigits
     ? `https://wa.me/${waDigits.startsWith("88") ? waDigits : `88${waDigits}`}?text=${encodeURIComponent(
-        `আসসালামু আলাইকুম, "${product.title}" (${formatBdt(activePrice)}) পণ্যটি সম্পর্কে জানতে চাই।`,
+        locale === "bn"
+          ? `আসসালামু আলাইকুম, "${product.title}" (${formatBdt(activePrice)}) পণ্যটি সম্পর্কে জানতে চাই।`
+          : `Hello, I have a question about "${product.title}" (${formatBdt(activePrice)}).`,
       )}`
     : "";
 
   const availableTabs: Array<{ key: "overview" | "specs" | "faq" | "reviews"; label: string }> = [
-    { key: "overview", label: "বিবরণ" },
-    ...(specs.length > 0 ? [{ key: "specs" as const, label: "স্পেসিফিকেশন" }] : []),
-    ...(faqs.length > 0 ? [{ key: "faq" as const, label: "প্রশ্নোত্তর" }] : []),
+    { key: "overview", label: tx("Description") },
+    ...(specs.length > 0 ? [{ key: "specs" as const, label: tx("Specifications") }] : []),
+    ...(faqs.length > 0 ? [{ key: "faq" as const, label: tx("FAQ") }] : []),
     ...(reviews.length > 0
-      ? [{ key: "reviews" as const, label: `রিভিউ (${reviews.length})` }]
+      ? [{ key: "reviews" as const, label: `${tx("Reviews")} (${reviews.length})` }]
       : []),
   ];
 
@@ -161,7 +165,7 @@ export function StoreProductDetail({
       {/* Breadcrumb */}
       <nav className="flex items-center gap-1.5 text-xs text-slate-500">
         <Link href={`/s/${store.slug}`} className="hover:text-slate-900">
-          হোম
+          {tx("Home")}
         </Link>
         <span>/</span>
         {product.category_name ? (
@@ -181,7 +185,7 @@ export function StoreProductDetail({
             type="button"
             onClick={() => gallery.length > 0 && setZoomOpen(true)}
             className="group relative block aspect-square w-full overflow-hidden rounded-2xl border border-slate-200 bg-slate-100"
-            aria-label="ছবি বড় করে দেখুন"
+            aria-label={tx("Zoom image")}
           >
             <StoreProductImage
               src={activeImageUrl}
@@ -193,7 +197,7 @@ export function StoreProductDetail({
             {gallery.length > 0 ? (
               <span className="absolute bottom-3 right-3 inline-flex items-center gap-1 rounded-full bg-slate-900/70 px-2.5 py-1 text-[11px] font-semibold text-white">
                 <MaterialIcon name="zoom_in" className="text-[14px]" />
-                জুম করুন
+                {tx("Zoom")}
               </span>
             ) : null}
           </button>
@@ -228,7 +232,7 @@ export function StoreProductDetail({
               {product.is_verified ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200">
                   <MaterialIcon name="verified" className="text-[13px]" />
-                  {product.verified_label || "যাচাইকৃত পণ্য"}
+                  {product.verified_label || tx("Verified Product")}
                 </span>
               ) : null}
             </div>
@@ -256,7 +260,7 @@ export function StoreProductDetail({
                   className="rounded-full px-2.5 py-0.5 text-xs font-bold text-white"
                   style={{ backgroundColor: "var(--ds-accent)" }}
                 >
-                  {savePct}% ছাড়
+                  {savePct}% {tx("OFF")}
                 </span>
               </>
             ) : null}
@@ -273,7 +277,7 @@ export function StoreProductDetail({
           {/* Variants */}
           {product.variants.length > 0 ? (
             <div className="space-y-2">
-              <p className="text-xs font-bold text-slate-700">ভ্যারিয়েন্ট নির্বাচন করুন</p>
+              <p className="text-xs font-bold text-slate-700">{tx("Select Variant")}</p>
               <div className="flex flex-wrap gap-2">
                 {product.variants.map((v) => {
                   const selected = v.id === selectedVariant?.id;
@@ -303,7 +307,7 @@ export function StoreProductDetail({
                 type="button"
                 onClick={() => setQty((q) => Math.max(1, q - 1))}
                 className="px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50"
-                aria-label="পরিমাণ কমান"
+                aria-label={tx("Decrease quantity")}
               >
                 −
               </button>
@@ -314,7 +318,7 @@ export function StoreProductDetail({
                 type="button"
                 onClick={() => setQty((q) => Math.min(20, q + 1))}
                 className="px-3 py-2 text-sm font-bold text-slate-700 hover:bg-slate-50"
-                aria-label="পরিমাণ বাড়ান"
+                aria-label={tx("Increase quantity")}
               >
                 +
               </button>
@@ -327,7 +331,7 @@ export function StoreProductDetail({
               className="flex-1 rounded-xl px-5 py-3 text-sm font-bold shadow-xs transition hover:opacity-95 disabled:opacity-40"
               style={{ backgroundColor: "var(--ds-btn)", color: "var(--ds-btn-text)" }}
             >
-              {product.in_stock ? "এখনই অর্ডার করুন (COD)" : "স্টক শেষ"}
+              {product.in_stock ? tx("Order Now (COD)") : tx("Out of Stock")}
             </button>
 
             <button
@@ -336,7 +340,7 @@ export function StoreProductDetail({
               onClick={() => handleAdd(false)}
               className="rounded-xl border border-slate-300 bg-white px-4 py-3 text-sm font-bold text-slate-800 hover:bg-slate-50 disabled:opacity-40"
             >
-              {added ? "যোগ হয়েছে ✓" : "কার্টে যোগ"}
+              {added ? tx("Added ✓") : tx("Add to Cart")}
             </button>
           </div>
 
@@ -349,7 +353,7 @@ export function StoreProductDetail({
               className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-emerald-500 bg-emerald-50 px-4 py-2.5 text-xs font-bold text-emerald-800 hover:bg-emerald-100"
             >
               <MaterialIcon name="chat" className="text-[16px]" />
-              হোয়াটসঅ্যাপে জিজ্ঞাসা করুন
+              {tx("Ask on WhatsApp")}
             </a>
           ) : null}
 
@@ -358,7 +362,7 @@ export function StoreProductDetail({
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 text-xs font-bold text-slate-800">
                 <MaterialIcon name="local_shipping" className="text-[16px] text-slate-600" />
-                ডেলিভারি চার্জ দেখুন
+                {tx("Check Delivery Charge")}
               </div>
               <select
                 value={district}
@@ -374,8 +378,10 @@ export function StoreProductDetail({
             </div>
             <p className="text-xs text-slate-600">
               {deliveryFee !== null
-                ? `${district}-এ আনুমানিক ডেলিভারি চার্জ: ${formatBdt(deliveryFee)} (ক্যাশ অন ডেলিভারি)`
-                : "সারা বাংলাদেশে দ্রুত হোম ডেলিভারি ও ক্যাশ অন ডেলিভারি সুবিধা।"}
+                ? locale === "bn"
+                  ? `${district}-এ আনুমানিক ডেলিভারি চার্জ: ${formatBdt(deliveryFee)} (ক্যাশ অন ডেলিভারি)`
+                  : `Estimated delivery charge to ${district}: ${formatBdt(deliveryFee)} (Cash on Delivery)`
+                : tx("Fast home delivery with Cash on Delivery nationwide across Bangladesh.")}
             </p>
           </div>
 
@@ -383,7 +389,7 @@ export function StoreProductDetail({
           {highlights.length > 0 ? (
             <div className="space-y-2">
               <h2 className="text-xs font-bold uppercase tracking-wide text-slate-700">
-                মূল বৈশিষ্ট্য
+                {tx("Key Highlights")}
               </h2>
               <ul className="space-y-1.5 text-xs text-slate-700">
                 {highlights.map((hl, idx) => (
@@ -406,8 +412,8 @@ export function StoreProductDetail({
                 key={b.title}
                 className="rounded-xl border border-slate-200/80 bg-white p-2.5"
               >
-                <p className="text-[11px] font-bold text-slate-900">{b.title}</p>
-                <p className="text-[10px] text-slate-500">{b.subtitle}</p>
+                <p className="text-[11px] font-bold text-slate-900">{tx(b.title)}</p>
+                <p className="text-[10px] text-slate-500">{tx(b.subtitle)}</p>
               </div>
             ))}
           </div>
@@ -498,7 +504,7 @@ export function StoreProductDetail({
       {/* Related Products from Same Store */}
       {relatedProducts.length > 0 ? (
         <section className="space-y-4">
-          <h2 className="text-lg font-extrabold text-slate-900">আরও দেখুন</h2>
+          <h2 className="text-lg font-extrabold text-slate-900">{tx("More Products")}</h2>
           <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-4">
             {relatedProducts.slice(0, 4).map((rp) => (
               <StoreProductCard
@@ -515,7 +521,7 @@ export function StoreProductDetail({
       {/* Mobile Sticky Buy Bar */}
       <div className="fixed inset-x-0 bottom-0 z-40 flex items-center justify-between gap-3 border-t border-slate-200 bg-white/95 px-4 py-3 shadow-lg backdrop-blur-sm sm:hidden">
         <div>
-          <p className="text-[10px] text-slate-500">মূল্য</p>
+          <p className="text-[10px] text-slate-500">{tx("Price")}</p>
           <p className="text-base font-extrabold tabular-nums" style={{ color: "var(--ds-primary)" }}>
             {formatBdt(activePrice)}
           </p>
@@ -527,7 +533,7 @@ export function StoreProductDetail({
           className="flex-1 rounded-xl px-4 py-2.5 text-xs font-bold text-white disabled:opacity-40"
           style={{ backgroundColor: "var(--ds-btn)", color: "var(--ds-btn-text)" }}
         >
-          {product.in_stock ? "অর্ডার করুন (COD)" : "স্টক শেষ"}
+          {product.in_stock ? tx("Order Now (COD)") : tx("Out of Stock")}
         </button>
       </div>
 
@@ -541,7 +547,7 @@ export function StoreProductDetail({
             type="button"
             onClick={() => setZoomOpen(false)}
             className="absolute right-4 top-4 rounded-full bg-white/15 p-2 text-white hover:bg-white/25"
-            aria-label="বন্ধ করুন"
+            aria-label={tx("Close")}
           >
             <MaterialIcon name="close" className="text-[22px]" />
           </button>
