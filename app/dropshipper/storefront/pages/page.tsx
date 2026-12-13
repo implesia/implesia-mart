@@ -47,7 +47,7 @@ export default function StorefrontPagesManagerPage() {
         setDraft(d);
         setInquiries(inq);
       } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : "Failed to load pages.");
+        if (active) setError(err instanceof Error ? err.message : tx("Failed to load pages."));
       } finally {
         if (active) setLoading(false);
       }
@@ -56,7 +56,7 @@ export default function StorefrontPagesManagerPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [tx]);
 
   async function handleTogglePage(pageKey: string, enabled: boolean) {
     if (!draft) return;
@@ -78,7 +78,7 @@ export default function StorefrontPagesManagerPage() {
       setDraft(updated);
       setNotice(tx("Page visibility updated in draft."));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update page.");
+      setError(err instanceof Error ? err.message : tx("Failed to update page."));
     } finally {
       setBusy(false);
     }
@@ -101,7 +101,7 @@ export default function StorefrontPagesManagerPage() {
       setNewSeoDesc("");
       setNotice(tx("Custom page created in draft!"));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not create custom page.");
+      setError(err instanceof Error ? err.message : tx("Could not create custom page."));
     } finally {
       setBusy(false);
     }
@@ -116,7 +116,7 @@ export default function StorefrontPagesManagerPage() {
       setDraft(updated);
       setNotice(tx("Custom page deleted."));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not delete page.");
+      setError(err instanceof Error ? err.message : tx("Could not delete page."));
     } finally {
       setBusy(false);
     }
@@ -130,7 +130,7 @@ export default function StorefrontPagesManagerPage() {
       await publishBuilderDraft("Published from Store Pages");
       setNotice(tx("Theme published. Your draft page visibility is now live."));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not publish the theme.");
+      setError(err instanceof Error ? err.message : tx("Could not publish the theme."));
     } finally {
       setBusy(false);
     }

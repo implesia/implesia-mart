@@ -32,7 +32,7 @@ import {
 type LeftMode = "sections" | "theme" | "templates" | "versions";
 
 export default function StorefrontCustomizeEditorPage() {
-  const { tx } = useI18n();
+  const { locale, tx } = useI18n();
   const { storeSlug, storePublished } = useDropshipperPortal();
   const iframeRef = useRef<HTMLIFrameElement | null>(null);
 
@@ -545,7 +545,7 @@ export default function StorefrontCustomizeEditorPage() {
                         className="flex min-w-0 flex-1 items-center gap-2 text-left"
                       >
                         <span className="truncate font-bold text-slate-800">
-                          {spec?.label_bn ?? sec.type}
+                          {(locale === "bn" ? spec?.label_bn : spec?.label_en) ?? sec.type}
                         </span>
                         <span className="text-[10px] text-slate-400">{sec.variant}</span>
                       </button>
@@ -555,7 +555,7 @@ export default function StorefrontCustomizeEditorPage() {
                           onClick={() => moveSection(idx, -1)}
                           disabled={idx === 0}
                           className="rounded p-1 text-slate-500 hover:bg-slate-200 disabled:opacity-30"
-                          aria-label="Move up"
+                          aria-label={tx("Move up")}
                         >
                           <MaterialIcon name="arrow_upward" className="text-[14px]" />
                         </button>
@@ -564,7 +564,7 @@ export default function StorefrontCustomizeEditorPage() {
                           onClick={() => moveSection(idx, 1)}
                           disabled={idx === currentPage.sections.length - 1}
                           className="rounded p-1 text-slate-500 hover:bg-slate-200 disabled:opacity-30"
-                          aria-label="Move down"
+                          aria-label={tx("Move down")}
                         >
                           <MaterialIcon name="arrow_downward" className="text-[14px]" />
                         </button>
@@ -572,7 +572,7 @@ export default function StorefrontCustomizeEditorPage() {
                           type="button"
                           onClick={() => toggleSection(sec.id)}
                           className="rounded p-1 text-slate-500 hover:bg-slate-200"
-                          aria-label="Toggle visibility"
+                          aria-label={tx("Toggle visibility")}
                         >
                           <MaterialIcon
                             name={sec.enabled ? "visibility" : "visibility_off"}
@@ -583,7 +583,7 @@ export default function StorefrontCustomizeEditorPage() {
                           type="button"
                           onClick={() => duplicateSection(sec)}
                           className="rounded p-1 text-slate-500 hover:bg-slate-200"
-                          aria-label="Duplicate"
+                          aria-label={tx("Duplicate")}
                         >
                           <MaterialIcon name="content_copy" className="text-[14px]" />
                         </button>
@@ -591,7 +591,7 @@ export default function StorefrontCustomizeEditorPage() {
                           type="button"
                           onClick={() => removeSection(sec.id)}
                           className="rounded p-1 text-rose-500 hover:bg-rose-50"
-                          aria-label="Remove"
+                          aria-label={tx("Remove")}
                         >
                           <MaterialIcon name="delete" className="text-[14px]" />
                         </button>
@@ -621,7 +621,7 @@ export default function StorefrontCustomizeEditorPage() {
                         onClick={() => addSection(spec.type)}
                         className="rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-left text-[11px] font-semibold text-slate-800 hover:border-[#0b5e56]"
                       >
-                        {spec.label_bn}
+                        {locale === "bn" ? spec.label_bn : spec.label_en}
                       </button>
                     ))}
                 </div>
@@ -632,7 +632,10 @@ export default function StorefrontCustomizeEditorPage() {
                 <div className="space-y-3 rounded-xl border border-[#0b5e56]/30 bg-slate-50/70 p-3">
                   <div className="flex items-center justify-between">
                     <p className="text-xs font-extrabold text-slate-900">
-                      {SECTION_REGISTRY[selectedSection.type]?.label_bn ?? selectedSection.type}
+                      {(locale === "bn"
+                        ? SECTION_REGISTRY[selectedSection.type]?.label_bn
+                        : SECTION_REGISTRY[selectedSection.type]?.label_en) ??
+                        selectedSection.type}
                     </p>
                     <select
                       value={selectedSection.variant}
@@ -853,7 +856,7 @@ export default function StorefrontCustomizeEditorPage() {
                   >
                     <div className="flex items-center justify-between gap-2">
                       <p className="font-bold text-slate-900">
-                        {tpl.name_bn} ({tpl.name_en})
+                        {locale === "bn" ? tpl.name_bn : tpl.name_en}
                       </p>
                       {isCurrent ? (
                         <span className="rounded-full bg-[#0b5e56] px-2 py-0.5 text-[10px] font-bold text-white">
@@ -865,7 +868,9 @@ export default function StorefrontCustomizeEditorPage() {
                         </span>
                       ) : null}
                     </div>
-                    <p className="mt-1 text-[11px] text-slate-500">{tpl.description_bn}</p>
+                    {locale === "bn" && tpl.description_bn ? (
+                      <p className="mt-1 text-[11px] text-slate-500">{tpl.description_bn}</p>
+                    ) : null}
                     <div className="mt-2 flex items-center gap-2">
                       {tpl.locked ? (
                         <button
