@@ -47,6 +47,11 @@ import {
 } from "@/lib/mart-api/orders";
 import { MartApiError } from "@/lib/mart-api/products";
 import { ORDER_STATUSES, formatTaka, type OrderStatus } from "@/lib/mart-mock/store";
+import {
+  ADMIN_ORDER_REALTIME_EVENTS,
+  isAdminOrderSyncEvent,
+} from "@/lib/realtime/order-sync";
+import { useDebouncedRealtimeRefresh } from "@/lib/realtime/use-realtime";
 import { cn } from "@/lib/utils";
 import { formatWeight } from "@/lib/weight";
 import { useAdminPermissions } from "@/app/admin/_hooks/use-admin-permissions";
@@ -150,6 +155,18 @@ export function OrdersList() {
   const canDelete = useIsSuperadmin();
   const confirmAction = useConfirmDelete();
   const { unreadIds } = useOrderAlerts();
+
+  useDebouncedRealtimeRefresh(
+    "admin",
+    ADMIN_ORDER_REALTIME_EVENTS,
+    () => {
+      setReload((n) => n + 1);
+    },
+    {
+      delayMs: 350,
+      filter: isAdminOrderSyncEvent,
+    },
+  );
 
   const activeFilterCount = [
     origin,

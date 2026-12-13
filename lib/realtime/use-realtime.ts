@@ -3,6 +3,9 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 
 import {
+  createDebouncedRefresh,
+} from "@/lib/realtime/order-sync";
+import {
   getRealtimeClient,
   type RealtimeConnectionState,
   type RealtimeEnvelope,
@@ -93,4 +96,51 @@ export function useRealtimeEvent(
       release();
     };
   }, [scope, eventType, enabled]);
+}
+
+export function useDebouncedRealtimeRefresh(
+  scope: RealtimeScope,
+  eventTypes: readonly string[],
+  onRefresh: () => void,
+  options?: {
+    enabled?: boolean;
+    delayMs?: number;
+    filter?: (envelope: RealtimeEnvelope) => boolean;
+  },
+): void {
+  const enabled = options?.enabled ?? true;
+  const delayMs = options?.delayMs ?? 250;
+  const onRefreshRef = useRef(onRefresh);
+  const filterRef = useRef(options?.filter);
+  const eventTypesKey = eventTypes.join(",");
+
+  useEffect(() => {
+    onRefreshRef.current = onRefresh;
+  }, [onRefresh]);
+
+  useEffect(() => {
+    filterRef.current = options?.filter;
+  }, [options?.filter]);
+
+  useEffect(() => {
+    if (!enabled) return;
+    const types = eventTypesKey ? eventTypesKey.split(",") : [];
+    if (types.length === 0) return;
+    const client = getRealtimeClient(scope);
+    const debounced = createDebouncedRefresh(() => {
+      onRefreshRef.current();
+    }, delayMs);
+    const unsubs = types.map((eventType) =>
+      client.on(eventType, (envelope) => {
+        if (filterRef.current && !filterRef.current(envelope)) return;
+        debounced.trigger();
+      }),
+    );
+    const release = client.acquire();
+    return () => {
+      debounced.cancel();
+      for (const unsub of unsubs) unsub();
+      release();
+    };
+  }, [scope, eventTypesKey, enabled, delayMs]);
 }

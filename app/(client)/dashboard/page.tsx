@@ -13,6 +13,8 @@ import {
   type CustomerNotificationItem,
   type CustomerOrderSummary,
 } from "@/lib/mart-api/customer";
+import { CUSTOMER_ORDER_REALTIME_EVENTS } from "@/lib/realtime/order-sync";
+import { useDebouncedRealtimeRefresh } from "@/lib/realtime/use-realtime";
 import { cn } from "@/lib/utils";
 
 import {
@@ -42,9 +44,11 @@ export default function DashboardOverviewPage() {
   const [error, setError] = useState<string | null>(null);
   const [verifyBusy, setVerifyBusy] = useState(false);
   const [verifyNotice, setVerifyNotice] = useState<string | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    const silent = refreshTick > 0;
 
     async function loadData() {
       try {
@@ -62,11 +66,14 @@ export default function DashboardOverviewPage() {
         setStats(statsData);
         setRecentOrders(ordersPage.items);
         setNotifications(notifData.items);
+        setError(null);
       } catch (e) {
         if (cancelled) return;
-        setError(e instanceof Error ? e.message : "তথ্য লোড করা যায়নি");
+        if (!silent) {
+          setError(e instanceof Error ? e.message : "তথ্য লোড করা যায়নি");
+        }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled && !silent) setLoading(false);
       }
     }
 
@@ -74,7 +81,19 @@ export default function DashboardOverviewPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [refreshTick]);
+
+  useDebouncedRealtimeRefresh(
+    "customer",
+    CUSTOMER_ORDER_REALTIME_EVENTS,
+    () => {
+      setRefreshTick((n) => n + 1);
+    },
+    {
+      enabled: Boolean(customer),
+      delayMs: 250,
+    },
+  );
 
   const totalOrdersCount = stats?.totalOrders ?? 0;
   const activeOrdersCount = stats?.activeOrders ?? 0;
