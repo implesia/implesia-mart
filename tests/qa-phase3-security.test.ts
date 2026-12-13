@@ -45,7 +45,13 @@ test("A-08: buildCustomerRegisterPayload and buildDropshipperApplyPayload includ
     path.join(process.cwd(), "app/(client)/register/page.tsx"),
     "utf8",
   );
-  assert.match(regPageSrc, /<StoreTurnstile/);
+  assert.match(regPageSrc, /readTurnstileSiteKey/);
+
+  const regFormSrc = fs.readFileSync(
+    path.join(process.cwd(), "app/(client)/register/_components/register-form.tsx"),
+    "utf8",
+  );
+  assert.match(regFormSrc, /<StoreTurnstile/);
 
   const applyPageSrc = fs.readFileSync(
     path.join(process.cwd(), "app/dropshipper/apply/page.tsx"),
