@@ -125,7 +125,7 @@ export default function DropshipperSupportChatPage() {
           <div>
             <h1 className="text-sm font-bold text-slate-900">{tx("Dropshipper Partner Support")}</h1>
             <p className="text-[11px] text-slate-500">
-              {tx("Dedicated channel (`dropshipper_support`) · Direct line to Implesia Mart ops team")}
+              {tx("Direct line to the Implesia Mart team")}
             </p>
           </div>
         </div>
