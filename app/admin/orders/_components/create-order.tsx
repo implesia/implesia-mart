@@ -461,7 +461,7 @@ export function CreateOrder() {
 
             {/* Payment & Fulfillment Status Section */}
             <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)] sm:p-5">
-              <h2 className="text-sm font-semibold text-slate-900">{tx("Payment &amp; Sale Status")}</h2>
+              <h2 className="text-sm font-semibold text-slate-900">{tx("Payment & Sale Status")}</h2>
 
               {/* Sale Status Toggle: Walk-in Delivered vs Pending Delivery */}
               <div className="mt-3 grid gap-2.5 sm:grid-cols-2" role="radiogroup" aria-label={tx("Sale status")}>
@@ -484,7 +484,7 @@ export function CreateOrder() {
                     </span>
                   </span>
                   <span className="mt-1 block text-[11px] leading-relaxed text-slate-600">
-                    {tx("Syncs immediately into Sales, Profit, Stock &amp; Dashboard reports on the selected order date.")}
+                    {tx("Syncs immediately into Sales, Profit, Stock & Dashboard reports on the selected order date.")}
                   </span>
                 </button>
                 <button

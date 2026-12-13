@@ -343,7 +343,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
                 }
                 className="inline-flex h-9 items-center justify-center gap-1.5 rounded-lg border border-rose-200 bg-rose-50/70 px-3.5 text-sm font-semibold text-rose-700 transition hover:bg-rose-100"
               >
-                <MaterialIcon name="delete_outline" className="text-[17px]" />
+                <MaterialIcon name="delete" className="text-[17px]" />
                 {tx("Delete")}
               </button>
             ) : null}
@@ -599,7 +599,7 @@ export function OrderDetail({ orderId }: { orderId: string }) {
                   </div>
                   {(order.dropshipPlatformFee ?? 0) > 0 ? (
                     <div className="flex justify-between text-indigo-800">
-                      <span>{tx("Platform &amp; Packaging Fee")}</span>
+                      <span>{tx("Platform & Packaging Fee")}</span>
                       <span className="font-semibold tabular-nums">
                         {formatTaka(order.dropshipPlatformFee ?? 0)}
                       </span>

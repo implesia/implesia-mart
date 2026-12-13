@@ -376,7 +376,7 @@ function WorkspaceContent({ initialChannelGroup }: { initialChannelGroup?: Chann
           description={tx("Live customer, seller, and dropshipper messaging inbox.")}
         />
         <AdminNotice tone="warning">
-          {tx("You do not have permission to access Communication Management. Ask a Superadmin to grant access under Roles &amp; Permissions.")}
+          {tx("You do not have permission to access Communication Management. Ask a Superadmin to grant access under Roles & Permissions.")}
         </AdminNotice>
       </div>
     );

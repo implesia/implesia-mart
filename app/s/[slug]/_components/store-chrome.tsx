@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { StoreLink as Link } from "@/lib/dropshipper-storefront/preview-context";
 import { usePathname } from "next/navigation";
 import {
   Mail,
@@ -16,6 +16,7 @@ import {
   resolveStoreNavHref,
   safeExternalSocialUrl,
 } from "@/lib/dropshipper-storefront/funnel";
+import { isStoreLandingFunnelPath } from "@/lib/dropshipper-storefront/preview-links";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 
 import { useStoreCart } from "./store-cart-context";
@@ -38,7 +39,7 @@ export function StoreHeader() {
   const { store, itemCount, openDrawer } = useStoreCart();
 
   // Single-Product Landing Funnel renders its own distraction-free branded header
-  if (pathname?.includes(`/s/${store.slug}/lp/`)) {
+  if (isStoreLandingFunnelPath(pathname, store.slug)) {
     return null;
   }
 
@@ -192,7 +193,7 @@ export function StoreFooter() {
   const ytHref = safeExternalUrl(brand.youtube_url);
   const showSocial = footerCfg?.show_social !== false;
   const hidePoweredBy = isStoreFeatureAllowed(store, "hide_powered_by");
-  const isFunnel = Boolean(pathname?.includes(`/s/${store.slug}/lp/`));
+  const isFunnel = isStoreLandingFunnelPath(pathname, store.slug);
 
   const year = new Date().getFullYear();
   const copyrightLine = footerCfg?.copyright_text?.trim()

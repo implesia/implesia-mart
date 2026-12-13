@@ -618,7 +618,7 @@ export function FooterEditor() {
                   : "text-white/80 hover:text-white",
               )}
             >
-              <MaterialIcon name="smartphone" className="text-[16px]" />
+              <MaterialIcon name="mobile" className="text-[16px]" />
               {tx("Mobile")}
             </button>
           </div>

@@ -27,9 +27,13 @@ const materialSymbols = localFont({
   src: "./fonts/material-symbols-outlined.woff2",
   variable: "--font-material-symbols",
   display: "block",
-  weight: "400",
+  // Variable font (wght 100–700, plus FILL / GRAD / opsz). A single weight
+  // makes some browsers skip the face and paint the ligature on sans-serif.
+  weight: "100 700",
+  style: "normal",
   adjustFontFallback: false,
   preload: true,
+  fallback: ["Material Symbols Guard"],
 });
 
 export async function generateMetadata(): Promise<Metadata> {

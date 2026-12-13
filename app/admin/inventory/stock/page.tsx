@@ -210,7 +210,7 @@ export default function StockHistoryPage() {
           <p className="mt-2 text-2xl font-bold tabular-nums text-rose-700">
             {rows ? `−${flowSummary.stockOut.toLocaleString("en-US")}` : "—"}
           </p>
-          <p className="mt-0.5 text-xs text-slate-400">{tx("Sales &amp; negative adj")}</p>
+          <p className="mt-0.5 text-xs text-slate-400">{tx("Sales & negative adj")}</p>
         </div>
         <div className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-[0_1px_3px_rgba(0,0,0,0.02)]">
           <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-500">{tx("Net Change (Page)")}</p>

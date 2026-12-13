@@ -159,7 +159,7 @@ export function ProfitLossReportView() {
                   <p className="mt-0.5 text-xs text-amber-900">
                     <strong>{formatReportCount(report.unknownCostLines)}</strong> {tx("order lines (")}
                     <strong>{formatReportCount(report.unknownCostUnits)}</strong> {tx("units,")}{" "}
-                    <strong>{formatReportMoney(report.unknownCostRevenue)}</strong> {tx("revenue) had no recorded unit cost at sale time. COGS &amp; Net Profit are calculated strictly from known-cost lines without guessing.")}
+                    <strong>{formatReportMoney(report.unknownCostRevenue)}</strong> {tx("revenue) had no recorded unit cost at sale time. COGS & Net Profit are calculated strictly from known-cost lines without guessing.")}
                   </p>
                 </div>
               </div>
@@ -300,7 +300,7 @@ export function ProfitLossReportView() {
                           ) : null}
                         </div>
                         <p className="mt-0.5 text-xs font-normal opacity-80">
-                          {tx("Bottom-line realized profit after COGS &amp; discounts")}
+                          {tx("Bottom-line realized profit after COGS & discounts")}
                         </p>
                       </td>
                       <td className="px-5 py-4 text-right text-lg tabular-nums">
@@ -371,7 +371,7 @@ export function ProfitLossReportView() {
                     href={query.hrefFor("/admin/reports/sales")}
                     className="flex items-center justify-between rounded-xl border border-slate-200 px-3.5 py-2.5 text-xs font-semibold text-slate-800 transition hover:bg-slate-50"
                   >
-                    <span>{tx("Channel &amp; payment breakdown")}</span>
+                    <span>{tx("Channel & payment breakdown")}</span>
                     <MaterialIcon name="arrow_forward" className="text-[16px] text-slate-400" />
                   </Link>
                   <Link

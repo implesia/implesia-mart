@@ -84,7 +84,7 @@ export const contactCopy = {
         href: DEFAULT_SITE_CONTACT.mailtoHref,
       },
       {
-        icon: "location_on",
+        icon: "place",
         title: "সার্ভিস এরিয়া",
         value: "সারাদেশে ৬৪ জেলা",
         href: "/shipping-returns",

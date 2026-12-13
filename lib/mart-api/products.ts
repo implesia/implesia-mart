@@ -1,4 +1,5 @@
 import { readAdminBadgeRef, type AdminBadgeRef } from "@/lib/mart-api/badge-rules";
+import { parseApiErrorBody } from "@/lib/mart-api/parse-api-error";
 import {
   parseBulkDeleteResult,
   type ProductBulkDeleteResult,
@@ -22,10 +23,6 @@ import {
 
 export const MART_API_URL =
   process.env.NEXT_PUBLIC_MART_API_URL ?? "http://127.0.0.1:8001";
-
-type ApiErrorBody = {
-  error?: { message?: string; details?: unknown };
-};
 
 /** One problem from the product create API: `{field, message, fix}`, field = form field key. */
 export type ApiFieldError = { field: string; message: string; fix: string };
@@ -136,8 +133,8 @@ export async function publicFetch(path: string, init?: RequestInit) {
 
 export async function readError(response: Response, fallback: string) {
   try {
-    const body = (await response.json()) as ApiErrorBody;
-    if (body.error?.message) return body.error.message;
+    const parsed = parseApiErrorBody(await response.json(), "");
+    if (parsed.message) return parsed.message;
   } catch {
     /* The body is not the API error envelope. */
   }
@@ -463,9 +460,9 @@ export async function loginMart(email: string, password: string) {
     let code: string | null = null;
     let message = "Sign in failed.";
     try {
-      const body = (await response.json()) as { error?: { message?: string; code?: string } };
-      message = body.error?.message || message;
-      code = body.error?.code ?? null;
+      const parsed = parseApiErrorBody(await response.json(), "");
+      message = parsed.message || message;
+      code = parsed.code;
     } catch {
       message = await readError(response, message);
     }

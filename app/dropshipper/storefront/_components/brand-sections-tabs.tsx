@@ -59,7 +59,7 @@ export function BrandHeroTab({
       {/* Brand Identity */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
         <div>
-          <h2 className="text-sm font-bold text-slate-900">{tx("Brand Identity &amp; Store URL")}</h2>
+          <h2 className="text-sm font-bold text-slate-900">{tx("Brand Identity & Store URL")}</h2>
           <p className="text-xs text-slate-500">
             {tx("Configure your public storefront URL, announcement bar, logo, and social links.")}
           </p>

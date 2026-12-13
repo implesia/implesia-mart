@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { StoreLink as Link } from "@/lib/dropshipper-storefront/preview-context";
 import { useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";

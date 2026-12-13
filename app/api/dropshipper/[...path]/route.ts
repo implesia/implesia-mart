@@ -107,3 +107,10 @@ export async function DELETE(
 ) {
   return handle(request, context);
 }
+
+export async function PUT(
+  request: Request,
+  context: { params: Promise<{ path?: string[] }> },
+) {
+  return handle(request, context);
+}

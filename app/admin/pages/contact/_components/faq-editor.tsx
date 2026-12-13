@@ -181,7 +181,7 @@ function FaqPreview({ faq }: { faq: ContactFaq }) {
             >
               <p className="flex items-start gap-2 text-sm font-medium text-neutral-950">
                 <MaterialIcon
-                  name="help_outline"
+                  name="help"
                   className="mt-0.5 shrink-0 text-[18px] text-primary"
                 />
                 <span>

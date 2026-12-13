@@ -4,6 +4,7 @@
  */
 
 import { mediaUrl } from "@/lib/mart-api/media-url";
+import { parseApiErrorBody } from "@/lib/mart-api/parse-api-error";
 
 export type DropshipperStatus = "pending" | "approved" | "rejected" | "suspended";
 export type DropshipperTier = "new" | "trusted" | "pro";
@@ -413,18 +414,16 @@ async function bffJson<T>(path: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     let message = "Request failed";
     let code: string | undefined;
+    let details: unknown;
     try {
-      const body = (await response.json()) as {
-        detail?: string;
-        message?: string;
-        error?: { message?: string; code?: string };
-      };
-      message = body.error?.message || body.detail || body.message || message;
-      code = typeof body.error?.code === "string" ? body.error.code : undefined;
+      const parsed = parseApiErrorBody(await response.json(), message);
+      message = parsed.message;
+      code = parsed.code ?? undefined;
+      details = parsed.details;
     } catch {
       /* non-JSON body */
     }
-    throw new DropshipperApiError(message, response.status, code);
+    throw new DropshipperApiError(message, response.status, code, details);
   }
   return (await response.json()) as T;
 }

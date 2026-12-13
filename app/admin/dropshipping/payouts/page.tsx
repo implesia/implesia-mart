@@ -355,7 +355,7 @@ export default function AdminDropshippingPayoutsPage() {
                 </th>
                 <th className="px-3 py-2.5">{tx("Dropshipper Shop")}</th>
                 <th className="px-3 py-2.5 text-right">{tx("Amount")}</th>
-                <th className="px-3 py-2.5">{tx("Method &amp; Account")}</th>
+                <th className="px-3 py-2.5">{tx("Method & Account")}</th>
                 <th className="px-3 py-2.5">{tx("Requested")}</th>
                 <th className="px-3 py-2.5">{tx("Status / TrxID")}</th>
                 <th className="px-3 py-2.5 text-right">{tx("Actions")}</th>

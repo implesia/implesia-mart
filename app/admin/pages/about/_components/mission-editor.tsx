@@ -40,7 +40,7 @@ const ICONS: { name: string; label: string }[] = [
   { name: "assignment_return", label: "Returns" },
   { name: "verified", label: "Verified" },
   { name: "category", label: "Category" },
-  { name: "location_on", label: "Location" },
+  { name: "place", label: "Location" },
   { name: "design_services", label: "Design" },
   { name: "back_hand", label: "Handmade" },
   { name: "checkroom", label: "Dresses" },

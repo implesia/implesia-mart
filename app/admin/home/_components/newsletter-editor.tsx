@@ -39,7 +39,7 @@ const ICONS: { name: string; label: string }[] = [
   { name: "local_shipping", label: "Delivery" },
   { name: "assignment_return", label: "Returns" },
   { name: "verified", label: "Verified" },
-  { name: "local_offer", label: "Offer" },
+  { name: "sell", label: "Offer" },
   { name: "campaign", label: "Campaign" },
   { name: "shield", label: "Shield" },
   { name: "support_agent", label: "Support" },
@@ -406,7 +406,7 @@ export function HomeNewsletter() {
             {perks.length === 0 ? (
               <div className="px-4 py-10 text-center">
                 <span className="mx-auto grid size-10 place-items-center rounded-xl bg-neutral-100 text-neutral-400">
-                  <MaterialIcon name="local_offer" className="text-[20px]" />
+                  <MaterialIcon name="sell" className="text-[20px]" />
                 </span>
                 <p className="mt-2.5 text-sm font-semibold text-neutral-950">{tx("No perks yet")}</p>
                 <p className="mx-auto mt-1 max-w-sm text-xs text-neutral-500">

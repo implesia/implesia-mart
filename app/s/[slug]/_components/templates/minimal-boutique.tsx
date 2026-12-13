@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { StoreLink as Link, useStoreHref } from "@/lib/dropshipper-storefront/preview-context";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, ShoppingBag, Star } from "lucide-react";
 
@@ -22,6 +22,7 @@ import {
 
 export function MinimalBoutiqueTemplate({ store, products, reviews = [] }: StoreTemplateProps) {
   const router = useRouter();
+  const storeHref = useStoreHref();
   const { addItem } = useStoreCart();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
@@ -40,7 +41,7 @@ export function MinimalBoutiqueTemplate({ store, products, reviews = [] }: Store
   function handleAddToBag(product: PublicStoreProduct) {
     if (!product.in_stock) return;
     if (product.has_variants && product.variants.length > 0) {
-      router.push(`/s/${store.slug}/products/${product.slug}`);
+      router.push(storeHref(`/s/${store.slug}/products/${product.slug}`));
       return;
     }
     addItem({

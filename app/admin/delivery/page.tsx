@@ -328,7 +328,7 @@ export default function AdminDeliveryPage() {
         <div className="sticky top-0 z-10 flex flex-col gap-3 border-b border-neutral-100 bg-white/90 px-4 py-4 backdrop-blur sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <div className="min-w-0">
             <h2 className="text-base font-semibold text-neutral-950">
-              {tx("Delivery zones &amp; weight pricing")}
+              {tx("Delivery zones & weight pricing")}
             </h2>
             <p className="mt-0.5 text-[13px] text-neutral-500">
               {tx("Base rates cover up to the included base weight. Extra weight slabs apply automatically at checkout.")}
@@ -423,7 +423,7 @@ export default function AdminDeliveryPage() {
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-sm font-semibold text-neutral-950">
-                      {tx("Dhaka Suburban Districts &amp; Places")}
+                      {tx("Dhaka Suburban Districts & Places")}
                     </h3>
                     <span className="rounded-full bg-neutral-200/70 px-2 py-0.5 text-[11px] font-semibold tabular-nums text-neutral-700">
                       {suburbanPlaces.length} {suburbanPlaces.length === 1 ? "place" : "places"}

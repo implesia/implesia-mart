@@ -11,6 +11,7 @@ import {
   getBuilderDraft,
   listPartnerStoreInquiries,
   markPartnerStoreInquiryRead,
+  publishBuilderDraft,
   saveBuilderDraft,
   type BuilderVersionDetail,
   type StorefrontContactInquiryItem,
@@ -121,6 +122,20 @@ export default function StorefrontPagesManagerPage() {
     }
   }
 
+  async function handlePublishTheme() {
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      await publishBuilderDraft("Published from Store Pages");
+      setNotice(tx("Theme published. Your draft page visibility is now live."));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Could not publish the theme.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function handleMarkRead(id: string) {
     try {
       const updated = await markPartnerStoreInquiryRead(id);
@@ -141,13 +156,31 @@ export default function StorefrontPagesManagerPage() {
             {tx("Enable or disable built-in pages (About, Contact, FAQ, Policies) or create Business-plan custom pages.")}
           </p>
         </div>
-        <Link
-          href="/dropshipper/storefront/customize"
-          className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b5e56] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#094c45]"
-        >
-          <MaterialIcon name="palette" className="text-[15px]" />
-          {tx("Edit Sections in Customize")}
-        </Link>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            disabled={busy || loading || !draft}
+            onClick={() => void handlePublishTheme()}
+            className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800 disabled:opacity-50"
+          >
+            <MaterialIcon name="publish" className="text-[15px]" />
+            {busy ? tx("Publishing theme...") : tx("Publish Theme")}
+          </button>
+          <Link
+            href="/dropshipper/storefront/customize"
+            className="inline-flex items-center gap-1.5 rounded-xl bg-[#0b5e56] px-3.5 py-2 text-xs font-bold text-white hover:bg-[#094c45]"
+          >
+            <MaterialIcon name="palette" className="text-[15px]" />
+            {tx("Edit Sections in Customize")}
+          </Link>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-950">
+        <p className="font-bold">{tx("Draft")}</p>
+        <p className="mt-0.5">
+          {tx("Page visibility is saved in your draft. Publish the theme to make these pages live. Pages are not published one by one.")}
+        </p>
       </div>
 
       {error ? (

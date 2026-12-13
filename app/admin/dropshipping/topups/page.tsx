@@ -201,7 +201,7 @@ export default function AdminDropshippingTopupsPage() {
                 </th>
                 <th className="px-3 py-2.5">{tx("Dropshipper Shop")}</th>
                 <th className="px-3 py-2.5 text-right">{tx("Amount")}</th>
-                <th className="px-3 py-2.5">{tx("Method &amp; Sender")}</th>
+                <th className="px-3 py-2.5">{tx("Method & Sender")}</th>
                 <th className="px-3 py-2.5">{tx("Transaction ID")}</th>
                 <th className="px-3 py-2.5">{tx("Submitted")}</th>
                 <th className="px-3 py-2.5">{tx("Status")}</th>

@@ -7,6 +7,11 @@ import { Check, ChevronDown, Minus, Sparkles } from "lucide-react";
 import { useI18n } from "@/lib/i18n/provider";
 import { buildDropshippingCopy } from "@/lib/dropshipper-storefront/dropshipping-copy";
 import {
+  BUSINESS_WHITE_LABEL_COPY,
+  LAUNCH_FEATURES_HEADING,
+  planHighlightBadge,
+} from "@/lib/dropshipper/plan-labels";
+import {
   DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS,
   type DropshipperPlan,
   type PublicDropshippingSettings,
@@ -50,7 +55,7 @@ export function DropshippingPricingSection({
             </span>
             <h2 className="mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
               {launchFreeMode
-                ? tx("All Pro Features Unlocked Free During Launch!")
+                ? tx(LAUNCH_FEATURES_HEADING)
                 : tx("Start Free Forever. Upgrade Only As You Scale.")}
             </h2>
             <p className="mt-2 text-sm text-slate-600">{copy.pricingSubtitle}</p>
@@ -123,7 +128,7 @@ export function DropshippingPricingSection({
                 }`}
               >
                 {sortedPlans.map((plan) => {
-                  const badgeText = plan.highlight_badge || (plan.slug === "growth" ? tx("Most Popular") : null);
+                  const badgeText = planHighlightBadge(plan);
                   const isPopular = Boolean(badgeText) || plan.slug === "growth";
                   const rawPrice = cycle === "yearly" ? plan.yearly_price : plan.monthly_price;
                   const isTbd =
@@ -146,7 +151,7 @@ export function DropshippingPricingSection({
                     >
                       {badgeText ? (
                         <span className="absolute -top-3 right-5 rounded-full bg-[#0b5e56] px-3 py-0.5 text-[11px] font-bold text-white shadow-xs">
-                          {badgeText}
+                          {badgeText ? tx(badgeText) : null}
                         </span>
                       ) : null}
 
@@ -259,6 +264,12 @@ export function DropshippingPricingSection({
                             {tx("Remove Powered-By Branding")}
                           </span>
                         </li>
+                        {plan.slug === "business" ? (
+                          <li className="flex items-center gap-2">
+                            <Check className="h-4 w-4 shrink-0 text-[#0b5e56]" />
+                            <span>{tx(BUSINESS_WHITE_LABEL_COPY)}</span>
+                          </li>
+                        ) : null}
                       </ul>
 
                       <Link
@@ -341,8 +352,6 @@ export function DropshippingPricingSection({
                           [tx("Meta CAPI & Google Tag Manager"), "allow_capi_and_gtm"],
                           [tx("Ad-Spend & True Net Profit Analytics"), "allow_ad_profit_analytics"],
                           [tx("Custom Domain Support"), "allow_custom_domain"],
-                          [tx("Own Courier API Integration"), "allow_own_courier_api"],
-                          [tx("Priority Support"), "allow_priority_support"],
                           [tx("Hide Powered-By Badge"), "hide_powered_by"],
                         ] as const
                       ).map(([label, key]) => (

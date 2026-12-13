@@ -294,7 +294,7 @@ export default function AdminReviewsOverviewPage() {
                       <th className="w-11 px-2 py-3 text-center">#</th>
                       <th className="px-4 py-3">{tx("Product")}</th>
                       <th className="px-4 py-3">{tx("Customer")}</th>
-                      <th className="px-4 py-3">{tx("Rating &amp; Review")}</th>
+                      <th className="px-4 py-3">{tx("Rating & Review")}</th>
                       <th className="px-4 py-3">{tx("Status")}</th>
                       <th className="px-4 py-3">{tx("Date")}</th>
                       {canWrite ? <th className="px-4 py-3 text-right">{tx("Actions")}</th> : null}

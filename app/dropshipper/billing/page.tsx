@@ -19,6 +19,12 @@ import {
   type PartnerHistoryResponse,
   type PlanPaymentRequest,
 } from "@/lib/mart-api/dropshipper-hybrid";
+import {
+  BUSINESS_WHITE_LABEL_COPY,
+  LAUNCH_OFFER_ACTIVE,
+  LAUNCH_OFFER_ENDING,
+  planHighlightBadge,
+} from "@/lib/dropshipper/plan-labels";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
@@ -173,7 +179,7 @@ export default function DropshipperBillingPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            {tx("Subscription &amp; Plans")}
+            {tx("Subscription & Plans")}
           </h1>
           <p className="text-xs text-slate-500">
             {tx("Upgrade instantaneously from your Dropshipper Wallet or via bKash / Nagad / Bangla QR. Your Implesia dropship orders and payouts are never locked.")}
@@ -225,9 +231,7 @@ export default function DropshipperBillingPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-sm font-extrabold text-emerald-900">
-                {effective.launch_free_mode
-                  ? tx("Launch Offer Active — All Pro Features Free!")
-                  : tx("Launch Offer Ending Soon — Pro Features Still Active")}
+                {tx(effective.launch_free_mode ? LAUNCH_OFFER_ACTIVE : LAUNCH_OFFER_ENDING)}
               </p>
               <p className="mt-1 text-emerald-800">
                 {effective.launch_free_mode
@@ -309,6 +313,7 @@ export default function DropshipperBillingPage() {
             const price = rawPrice ?? 0;
             const isFree = !isTbd && price === 0;
             const canWalletPay = !isTbd && profile.availableBalance >= price;
+            const badgeText = planHighlightBadge(plan);
             const displayName = lang === "bn" && plan.name_bn ? plan.name_bn : plan.name;
             const displayDesc =
               lang === "bn" && plan.description_bn ? plan.description_bn : plan.description;
@@ -324,9 +329,9 @@ export default function DropshipperBillingPage() {
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-base font-extrabold text-slate-900">{displayName}</h2>
                   <div className="flex items-center gap-1.5">
-                    {plan.highlight_badge ? (
+                    {badgeText ? (
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                        {plan.highlight_badge}
+                        {tx(badgeText)}
                       </span>
                     ) : null}
                     {isCurrent ? (
@@ -386,7 +391,6 @@ export default function DropshipperBillingPage() {
                       [tx("Incomplete Checkout Recovery"), plan.allow_incomplete_recovery],
                       [tx("Meta CAPI & GTM"), plan.allow_capi_and_gtm],
                       [tx("Ad-Spend & True Net Profit Analytics"), Boolean(plan.allow_ad_profit_analytics)],
-                      [tx("Priority Support"), Boolean(plan.allow_priority_support)],
                       [tx("Hide Powered-By Badge"), plan.hide_powered_by],
                     ] as const
                   ).map(([label, enabled]) => (
@@ -399,6 +403,12 @@ export default function DropshipperBillingPage() {
                       <span className={enabled ? "" : "text-slate-400"}>{label}</span>
                     </li>
                   ))}
+                  {plan.slug === "business" ? (
+                    <li className="flex items-center gap-2">
+                      <Check className="h-3.5 w-3.5 text-[#0b5e56]" />
+                      <span>{tx(BUSINESS_WHITE_LABEL_COPY)}</span>
+                    </li>
+                  ) : null}
                 </ul>
 
                 {isTbd ? (
@@ -449,7 +459,7 @@ export default function DropshipperBillingPage() {
               <tr className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold text-slate-500">
                 <th className="px-4 py-2.5">{tx("Date")}</th>
                 <th className="px-4 py-2.5">{tx("Plan")}</th>
-                <th className="px-4 py-2.5">{tx("Method &amp; TrxID")}</th>
+                <th className="px-4 py-2.5">{tx("Method & TrxID")}</th>
                 <th className="px-4 py-2.5 text-right">{tx("Amount")}</th>
                 <th className="px-4 py-2.5">{tx("Status")}</th>
               </tr>

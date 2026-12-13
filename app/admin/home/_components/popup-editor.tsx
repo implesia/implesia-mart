@@ -324,7 +324,7 @@ export function HomePopupEditor() {
           >
             <div className="mb-4">
               <h2 className="text-sm font-semibold text-neutral-950 sm:text-base">
-                {tx("Trigger &amp; display rules")}
+                {tx("Trigger & display rules")}
               </h2>
               <p className="mt-0.5 text-xs text-neutral-500">
                 {tx("Control when the popup appears after a visitor scrolls and how often it shows to the same visitor.")}

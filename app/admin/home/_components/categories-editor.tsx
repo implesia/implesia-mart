@@ -816,7 +816,7 @@ export function CategoryTiles() {
                     name={seoOpen ? "expand_less" : "expand_more"}
                     className="text-[16px]"
                   />
-                  {tx("Description &amp; SEO (optional)")}
+                  {tx("Description & SEO (optional)")}
                 </button>
                 {seoOpen ? (
                   <div className="mt-3 space-y-3">

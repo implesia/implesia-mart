@@ -242,7 +242,7 @@ export function ContactSettingsEditor() {
         <div className="mt-4 grid gap-2.5 sm:grid-cols-3">
           <div className="rounded-xl bg-white/[0.08] p-3 ring-1 ring-white/12">
             <p className="text-[10px] font-semibold tracking-wider text-white/60 uppercase">
-              {tx("Header &amp; Call CTA")}
+              {tx("Header & Call CTA")}
             </p>
             <div className="mt-2 inline-flex max-w-full items-center gap-2 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-neutral-900">
               <MaterialIcon name="call" className="text-[16px] text-primary" />
@@ -429,7 +429,7 @@ export function ContactSettingsEditor() {
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-neutral-950">{tx("Contact Us page content")}</p>
                 <p className="truncate text-xs text-neutral-500">
-                  {tx("Edit hero, inquiry form copy, map &amp; social links")}
+                  {tx("Edit hero, inquiry form copy, map & social links")}
                 </p>
               </div>
             </div>
@@ -450,7 +450,7 @@ export function ContactSettingsEditor() {
               <div className="min-w-0">
                 <p className="text-sm font-semibold text-neutral-950">{tx("Footer visibility toggles")}</p>
                 <p className="truncate text-xs text-neutral-500">
-                  {tx("Choose whether phone, email &amp; WhatsApp CTA appear")}
+                  {tx("Choose whether phone, email & WhatsApp CTA appear")}
                 </p>
               </div>
             </div>

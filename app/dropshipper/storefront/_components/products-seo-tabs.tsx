@@ -296,7 +296,7 @@ export function StoreProductsTab({
               <div>
                 <h3 className="text-sm font-bold text-slate-900">{tx("Import from Wholesale Catalog")}</h3>
                 <p className="text-xs text-slate-500">
-                  {tx("Select products and set your selling price (validated against wholesale &amp; min/max limits).")}
+                  {tx("Select products and set your selling price (validated against wholesale & min/max limits).")}
                 </p>
               </div>
               <button
@@ -621,7 +621,7 @@ export function SeoTrackingTab({
       {/* Marketing & Analytics Tracking Card */}
       <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
         <div>
-          <h2 className="text-sm font-bold text-slate-900">{tx("Marketing &amp; Analytics Tracking")}</h2>
+          <h2 className="text-sm font-bold text-slate-900">{tx("Marketing & Analytics Tracking")}</h2>
           <p className="text-xs text-slate-500">
             {tx("Enter only IDs — scripts are safely injected by the platform (raw HTML is blocked).")}
           </p>

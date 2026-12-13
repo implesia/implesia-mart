@@ -139,7 +139,7 @@ function ExternalProductFormContent() {
             {editId ? tx("Edit External Product") : tx("Add External Product")}
           </h1>
           <p className="text-xs text-slate-500">
-            {tx("Sell your own sourced inventory directly on your branded storefront &amp; 1-page landing funnels.")}
+            {tx("Sell your own sourced inventory directly on your branded storefront & 1-page landing funnels.")}
           </p>
         </div>
 
@@ -349,7 +349,7 @@ function ExternalProductFormContent() {
                 onChange={(e) => setIsActive(e.target.checked)}
                 className="h-4 w-4 accent-[#0b5e56]"
               />
-              {tx("Active &amp; visible to shoppers")}
+              {tx("Active & visible to shoppers")}
             </label>
           </div>
         </div>

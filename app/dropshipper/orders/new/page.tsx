@@ -377,7 +377,7 @@ function OfflineOrderContent() {
           {/* Product Picker */}
           <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-bold text-slate-900">{tx("1. Select Products &amp; Price")}</h2>
+              <h2 className="text-sm font-bold text-slate-900">{tx("1. Select Products & Price")}</h2>
               <div className="inline-flex rounded-lg border border-slate-200 bg-slate-50 p-0.5 text-xs font-semibold">
                 <button
                   type="button"

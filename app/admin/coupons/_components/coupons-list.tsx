@@ -319,7 +319,7 @@ export function CouponsList() {
       {/* Error Banner */}
       {state.error ? (
         <div role="alert" className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
-          <MaterialIcon name="error_outline" className="text-[18px] shrink-0" />
+          <MaterialIcon name="error" className="text-[18px] shrink-0" />
           <span>{state.error}</span>
         </div>
       ) : null}

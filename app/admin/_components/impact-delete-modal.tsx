@@ -310,7 +310,7 @@ function ImpactDeleteModalInner({
             <div className="space-y-3 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-950">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <span className="font-bold uppercase tracking-wide text-amber-900">
-                  {tx("Impact &amp; Accounting Summary")}
+                  {tx("Impact & Accounting Summary")}
                 </span>
                 <span className="rounded-full bg-white px-2.5 py-0.5 font-semibold text-slate-800 ring-1 ring-amber-200">
                   {impact.data.status} · {impact.data.origin}
@@ -384,7 +384,7 @@ function ImpactDeleteModalInner({
                 />
                 <span>
                   <span className="block font-semibold text-slate-900">
-                    {tx("Restore held stock &amp; add ledger reconciliation entry")}
+                    {tx("Restore held stock & add ledger reconciliation entry")}
                   </span>
                   <span className="block text-xs text-slate-500">
                     {tx("Recommended: adds offsetting positive stock adjustment rows so on-hand stock matches the immutable ledger 100%.")}
@@ -494,7 +494,7 @@ function ImpactDeleteModalInner({
                     />
                     <span className="text-xs">
                       <span className="block font-bold text-slate-900">
-                        {tx("Remove badge from all products &amp; delete")}
+                        {tx("Remove badge from all products & delete")}
                       </span>
                       <span className="mt-0.5 block text-slate-500">
                         {tx("Unlinks “")}{impact.data.badgeName}{tx("” from")} {impact.data.linkedProductsCount} {tx("product(s) and permanently deletes the badge.")}
@@ -509,7 +509,7 @@ function ImpactDeleteModalInner({
           <div className="space-y-4">
             <div className="space-y-2.5 rounded-xl border border-amber-200 bg-amber-50/70 p-4 text-xs text-amber-950">
               <p className="font-bold uppercase tracking-wide text-amber-900">
-                {tx("Linked Inventory &amp; Purchase History")}
+                {tx("Linked Inventory & Purchase History")}
               </p>
               <div className="grid grid-cols-3 gap-2 rounded-lg bg-white/90 p-2.5 text-center ring-1 ring-amber-200/70 tabular-nums">
                 <div>
@@ -551,7 +551,7 @@ function ImpactDeleteModalInner({
                     />
                     <span className="flex-1 text-xs">
                       <span className="block font-bold text-slate-900">
-                        {tx("Merge all purchases &amp; products into another supplier")}
+                        {tx("Merge all purchases & products into another supplier")}
                       </span>
                       <span className="mt-0.5 block text-slate-500">
                         {tx("Keeps 100% of purchase history, COGS, and supplier profit reports intact under the target supplier.")}

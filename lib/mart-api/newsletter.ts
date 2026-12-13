@@ -5,7 +5,7 @@ export const NEWSLETTER_ICONS = [
   "local_shipping",
   "assignment_return",
   "verified",
-  "local_offer",
+  "sell",
   "campaign",
   "shield",
   "support_agent",
@@ -78,18 +78,18 @@ export const FALLBACK_NEWSLETTER: NewsletterPublic = {
   cta: "সাবস্ক্রাইব",
   success: "ধন্যবাদ! শীঘ্রই আপডেট পাবেন।",
   perks: [
-    { id: "offers", icon: "local_offer", label: "ফ্ল্যাশ অফার আপডেট" },
+    { id: "offers", icon: "sell", label: "ফ্ল্যাশ অফার আপডেট" },
     { id: "gadgets", icon: "campaign", label: "নতুন গ্যাজেট আগে জানুন" },
     { id: "spam", icon: "shield", label: "স্প্যাম নেই" },
   ],
 };
 
 export function blankNewsletterDraft(): NewsletterDraft {
-  return { icon: "local_offer", label: "", isActive: true };
+  return { icon: "sell", label: "", isActive: true };
 }
 
 export function newsletterIcon(icon: string) {
-  return (NEWSLETTER_ICONS as readonly string[]).includes(icon) ? icon : "local_offer";
+  return (NEWSLETTER_ICONS as readonly string[]).includes(icon) ? icon : "sell";
 }
 
 function toPerk(body: ApiPerk): NewsletterPerk {
