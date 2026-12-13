@@ -151,6 +151,11 @@ export type DropshipperCatalogProduct = {
   categoryName: string;
   dropshipPrice: number;
   suggestedRetailPrice: number;
+  defaultSellingPrice?: number;
+  minProfitablePrice?: number;
+  estimatedFees?: number;
+  estimatedProfit?: number;
+  suggestedRetailBelowWholesale?: boolean;
   minSellPrice: number | null;
   maxSellPrice: number | null;
   stockQuantity: number | null;
@@ -710,6 +715,13 @@ export async function getDropshipperCatalog(params: {
         categoryName: String(p.category_name ?? ""),
         dropshipPrice: Number(p.dropship_price ?? 0),
         suggestedRetailPrice: Number(p.suggested_retail_price ?? 0),
+        defaultSellingPrice:
+          typeof p.default_selling_price === "number" ? p.default_selling_price : undefined,
+        minProfitablePrice:
+          typeof p.min_profitable_price === "number" ? p.min_profitable_price : undefined,
+        estimatedFees: typeof p.estimated_fees === "number" ? p.estimated_fees : undefined,
+        estimatedProfit: typeof p.estimated_profit === "number" ? p.estimated_profit : undefined,
+        suggestedRetailBelowWholesale: Boolean(p.suggested_retail_below_wholesale),
         minSellPrice: typeof p.min_sell_price === "number" ? p.min_sell_price : null,
         maxSellPrice: typeof p.max_sell_price === "number" ? p.max_sell_price : null,
         stockQuantity: typeof p.stock_quantity === "number" ? p.stock_quantity : null,
