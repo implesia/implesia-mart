@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import { useI18n } from "@/lib/i18n/provider";
+import { useDropshipperPortal } from "../_components/dropshipper-shell";
 import {
   DropshipperApiError,
   getPartnerNotificationPreferences,
@@ -48,6 +49,8 @@ const CATEGORY_COPY: Record<PartnerNotificationCategory, CategoryCopy> = {
 
 export default function DropshipperNotificationsPage() {
   const { tx, errorText } = useI18n();
+  const { subscription } = useDropshipperPortal();
+  const allowIncompleteRecovery = Boolean(subscription?.plan?.allow_incomplete_recovery);
   const [items, setItems] = useState<PartnerNotificationPrefItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -162,6 +165,9 @@ export default function DropshipperNotificationsPage() {
         <div className="space-y-3">
           {items.map((item) => {
             const meta = CATEGORY_COPY[item.category];
+            const planLocked =
+              item.category === "incomplete_checkouts" && !allowIncompleteRecovery;
+            const isDisabled = item.locked || planLocked;
             return (
               <div
                 key={item.category}
@@ -183,9 +189,19 @@ export default function DropshipperNotificationsPage() {
                             {tx("আবশ্যক — বন্ধ করা যাবে না")}
                           </span>
                         ) : null}
+                        {planLocked ? (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2 py-0.5 text-[10px] font-semibold text-slate-700 ring-1 ring-slate-200">
+                            <MaterialIcon name="lock" className="text-[12px]" />
+                            {tx("Growth")}
+                          </span>
+                        ) : null}
                       </div>
                       <p className="mt-1 text-xs leading-relaxed text-neutral-500">
-                        {tx(meta.description)}
+                        {planLocked
+                          ? tx(
+                              "অসম্পূর্ণ চেকআউট রিকভারি অ্যালার্ট চালু করতে Growth বা Business প্ল্যানে আপগ্রেড করুন।",
+                            )
+                          : tx(meta.description)}
                       </p>
                     </div>
                   </div>
@@ -194,8 +210,8 @@ export default function DropshipperNotificationsPage() {
                     <label className="inline-flex items-center gap-2 text-xs font-medium text-neutral-700">
                       <input
                         type="checkbox"
-                        checked={item.inApp}
-                        disabled={item.locked}
+                        checked={planLocked ? false : item.inApp}
+                        disabled={isDisabled}
                         onChange={() => toggleChannel(item.category, "inApp")}
                         className="size-4 rounded border-neutral-300 text-emerald-600 focus:ring-emerald-500 disabled:opacity-60"
                       />
@@ -204,8 +220,8 @@ export default function DropshipperNotificationsPage() {
                     <label className="inline-flex items-center gap-2 text-xs font-medium text-neutral-700">
                       <input
                         type="checkbox"
-                        checked={item.push}
-                        disabled={item.locked}
+                        checked={planLocked ? false : item.push}
+                        disabled={isDisabled}
                         onChange={() => toggleChannel(item.category, "push")}
                         className="size-4 rounded border-neutral-300 text-emerald-600 focus:ring-emerald-500 disabled:opacity-60"
                       />
