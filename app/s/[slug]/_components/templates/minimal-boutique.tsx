@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { StoreLink as Link, useStoreHref } from "@/lib/dropshipper-storefront/preview-context";
 import { useRouter } from "next/navigation";
 import { ArrowUpRight, ShoppingBag, Star } from "lucide-react";
 
+import { resolveStoreNavHref } from "@/lib/dropshipper-storefront/funnel";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 import type { PublicStoreProduct } from "@/lib/mart-api/public-stores";
 
@@ -21,6 +22,7 @@ import {
 
 export function MinimalBoutiqueTemplate({ store, products, reviews = [] }: StoreTemplateProps) {
   const router = useRouter();
+  const storeHref = useStoreHref();
   const { addItem } = useStoreCart();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
@@ -39,7 +41,7 @@ export function MinimalBoutiqueTemplate({ store, products, reviews = [] }: Store
   function handleAddToBag(product: PublicStoreProduct) {
     if (!product.in_stock) return;
     if (product.has_variants && product.variants.length > 0) {
-      router.push(`/s/${store.slug}/products/${product.slug}`);
+      router.push(storeHref(`/s/${store.slug}/products/${product.slug}`));
       return;
     }
     addItem({
@@ -149,7 +151,7 @@ export function MinimalBoutiqueTemplate({ store, products, reviews = [] }: Store
                   )}
                   <div className="mt-7 flex flex-wrap gap-3">
                     <a
-                      href={store.hero_config.cta_href || "#all-products"}
+                      href={resolveStoreNavHref(store.slug, store.hero_config.cta_href || "#all-products")}
                       className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-xs font-bold uppercase tracking-wider transition hover:opacity-90"
                       style={{
                         backgroundColor: "var(--ds-btn)",

@@ -4,6 +4,8 @@ import { orderStatusQuery } from "@/lib/order-lookup";
 
 import { StoreOrderStatusView } from "./_components/store-order-status-view";
 
+export const dynamic = "force-dynamic";
+
 export const metadata: Metadata = {
   title: "Track Your Order",
   robots: { index: false, follow: false },

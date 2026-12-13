@@ -402,7 +402,7 @@ export default function StorefrontCustomizeEditorPage() {
             className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
             <MaterialIcon
-              name={viewport === "desktop" ? "smartphone" : "desktop_windows"}
+              name={viewport === "desktop" ? "mobile" : "desktop_windows"}
               className="text-[15px]"
             />
             {viewport === "desktop" ? tx("Mobile") : tx("Desktop")}

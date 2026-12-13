@@ -6,6 +6,8 @@ import { I18nProvider } from "@/lib/i18n/provider";
 
 import { DashboardShell } from "./_components/dashboard-shell";
 
+export const dynamic = "force-dynamic";
+
 export default async function DashboardLayout({ children }: { children: ReactNode }) {
   const jar = await cookies();
   const locale = resolveLocale("portal", jar.get(COOKIE.portal)?.value);

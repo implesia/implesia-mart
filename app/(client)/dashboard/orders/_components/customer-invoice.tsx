@@ -162,7 +162,7 @@ export function CustomerInvoice({
             className="h-12 w-auto object-contain"
           />
           <p className="mt-2 text-[11px] font-medium text-neutral-500">
-            {tx("Original Gadgets &amp; Custom Fashion · Nationwide Delivery")}
+            {tx("Original Gadgets & Custom Fashion · Nationwide Delivery")}
           </p>
           <p className="mt-1 text-[11px] text-neutral-600">
             {tx("Phone:")} <strong className="font-semibold text-neutral-800">{contact.phone}</strong>
@@ -218,7 +218,7 @@ export function CustomerInvoice({
 
         <div className="rounded-xl border border-neutral-200 bg-neutral-50/70 p-4">
           <p className="text-[10px] font-bold tracking-wider text-neutral-500 uppercase">
-            {tx("Order &amp; Delivery Details")}
+            {tx("Order & Delivery Details")}
           </p>
           <dl className="mt-1.5 space-y-1 text-xs">
             <div className="flex items-center justify-between gap-2">
@@ -397,7 +397,7 @@ export function CustomerInvoice({
               dangerouslySetInnerHTML={{ __html: qrMarkup }}
             />
             <p className="mt-1.5 max-w-[140px] text-[9.5px] leading-tight font-semibold text-neutral-700">
-              {tx("Scan to verify &amp; visit mart.implesia.com")}
+              {tx("Scan to verify & visit mart.implesia.com")}
             </p>
           </div>
         ) : null}

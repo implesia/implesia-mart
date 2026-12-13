@@ -13,6 +13,8 @@ import { readTurnstileSiteKey } from "@/lib/turnstile";
 import { StoreErrorView } from "../../_components/store-error-view";
 import { LandingFunnelView } from "./_components/landing-funnel-view";
 
+export const dynamic = "force-dynamic";
+
 type FunnelPageProps = {
   params: Promise<{ slug: string; productSlug: string }>;
 };
@@ -25,6 +27,9 @@ export async function generateMetadata({ params }: FunnelPageProps): Promise<Met
   }
   if (storeResult.status !== "ok") return { title: "Product Not Found" };
   const store = storeResult.store;
+  if (!isStoreFeatureAllowed(store, "allow_landing_funnel")) {
+    return { title: "Product Not Found", robots: { index: false, follow: false } };
+  }
   const product = await getPublicStoreProduct(store.slug, productSlug);
   if (!product) return { title: "Product Not Found" };
   const shopName = store.brand_config.shop_name || store.slug;

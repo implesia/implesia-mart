@@ -44,7 +44,7 @@ export default function DropshippingOpengraphImage() {
             fontFamily: "sans-serif",
           }}
         >
-          Zero Inventory Risk · Branded Storefront · Nationwide COD &amp; Transparent Payouts
+          Zero Inventory Risk · Branded Storefront · Nationwide COD & Transparent Payouts
         </div>
       </div>
     ),

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { StoreLink as Link, useStoreHref } from "@/lib/dropshipper-storefront/preview-context";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
@@ -12,6 +12,7 @@ import {
   Truck,
 } from "lucide-react";
 
+import { resolveStoreNavHref } from "@/lib/dropshipper-storefront/funnel";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 import type { PublicStoreProduct } from "@/lib/mart-api/public-stores";
 
@@ -28,6 +29,7 @@ import {
 
 export function FlashDealTemplate({ store, products, reviews = [] }: StoreTemplateProps) {
   const router = useRouter();
+  const storeHref = useStoreHref();
   const { addItem, itemCount, subtotal } = useStoreCart();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
@@ -46,7 +48,7 @@ export function FlashDealTemplate({ store, products, reviews = [] }: StoreTempla
   function handleInstantOrder(product: PublicStoreProduct) {
     if (!product.in_stock) return;
     if (product.has_variants && product.variants.length > 0) {
-      router.push(`/s/${store.slug}/products/${product.slug}`);
+      router.push(storeHref(`/s/${store.slug}/products/${product.slug}`));
       return;
     }
     addItem(
@@ -69,7 +71,7 @@ export function FlashDealTemplate({ store, products, reviews = [] }: StoreTempla
       value: product.selling_price,
       quantity: 1,
     });
-    router.push(`/s/${store.slug}/checkout`);
+    router.push(storeHref(`/s/${store.slug}/checkout`));
   }
 
   function renderDealCard(product: PublicStoreProduct) {
@@ -201,7 +203,7 @@ export function FlashDealTemplate({ store, products, reviews = [] }: StoreTempla
                 )}
                 <div className="mt-6 flex justify-center">
                   <a
-                    href={store.hero_config.cta_href || "#all-products"}
+                    href={resolveStoreNavHref(store.slug, store.hero_config.cta_href || "#all-products")}
                     className="inline-flex items-center gap-2 rounded-full px-8 py-3.5 text-sm font-black uppercase tracking-wider shadow-xl transition hover:scale-103"
                     style={{
                       backgroundColor: "var(--ds-btn)",

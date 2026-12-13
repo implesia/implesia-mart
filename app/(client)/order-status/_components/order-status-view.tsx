@@ -548,7 +548,7 @@ function OrderCard({
                 </p>
                 {event.location ? (
                   <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-neutral-500">
-                    <MaterialIcon name="location_on" className="text-[12px]" />
+                    <MaterialIcon name="place" className="text-[12px]" />
                     <span>{event.location}</span>
                   </p>
                 ) : null}

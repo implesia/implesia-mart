@@ -195,7 +195,7 @@ export function SupplierPicker({
       ) : null}
 
       <p className="mt-1.5 text-xs text-neutral-500">
-        {tx("Admin only — links this product to a vendor for supplier performance &amp; purchase reports.")}
+        {tx("Admin only — links this product to a vendor for supplier performance & purchase reports.")}
       </p>
     </div>
   );

@@ -4,6 +4,10 @@
 
 Open items found in the code and in recent work. Remove an item when it is done.
 
+## Open — backend cache on public store reads (2026-12-11)
+
+- `implesia-mart-backend`: `GET /api/v1/public/stores/{slug}` (and products, product, and reviews) still answers `Cache-Control: public, max-age=30, s-maxage=60, stale-while-revalidate=120`. The Workers app bypasses that for non-Cloudflare origins. Production `mart-api.implesia.com` needs `Cache-Control: private, no-store` or a purge of those URLs on publish/unpublish, because a Worker cannot override another zone's cache.
+
 ## Done (Pending Production Deployment — Phases 23–26 / Steadfast Integration)
 
 - **Phase 25 — Admin & Staff Steadfast Operations + Superadmin Courier Finance UI (2026-11-25):**

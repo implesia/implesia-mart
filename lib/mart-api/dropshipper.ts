@@ -4,6 +4,7 @@
  */
 
 import { mediaUrl } from "@/lib/mart-api/media-url";
+import { parseApiErrorBody } from "@/lib/mart-api/parse-api-error";
 
 export type DropshipperStatus = "pending" | "approved" | "rejected" | "suspended";
 export type DropshipperTier = "new" | "trusted" | "pro";
@@ -98,6 +99,7 @@ export type DropshipperApplyInput = {
   shopName: string;
   shopPhone: string;
   email?: string;
+  contactEmail?: string;
   shopSlug?: string;
   shopLogoUrl?: string | null;
   shopAddress?: string;
@@ -110,6 +112,7 @@ export type DropshipperApplyInput = {
   payoutAccountName?: string;
   bankName?: string | null;
   bankBranch?: string | null;
+  turnstileToken?: string;
 };
 
 export type DropshipperProfileUpdateInput = Partial<
@@ -148,6 +151,11 @@ export type DropshipperCatalogProduct = {
   categoryName: string;
   dropshipPrice: number;
   suggestedRetailPrice: number;
+  defaultSellingPrice?: number;
+  minProfitablePrice?: number;
+  estimatedFees?: number;
+  estimatedProfit?: number;
+  suggestedRetailBelowWholesale?: boolean;
   minSellPrice: number | null;
   maxSellPrice: number | null;
   stockQuantity: number | null;
@@ -411,18 +419,16 @@ async function bffJson<T>(path: string, init?: RequestInit): Promise<T> {
   if (!response.ok) {
     let message = "Request failed";
     let code: string | undefined;
+    let details: unknown;
     try {
-      const body = (await response.json()) as {
-        detail?: string;
-        message?: string;
-        error?: { message?: string; code?: string };
-      };
-      message = body.error?.message || body.detail || body.message || message;
-      code = typeof body.error?.code === "string" ? body.error.code : undefined;
+      const parsed = parseApiErrorBody(await response.json(), message);
+      message = parsed.message;
+      code = parsed.code ?? undefined;
+      details = parsed.details;
     } catch {
       /* non-JSON body */
     }
-    throw new DropshipperApiError(message, response.status, code);
+    throw new DropshipperApiError(message, response.status, code, details);
   }
   return (await response.json()) as T;
 }
@@ -576,6 +582,9 @@ export function buildDropshipperApplyPayload(
     shop_name: input.shopName,
     shop_phone: input.shopPhone,
     ...(input.email?.trim() ? { email: input.email.trim().toLowerCase() } : {}),
+    ...(input.contactEmail?.trim()
+      ? { contact_email: input.contactEmail.trim().toLowerCase() }
+      : {}),
     ...(input.shopSlug ? { shop_slug: input.shopSlug } : {}),
     shop_logo_url: input.shopLogoUrl ?? null,
     shop_address: input.shopAddress ?? "",
@@ -588,6 +597,7 @@ export function buildDropshipperApplyPayload(
     payout_account_name: input.payoutAccountName ?? "",
     bank_name: input.bankName ?? null,
     bank_branch: input.bankBranch ?? null,
+    ...(input.turnstileToken?.trim() ? { turnstile_token: input.turnstileToken.trim() } : {}),
   };
 }
 
@@ -705,6 +715,13 @@ export async function getDropshipperCatalog(params: {
         categoryName: String(p.category_name ?? ""),
         dropshipPrice: Number(p.dropship_price ?? 0),
         suggestedRetailPrice: Number(p.suggested_retail_price ?? 0),
+        defaultSellingPrice:
+          typeof p.default_selling_price === "number" ? p.default_selling_price : undefined,
+        minProfitablePrice:
+          typeof p.min_profitable_price === "number" ? p.min_profitable_price : undefined,
+        estimatedFees: typeof p.estimated_fees === "number" ? p.estimated_fees : undefined,
+        estimatedProfit: typeof p.estimated_profit === "number" ? p.estimated_profit : undefined,
+        suggestedRetailBelowWholesale: Boolean(p.suggested_retail_below_wholesale),
         minSellPrice: typeof p.min_sell_price === "number" ? p.min_sell_price : null,
         maxSellPrice: typeof p.max_sell_price === "number" ? p.max_sell_price : null,
         stockQuantity: typeof p.stock_quantity === "number" ? p.stock_quantity : null,

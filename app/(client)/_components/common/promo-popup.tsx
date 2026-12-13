@@ -182,7 +182,7 @@ export function PromoPopup({ popup }: { popup: PopupPublic }) {
         <div className="px-6 py-6 text-center sm:px-7 sm:py-7">
           {popup.badgeText ? (
             <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-3 py-1 text-[11px] font-bold tracking-wider text-primary uppercase">
-              <MaterialIcon name="local_offer" className="text-[14px]" />
+              <MaterialIcon name="sell" className="text-[14px]" />
               {popup.badgeText}
             </span>
           ) : null}

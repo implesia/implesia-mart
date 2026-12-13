@@ -49,7 +49,7 @@ export const aboutCopy = {
   },
   stats: [
     { icon: "category", value: "২", label: "ক্যাটাগরি" },
-    { icon: "location_on", value: "৬৪", label: "জেলায় ডেলিভারি" },
+    { icon: "place", value: "৬৪", label: "জেলায় ডেলিভারি" },
     { icon: "payments", value: "COD", label: "ক্যাশ অন ডেলিভারি" },
     { icon: "assignment_return", value: "৩ দিন", label: "ইজি রিটার্ন" },
   ] satisfies AboutStat[],

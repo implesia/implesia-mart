@@ -60,7 +60,7 @@ export const DASHBOARD_NAV_GROUPS: readonly DashboardNavGroup[] = [
       {
         href: "/dashboard/address",
         label: "Delivery address",
-        icon: "location_on",
+        icon: "place",
       },
       {
         href: "/dashboard/profile",

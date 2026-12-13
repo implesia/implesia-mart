@@ -13,24 +13,11 @@ import {
   adminSetPartnerPrimaryDomain,
   type StoreCustomDomainItem,
 } from "@/lib/storefront-engine/domain-api";
+import { getDomainStatusPresentation } from "@/lib/dropshipper/ux-helpers";
 
 function statusBadge(item: StoreCustomDomainItem): { label: string; cls: string } {
-  if (item.status === "active" && item.ssl_status === "active") {
-    return { label: "Live (SSL Active)", cls: "bg-emerald-50 text-emerald-700 border-emerald-200" };
-  }
-  if (item.status === "active" || item.ssl_status === "initializing" || item.ssl_status === "pending_validation") {
-    return { label: "Securing (SSL)", cls: "bg-sky-50 text-sky-700 border-sky-200" };
-  }
-  if (item.status === "verifying") {
-    return { label: "Verifying DNS", cls: "bg-indigo-50 text-indigo-700 border-indigo-200" };
-  }
-  if (item.status === "failed") {
-    return { label: "Failed", cls: "bg-rose-50 text-rose-700 border-rose-200" };
-  }
-  if (item.status === "suspended") {
-    return { label: "Suspended", cls: "bg-amber-50 text-amber-800 border-amber-200" };
-  }
-  return { label: "Waiting for DNS", cls: "bg-amber-50 text-amber-700 border-amber-200" };
+  const info = getDomainStatusPresentation(item);
+  return { label: info.labelEn, cls: info.cls };
 }
 
 function buildWhatsAppDnsMessage(item: StoreCustomDomainItem): string {

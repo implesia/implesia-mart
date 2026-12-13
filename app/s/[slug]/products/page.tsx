@@ -8,6 +8,8 @@ import {
 import { StoreErrorView } from "../_components/store-error-view";
 import { StoreProductsCatalogView } from "./_components/store-products-catalog";
 
+export const revalidate = 300;
+
 export async function generateMetadata({
   params,
 }: {

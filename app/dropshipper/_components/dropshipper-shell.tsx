@@ -18,6 +18,7 @@ import {
   type PartnerAnalyticsOverview,
 } from "@/lib/mart-api/dropshipper-hybrid";
 import { getMyStore } from "@/lib/mart-api/dropshipper-store";
+import { getIncompleteSidebarBadge } from "@/lib/dropshipper/ux-helpers";
 import { LanguageSwitch } from "@/lib/i18n/language-switch";
 import { useI18n } from "@/lib/i18n/provider";
 import { cn } from "@/lib/utils";
@@ -197,7 +198,12 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
 
   const planName = subscription?.plan?.name ?? "Starter";
   const planSlug = subscription?.plan?.slug ?? "starter";
-  const incompleteCount = analyticsOverview?.incomplete_open_count ?? 0;
+  const allowIncompleteRecovery = Boolean(subscription?.plan?.allow_incomplete_recovery);
+  const incompleteBadge = getIncompleteSidebarBadge(
+    allowIncompleteRecovery,
+    analyticsOverview?.incomplete_open_count ?? 0,
+  );
+  const incompleteCount = incompleteBadge.count;
   const pendingPartnerCount = analyticsOverview?.pending_partner_count ?? 0;
 
   const showExpiryWarning = Boolean(
@@ -338,7 +344,14 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
                           <span className="truncate">{t(`nav.${item.label}`)}</span>
                         ) : null}
 
-                        {item.badge === "incomplete" && incompleteCount > 0 ? (
+                        {item.badge === "incomplete" && incompleteBadge.locked ? (
+                          !isCollapsed ? (
+                            <span className="ml-auto inline-flex items-center gap-0.5 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-bold text-slate-600">
+                              <MaterialIcon name="lock" className="text-[11px]" />
+                              {incompleteBadge.label}
+                            </span>
+                          ) : null
+                        ) : item.badge === "incomplete" && incompleteCount > 0 ? (
                           <span
                             className={cn(
                               "rounded-full bg-amber-500 text-[10px] font-bold text-white tabular-nums",
@@ -437,25 +450,25 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
         {/* Main Column */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Sticky Top Bar (Desktop + Mobile) */}
-          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6">
-            <div className="flex min-w-0 items-center gap-2.5">
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 backdrop-blur sm:gap-3 sm:px-6">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
-                className="rounded-lg p-1.5 text-slate-700 hover:bg-slate-100 lg:hidden"
+                className="shrink-0 rounded-lg p-1.5 text-slate-700 hover:bg-slate-100 lg:hidden"
                 aria-label={t("partner.menu")}
               >
                 <MaterialIcon name="menu" className="text-[21px]" />
               </button>
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-slate-900">{pageTitle}</p>
-                <p className="hidden text-[11px] text-slate-400 sm:block">
+                <p className="hidden truncate text-[11px] text-slate-400 sm:block">
                   {t("partner.portal")} · {profile.shopName}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <LanguageSwitch />
               {/* Active Plan Pill */}
               <Link
@@ -526,16 +539,18 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
                           {pendingPartnerCount}
                         </span>
                       </Link>
-                      <Link
-                        href="/dropshipper/orders/incomplete"
-                        onClick={() => setNotifOpen(false)}
-                        className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-2 hover:bg-[#d6f7f5]/40"
-                      >
-                        <span className="font-medium text-slate-700">{tx("Open Incomplete Carts")}</span>
-                        <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
-                          {incompleteCount}
-                        </span>
-                      </Link>
+                      {allowIncompleteRecovery ? (
+                        <Link
+                          href="/dropshipper/orders/incomplete"
+                          onClick={() => setNotifOpen(false)}
+                          className="flex items-center justify-between rounded-lg bg-slate-50 px-2.5 py-2 hover:bg-[#d6f7f5]/40"
+                        >
+                          <span className="font-medium text-slate-700">{tx("Open Incomplete Carts")}</span>
+                          <span className="rounded-full bg-amber-500 px-2 py-0.5 text-[10px] font-bold text-white">
+                            {incompleteCount}
+                          </span>
+                        </Link>
+                      ) : null}
                     </div>
                   </div>
                 ) : null}

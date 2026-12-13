@@ -19,6 +19,7 @@ export type CustomerRegisterInput = {
   phone: string;
   email?: string;
   password: string;
+  turnstileToken?: string;
 };
 
 export type CustomerProfileUpdateInput = {
@@ -171,18 +172,26 @@ export async function loginCustomer(
   return data.customer;
 }
 
+export function buildCustomerRegisterPayload(
+  input: CustomerRegisterInput,
+): Record<string, unknown> {
+  const token = input.turnstileToken?.trim() ?? "";
+  return {
+    full_name: input.fullName,
+    phone: input.phone,
+    email: input.email || undefined,
+    password: input.password,
+    ...(token ? { turnstile_token: token } : {}),
+  };
+}
+
 export async function registerCustomer(
   input: CustomerRegisterInput,
 ): Promise<CustomerProfile> {
   const res = await fetch("/api/customer/register", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({
-      full_name: input.fullName,
-      phone: input.phone,
-      email: input.email || undefined,
-      password: input.password,
-    }),
+    body: JSON.stringify(buildCustomerRegisterPayload(input)),
   });
   if (!res.ok) {
     throw await codedError(res, "Registration failed.");

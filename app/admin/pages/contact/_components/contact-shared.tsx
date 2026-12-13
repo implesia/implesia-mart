@@ -21,7 +21,7 @@ export const CONTACT_ICONS: { name: string; label: string }[] = [
   { name: "call", label: "Call" },
   { name: "chat", label: "Chat" },
   { name: "mail", label: "Email" },
-  { name: "location_on", label: "Location" },
+  { name: "place", label: "Location" },
   { name: "schedule", label: "Hours" },
   { name: "help", label: "Help" },
   { name: "local_shipping", label: "Shipping" },

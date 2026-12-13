@@ -216,7 +216,7 @@ export function HomePromo() {
           {/* Card 1: Visibility, Image & Focal Point */}
           <section className="space-y-4 rounded-2xl bg-white p-4 shadow-xs ring-1 ring-neutral-200/90 sm:p-5">
             <div>
-              <h2 className="text-sm font-semibold text-neutral-950">{tx("Visibility &amp; Image")}</h2>
+              <h2 className="text-sm font-semibold text-neutral-950">{tx("Visibility & Image")}</h2>
               <p className="mt-0.5 text-xs text-neutral-500">
                 {tx("Wide banner image (~2400 × 600 px, JPG/PNG/WEBP up to 5 MB). Keep the subject away from the left side where text sits.")}
               </p>
@@ -353,7 +353,7 @@ export function HomePromo() {
           <section className="flex flex-col justify-between gap-4 rounded-2xl bg-white p-4 shadow-xs ring-1 ring-neutral-200/90 sm:p-5">
             <div className="space-y-4">
               <div>
-                <h2 className="text-sm font-semibold text-neutral-950">{tx("Banner Copy &amp; Button")}</h2>
+                <h2 className="text-sm font-semibold text-neutral-950">{tx("Banner Copy & Button")}</h2>
                 <p className="mt-0.5 text-xs text-neutral-500">
                   {tx("All text fields are optional — leave them blank for a pure image banner.")}
                 </p>

@@ -358,6 +358,7 @@ Code: `lib/mart-api/public-stores.ts`, `lib/mart-api/dropshipper-store.ts`, `lib
 - **Server-state badge & explicit publish:** Storefront Studio displays `Live` (with Asia/Dhaka `publishedAt`) or `Draft` strictly from `savedStore.isPublished`, never from local edits. Unsaved edits show a warning banner and `beforeunload` prompt. Going live or unpublishing requires an explicit confirmation dialog calling `POST /api/dropshipper/store/publish` or `/unpublish`.
 - **Owner-only draft preview:** While a store is in Draft, all Open / View Store / Live Store buttons display **Preview (draft)** and open `/preview/store/{slug}` (authenticated server-side to `/api/v1/dropshipper/store/preview*`, `robots: noindex, nofollow`, no tracking pixels, 404 to non-owners). Public `/s/{slug}` stays 404 until published.
 - **Public loader error separation:** `getPublicStorefrontResult` returns `not_found` only on HTTP `404`. Historical slugs (`301`) redirect permanently to `/s/{targetSlug}` preserving subpaths. Upstream `5xx` and timeouts log to `console.error` (no secrets) and render the retryable bilingual `StoreErrorView` — never "Not Found".
+- **Unpublish freshness:** `/s/[slug]` HTML stays ISR for 300 seconds and is purged by the `store:<slug>` tag. On Cloudflare Workers the store, product, and review JSON is read with `cache: "no-store"` and is not kept in the isolate data cache, so a purged page cannot be re-rendered from a published body and cached again. Node keeps the 300s tagged fetch cache. Draft preview, quote, checkout, and tracking stay `no-store` everywhere.
 - **Admin diagnostic & partner overview:** `/admin/dropshipping/partners` and `/admin/dropshipping/partners/[id]` display the read-only `StorefrontDiagnosticCard`, `store.slug`, `Draft`/`Live`, Asia/Dhaka `published_at`, and `/s/{store.slug}` link.
 
 ## Phase 4A — Dynamic Plans, Launch Free Mode, History & Visible Feature Locks
@@ -385,6 +386,12 @@ Code: `app/api/customer/orders/[number]/{cancel,reorder,return}/route.ts`, `app/
 - **Product XML Feed:** Backend exposes `GET /api/v1/feeds/products.xml` (published, in-stock, clean titles, BDT + `sale_price`, 60s cached) for Meta Commerce Manager and Google Merchant Center.
 
 
+
+## Draft preview links, theme publish, and plan card copy (2026-12-13)
+
+- Draft preview (`/preview/store/{slug}` and its subpaths) rewrites internal `/s/{slug}/...` links so they stay on the preview URL with the signed preview token. Live `/s/{slug}` pages keep ISR (`revalidate = 300`) and do not read cookies, headers, or the preview token.
+- Store Pages saves visibility into the builder draft. **Publish Theme** calls the same theme publish as the editor. There is no per-page publish.
+- Customer plan cards use live plan names. The Business badge is **Best value**. Ad-spend analytics stays locked unless `allow_ad_profit_analytics` is true (Growth and Business). The Business card does not list Priority Support or an Own Courier API. Its white-label line is only “Shop name & logo on invoice and parcel”.
 
 ## Phase 0 (MP00) — One-Click CMS Dropshipping Link & Order Delete Guard (2026-12-06)
 

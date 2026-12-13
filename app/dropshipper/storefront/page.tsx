@@ -416,7 +416,7 @@ export default function DropshipperStorefrontStudioPage() {
           <ul className="mt-1.5 space-y-1 text-slate-600">
             {blockers.map((b) => (
               <li key={b.code} className="flex items-start gap-1.5">
-                <MaterialIcon name="error_outline" className="mt-0.5 shrink-0 text-[15px] text-amber-600" />
+                <MaterialIcon name="error" className="mt-0.5 shrink-0 text-[15px] text-amber-600" />
                 <span>{locale === "bn" ? b.messageBn : b.message}</span>
               </li>
             ))}
@@ -463,6 +463,7 @@ export default function DropshipperStorefrontStudioPage() {
         {activeTab === "templates" ? (
           <TemplatesTab
             selected={draft.templateId}
+            publishedTemplateId={savedStore?.isPublished ? savedStore.templateId : null}
             onSelect={(templateId) => setDraft({ ...draft, templateId })}
           />
         ) : activeTab === "theme" ? (

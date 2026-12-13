@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
+import { TEMPLATE_LOCK_LABEL } from "@/lib/dropshipper/plan-labels";
 import { getMySubscription } from "@/lib/mart-api/dropshipper-hybrid";
 import type {
   StoreTemplateId,
@@ -102,9 +103,11 @@ const THEME_PRESETS: { name: string; theme: StoreThemeConfig }[] = [
 
 export function TemplatesTab({
   selected,
+  publishedTemplateId,
   onSelect,
 }: {
   selected: StoreTemplateId;
+  publishedTemplateId?: StoreTemplateId | null;
   onSelect: (id: StoreTemplateId) => void;
 }) {
   const { tx } = useI18n();
@@ -185,15 +188,26 @@ export function TemplatesTab({
                       <div className="h-8 rounded-md bg-white/25 backdrop-blur-xs" />
                     </div>
                   </div>
-                  {active ? (
-                    <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow">
+                  {publishedTemplateId && publishedTemplateId === tpl.id ? (
+                    <span
+                      title={tx("Currently published on your live storefront")}
+                      className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-emerald-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow"
+                    >
                       <MaterialIcon name="check" className="text-[13px]" />
-                      {tx("Active")}
+                      {tx("Live")}
+                    </span>
+                  ) : active ? (
+                    <span
+                      title={tx("Applied to your draft — save and publish to make it live")}
+                      className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-indigo-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow"
+                    >
+                      <MaterialIcon name="edit" className="text-[13px]" />
+                      {tx("In draft")}
                     </span>
                   ) : locked ? (
                     <span className="absolute top-2.5 right-2.5 inline-flex items-center gap-1 rounded-full bg-amber-600 px-2.5 py-0.5 text-[10px] font-bold text-white shadow">
                       <MaterialIcon name="lock" className="text-[13px]" />
-                      {tx("Pro Plan")}
+                      {tx(TEMPLATE_LOCK_LABEL)}
                     </span>
                   ) : null}
                 </div>
@@ -250,7 +264,7 @@ export function ThemeColorsTab({
     <div className="grid gap-5 lg:grid-cols-5">
       <div className="space-y-4 lg:col-span-3">
         <div>
-          <h2 className="text-base font-bold text-slate-900">{tx("Theme &amp; Brand Colors")}</h2>
+          <h2 className="text-base font-bold text-slate-900">{tx("Theme & Brand Colors")}</h2>
           <p className="text-xs text-slate-500">
             {tx("Pick a preset palette or customize individual hex colors with instant live preview.")}
           </p>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { StoreLink as Link, useStoreHref } from "@/lib/dropshipper-storefront/preview-context";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -14,6 +14,7 @@ import {
   Zap,
 } from "lucide-react";
 
+import { resolveStoreNavHref } from "@/lib/dropshipper-storefront/funnel";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 import type { PublicStoreProduct } from "@/lib/mart-api/public-stores";
 
@@ -30,6 +31,7 @@ import {
 
 export function ModernTechTemplate({ store, products, reviews = [] }: StoreTemplateProps) {
   const router = useRouter();
+  const storeHref = useStoreHref();
   const { addItem } = useStoreCart();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
@@ -51,7 +53,7 @@ export function ModernTechTemplate({ store, products, reviews = [] }: StoreTempl
   function handleQuickBuy(product: PublicStoreProduct, goCheckout: boolean) {
     if (!product.in_stock) return;
     if (product.has_variants && product.variants.length > 0) {
-      router.push(`/s/${store.slug}/products/${product.slug}`);
+      router.push(storeHref(`/s/${store.slug}/products/${product.slug}`));
       return;
     }
     addItem(
@@ -75,7 +77,7 @@ export function ModernTechTemplate({ store, products, reviews = [] }: StoreTempl
       quantity: 1,
     });
     if (goCheckout) {
-      router.push(`/s/${store.slug}/checkout`);
+      router.push(storeHref(`/s/${store.slug}/checkout`));
     }
   }
 
@@ -213,7 +215,7 @@ export function ModernTechTemplate({ store, products, reviews = [] }: StoreTempl
                   )}
                   <div className="mt-6 flex flex-wrap items-center gap-3">
                     <a
-                      href={store.hero_config.cta_href || "#all-products"}
+                      href={resolveStoreNavHref(store.slug, store.hero_config.cta_href || "#all-products")}
                       className="inline-flex items-center gap-2 rounded-xl px-6 py-3 text-sm font-bold shadow-lg transition hover:opacity-95"
                       style={{
                         backgroundColor: "var(--ds-btn)",

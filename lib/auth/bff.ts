@@ -199,11 +199,29 @@ export async function logoutSession(request: Request) {
     }
   }
 
+  // Also revoke any active customer/dropshipper storefront session (best-effort)
+  // and clear both admin and customer cookies on sign-out.
+  const customerRefresh = jar.get("implesia_cust_refresh")?.value;
+  if (customerRefresh) {
+    try {
+      await fetch(`${API}/api/v1/customer/auth/logout`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ refresh_token: customerRefresh }),
+        cache: "no-store",
+      });
+    } catch {
+      /* Best-effort customer token revocation; cookies are still cleared below. */
+    }
+  }
+
   const result = NextResponse.json(
     { ok: true },
     { headers: { "Cache-Control": "no-store" } },
   );
   clearSessionCookies(result);
+  const { clearCustomerCookies } = await import("./customer-bff");
+  clearCustomerCookies(result);
   return result;
 }
 

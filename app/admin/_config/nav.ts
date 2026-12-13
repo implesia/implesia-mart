@@ -512,7 +512,7 @@ export const ADMIN_NAV: AdminNavGroup[] = [
     title: "Storefront & Marketing",
     items: [
       { href: "/admin/coupons", label: "Coupons", icon: "confirmation_number", module: "coupons_pricing" },
-      { href: "/admin/pricing", label: "Discounts", icon: "percent", module: "coupons_pricing" },
+      { href: "/admin/pricing", label: "Discounts", icon: "percent_discount", module: "coupons_pricing" },
       { href: "/admin/delivery", label: "Delivery Charges", icon: "local_shipping", module: "coupons_pricing" },
       {
         id: "website-cms",

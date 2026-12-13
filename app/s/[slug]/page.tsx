@@ -12,7 +12,7 @@ import { FlashDealTemplate } from "./_components/templates/flash-deal";
 import { MinimalBoutiqueTemplate } from "./_components/templates/minimal-boutique";
 import { ModernTechTemplate } from "./_components/templates/modern-tech";
 
-export const dynamic = "force-dynamic";
+export const revalidate = 300;
 
 export default async function DropshipperStoreHomePage({
   params,

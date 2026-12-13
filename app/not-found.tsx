@@ -1,8 +1,14 @@
-import Link from "next/link";
-import { headers } from "next/headers";
+"use client";
 
-export default async function NotFound() {
-  const path = (await headers()).get("x-implesia-path") ?? "";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+
+// Root not-found is vinext's NotFoundBoundary fallback on every route, including
+// cacheable /s/[slug] pages. Reading the request (headers, cookies, or connection)
+// here marks those pages dynamic, and response admission answers no-store.
+// usePathname() keeps the retail product 404 copy without doing that.
+export default function NotFound() {
+  const path = usePathname() ?? "";
   const product = path.startsWith("/products/");
 
   return (

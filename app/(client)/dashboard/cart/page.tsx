@@ -201,7 +201,7 @@ export default function DashboardCartPage() {
                           className="grid size-8 place-items-center rounded-xl border border-neutral-200 text-rose-600 transition-colors hover:border-rose-200 hover:bg-rose-50 dark:border-white/10 dark:text-rose-400 dark:hover:bg-rose-950/40"
                         >
                           <MaterialIcon
-                            name="delete_outline"
+                            name="delete"
                             className="text-[17px]"
                           />
                         </button>

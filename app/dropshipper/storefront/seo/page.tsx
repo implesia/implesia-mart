@@ -92,14 +92,14 @@ export default function StorefrontSeoTrackingPage() {
   }
 
   if (loading) {
-    return <div className="p-8 text-center text-xs text-slate-500">{tx("Loading SEO &amp; Tracking...")}</div>;
+    return <div className="p-8 text-center text-xs text-slate-500">{tx("Loading SEO & Tracking...")}</div>;
   }
 
   return (
     <form onSubmit={handleSave} className="mx-auto max-w-4xl space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">{tx("SEO &amp; Ad Tracking")}</h1>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">{tx("SEO & Ad Tracking")}</h1>
           <p className="text-xs text-slate-500">
             {tx("Configure Google Search metadata, Meta Pixel, Server-Side Conversions API (CAPI), GA4, GTM, and TikTok Pixel.")}
           </p>
@@ -178,13 +178,13 @@ export default function StorefrontSeoTrackingPage() {
       {/* Ad Tracking */}
       <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-sm font-bold text-slate-900">{tx("Marketing Pixels &amp; Server CAPI")}</h2>
+          <h2 className="text-sm font-bold text-slate-900">{tx("Marketing Pixels & Server CAPI")}</h2>
           {!allowCapiGtm ? (
             <Link
               href="/dropshipper/billing"
               className="rounded-full bg-[#d6f7f5] px-3 py-1 text-[11px] font-bold text-[#0b5e56] hover:bg-[#2bc0b5]/30"
             >
-              {tx("Upgrade to Growth for Meta CAPI &amp; GTM →")}
+              {tx("Upgrade to Growth for Meta CAPI & GTM →")}
             </Link>
           ) : null}
         </div>

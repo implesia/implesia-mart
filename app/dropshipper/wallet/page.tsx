@@ -206,7 +206,7 @@ export default function DropshipperWalletPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-xl font-bold tracking-tight text-slate-900">{tx("Wallet &amp; Payouts")}</h1>
+          <h1 className="text-xl font-bold tracking-tight text-slate-900">{tx("Wallet & Payouts")}</h1>
           <p className="text-xs text-slate-500">
             {tx("Double-entry profit ledger, T+")}{wallet?.payoutUnlockDays ?? 3} {tx("auto-unlock, withdrawals, and RTO top-ups.")}
           </p>
@@ -451,7 +451,7 @@ export default function DropshipperWalletPage() {
                 <tr className="border-b border-slate-100 bg-slate-50/80 font-semibold text-slate-500">
                   <th className="px-4 py-2.5">{tx("Requested")}</th>
                   <th className="px-4 py-2.5">{tx("Payout Run")}</th>
-                  <th className="px-4 py-2.5">{tx("Method &amp; Account")}</th>
+                  <th className="px-4 py-2.5">{tx("Method & Account")}</th>
                   <th className="px-4 py-2.5 text-right">{tx("Amount")}</th>
                   <th className="px-4 py-2.5">{tx("Status / TrxID")}</th>
                   <th className="px-4 py-2.5 text-right">{tx("Action")}</th>
@@ -516,7 +516,7 @@ export default function DropshipperWalletPage() {
               <thead>
                 <tr className="border-b border-slate-100 bg-slate-50/80 font-semibold text-slate-500">
                   <th className="px-4 py-2.5">{tx("Submitted")}</th>
-                  <th className="px-4 py-2.5">{tx("Method &amp; Sender")}</th>
+                  <th className="px-4 py-2.5">{tx("Method & Sender")}</th>
                   <th className="px-4 py-2.5">{tx("TrxID")}</th>
                   <th className="px-4 py-2.5 text-right">{tx("Amount")}</th>
                   <th className="px-4 py-2.5">{tx("Status")}</th>
@@ -599,7 +599,7 @@ export default function DropshipperWalletPage() {
                 </span>
               </div>
               <div className="flex justify-between">
-                <span>{tx("Platform &amp; Packaging Fee")}</span>
+                <span>{tx("Platform & Packaging Fee")}</span>
                 <span className="font-semibold tabular-nums text-rose-700">
                   −{formatTaka(breakdown.platformFee + breakdown.packagingFee)}
                 </span>

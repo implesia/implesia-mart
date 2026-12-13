@@ -13,12 +13,13 @@ import { bulkAddCatalogProducts } from "@/lib/mart-api/dropshipper-portal-ux";
 import { formatTaka } from "@/lib/mart-mock/store";
 
 import { CatalogShareKitModal } from "../_components/catalog-share-kit-modal";
+import { getCatalogDisplayPricing } from "@/lib/dropshipper/ux-helpers";
 import { buildStoreBaseUrl } from "@/lib/mart-api/dropshipper-marketing";
 import { useDropshipperPortal } from "../_components/dropshipper-shell";
 
 export default function DropshipperCatalogPage() {
   const { tx } = useI18n();
-  const { profile } = useDropshipperPortal();
+  const { profile, storeSlug } = useDropshipperPortal();
   const [search, setSearch] = useState("");
   const [q, setQ] = useState("");
   const [page, setPage] = useState(1);
@@ -61,7 +62,7 @@ export default function DropshipperCatalogPage() {
     };
   }, [page, q]);
 
-  const storeBaseUrl = buildStoreBaseUrl(profile.shopSlug);
+  const storeBaseUrl = buildStoreBaseUrl(storeSlug || profile.shopSlug);
 
   function toggleSelect(id: string) {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
@@ -225,10 +226,7 @@ export default function DropshipperCatalogPage() {
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {items.map((product) => {
-            const suggestedProfit = Math.max(
-              0,
-              product.suggestedRetailPrice - product.dropshipPrice,
-            );
+            const pricing = getCatalogDisplayPricing(product);
             const isSelected = selectedIds.includes(product.id);
             const isAdded = Boolean(addedIds[product.id]);
             return (
@@ -282,13 +280,13 @@ export default function DropshipperCatalogPage() {
                     </div>
                     <div className="text-right">
                       <p className="text-[10px] font-medium text-slate-500 uppercase">
-                        {tx("Suggested Retail")}
+                        {tx("Default Selling")}
                       </p>
                       <p className="text-sm font-bold text-slate-800 tabular-nums">
-                        {formatTaka(product.suggestedRetailPrice)}
+                        {formatTaka(pricing.sellingPrice)}
                       </p>
                       <p className="text-[10px] font-semibold text-emerald-700">
-                        ~{formatTaka(suggestedProfit)} {tx("profit")}
+                        ~{formatTaka(pricing.estimatedProfit)} {tx("profit")}
                       </p>
                     </div>
                   </div>

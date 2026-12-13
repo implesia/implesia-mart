@@ -33,7 +33,7 @@ export default function OpengraphImage() {
             fontFamily: "sans-serif",
           }}
         >
-          Original Gadgets &amp; Electronics — Cash on Delivery
+          Original Gadgets & Electronics — Cash on Delivery
         </div>
       </div>
     ),

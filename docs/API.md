@@ -470,11 +470,16 @@ All routes go through `/api/proxy` via `lib/mart-api/steadfast.ts` (`authorizedF
   - `GET /api/v1/dropshipper/store/readiness`
   - `POST /api/v1/dropshipper/store/publish`
   - `POST /api/v1/dropshipper/store/unpublish`
-- **Owner-Only Draft Preview (`app/preview/store/[slug]/page.tsx` via server `proxyCustomerRequest`):**
+- **Owner-Only Draft Preview (`app/preview/store/[slug]/page.tsx` and `app/preview/store/[slug]/[...subpath]/page.tsx`, both `force-dynamic` and `noindex`):**
   - `GET /api/v1/dropshipper/store/preview`
   - `GET /api/v1/dropshipper/store/preview/products`
+  - In-preview links to `/s/{slug}/...` stay on `/preview/store/{slug}/...` and keep the signed `token` query. The cacheable `/s/[slug]` pages do not read that token.
+- **Storefront builder draft (`lib/storefront-engine/builder-api.ts` via the partner BFF):**
+  - `PUT /api/dropshipper/store/builder/draft` → `PUT /api/v1/dropshipper/store/builder/draft` (`saveBuilderDraft`). The BFF route exports `PUT` alongside `GET`, `POST`, `PATCH`, and `DELETE`.
+  - `POST /api/dropshipper/store/builder/publish` is the theme publish used by Store Pages. Page visibility toggles only update the draft.
 - **Public Storefront (`app/s/[slug]/*`, `lib/mart-api/public-stores.ts`):**
   - `GET /api/v1/public/stores/{slug}` (`200` ok, `301` old-slug redirect via `X-Store-Redirect-Slug`/`Location`, `404` not found, `5xx`/timeout → retryable `StoreErrorView`)
+  - The same client also reads `GET /api/v1/public/stores/{slug}/products`, `/products/{productSlug}`, and `/reviews`. Page HTML is ISR `revalidate = 300` and tagged `store:<slug>` (product pages also `product:<slug>:<productSlug>`) so `POST /api/internal/revalidate` can purge it. On Cloudflare Workers those JSON reads are `cache: "no-store"` and are not stored in the data cache. On Node they use `next: { revalidate: 300, tags }`. The API must not publicly cache these GETs (`Cache-Control: private, no-store`, or purge the URL on publish/unpublish); a Worker cannot bypass another Cloudflare zone's cache.
 - **Admin Partner Pages (`app/admin/dropshipping/partners/*`, `lib/mart-api/admin-dropshipping.ts` via `/api/proxy`):**
   - `GET /api/v1/admin/dropshipping/store-diagnostic?slug=...&profile_id=...`
   - `GET /api/v1/admin/dropshipping/partners` & `/partners/{id}` (now consume `store_slug`, `store_published`, `store_published_at`)

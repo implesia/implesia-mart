@@ -62,7 +62,7 @@ export function ProductFaqAccordion({
         <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
           <div>
             <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-3 py-1 text-xs font-semibold tracking-wide text-primary uppercase">
-              <MaterialIcon name="help_outline" className="text-[14px]" />
+              <MaterialIcon name="help" className="text-[14px]" />
               <span>Questions & Answers</span>
             </div>
             <h2 className="text-xl font-bold text-on-background sm:text-2xl font-headline-sm">

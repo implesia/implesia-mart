@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import localFont from "next/font/local";
-import { connection } from "next/server";
 
 import { getPublicSiteSettings } from "@/lib/mart-api/site-settings-public";
 import {
@@ -28,15 +27,16 @@ const materialSymbols = localFont({
   src: "./fonts/material-symbols-outlined.woff2",
   variable: "--font-material-symbols",
   display: "block",
-  weight: "400",
+  // Variable font (wght 100–700, plus FILL / GRAD / opsz). A single weight
+  // makes some browsers skip the face and paint the ligature on sans-serif.
+  weight: "100 700",
+  style: "normal",
   adjustFontFallback: false,
   preload: true,
+  fallback: ["Material Symbols Guard"],
 });
 
-// Dynamic so GOOGLE_SITE_VERIFICATION is read on the request (Workers runtime
-// var), not frozen from the build. The tag is omitted when the token is empty.
 export async function generateMetadata(): Promise<Metadata> {
-  await connection();
   const seo = await getPublicSiteSettings();
   return {
     metadataBase: new URL(SITE_URL),

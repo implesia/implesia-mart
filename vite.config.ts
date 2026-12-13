@@ -2,6 +2,7 @@ import { defineConfig } from "vite";
 import vinext from "vinext";
 import { cloudflare } from "@cloudflare/vite-plugin";
 import { kvDataAdapter } from "@vinext/cloudflare/cache/kv-data-adapter";
+import { workersCacheCdnAdapter } from "@vinext/cloudflare/cache/workers-cache-cdn-adapter";
 import { imagesOptimizer } from "@vinext/cloudflare/images/images-optimizer";
 
 const LOCAL_API = "http://127.0.0.1:8001";
@@ -22,6 +23,7 @@ export default defineConfig(({ mode }) => {
       vinext({
         cache: {
           data: kvDataAdapter(),
+          cdn: workersCacheCdnAdapter(),
         },
         images: { optimizer: imagesOptimizer() },
       }),

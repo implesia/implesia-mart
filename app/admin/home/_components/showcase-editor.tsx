@@ -759,7 +759,7 @@ function ShowcaseRowCard({
             )}
           >
             <MaterialIcon name="tune" className="text-[16px]" />
-            {tx("Heading &amp; link")}
+            {tx("Heading & link")}
           </button>
 
           {!isTrending ? (
@@ -793,7 +793,7 @@ function ShowcaseRowCard({
                 onClick={onDeleteSection}
                 className="grid size-9 place-items-center rounded-xl border border-neutral-200 bg-white text-neutral-500 transition-colors hover:border-red-200 hover:bg-red-50 hover:text-red-600"
               >
-                <MaterialIcon name="delete_outline" className="text-[18px]" />
+                <MaterialIcon name="delete" className="text-[18px]" />
               </button>
             </div>
           ) : null}

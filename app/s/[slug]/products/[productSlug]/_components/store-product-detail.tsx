@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { StoreLink as Link, useStoreHref } from "@/lib/dropshipper-storefront/preview-context";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
@@ -30,6 +30,7 @@ export function StoreProductDetail({
   reviews?: PublicStoreReviewItem[];
 }) {
   const router = useRouter();
+  const storeHref = useStoreHref();
   const { store, addItem } = useStoreCart();
 
   const gallery = useMemo(() => {
@@ -129,7 +130,7 @@ export function StoreProductDetail({
       quantity: qty,
     });
     if (goCheckout) {
-      router.push(`/s/${store.slug}/checkout`);
+      router.push(storeHref(`/s/${store.slug}/checkout`));
     } else {
       setAdded(true);
       setTimeout(() => setAdded(false), 1500);

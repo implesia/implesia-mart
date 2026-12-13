@@ -955,7 +955,7 @@ function FaqList({
 
       {content.faqs.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-xl border-2 border-dashed border-neutral-200 bg-neutral-50/50 py-8 text-center">
-          <MaterialIcon name="help_outline" className="mb-2 text-[32px] text-neutral-300" />
+          <MaterialIcon name="help" className="mb-2 text-[32px] text-neutral-300" />
           <p className="text-sm font-medium text-neutral-600">{tx("No questions yet")}</p>
           <p className="mt-0.5 text-xs text-neutral-500">{tx("Add FAQs to display them on the product page.")}</p>
         </div>

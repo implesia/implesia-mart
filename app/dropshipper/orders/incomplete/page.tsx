@@ -91,7 +91,7 @@ export default function DropshipperIncompleteOrdersPage() {
           {tx("Recover Abandoned Checkouts Automatically")}
         </h1>
         <p className="text-xs leading-relaxed text-slate-600">
-          {tx("Incomplete Checkout Recovery captures shopper phone numbers &amp; cart items when they drop off mid-checkout on your storefront, so you can call or WhatsApp them and convert lost ad traffic into confirmed orders.")}
+          {tx("Incomplete Checkout Recovery captures shopper phone numbers & cart items when they drop off mid-checkout on your storefront, so you can call or WhatsApp them and convert lost ad traffic into confirmed orders.")}
         </p>
         <div className="pt-2">
           <Link
@@ -171,6 +171,7 @@ export default function DropshipperIncompleteOrdersPage() {
               ) : (
                 items.map((row) => {
                   const convertParams = new URLSearchParams({
+                    incomplete_id: row.id,
                     name: row.customer_name || "",
                     phone: row.phone || "",
                     district: row.district || "Dhaka",

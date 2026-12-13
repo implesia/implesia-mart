@@ -219,6 +219,8 @@ const copy = {
       nid_upload_not_allowed: "NID photos can only be uploaded during a new application or after rejection.",
       invalid_kyc_file_type: "Only JPG, PNG, or WEBP images are allowed for NID photos.",
       kyc_file_too_large: "NID photo is too large. Please upload an image under 5 MB.",
+      invalid_logo_file_type: "Logo must be a JPEG, PNG, or WEBP file.",
+      logo_file_too_large: "Logo is too large. Please upload an image under 5 MB.",
       invalid_kyc_token: "Uploaded NID photo expired before submission. Please upload the photo again.",
       kyc_link_expired: "This temporary KYC link has expired. Refresh to load a new link.",
 
@@ -329,6 +331,8 @@ const copy = {
       nid_upload_not_allowed: "শুধু নতুন আবেদন বা প্রত্যাখ্যাত আবেদনে পুনরায় জমা দেওয়ার সময় NID ছবি আপলোড করা যাবে।",
       invalid_kyc_file_type: "NID ছবির জন্য শুধু JPG, PNG বা WEBP ফাইল গ্রহণযোগ্য।",
       kyc_file_too_large: "NID ছবিটি অনেক বড়। অনুগ্রহ করে 5 MB-এর কম সাইজের ছবি আপলোড করুন।",
+      invalid_logo_file_type: "লোগোর জন্য শুধু JPEG, PNG বা WEBP ফাইল গ্রহণযোগ্য।",
+      logo_file_too_large: "লোগো ফাইলটি অনেক বড়। অনুগ্রহ করে 5 MB-এর কম সাইজের ছবি আপলোড করুন।",
       invalid_kyc_token: "আপলোড করা NID ছবির মেয়াদ শেষ হয়েছে। অনুগ্রহ করে ছবিটি আবার আপলোড করুন।",
       kyc_link_expired: "অস্থায়ী KYC লিংকটির মেয়াদ শেষ হয়েছে। নতুন লিংক পেতে রিফ্রেশ করুন।",
 

@@ -32,7 +32,7 @@ export const SUSTAIN_ICONS: { name: string; label: string }[] = [
   { name: "check_circle", label: "Checked" },
   { name: "volunteer_activism", label: "Care" },
   { name: "category", label: "Category" },
-  { name: "location_on", label: "Location" },
+  { name: "place", label: "Location" },
   { name: "design_services", label: "Design" },
   { name: "back_hand", label: "Handmade" },
   { name: "checkroom", label: "Dresses" },

@@ -19,6 +19,12 @@ import {
   type PartnerHistoryResponse,
   type PlanPaymentRequest,
 } from "@/lib/mart-api/dropshipper-hybrid";
+import {
+  BUSINESS_WHITE_LABEL_COPY,
+  LAUNCH_OFFER_ACTIVE,
+  LAUNCH_OFFER_ENDING,
+  planHighlightBadge,
+} from "@/lib/dropshipper/plan-labels";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
@@ -173,7 +179,7 @@ export default function DropshipperBillingPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
-            {tx("Subscription &amp; Plans")}
+            {tx("Subscription & Plans")}
           </h1>
           <p className="text-xs text-slate-500">
             {tx("Upgrade instantaneously from your Dropshipper Wallet or via bKash / Nagad / Bangla QR. Your Implesia dropship orders and payouts are never locked.")}
@@ -225,9 +231,7 @@ export default function DropshipperBillingPage() {
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
               <p className="text-sm font-extrabold text-emerald-900">
-                {effective.launch_free_mode
-                  ? tx("Launch Offer Active — All Pro Features Free!")
-                  : tx("Launch Offer Ending Soon — Pro Features Still Active")}
+                {tx(effective.launch_free_mode ? LAUNCH_OFFER_ACTIVE : LAUNCH_OFFER_ENDING)}
               </p>
               <p className="mt-1 text-emerald-800">
                 {effective.launch_free_mode
@@ -309,6 +313,7 @@ export default function DropshipperBillingPage() {
             const price = rawPrice ?? 0;
             const isFree = !isTbd && price === 0;
             const canWalletPay = !isTbd && profile.availableBalance >= price;
+            const badgeText = planHighlightBadge(plan);
             const displayName = lang === "bn" && plan.name_bn ? plan.name_bn : plan.name;
             const displayDesc =
               lang === "bn" && plan.description_bn ? plan.description_bn : plan.description;
@@ -324,9 +329,9 @@ export default function DropshipperBillingPage() {
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-base font-extrabold text-slate-900">{displayName}</h2>
                   <div className="flex items-center gap-1.5">
-                    {plan.highlight_badge ? (
+                    {badgeText ? (
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-800">
-                        {plan.highlight_badge}
+                        {tx(badgeText)}
                       </span>
                     ) : null}
                     {isCurrent ? (
@@ -386,7 +391,6 @@ export default function DropshipperBillingPage() {
                       [tx("Incomplete Checkout Recovery"), plan.allow_incomplete_recovery],
                       [tx("Meta CAPI & GTM"), plan.allow_capi_and_gtm],
                       [tx("Ad-Spend & True Net Profit Analytics"), Boolean(plan.allow_ad_profit_analytics)],
-                      [tx("Priority Support"), Boolean(plan.allow_priority_support)],
                       [tx("Hide Powered-By Badge"), plan.hide_powered_by],
                     ] as const
                   ).map(([label, enabled]) => (
@@ -399,6 +403,12 @@ export default function DropshipperBillingPage() {
                       <span className={enabled ? "" : "text-slate-400"}>{label}</span>
                     </li>
                   ))}
+                  {plan.slug === "business" ? (
+                    <li className="flex items-center gap-2">
+                      <Check className="h-3.5 w-3.5 text-[#0b5e56]" />
+                      <span>{tx(BUSINESS_WHITE_LABEL_COPY)}</span>
+                    </li>
+                  ) : null}
                 </ul>
 
                 {isTbd ? (
@@ -406,27 +416,66 @@ export default function DropshipperBillingPage() {
                     {lang === "bn" ? "মূল্য শীঘ্রই ঘোষণা করা হবে" : "Pricing coming soon"}
                   </div>
                 ) : !isFree ? (
-                  <div className="mt-5 space-y-2">
-                    <button
-                      type="button"
-                      disabled={busyPlanId === plan.id || !canWalletPay}
-                      onClick={() => void handleWalletSubscribe(plan)}
-                      className="w-full rounded-xl bg-[#0b5e56] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#094c45] disabled:opacity-45"
-                    >
-                      {busyPlanId === plan.id
-                        ? tx("Processing...")
-                        : canWalletPay
-                          ? `${tx("1-Click Pay from Wallet")} (৳${price})`
-                          : `${tx("Insufficient Wallet")} (৳${profile.availableBalance})`}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setManualPlan(plan)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 hover:border-[#0b5e56] hover:text-[#0b5e56]"
-                    >
-                      {tx("Pay via bKash / Nagad / Bangla QR")}
-                    </button>
-                  </div>
+                  isCurrent ? (
+                    <div className="mt-5 space-y-2">
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-center text-[11px] font-semibold text-emerald-800">
+                        {tx("Current plan")}
+                        {effective?.subscription?.current_period_end
+                          ? ` · ${tx("ends on")} ${formatDhakaDateTime(effective.subscription.current_period_end)}`
+                          : ""}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={busyPlanId === plan.id || !canWalletPay}
+                        onClick={() => void handleWalletSubscribe(plan)}
+                        className="w-full rounded-xl bg-[#0b5e56] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#094c45] disabled:opacity-45"
+                      >
+                        {busyPlanId === plan.id
+                          ? tx("Processing...")
+                          : canWalletPay
+                            ? `${tx("Renew early from Wallet")} (৳${price})`
+                            : `${tx("Insufficient Wallet")} (৳${profile.availableBalance})`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setManualPlan(plan)}
+                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 hover:border-[#0b5e56] hover:text-[#0b5e56]"
+                      >
+                        {tx("Renew early via bKash / Nagad / Bangla QR")}
+                      </button>
+                    </div>
+                  ) : effective && effective.plan.sort_order > plan.sort_order ? (
+                    <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center text-[11px] font-medium text-slate-600">
+                      <p className="font-bold text-slate-800">{tx("Lower tier (Downgrade)")}</p>
+                      <p className="mt-0.5">
+                        {tx(
+                          "Your current higher plan remains active until the end of the billing period.",
+                        )}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="mt-5 space-y-2">
+                      <button
+                        type="button"
+                        disabled={busyPlanId === plan.id || !canWalletPay}
+                        onClick={() => void handleWalletSubscribe(plan)}
+                        className="w-full rounded-xl bg-[#0b5e56] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#094c45] disabled:opacity-45"
+                      >
+                        {busyPlanId === plan.id
+                          ? tx("Processing...")
+                          : canWalletPay
+                            ? `${tx("1-Click Pay from Wallet")} (৳${price})`
+                            : `${tx("Insufficient Wallet")} (৳${profile.availableBalance})`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setManualPlan(plan)}
+                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 hover:border-[#0b5e56] hover:text-[#0b5e56]"
+                      >
+                        {tx("Pay via bKash / Nagad / Bangla QR")}
+                      </button>
+                    </div>
+                  )
                 ) : (
                   <div className="mt-5 rounded-xl bg-slate-50 px-3 py-2 text-center text-xs font-semibold text-slate-500">
                     {tx("Included Free Forever")}
@@ -449,7 +498,7 @@ export default function DropshipperBillingPage() {
               <tr className="border-b border-slate-100 bg-slate-50/80 text-xs font-semibold text-slate-500">
                 <th className="px-4 py-2.5">{tx("Date")}</th>
                 <th className="px-4 py-2.5">{tx("Plan")}</th>
-                <th className="px-4 py-2.5">{tx("Method &amp; TrxID")}</th>
+                <th className="px-4 py-2.5">{tx("Method & TrxID")}</th>
                 <th className="px-4 py-2.5 text-right">{tx("Amount")}</th>
                 <th className="px-4 py-2.5">{tx("Status")}</th>
               </tr>

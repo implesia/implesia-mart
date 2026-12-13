@@ -7,6 +7,7 @@ import { useCustomerAuth } from "@/app/(client)/_providers/customer-auth-provide
 import {
   createOrReuseCustomerConversation,
   formatChatTime,
+  listCustomerConversations,
   listCustomerMessages,
   markCustomerConversationRead,
   mergeIncomingMessage,
@@ -39,17 +40,24 @@ export default function DropshipperSupportChatPage() {
       setLoading(true);
       setError("");
       try {
-        const conv = await createOrReuseCustomerConversation({
-          type: "dropshipper_support",
-          subject: `${profile.shopName} — Partner Support`,
-        });
+        // Load existing support thread via GET only — never auto-create empty conversations on visit.
+        const convList = await listCustomerConversations(1, 50);
         if (!active) return;
-        setConversation(conv);
-        const page = await listCustomerMessages(conv.id, { limit: 50 });
+        const existing =
+          convList.items.find((item) => item.type === "dropshipper_support") ??
+          convList.items.find((item) => item.type === "customer_support") ??
+          null;
+        if (!existing) {
+          setConversation(null);
+          setMessages([]);
+          return;
+        }
+        setConversation(existing);
+        const page = await listCustomerMessages(existing.id, { limit: 50 });
         if (!active) return;
         setMessages(page.items);
-        if (conv.unreadCount > 0) {
-          void markCustomerConversationRead(conv.id).catch(() => undefined);
+        if (existing.unreadCount > 0) {
+          void markCustomerConversationRead(existing.id).catch(() => undefined);
         }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Failed to connect support chat.");
@@ -85,11 +93,19 @@ export default function DropshipperSupportChatPage() {
 
   async function handleSend(e: React.FormEvent) {
     e.preventDefault();
-    if (!conversation || !draft.trim() || sending) return;
+    if (!draft.trim() || sending) return;
     setSending(true);
     setError("");
     try {
-      const sent = await sendCustomerMessage(conversation.id, { body: draft.trim() });
+      let targetConv = conversation;
+      if (!targetConv) {
+        targetConv = await createOrReuseCustomerConversation({
+          type: "dropshipper_support",
+          subject: `${profile.shopName} — Partner Support`,
+        });
+        setConversation(targetConv);
+      }
+      const sent = await sendCustomerMessage(targetConv.id, { body: draft.trim() });
       setMessages((prev) => mergeIncomingMessage(prev, sent));
       setDraft("");
     } catch (err) {
@@ -109,7 +125,7 @@ export default function DropshipperSupportChatPage() {
           <div>
             <h1 className="text-sm font-bold text-slate-900">{tx("Dropshipper Partner Support")}</h1>
             <p className="text-[11px] text-slate-500">
-              {tx("Dedicated channel (`dropshipper_support`) · Direct line to Implesia Mart ops team")}
+              {tx("Direct line to the Implesia Mart team")}
             </p>
           </div>
         </div>
@@ -169,7 +185,7 @@ export default function DropshipperSupportChatPage() {
         />
         <button
           type="submit"
-          disabled={sending || !draft.trim() || !conversation}
+          disabled={sending || !draft.trim()}
           className="inline-flex items-center gap-1.5 rounded-xl bg-indigo-600 px-4 py-2 text-sm font-bold text-white hover:bg-indigo-700 disabled:opacity-50"
         >
           <MaterialIcon name="send" className="text-[16px]" />

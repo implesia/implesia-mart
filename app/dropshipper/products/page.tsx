@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
+import { createDebouncedSearchRunner } from "@/lib/debounced-search";
 import {
   deleteExternalProduct,
-  listExternalProducts,
+  getExternalProductPaginationMeta,
+  listExternalProductsPage,
   type ExternalProduct,
 } from "@/lib/mart-api/dropshipper-hybrid";
 import {
@@ -32,6 +34,7 @@ type UnifiedRow = {
   stock: number | null;
   isActive: boolean;
   isFeatured: boolean;
+  hiddenOverPlanLimit?: boolean;
 };
 
 export default function DropshipperProductsPage() {
@@ -41,34 +44,71 @@ export default function DropshipperProductsPage() {
   const [externalProducts, setExternalProducts] = useState<ExternalProduct[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const EXTERNAL_PAGE_LIMIT = 100;
   const [sourceFilter, setSourceFilter] = useState<"all" | "implesia" | "external">("all");
   const [search, setSearch] = useState("");
+  const [extPage, setExtPage] = useState(1);
+  const [extTotal, setExtTotal] = useState(0);
   const [selectedIds, setSelectedIds] = useState<Record<string, boolean>>({});
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [reloadTick, setReloadTick] = useState(0);
+  const prevSearchRef = useRef(search);
+
+  const searchRunnerRef = useRef<ReturnType<
+    typeof createDebouncedSearchRunner<
+      { q?: string; page: number },
+      { sp: DropshipperStoreProduct[]; ep: ExternalProduct[]; total: number }
+    >
+  > | null>(null);
 
   useEffect(() => {
-    let active = true;
-    async function load() {
-      setLoading(true);
-      setError("");
-      try {
-        const [sp, ep] = await Promise.all([listStoreProducts(), listExternalProducts()]);
-        if (!active) return;
-        setStoreProducts(sp.items);
+    const runner = createDebouncedSearchRunner<
+      { q?: string; page: number },
+      { sp: DropshipperStoreProduct[]; ep: ExternalProduct[]; total: number }
+    >({
+      delayMs: 350,
+      fetcher: async ({ q, page }, signal) => {
+        setLoading(true);
+        setError("");
+        const [sp, ep] = await Promise.all([
+          listStoreProducts(),
+          listExternalProductsPage({
+            q,
+            page,
+            limit: EXTERNAL_PAGE_LIMIT,
+            signal,
+          }),
+        ]);
+        return { sp: sp.items, ep: ep.items, total: ep.total };
+      },
+      onSuccess: ({ sp, ep, total }) => {
+        setStoreProducts(sp);
         setExternalProducts(ep);
-      } catch (err) {
-        if (active) setError(err instanceof Error ? err.message : "Failed to load products.");
-      } finally {
-        if (active) setLoading(false);
-      }
-    }
-    void load();
+        setExtTotal(total);
+      },
+      onError: (err) => {
+        setError(err instanceof Error ? err.message : "Failed to load products.");
+      },
+      onSettled: () => {
+        setLoading(false);
+      },
+    });
+    searchRunnerRef.current = runner;
     return () => {
-      active = false;
+      runner.cancel();
+      searchRunnerRef.current = null;
     };
-  }, [reloadTick]);
+  }, []);
+
+  useEffect(() => {
+    const isTyping = prevSearchRef.current !== search;
+    prevSearchRef.current = search;
+    searchRunnerRef.current?.schedule(
+      { q: search.trim() || undefined, page: extPage },
+      !isTyping,
+    );
+  }, [extPage, reloadTick, search]);
 
   const rows = useMemo<UnifiedRow[]>(() => {
     const imp: UnifiedRow[] = storeProducts.map((p) => ({
@@ -94,6 +134,7 @@ export default function DropshipperProductsPage() {
       stock: p.stock,
       isActive: p.is_active,
       isFeatured: p.is_featured,
+      hiddenOverPlanLimit: Boolean(p.hidden_over_plan_limit),
     }));
     const all = [...imp, ...ext];
     const q = search.trim().toLowerCase();
@@ -106,10 +147,18 @@ export default function DropshipperProductsPage() {
     });
   }, [externalProducts, search, sourceFilter, storeProducts]);
 
+  const allowLandingFunnel = Boolean(subscription?.plan.allow_landing_funnel);
+
+  function productPublicPath(slug: string): string {
+    return allowLandingFunnel
+      ? `/s/${storeSlug}/lp/${slug}`
+      : `/s/${storeSlug}/products/${slug}`;
+  }
+
   function copyFunnelLink(row: UnifiedRow) {
     if (!storeSlug) return;
     const origin = typeof window !== "undefined" ? window.location.origin : "https://mart.implesia.com";
-    const url = `${origin}/s/${storeSlug}/lp/${row.slug}`;
+    const url = `${origin}${productPublicPath(row.slug)}`;
     void navigator.clipboard?.writeText(url);
     setCopiedId(row.id);
     setTimeout(() => setCopiedId((prev) => (prev === row.id ? null : prev)), 2000);
@@ -182,7 +231,10 @@ export default function DropshipperProductsPage() {
             <button
               key={val}
               type="button"
-              onClick={() => setSourceFilter(val)}
+              onClick={() => {
+                setSourceFilter(val);
+                setExtPage(1);
+              }}
               className={cn(
                 "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
                 sourceFilter === val
@@ -197,7 +249,10 @@ export default function DropshipperProductsPage() {
         <input
           type="search"
           value={search}
-          onChange={(e) => setSearch(e.target.value)}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            setExtPage(1);
+          }}
           placeholder={tx("Search product title or slug...")}
           className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-[#0b5e56] focus:outline-none sm:w-64"
         />
@@ -280,23 +335,34 @@ export default function DropshipperProductsPage() {
                             {row.title}
                           </p>
                           <p className="font-mono text-[10px] text-slate-400">
-                            {storeSlug ? `/s/${storeSlug}/lp/${row.slug}` : tx("Store not set up yet")}
+                            {storeSlug ? productPublicPath(row.slug) : tx("Store not set up yet")}
                             {storeSlug && !storePublished ? ` (${tx("Draft")})` : ""}
                           </p>
                         </div>
                       </div>
                     </td>
                     <td className="px-3 py-2.5">
-                      <span
-                        className={cn(
-                          "inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
-                          row.source === "external"
-                            ? "bg-amber-100 text-amber-800"
-                            : "bg-[#d6f7f5] text-[#0b5e56]",
-                        )}
-                      >
-                        {row.source === "external" ? tx("External") : tx("Implesia")}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span
+                          className={cn(
+                            "inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
+                            row.source === "external"
+                              ? "bg-amber-100 text-amber-800"
+                              : "bg-[#d6f7f5] text-[#0b5e56]",
+                          )}
+                        >
+                          {row.source === "external" ? tx("External") : tx("Implesia")}
+                        </span>
+                        {row.hiddenOverPlanLimit ? (
+                          <Link
+                            href="/dropshipper/billing"
+                            className="inline-flex rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-semibold text-rose-700 ring-1 ring-inset ring-rose-200 hover:bg-rose-100"
+                            title={tx("Upgrade your plan to make this product visible on your storefront again")}
+                          >
+                            {tx("Hidden: over plan limit")}
+                          </Link>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="px-3 py-2.5 text-right">
                       <p className="text-xs font-bold tabular-nums text-slate-900">
@@ -348,6 +414,36 @@ export default function DropshipperProductsPage() {
             </tbody>
           </table>
         </div>
+        {(() => {
+          const pag = getExternalProductPaginationMeta(extTotal, extPage, EXTERNAL_PAGE_LIMIT);
+          if (!pag.showControls) return null;
+          return (
+            <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs text-slate-600">
+              <span>
+                {tx("External products page")} {pag.page} / {pag.totalPages} ({pag.total}{" "}
+                {tx("total")})
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={!pag.hasPrev || loading}
+                  onClick={() => setExtPage((p) => Math.max(1, p - 1))}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                >
+                  {tx("Previous")}
+                </button>
+                <button
+                  type="button"
+                  disabled={!pag.hasNext || loading}
+                  onClick={() => setExtPage((p) => Math.min(pag.totalPages, p + 1))}
+                  className="rounded-lg border border-slate-200 bg-white px-3 py-1 font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                >
+                  {tx("Next")}
+                </button>
+              </div>
+            </div>
+          );
+        })()}
       </div>
     </div>
   );

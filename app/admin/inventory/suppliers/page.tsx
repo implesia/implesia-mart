@@ -215,7 +215,7 @@ export default function SuppliersPage() {
               {tx("Total Suppliers")}
             </span>
             <span className="grid size-7 place-items-center rounded-lg bg-indigo-50 text-indigo-600">
-              <MaterialIcon name="business" className="text-[17px]" />
+              <MaterialIcon name="apartment" className="text-[17px]" />
             </span>
           </div>
           <p className="mt-2 text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
@@ -481,7 +481,7 @@ export default function SuppliersPage() {
                           {supplier.address ? (
                             <div className="flex items-start gap-1.5 max-w-xs">
                               <MaterialIcon
-                                name="location_on"
+                                name="place"
                                 className="text-[16px] text-sky-600 shrink-0 mt-0.5"
                               />
                               <span
@@ -541,7 +541,7 @@ export default function SuppliersPage() {
                                   onClick={() => handleDelete(supplier)}
                                   title={tx("Delete or merge supplier (Admin only)")}
                                 >
-                                  <MaterialIcon name="delete_outline" className="text-[16px]" />
+                                  <MaterialIcon name="delete" className="text-[16px]" />
                                   <span className="hidden lg:inline">{tx("Delete")}</span>
                                 </button>
                               ) : null}
@@ -609,7 +609,7 @@ export default function SuppliersPage() {
                               onClick={() => handleDelete(supplier)}
                               title={tx("Delete or merge supplier (Admin only)")}
                             >
-                              <MaterialIcon name="delete_outline" className="text-[17px]" />
+                              <MaterialIcon name="delete" className="text-[17px]" />
                             </button>
                           ) : null}
                         </div>
@@ -631,7 +631,7 @@ export default function SuppliersPage() {
 
                       {supplier.address ? (
                         <div className="flex items-start gap-2">
-                          <MaterialIcon name="location_on" className="text-[15px] text-sky-600 shrink-0 mt-0.5" />
+                          <MaterialIcon name="place" className="text-[15px] text-sky-600 shrink-0 mt-0.5" />
                           <span className="leading-relaxed">{supplier.address}</span>
                         </div>
                       ) : null}
@@ -753,7 +753,7 @@ function SupplierDialog({
             htmlFor="supplier-name"
             className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-800"
           >
-            <MaterialIcon name="business" className="text-[16px] text-indigo-600" />
+            <MaterialIcon name="apartment" className="text-[16px] text-indigo-600" />
             <span>{tx("Supplier / Company Name")}</span>
             <span className="text-rose-500">*</span>
           </label>
@@ -815,7 +815,7 @@ function SupplierDialog({
             htmlFor="supplier-address"
             className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-slate-800"
           >
-            <MaterialIcon name="location_on" className="text-[16px] text-sky-600" />
+            <MaterialIcon name="place" className="text-[16px] text-sky-600" />
             <span>{tx("Business / Warehouse Address")}</span>
           </label>
           <textarea

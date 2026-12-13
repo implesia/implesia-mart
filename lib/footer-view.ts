@@ -155,9 +155,9 @@ export function isExternalFooterHref(href: string): boolean {
   return /^https?:\/\//i.test(href);
 }
 
-/** Replaces the `{year}` placeholder; the rest is shown as plain text. */
+/** Replaces the `{year}` placeholder (case/whitespace tolerant); the rest is shown as plain text. */
 export function copyrightLine(text: string, year: number): string {
-  return text.replaceAll("{year}", String(year));
+  return text.replace(/\{\s*year\s*\}/gi, String(year));
 }
 
 export function footerLogoOptimizes(src: string): boolean {

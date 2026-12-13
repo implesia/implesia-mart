@@ -9,9 +9,88 @@
  */
 
 import { API_BASE_URL, mediaUrl } from "@/lib/mart-api/media-url";
+import { parseApiErrorBody } from "@/lib/mart-api/parse-api-error";
 import { MartApiError } from "@/lib/mart-api/products";
 
 const BFF_BASE = "/api/dropshipper";
+
+export type PlanLimitErrorInfo = {
+  code: "plan_limit";
+  message: string;
+  messageBn: string;
+  requiredPlan: string | null;
+  currentPlan: string | null;
+  limit: number | null;
+};
+
+export class PlanLimitApiError extends MartApiError {
+  readonly status: number;
+  readonly messageBn: string;
+  readonly requiredPlan: string | null;
+  readonly currentPlan: string | null;
+  readonly limit: number | null;
+
+  constructor(info: PlanLimitErrorInfo, status = 403) {
+    super(info.message, { kind: "request", code: "plan_limit" });
+    this.name = "PlanLimitApiError";
+    this.status = status;
+    this.messageBn = info.messageBn;
+    this.requiredPlan = info.requiredPlan;
+    this.currentPlan = info.currentPlan;
+    this.limit = info.limit;
+  }
+}
+
+export function isPlanLimitError(error: unknown): error is PlanLimitApiError {
+  return (
+    error instanceof PlanLimitApiError ||
+    (error instanceof MartApiError && error.code === "plan_limit")
+  );
+}
+
+export function parsePlanLimitPayload(parsed: Record<string, unknown>): PlanLimitErrorInfo | null {
+  const errObj =
+    parsed.error && typeof parsed.error === "object"
+      ? (parsed.error as Record<string, unknown>)
+      : null;
+  if (!errObj || errObj.code !== "plan_limit") return null;
+  const details =
+    errObj.details && typeof errObj.details === "object"
+      ? (errObj.details as Record<string, unknown>)
+      : {};
+  const message =
+    typeof errObj.message === "string" && errObj.message.trim()
+      ? errObj.message.trim()
+      : "Your current plan does not include this feature. Please upgrade.";
+  const messageBn =
+    typeof errObj.message_bn === "string" && errObj.message_bn.trim()
+      ? errObj.message_bn.trim()
+      : typeof details.message_bn === "string" && details.message_bn.trim()
+        ? details.message_bn.trim()
+        : message;
+  const requiredPlan =
+    typeof errObj.required_plan === "string"
+      ? errObj.required_plan
+      : typeof details.required_plan === "string"
+        ? details.required_plan
+        : null;
+  const currentPlan =
+    typeof errObj.current_plan === "string"
+      ? errObj.current_plan
+      : typeof details.current_plan === "string"
+        ? details.current_plan
+        : null;
+  const rawLimit = errObj.limit ?? details.limit;
+  const limit = typeof rawLimit === "number" && Number.isFinite(rawLimit) ? rawLimit : null;
+  return {
+    code: "plan_limit",
+    message,
+    messageBn,
+    requiredPlan,
+    currentPlan,
+    limit,
+  };
+}
 
 async function bffJson<T>(path: string, init?: RequestInit): Promise<T> {
   const res = await fetch(`${BFF_BASE}/${path}`, {
@@ -36,9 +115,33 @@ async function bffJson<T>(path: string, init?: RequestInit): Promise<T> {
     parsed = {};
   }
   if (!res.ok) {
-    const errObj = parsed.error as { message?: string } | undefined;
-    const detail = typeof parsed.detail === "string" ? parsed.detail : undefined;
-    throw new MartApiError(errObj?.message || detail || "Request failed.");
+    const planLimit = parsePlanLimitPayload(parsed);
+    if (planLimit) {
+      throw new PlanLimitApiError(planLimit, res.status);
+    }
+    const apiError = parseApiErrorBody(parsed, "Request failed.");
+    const fieldErrors = Array.isArray(apiError.details)
+      ? apiError.details
+          .map((d) => {
+            if (!d || typeof d !== "object") return null;
+            const rec = d as Record<string, unknown>;
+            const rawField =
+              typeof rec.field === "string"
+                ? rec.field
+                : Array.isArray(rec.loc)
+                  ? String(rec.loc[rec.loc.length - 1] ?? "")
+                  : "";
+            const msg =
+              typeof rec.message === "string"
+                ? rec.message
+                : typeof rec.msg === "string"
+                  ? rec.msg
+                  : "";
+            return rawField && msg ? { field: rawField, message: msg, fix: "" } : null;
+          })
+          .filter((x): x is { field: string; message: string; fix: string } => x !== null)
+      : [];
+    throw new MartApiError(apiError.message, { code: apiError.code, fieldErrors });
   }
   return parsed as T;
 }
@@ -422,16 +525,77 @@ export type ExternalProduct = {
   variants_json: Record<string, unknown>[];
   is_featured: boolean;
   is_active: boolean;
+  hidden_over_plan_limit?: boolean;
   created_at: string;
   updated_at: string;
 };
 
+export type ExternalProductPageResult = {
+  items: ExternalProduct[];
+  total: number;
+  page: number;
+  limit: number;
+};
+
+export function getExternalProductPaginationMeta(total: number, page: number, limit: number) {
+  const safeLimit = Math.max(1, limit);
+  const safeTotal = Math.max(0, total);
+  const totalPages = Math.max(1, Math.ceil(safeTotal / safeLimit));
+  const safePage = Math.min(Math.max(1, page), totalPages);
+  return {
+    showControls: safeTotal > safeLimit,
+    page: safePage,
+    limit: safeLimit,
+    total: safeTotal,
+    totalPages,
+    hasPrev: safePage > 1,
+    hasNext: safePage < totalPages,
+  };
+}
+
+export async function listExternalProductsPage(params?: {
+  q?: string;
+  activeOnly?: boolean;
+  page?: number;
+  limit?: number;
+  signal?: AbortSignal;
+}): Promise<ExternalProductPageResult> {
+  const sp = new URLSearchParams();
+  if (params?.q?.trim()) sp.set("q", params.q.trim());
+  if (params?.activeOnly) sp.set("active_only", "true");
+  if (params?.page && params.page > 0) sp.set("page", String(params.page));
+  if (params?.limit && params.limit > 0) sp.set("limit", String(params.limit));
+  const qs = sp.toString() ? `?${sp.toString()}` : "";
+  const data = await bffJson<{
+    items: ExternalProduct[];
+    total: number;
+    page?: number;
+    limit?: number;
+  }>(`external-products${qs}`, params?.signal ? { signal: params.signal } : undefined);
+  const items = data.items ?? [];
+  return {
+    items,
+    total: typeof data.total === "number" ? data.total : items.length,
+    page: typeof data.page === "number" ? data.page : (params?.page ?? 1),
+    limit: typeof data.limit === "number" ? data.limit : (params?.limit ?? 100),
+  };
+}
+
+export async function getExternalProduct(productId: string): Promise<ExternalProduct> {
+  return bffJson<ExternalProduct>(`external-products/${encodeURIComponent(productId)}`);
+}
+
 export async function listExternalProducts(q?: string): Promise<ExternalProduct[]> {
-  const qs = q ? `?q=${encodeURIComponent(q)}` : "";
-  const data = await bffJson<{ items: ExternalProduct[]; total: number }>(
-    `external-products${qs}`,
-  );
-  return data.items ?? [];
+  const pageSize = 200;
+  const first = await listExternalProductsPage({ q, page: 1, limit: pageSize });
+  const all = [...first.items];
+  const totalPages = Math.ceil(first.total / pageSize);
+  for (let p = 2; p <= totalPages; p += 1) {
+    const next = await listExternalProductsPage({ q, page: p, limit: pageSize });
+    all.push(...next.items);
+    if (next.items.length === 0) break;
+  }
+  return all;
 }
 
 export async function createExternalProduct(input: {
@@ -537,6 +701,7 @@ export async function createDropshipOfflineOrder(
     shipping_override?: number | null;
     note?: string;
     send_to_implesia_now?: boolean;
+    incomplete_order_id?: string | null;
   },
   idempotencyKey: string,
 ): Promise<{ number: string; status: string; customer_total: number }> {
@@ -574,6 +739,10 @@ export async function listIncompleteOrders(status?: string): Promise<IncompleteO
     `incomplete-orders${qs}`,
   );
   return data.items ?? [];
+}
+
+export async function getIncompleteOrder(id: string): Promise<IncompleteOrder> {
+  return bffJson<IncompleteOrder>(`incomplete-orders/${encodeURIComponent(id)}`);
 }
 
 export async function updateIncompleteOrderStatus(

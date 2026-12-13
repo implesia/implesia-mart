@@ -3,37 +3,20 @@ import type { NextRequest } from "next/server";
 
 import { ACCESS_COOKIE, REFRESH_COOKIE } from "@/lib/auth/cookies";
 import {
+  computeMainHostStoreRedirect,
+  deriveRequestHost,
   isEdgeCacheableStorefrontPath,
   isKnownMainHost,
-  normalizeRequestHost,
   resolveCustomHost,
+  resolveStoreRouting,
   rewritePathForCustomHost,
 } from "@/lib/dropshipper-storefront/custom-host";
 import { HSTS_VALUE, wantsHsts } from "@/lib/hsts";
 import { catalogPageRedirect } from "@/lib/mart-api/catalog-page-guard";
 import { hasMalformedPercentEncoding } from "@/lib/url-safety";
 
-const AUTH_COOKIES = [
-  ACCESS_COOKIE,
-  REFRESH_COOKIE,
-  "implesia_cust_access",
-  "implesia_cust_refresh",
-] as const;
-
-const EDGE_CACHE_CONTROL = "public, max-age=0, s-maxage=60, stale-while-revalidate=300";
 const FBCLID_RE = /^[A-Za-z0-9._-]{4,200}$/;
 const FBC_MAX_AGE_SECONDS = 7_776_000; // 90 days
-
-function isEdgeCacheablePublicPath(pathname: string, searchParams: URLSearchParams): boolean {
-  if (pathname === "/") return true;
-  if (pathname === "/products") return true;
-  if (pathname.startsWith("/products/")) return true;
-  return isEdgeCacheableStorefrontPath(pathname, searchParams);
-}
-
-function hasAnyAuthCookie(request: NextRequest): boolean {
-  return AUTH_COOKIES.some((name) => request.cookies.has(name));
-}
 
 function sanitizedFbclid(request: NextRequest): string | null {
   const raw = request.nextUrl.searchParams.get("fbclid")?.trim();
@@ -58,6 +41,13 @@ function attachFbclidCookie(request: NextRequest, response: NextResponse): boole
 }
 
 function nextWithPath(request: NextRequest, extraHeaders?: Record<string, string>) {
+  // B2: Never override request headers on cacheable storefront routes — vinext skips
+  // the shared Workers Cache stage whenever `hasMiddlewareRequestHeaderOverrides` is true.
+  if (!extraHeaders && isEdgeCacheableStorefrontPath(request.nextUrl.pathname, request.nextUrl.searchParams)) {
+    const response = NextResponse.next();
+    attachFbclidCookie(request, response);
+    return response;
+  }
   const headers = new Headers(request.headers);
   headers.set("x-implesia-path", request.nextUrl.pathname);
   if (extraHeaders) {
@@ -66,25 +56,15 @@ function nextWithPath(request: NextRequest, extraHeaders?: Record<string, string
     }
   }
   const response = NextResponse.next({ request: { headers } });
-
-  if (attachFbclidCookie(request, response)) {
-    return response;
-  }
-
-  if (
-    request.method === "GET" &&
-    isEdgeCacheablePublicPath(request.nextUrl.pathname, request.nextUrl.searchParams) &&
-    !hasAnyAuthCookie(request)
-  ) {
-    response.headers.set("Cache-Control", EDGE_CACHE_CONTROL);
-    response.headers.set("Vary", "Accept-Encoding");
-  }
-
+  attachFbclidCookie(request, response);
   return response;
 }
 
 async function routeCustomHost(request: NextRequest, host: string) {
   const { pathname, search } = request.nextUrl;
+  if (pathname === "/api/internal/revalidate" || pathname.startsWith("/api/internal/")) {
+    return nextWithPath(request, { "x-implesia-custom-host": host });
+  }
   const resolved = await resolveCustomHost(host);
 
   if (!resolved) {
@@ -129,12 +109,21 @@ async function routeCustomHost(request: NextRequest, host: string) {
     return NextResponse.redirect(dest, 308);
   }
 
+  const rewriteUrl = request.nextUrl.clone();
+  rewriteUrl.pathname = action.target;
+
+  // B2: For cacheable storefront pages, rewrite WITHOUT modifying request headers so
+  // vinext's Workers Cache gateway (`canUseSharedWorkerResponseStage`) stays enabled.
+  if (isEdgeCacheableStorefrontPath(action.target, request.nextUrl.searchParams)) {
+    const response = NextResponse.rewrite(rewriteUrl);
+    attachFbclidCookie(request, response);
+    return response;
+  }
+
   const reqHeaders = new Headers(request.headers);
   reqHeaders.set("x-implesia-path", pathname);
   reqHeaders.set("x-implesia-custom-host", host);
   reqHeaders.set("x-implesia-store-slug", resolved.slug);
-  const rewriteUrl = request.nextUrl.clone();
-  rewriteUrl.pathname = action.target;
   const response = NextResponse.rewrite(rewriteUrl, { request: { headers: reqHeaders } });
   attachFbclidCookie(request, response);
   return response;
@@ -149,7 +138,7 @@ export async function proxy(request: NextRequest) {
 }
 
 async function route(request: NextRequest) {
-  const { pathname } = request.nextUrl;
+  const { pathname, search } = request.nextUrl;
   if (hasMalformedPercentEncoding(pathname)) {
     return new NextResponse("Bad Request", {
       status: 400,
@@ -157,11 +146,29 @@ async function route(request: NextRequest) {
     });
   }
 
-  const incomingHost = normalizeRequestHost(
-    request.headers.get("x-forwarded-host") || request.headers.get("host"),
-  );
+  const incomingHost = deriveRequestHost(request.headers);
   if (incomingHost && !isKnownMainHost(incomingHost)) {
     return routeCustomHost(request, incomingHost);
+  }
+
+  // B2 / S3: Handle main-host `/s/<slug>` -> primary custom domain and slug-rename 308
+  // redirects in proxy.ts via the lightweight `/routing` endpoint before the Workers Cache stage.
+  const storeMatch = /^\/s\/([^/]+)(\/.*)?$/i.exec(pathname);
+  if (storeMatch && request.method === "GET") {
+    const slug = storeMatch[1];
+    const routing = await resolveStoreRouting(slug);
+    const redirectTarget = computeMainHostStoreRedirect({
+      slug,
+      pathname,
+      search,
+      routing,
+    });
+    if (redirectTarget) {
+      const dest = redirectTarget.startsWith("https://")
+        ? redirectTarget
+        : new URL(redirectTarget, request.url);
+      return NextResponse.redirect(dest, 308);
+    }
   }
 
   if (pathname === "/products" && request.nextUrl.searchParams.has("page")) {

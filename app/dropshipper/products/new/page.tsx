@@ -7,11 +7,17 @@ import { Suspense, useEffect, useState } from "react";
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import {
   createExternalProduct,
-  listExternalProducts,
+  isPlanLimitError,
+  getExternalProduct,
   updateExternalProduct,
   uploadExternalProductImage,
 } from "@/lib/mart-api/dropshipper-hybrid";
 import { mediaUrl } from "@/lib/mart-api/media-url";
+import { MartApiError } from "@/lib/mart-api/products";
+import {
+  validateExternalProductForm,
+  validateProductImageFile,
+} from "@/lib/dropshipper/ux-helpers";
 
 import { useDropshipperPortal } from "../../_components/dropshipper-shell";
 import { useI18n } from "@/lib/i18n/provider";
@@ -39,6 +45,8 @@ function ExternalProductFormContent() {
   const [saving, setSaving] = useState(false);
   const [loadingEdit, setLoadingEdit] = useState(Boolean(editId));
   const [error, setError] = useState("");
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
+  const [isPlanLimitErr, setIsPlanLimitErr] = useState(false);
 
   const maxExternal = subscription?.plan.max_external_products ?? null;
   const usedExternal = subscription?.usage.external_products_count ?? 0;
@@ -46,12 +54,12 @@ function ExternalProductFormContent() {
 
   useEffect(() => {
     if (!editId) return;
+    const targetId = editId;
     let active = true;
     async function loadExisting() {
       setLoadingEdit(true);
       try {
-        const list = await listExternalProducts();
-        const found = list.find((p) => p.id === editId);
+        const found = await getExternalProduct(targetId);
         if (active && found) {
           setTitle(found.title);
           setDescription(found.description);
@@ -80,13 +88,25 @@ function ExternalProductFormContent() {
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    const imgErr = validateProductImageFile(file);
+    if (imgErr) {
+      setFieldErrors((prev) => ({ ...prev, image_urls: imgErr }));
+      return;
+    }
+    setFieldErrors((prev) => {
+      const next = { ...prev };
+      delete next.image_urls;
+      return next;
+    });
     setUploading(true);
     setError("");
     try {
       const res = await uploadExternalProductImage(file);
       setImageUrls((prev) => [...prev, res.url]);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Image upload failed.");
+      const msg = err instanceof Error ? err.message : "Image upload failed.";
+      setFieldErrors((prev) => ({ ...prev, image_urls: msg }));
+      setError(msg);
     } finally {
       setUploading(false);
     }
@@ -94,17 +114,33 @@ function ExternalProductFormContent() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const clientErrors = validateExternalProductForm({
+      title,
+      price,
+      compareAtPrice,
+      costPrice,
+      stock,
+      weightGrams,
+      sku,
+      description,
+    });
+    if (Object.keys(clientErrors).length > 0) {
+      setFieldErrors(clientErrors);
+      setError(tx("Please fix the highlighted fields before saving."));
+      return;
+    }
+    setFieldErrors({});
     setSaving(true);
     setError("");
     try {
       const payload = {
         title: title.trim(),
         description: description.trim(),
-        price: Math.max(1, Number(price) || 0),
+        price: Number(price),
         compare_at_price: compareAtPrice.trim() ? Number(compareAtPrice) : null,
         cost_price: costPrice.trim() ? Number(costPrice) : null,
-        stock: Math.max(0, Number(stock) || 0),
-        weight_grams: Math.max(0, Number(weightGrams) || 500),
+        stock: Number(stock),
+        weight_grams: weightGrams.trim() ? Number(weightGrams) : 500,
         sku: sku.trim(),
         image_urls: imageUrls,
         is_featured: isFeatured,
@@ -118,7 +154,17 @@ function ExternalProductFormContent() {
       reloadProfile();
       router.push("/dropshipper/products");
     } catch (err) {
+      if (err instanceof MartApiError && err.fieldErrors.length > 0) {
+        const mapped: Record<string, string> = {};
+        for (const fe of err.fieldErrors) {
+          if (fe.field && fe.message && !mapped[fe.field]) {
+            mapped[fe.field] = fe.message;
+          }
+        }
+        setFieldErrors(mapped);
+      }
       setError(err instanceof Error ? err.message : "Failed to save external product.");
+      setIsPlanLimitErr(isPlanLimitError(err));
     } finally {
       setSaving(false);
     }
@@ -136,7 +182,7 @@ function ExternalProductFormContent() {
             {editId ? tx("Edit External Product") : tx("Add External Product")}
           </h1>
           <p className="text-xs text-slate-500">
-            {tx("Sell your own sourced inventory directly on your branded storefront &amp; 1-page landing funnels.")}
+            {tx("Sell your own sourced inventory directly on your branded storefront & 1-page landing funnels.")}
           </p>
         </div>
 
@@ -169,12 +215,21 @@ function ExternalProductFormContent() {
       ) : null}
 
       {error ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
-          {error}
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-rose-200 bg-rose-50 px-4 py-2.5 text-xs text-rose-700">
+          <span>{error}</span>
+          {isPlanLimitErr ? (
+            <Link
+              href="/dropshipper/billing"
+              className="shrink-0 rounded-lg bg-[#0b5e56] px-3 py-1.5 font-bold text-white hover:bg-[#094c45]"
+            >
+              {tx("Upgrade Plan")}
+            </Link>
+          ) : null}
         </div>
       ) : null}
 
       <form
+        noValidate
         onSubmit={handleSubmit}
         className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs"
       >
@@ -189,9 +244,14 @@ function ExternalProductFormContent() {
               minLength={2}
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
+              className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none ${
+                fieldErrors.title ? "border-rose-400 focus:border-rose-500" : "border-slate-300 focus:border-[#0b5e56]"
+              }`}
               placeholder={tx("e.g. Premium Leather Wallet")}
             />
+            {fieldErrors.title ? (
+              <p className="mt-1 text-xs font-medium text-rose-600">{tx(fieldErrors.title)}</p>
+            ) : null}
           </div>
 
           <div className="sm:col-span-2">
@@ -203,6 +263,9 @@ function ExternalProductFormContent() {
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
               placeholder={tx("Highlights, specs, sizing, and warranty details...")}
             />
+            {fieldErrors.description ? (
+              <p className="mt-1 text-xs font-medium text-rose-600">{tx(fieldErrors.description)}</p>
+            ) : null}
           </div>
 
           <div>
@@ -215,9 +278,14 @@ function ExternalProductFormContent() {
               min={1}
               value={price}
               onChange={(e) => setPrice(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
+              className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none ${
+                fieldErrors.price ? "border-rose-400 focus:border-rose-500" : "border-slate-300 focus:border-[#0b5e56]"
+              }`}
               placeholder="990"
             />
+            {fieldErrors.price ? (
+              <p className="mt-1 text-xs font-medium text-rose-600">{tx(fieldErrors.price)}</p>
+            ) : null}
           </div>
 
           <div>
@@ -232,6 +300,9 @@ function ExternalProductFormContent() {
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
               placeholder="1290"
             />
+            {fieldErrors.compare_at_price ? (
+              <p className="mt-1 text-xs font-medium text-rose-600">{tx(fieldErrors.compare_at_price)}</p>
+            ) : null}
           </div>
 
           <div>
@@ -246,6 +317,9 @@ function ExternalProductFormContent() {
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
               placeholder="550"
             />
+            {fieldErrors.cost_price ? (
+              <p className="mt-1 text-xs font-medium text-rose-600">{tx(fieldErrors.cost_price)}</p>
+            ) : null}
           </div>
 
           <div>
@@ -258,8 +332,13 @@ function ExternalProductFormContent() {
               min={0}
               value={stock}
               onChange={(e) => setStock(e.target.value)}
-              className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
+              className={`w-full rounded-xl border px-3 py-2 text-sm focus:outline-none ${
+                fieldErrors.stock ? "border-rose-400 focus:border-rose-500" : "border-slate-300 focus:border-[#0b5e56]"
+              }`}
             />
+            {fieldErrors.stock ? (
+              <p className="mt-1 text-xs font-medium text-rose-600">{tx(fieldErrors.stock)}</p>
+            ) : null}
           </div>
 
           <div>
@@ -271,6 +350,9 @@ function ExternalProductFormContent() {
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
               placeholder={tx("EXT-001")}
             />
+            {fieldErrors.sku ? (
+              <p className="mt-1 text-xs font-medium text-rose-600">{tx(fieldErrors.sku)}</p>
+            ) : null}
           </div>
 
           <div>
@@ -284,6 +366,9 @@ function ExternalProductFormContent() {
               onChange={(e) => setWeightGrams(e.target.value)}
               className="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:border-[#0b5e56] focus:outline-none"
             />
+            {fieldErrors.weight_grams ? (
+              <p className="mt-1 text-xs font-medium text-rose-600">{tx(fieldErrors.weight_grams)}</p>
+            ) : null}
           </div>
 
           {/* Product Images */}
@@ -291,11 +376,14 @@ function ExternalProductFormContent() {
             <label className="block text-xs font-semibold text-slate-700">{tx("Product Photos")}</label>
             <input
               type="file"
-              accept="image/*"
+              accept="image/jpeg,image/png,image/webp"
               disabled={uploading}
               onChange={(e) => void handleImageUpload(e)}
               className="block w-full text-xs text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-[#d6f7f5] file:px-3 file:py-1.5 file:text-xs font-semibold file:text-[#0b5e56]"
             />
+            {fieldErrors.image_urls ? (
+              <p className="text-xs font-medium text-rose-600">{tx(fieldErrors.image_urls)}</p>
+            ) : null}
             {imageUrls.length > 0 ? (
               <div className="flex flex-wrap gap-2 pt-1">
                 {imageUrls.map((url, idx) => (
@@ -338,7 +426,7 @@ function ExternalProductFormContent() {
                 onChange={(e) => setIsActive(e.target.checked)}
                 className="h-4 w-4 accent-[#0b5e56]"
               />
-              {tx("Active &amp; visible to shoppers")}
+              {tx("Active & visible to shoppers")}
             </label>
           </div>
         </div>

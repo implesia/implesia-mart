@@ -2,10 +2,11 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import { useCustomerAuth } from "@/app/(client)/_providers/customer-auth-provider";
+import { StoreTurnstile } from "@/app/s/[slug]/_components/store-turnstile";
 import { previewShopSlug } from "@/lib/dropshipper/helpers";
 import {
   DropshipperApiError,
@@ -17,9 +18,12 @@ import {
   type DropshippingSettingsSummary,
   type PayoutMethod,
 } from "@/lib/mart-api/dropshipper";
+import { resolveApplyFormSubmit } from "@/lib/dropshipper/ux-helpers";
 import { useI18n } from "@/lib/i18n/provider";
+import { shouldWaitForTurnstileToken, waitForTurnstileToken } from "@/lib/turnstile";
 
 const APPLY_DRAFT_KEY = "im_dropshipper_apply_draft_v1";
+const TURNSTILE_SITE_KEY = (process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? "").trim();
 
 export default function DropshipperApplyPage() {
   const { tx, errorText, locale } = useI18n();
@@ -33,6 +37,22 @@ export default function DropshipperApplyPage() {
   const [draftRestored, setDraftRestored] = useState(false);
   const [profile, setProfile] = useState<DropshipperProfile | null>(null);
   const [settings, setSettings] = useState<DropshippingSettingsSummary | null>(null);
+
+  const turnstileTokenRef = useRef("");
+  const turnstileResetRef = useRef<(() => void) | null>(null);
+  const turnstileWaitersRef = useRef<Array<(token: string) => void>>([]);
+
+  const handleTurnstileToken = useCallback((token: string) => {
+    turnstileTokenRef.current = token;
+    if (token && turnstileWaitersRef.current.length > 0) {
+      const pending = turnstileWaitersRef.current.splice(0);
+      for (const resolve of pending) resolve(token);
+    }
+  }, []);
+
+  const bindTurnstileReset = useCallback((reset: (() => void) | null) => {
+    turnstileResetRef.current = reset;
+  }, []);
   const [submitting, setSubmitting] = useState(false);
   const [uploadingField, setUploadingField] = useState<string | null>(null);
   const [error, setError] = useState("");
@@ -41,6 +61,7 @@ export default function DropshipperApplyPage() {
   const [shopName, setShopName] = useState("");
   const [shopPhone, setShopPhone] = useState("");
   const [applicantEmail, setApplicantEmail] = useState("");
+  const [contactEmail, setContactEmail] = useState("");
   const [shopLogoUrl, setShopLogoUrl] = useState<string | null>(null);
   const [shopLogoPreview, setShopLogoPreview] = useState<string | null>(null);
   const [businessUrl, setBusinessUrl] = useState("");
@@ -271,6 +292,11 @@ export default function DropshipperApplyPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const submitDecision = resolveApplyFormSubmit(step);
+    if (!submitDecision.allowSubmit) {
+      handleNextStep();
+      return;
+    }
     const cleanedEmail = applicantEmail.trim().toLowerCase();
     if (!cleanedEmail || !cleanedEmail.includes("@")) {
       setError(tx("ড্রপশিপার আবেদন করতে একটি বৈধ ইমেইল ঠিকানা আবশ্যক।"));
@@ -280,10 +306,24 @@ export default function DropshipperApplyPage() {
     setSubmitting(true);
     setError("");
     try {
+      let token = turnstileTokenRef.current;
+      if (shouldWaitForTurnstileToken(TURNSTILE_SITE_KEY, token)) {
+        token = await waitForTurnstileToken(
+          () => turnstileTokenRef.current,
+          (cb) => {
+            turnstileWaitersRef.current.push(cb);
+            return () => {
+              const idx = turnstileWaitersRef.current.indexOf(cb);
+              if (idx >= 0) turnstileWaitersRef.current.splice(idx, 1);
+            };
+          },
+        );
+      }
       const created = await applyDropshipper({
         shopName: shopName.trim(),
         shopPhone: shopPhone.trim(),
         email: cleanedEmail,
+        contactEmail: contactEmail.trim() || undefined,
         shopSlug: previewShopSlug(shopName),
         shopLogoUrl: shopLogoUrl ?? undefined,
         businessUrl: businessUrl.trim(),
@@ -296,6 +336,7 @@ export default function DropshipperApplyPage() {
         payoutAccountName: payoutAccountName.trim(),
         bankName: payoutMethod === "bank" ? bankName.trim() : null,
         bankBranch: payoutMethod === "bank" ? bankBranch.trim() : null,
+        turnstileToken: token || undefined,
       });
       try {
         window.localStorage.removeItem(APPLY_DRAFT_KEY);
@@ -304,6 +345,7 @@ export default function DropshipperApplyPage() {
       }
       setProfile(created);
     } catch (err) {
+      turnstileResetRef.current?.();
       if (err instanceof DropshipperApiError) {
         setError(errorText(err.code, err.message));
       } else {
@@ -435,7 +477,12 @@ export default function DropshipperApplyPage() {
                   {tx("(activate from Billing after approval)")}
                 </span>
               </div>
-            ) : null}
+            ) : (
+              <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
+                <MaterialIcon name="info" className="text-[14px] text-[#0b5e56]" />
+                {tx("Starts on Starter (Free) by default — you can upgrade to Growth or Business from Billing after approval.")}
+              </div>
+            )}
           </div>
           {settings ? (
             <div className="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2 text-right sm:block">
@@ -583,14 +630,36 @@ export default function DropshipperApplyPage() {
                 <input
                   type="email"
                   required
+                  readOnly={Boolean(customer?.email)}
                   value={applicantEmail}
-                  onChange={(e) => setApplicantEmail(e.target.value)}
-                  className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  onChange={(e) => {
+                    if (!customer?.email) setApplicantEmail(e.target.value);
+                  }}
+                  className={
+                    customer?.email
+                      ? "w-full cursor-not-allowed rounded-lg border border-neutral-200 bg-neutral-100 px-3 py-2 text-sm text-neutral-600"
+                      : "w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  }
                   placeholder="partner@example.com"
                 />
                 <p className="mt-1 text-[11px] text-neutral-500">
-                  {tx("পাসওয়ার্ড রিসেট ও গুরুত্বপূর্ণ পার্টনার নোটিফিকেশনের জন্য ইমেইল আবশ্যক।")}
+                  {customer?.email
+                    ? tx("লগইন ইমেইল এখান থেকে পরিবর্তন করা যাবে না। অ্যাকাউন্ট সেটিংস থেকে পরিবর্তন করুন।")
+                    : tx("পাসওয়ার্ড রিসেট ও গুরুত্বপূর্ণ পার্টনার নোটিফিকেশনের জন্য ইমেইল আবশ্যক।")}
                 </p>
+              </div>
+
+              <div>
+                <label className="mb-1 block text-xs font-semibold text-neutral-700">
+                  {tx("Business Contact Email (Optional)")}
+                </label>
+                <input
+                  type="email"
+                  value={contactEmail}
+                  onChange={(e) => setContactEmail(e.target.value)}
+                  className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
+                  placeholder="shop-support@example.com"
+                />
               </div>
 
               <div>
@@ -833,6 +902,14 @@ export default function DropshipperApplyPage() {
               ) : null}
             </div>
           </section>
+
+          {step === 3 ? (
+            <StoreTurnstile
+              siteKey={TURNSTILE_SITE_KEY}
+              onToken={handleTurnstileToken}
+              bindReset={bindTurnstileReset}
+            />
+          ) : null}
 
           <div className="flex items-center justify-between gap-3">
             {step > 1 ? (

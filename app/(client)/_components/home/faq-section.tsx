@@ -20,7 +20,7 @@ const CATEGORY_ICONS: Record<string, string> = {
 
 function iconForCategory(category: string): string {
   const trimmed = category.trim();
-  if (!trimmed) return "help_outline";
+  if (!trimmed) return "help";
   if (CATEGORY_ICONS[trimmed]) return CATEGORY_ICONS[trimmed];
   const lower = trimmed.toLowerCase();
   if (lower.includes("deliver") || lower.includes("ship")) return "local_shipping";
@@ -33,7 +33,7 @@ function iconForCategory(category: string): string {
   if (lower.includes("quality") || lower.includes("authentic") || lower.includes("warranty")) {
     return "verified";
   }
-  return "help_outline";
+  return "help";
 }
 
 export function FaqSection({ section }: { section: FaqPublic }) {

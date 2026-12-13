@@ -90,7 +90,7 @@ export default function DropshipperOverviewPage() {
             {tx("Welcome back,")} {profile.shopName}
           </h1>
           <p className="text-xs text-slate-500">
-            {tx("Executive summary of your storefront, Implesia &amp; external orders, ad-adjusted net profit, and T+")}{wallet?.payoutUnlockDays ?? 3} {tx("wallet maturity.")}
+            {tx("Executive summary of your storefront, Implesia & external orders, ad-adjusted net profit, and T+")}{wallet?.payoutUnlockDays ?? 3} {tx("wallet maturity.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -239,16 +239,34 @@ export default function DropshipperOverviewPage() {
           <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
             {loading ? "—" : String(wallet?.activeOrdersCount ?? 0)}
           </p>
-          <p className="mt-0.5 text-[11px] text-slate-500">
-            {wallet?.tier === "new"
-              ? `Limit: ${wallet.newSellerMaxActiveOrders} active (New Seller)`
-              : tx("Unlimited active orders")}
+          <p
+            className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500"
+            title={tx(
+              "New Seller is a fulfillment trust tier (active Implesia-fulfilled orders), separate from your subscription plan. Complete delivered orders to unlock Trusted Partner.",
+            )}
+          >
+            {wallet?.tier === "new" ? (
+              <>
+                <span>
+                  {tx("Limit:")} {wallet.newSellerMaxActiveOrders} {tx("active (New Seller trust tier)")}
+                </span>
+                <MaterialIcon name="info" className="text-[13px] text-slate-400" />
+              </>
+            ) : (
+              tx("Unlimited active orders")
+            )}
           </p>
+          {wallet?.tier === "new" ? (
+            <p className="mt-0.5 text-[10px] text-slate-400">
+              {tx("Separate from your plan ·")} {wallet.deliveredCount}/{wallet.trustedDeliveryThreshold}{" "}
+              {tx("deliveries to Trusted Partner")}
+            </p>
+          ) : null}
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-slate-500">{tx("Delivered &amp; RTO Rate")}</p>
+            <p className="text-xs font-semibold text-slate-500">{tx("Delivered & RTO Rate")}</p>
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-[#0b5e56]">
               <MaterialIcon name="verified" className="text-[18px]" />
             </span>

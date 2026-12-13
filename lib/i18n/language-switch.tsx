@@ -9,7 +9,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
   return (
     <div
       className={cn(
-        "inline-flex h-8 items-center rounded-full border border-slate-200 bg-white px-1 text-xs font-semibold text-slate-600",
+        "inline-flex h-8 shrink-0 items-center whitespace-nowrap rounded-full border border-slate-200 bg-white px-1 text-xs font-semibold text-slate-600",
         className,
       )}
       role="group"
@@ -20,7 +20,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
         onClick={() => setLocale("bn")}
         aria-pressed={locale === "bn"}
         className={cn(
-          "rounded-full px-2 py-1",
+          "whitespace-nowrap rounded-full px-2 py-1",
           locale === "bn" ? "bg-[#042422] text-white" : "hover:text-slate-900",
         )}
       >
@@ -34,7 +34,7 @@ export function LanguageSwitch({ className }: { className?: string }) {
         onClick={() => setLocale("en")}
         aria-pressed={locale === "en"}
         className={cn(
-          "rounded-full px-2 py-1",
+          "whitespace-nowrap rounded-full px-2 py-1",
           locale === "en" ? "bg-[#042422] text-white" : "hover:text-slate-900",
         )}
       >

@@ -367,7 +367,7 @@ export function FeaturedProducts() {
           >
             <span className="inline-flex items-center gap-1.5">
               <MaterialIcon name="tune" className="text-[16px]" />
-              {tx("Heading &amp; link")}
+              {tx("Heading & link")}
             </span>
             <MaterialIcon
               name={settingsOpen ? "expand_less" : "expand_more"}

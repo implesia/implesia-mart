@@ -33,7 +33,7 @@ const BADGE_STYLES: Record<RiskLevel, { pill: string; icon: string; en: string; 
   },
   unknown: {
     pill: "bg-slate-100 text-slate-700 ring-slate-200",
-    icon: "help_outline",
+    icon: "help",
     en: "Unknown",
     bn: "তথ্য নেই",
   },

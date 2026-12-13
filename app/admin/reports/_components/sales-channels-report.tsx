@@ -158,7 +158,7 @@ export function SalesChannelsReportView() {
             <ReportKpiCard
               label={tx("Total Discounts")}
               value={formatReportMoney(sales.discount)}
-              icon="local_offer"
+              icon="sell"
               hint={`Coupons ${formatReportMoney(sales.couponDiscount)} · Manual ${formatReportMoney(sales.manualDiscount ?? 0)}`}
             />
             <ReportKpiCard

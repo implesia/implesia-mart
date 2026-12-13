@@ -522,7 +522,7 @@ export function CustomerNotificationBell({
             ) : items.length === 0 ? (
               <div className="px-4 py-8 text-center">
                 <span className="mx-auto grid size-10 place-items-center rounded-full bg-neutral-100 text-neutral-400 dark:bg-white/5">
-                  <MaterialIcon name="notifications_none" className="text-[22px]" />
+                  <MaterialIcon name="notifications" className="text-[22px]" />
                 </span>
                 <p className="mt-2.5 text-xs font-semibold text-neutral-800 dark:text-neutral-200">
                   No notifications yet

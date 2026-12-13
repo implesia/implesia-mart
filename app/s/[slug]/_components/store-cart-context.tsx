@@ -9,7 +9,7 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import Link from "next/link";
+import { StoreLink as Link } from "@/lib/dropshipper-storefront/preview-context";
 import { Minus, Plus, ShoppingBag, Trash2, X } from "lucide-react";
 
 import {
