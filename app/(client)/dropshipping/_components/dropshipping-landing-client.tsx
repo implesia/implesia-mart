@@ -102,6 +102,13 @@ export function DropshippingLandingClient({
     [plans],
   );
 
+  const auth = useOptionalCustomerAuth();
+  const authState = {
+    isAuthenticated: Boolean(auth?.isAuthenticated),
+    dropshipperStatus: auth?.dropshipperStatus ?? null,
+  };
+  const startFreeHref = resolveStartFreeHref(authState);
+
   const faqs = useMemo(() => getDropshippingFaqs(settings, lang), [settings, lang]);
   const reviewTimeText = isBn
     ? settings.approval_review_time_bn || "২৪–৪৮ ঘণ্টার মধ্যে অ্যাডমিন যাচাই"
@@ -232,7 +239,7 @@ export function DropshippingLandingClient({
 
             <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
               <Link
-                href="/dropshipper/apply"
+                href={startFreeHref}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#0b5e56] px-6 py-3 text-sm font-extrabold text-white shadow-sm transition hover:bg-[#094c45]"
               >
                 {isBn ? "ফ্রি শুরু করুন" : "Start Free"}
@@ -711,7 +718,7 @@ export function DropshippingLandingClient({
                       ) : null}
                     </ul>
                     <Link
-                      href="/dropshipper/apply"
+                      href={resolveStartFreeHref(authState, plan.slug)}
                       className={`mt-5 inline-flex items-center justify-center rounded-xl px-4 py-2.5 text-xs font-extrabold transition ${
                         display.isFree || isPopular
                           ? "bg-[#0b5e56] text-white hover:bg-[#094c45]"
@@ -907,7 +914,7 @@ export function DropshippingLandingClient({
           </div>
           <div className="flex flex-wrap items-center justify-center gap-3">
             <Link
-              href="/dropshipper/apply"
+              href={startFreeHref}
               className="inline-flex items-center gap-2 rounded-xl bg-white px-6 py-3 text-xs font-extrabold text-[#0b5e56] shadow-sm transition hover:bg-[#d6f7f5]"
             >
               {isBn ? "ফ্রি শুরু করুন" : "Start Free"}

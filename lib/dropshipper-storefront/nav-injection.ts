@@ -76,10 +76,13 @@ export type SignupIntent = "buyer" | "dropshipper";
 
 /** Resolves post-registration destination based on chosen signup path and optional next URL. */
 export function resolveSignupDestination(intent: SignupIntent, nextParam?: string | null): string {
+  const safeNext = (nextParam ?? "").trim();
   if (intent === "dropshipper") {
+    if (isDropshipperApplyNext(safeNext) && !safeNext.startsWith("//")) {
+      return safeNext;
+    }
     return "/dropshipper/apply";
   }
-  const safeNext = (nextParam ?? "").trim();
   if (safeNext.startsWith("/") && !safeNext.startsWith("//")) {
     return safeNext;
   }
