@@ -147,7 +147,7 @@ export default function DropshipperSettingsPage() {
                 ) : null}
                 <input
                   type="file"
-                  accept="image/*"
+                  accept="image/jpeg,image/png,image/webp"
                   disabled={uploading}
                   onChange={(e) => void handleLogoUpload(e)}
                   className="block w-full text-xs text-slate-600 file:mr-2 file:rounded-lg file:border-0 file:bg-indigo-50 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-indigo-700"
