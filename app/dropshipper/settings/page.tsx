@@ -89,7 +89,7 @@ export default function DropshipperSettingsPage() {
   return (
     <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold tracking-tight text-slate-900">{tx("Shop &amp; Payout Settings")}</h1>
+        <h1 className="text-xl font-bold tracking-tight text-slate-900">{tx("Shop & Payout Settings")}</h1>
         <p className="text-xs text-slate-500">
           {tx("Updates here apply to all future white-label invoices, 4×6 courier labels, and payout requests.")}
         </p>

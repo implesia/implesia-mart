@@ -224,7 +224,7 @@ export default function DashboardNotificationsPage() {
                   ? "mark_email_read"
                   : filter === "read"
                     ? "drafts"
-                    : "notifications_none"
+                    : "notifications"
               }
               className="text-[28px]"
             />

@@ -241,7 +241,7 @@ export function FaqsView({
                           aria-hidden
                           className="flex size-8 items-center justify-center rounded-full bg-primary/10 text-primary-ink"
                         >
-                          <MaterialIcon name={group.category.icon || "help_outline"} className="text-[18px]" />
+                          <MaterialIcon name={group.category.icon || "help"} className="text-[18px]" />
                         </span>
                         {group.category.label}
                         <span className="text-sm font-normal text-neutral-500">

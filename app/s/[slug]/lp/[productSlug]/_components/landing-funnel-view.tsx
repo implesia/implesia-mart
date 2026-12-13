@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { StoreLink as Link } from "@/lib/dropshipper-storefront/preview-context";
 import {
   CheckCircle2,
   Loader2,
@@ -564,7 +564,7 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
         {/* Product Description & Specs */}
         {product.description ? (
           <section className="rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
-            <h2 className="text-lg font-black text-slate-950">Product Details &amp; Highlights</h2>
+            <h2 className="text-lg font-black text-slate-950">Product Details & Highlights</h2>
             <div className="mt-3 whitespace-pre-line text-sm leading-relaxed text-slate-700">
               {product.description}
             </div>

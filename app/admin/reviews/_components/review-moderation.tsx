@@ -75,7 +75,8 @@ export function StarRating({
       {[1, 2, 3, 4, 5].map((star) => (
         <MaterialIcon
           key={star}
-          name={star <= Math.round(rating) ? "star" : "star_outline"}
+          name="star"
+          filled={star <= Math.round(rating)}
           className={cn(cls, star <= Math.round(rating) ? "text-amber-500" : "text-slate-300")}
         />
       ))}

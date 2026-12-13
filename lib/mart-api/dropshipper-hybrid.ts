@@ -9,6 +9,7 @@
  */
 
 import { API_BASE_URL, mediaUrl } from "@/lib/mart-api/media-url";
+import { parseApiErrorBody } from "@/lib/mart-api/parse-api-error";
 import { MartApiError } from "@/lib/mart-api/products";
 
 const BFF_BASE = "/api/dropshipper";
@@ -118,11 +119,8 @@ async function bffJson<T>(path: string, init?: RequestInit): Promise<T> {
     if (planLimit) {
       throw new PlanLimitApiError(planLimit, res.status);
     }
-    const errObj = parsed.error as { message?: string; code?: string } | undefined;
-    const detail = typeof parsed.detail === "string" ? parsed.detail : undefined;
-    throw new MartApiError(errObj?.message || detail || "Request failed.", {
-      code: typeof errObj?.code === "string" ? errObj.code : null,
-    });
+    const apiError = parseApiErrorBody(parsed, "Request failed.");
+    throw new MartApiError(apiError.message, { code: apiError.code });
   }
   return parsed as T;
 }

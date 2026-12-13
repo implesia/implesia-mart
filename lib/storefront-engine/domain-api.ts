@@ -2,6 +2,7 @@
  * Phase 14: Partner Custom Domain API client (`/api/dropshipper/store/domains*`).
  */
 
+import { parseApiErrorBody } from "@/lib/mart-api/parse-api-error";
 import { authorizedFetch, MartApiError } from "@/lib/mart-api/products";
 
 export type DnsValidationRecord = {
@@ -55,14 +56,15 @@ async function bffDomainJson<T>(subpath: string, init?: RequestInit): Promise<T>
   });
   if (!res.ok) {
     let msg = `Request failed (${res.status})`;
+    let code: string | null = null;
     try {
-      const data = (await res.json()) as { detail?: unknown; message?: unknown };
-      if (typeof data.detail === "string" && data.detail) msg = data.detail;
-      else if (typeof data.message === "string" && data.message) msg = data.message;
+      const parsed = parseApiErrorBody(await res.json(), msg);
+      msg = parsed.message;
+      code = parsed.code;
     } catch {
       /* ignore */
     }
-    throw new MartApiError(msg);
+    throw new MartApiError(msg, { code });
   }
   return (await res.json()) as T;
 }
@@ -111,14 +113,15 @@ async function adminDomainJson<T>(path: string, init?: RequestInit): Promise<T> 
   });
   if (!res.ok) {
     let msg = `Request failed (${res.status})`;
+    let code: string | null = null;
     try {
-      const data = (await res.json()) as { detail?: unknown; message?: unknown };
-      if (typeof data.detail === "string" && data.detail) msg = data.detail;
-      else if (typeof data.message === "string" && data.message) msg = data.message;
+      const parsed = parseApiErrorBody(await res.json(), msg);
+      msg = parsed.message;
+      code = parsed.code;
     } catch {
       /* ignore */
     }
-    throw new MartApiError(msg);
+    throw new MartApiError(msg, { code });
   }
   return (await res.json()) as T;
 }

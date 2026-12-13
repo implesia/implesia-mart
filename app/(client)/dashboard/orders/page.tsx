@@ -643,7 +643,7 @@ function OrdersContent() {
                   <div className="grid grid-cols-1 gap-3.5 sm:grid-cols-2">
                     <div className="rounded-xl border border-neutral-100 bg-neutral-50/70 p-3.5 dark:border-white/10 dark:bg-white/[0.03]">
                       <p className="flex items-center gap-1.5 text-[11px] font-bold text-neutral-500 dark:text-neutral-400">
-                        <MaterialIcon name="location_on" className="text-[15px] text-emerald-600" />
+                        <MaterialIcon name="place" className="text-[15px] text-emerald-600" />
                         <span>{tx("ডেলিভারি ঠিকানা")}</span>
                       </p>
                       <p className="mt-2 font-bold text-neutral-950 dark:text-white">

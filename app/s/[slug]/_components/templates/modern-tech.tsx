@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { StoreLink as Link, useStoreHref } from "@/lib/dropshipper-storefront/preview-context";
 import { useRouter } from "next/navigation";
 import {
   ArrowRight,
@@ -31,6 +31,7 @@ import {
 
 export function ModernTechTemplate({ store, products, reviews = [] }: StoreTemplateProps) {
   const router = useRouter();
+  const storeHref = useStoreHref();
   const { addItem } = useStoreCart();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
@@ -52,7 +53,7 @@ export function ModernTechTemplate({ store, products, reviews = [] }: StoreTempl
   function handleQuickBuy(product: PublicStoreProduct, goCheckout: boolean) {
     if (!product.in_stock) return;
     if (product.has_variants && product.variants.length > 0) {
-      router.push(`/s/${store.slug}/products/${product.slug}`);
+      router.push(storeHref(`/s/${store.slug}/products/${product.slug}`));
       return;
     }
     addItem(
@@ -76,7 +77,7 @@ export function ModernTechTemplate({ store, products, reviews = [] }: StoreTempl
       quantity: 1,
     });
     if (goCheckout) {
-      router.push(`/s/${store.slug}/checkout`);
+      router.push(storeHref(`/s/${store.slug}/checkout`));
     }
   }
 

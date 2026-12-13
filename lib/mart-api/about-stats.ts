@@ -6,7 +6,7 @@ export const STAT_ICONS = [
   "assignment_return",
   "verified",
   "category",
-  "location_on",
+  "place",
   "design_services",
   "back_hand",
   "checkroom",
@@ -49,7 +49,7 @@ const ICONS = new Set<string>(STAT_ICONS);
 
 export const FALLBACK_ABOUT_STATS: AboutStat[] = [
   { id: "categories", icon: "category", value: "২", label: "ক্যাটাগরি", isActive: true },
-  { id: "districts", icon: "location_on", value: "৬৪", label: "জেলায় ডেলিভারি", isActive: true },
+  { id: "districts", icon: "place", value: "৬৪", label: "জেলায় ডেলিভারি", isActive: true },
   { id: "cod", icon: "payments", value: "COD", label: "ক্যাশ অন ডেলিভারি", isActive: true },
   { id: "returns", icon: "assignment_return", value: "৩ দিন", label: "ইজি রিটার্ন", isActive: true },
 ];

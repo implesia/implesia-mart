@@ -9,7 +9,7 @@ export const IMPACT_ICONS = [
   "check_circle",
   "volunteer_activism",
   "category",
-  "location_on",
+  "place",
   "design_services",
   "back_hand",
   "checkroom",

@@ -1,4 +1,5 @@
 import type { ModuleAccessLevel } from "@/lib/admin/staff-role";
+import { parseApiErrorBody } from "@/lib/mart-api/parse-api-error";
 import { MartApiError } from "@/lib/mart-api/products";
 
 export type UserRoleValue = "superadmin" | "editor" | "viewer" | "customer" | (string & {});
@@ -212,20 +213,13 @@ function mapRolesMatrix(body: ApiRolesMatrix): RolesMatrixResponse {
 }
 
 async function parseError(response: Response): Promise<MartApiError> {
-  let message = `Request failed (${response.status})`;
-  let code: string | null = null;
+  const fallback = `Request failed (${response.status})`;
   try {
-    const body = (await response.json()) as {
-      error?: { message?: string; code?: string };
-      detail?: string;
-    };
-    if (body.error?.message) message = body.error.message;
-    else if (typeof body.detail === "string") message = body.detail;
-    if (body.error?.code) code = body.error.code;
+    const parsed = parseApiErrorBody(await response.json(), fallback);
+    return new MartApiError(parsed.message, { code: parsed.code });
   } catch {
-    /* ignore */
+    return new MartApiError(fallback);
   }
-  return new MartApiError(message, { code });
 }
 
 export async function fetchAdminUsers(params: {

@@ -51,7 +51,7 @@ export function ContextPane({
   if (!conversation) {
     return (
       <aside className="hidden h-full flex-col items-center justify-center border-l border-slate-200 bg-white p-6 text-center text-xs text-slate-400 xl:flex">
-        {tx("Select a conversation to view participant &amp; order details.")}
+        {tx("Select a conversation to view participant & order details.")}
       </aside>
     );
   }

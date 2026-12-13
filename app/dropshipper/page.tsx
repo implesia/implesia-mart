@@ -90,7 +90,7 @@ export default function DropshipperOverviewPage() {
             {tx("Welcome back,")} {profile.shopName}
           </h1>
           <p className="text-xs text-slate-500">
-            {tx("Executive summary of your storefront, Implesia &amp; external orders, ad-adjusted net profit, and T+")}{wallet?.payoutUnlockDays ?? 3} {tx("wallet maturity.")}
+            {tx("Executive summary of your storefront, Implesia & external orders, ad-adjusted net profit, and T+")}{wallet?.payoutUnlockDays ?? 3} {tx("wallet maturity.")}
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -248,7 +248,7 @@ export default function DropshipperOverviewPage() {
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
           <div className="flex items-center justify-between">
-            <p className="text-xs font-semibold text-slate-500">{tx("Delivered &amp; RTO Rate")}</p>
+            <p className="text-xs font-semibold text-slate-500">{tx("Delivered & RTO Rate")}</p>
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-teal-50 text-[#0b5e56]">
               <MaterialIcon name="verified" className="text-[18px]" />
             </span>

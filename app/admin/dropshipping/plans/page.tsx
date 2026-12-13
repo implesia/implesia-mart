@@ -596,7 +596,7 @@ export default function AdminDropshippingPlansPage() {
                 <thead>
                   <tr className="border-b border-neutral-200 bg-neutral-50/80 text-xs font-semibold text-neutral-600">
                     <th className="px-4 py-2.5">{tx("Submitted")}</th>
-                    <th className="px-4 py-2.5">{tx("Plan &amp; Cycle")}</th>
+                    <th className="px-4 py-2.5">{tx("Plan & Cycle")}</th>
                     <th className="px-4 py-2.5">{tx("Payment Method / TrxID")}</th>
                     <th className="px-4 py-2.5 text-right">{tx("Amount")}</th>
                     <th className="px-4 py-2.5">{tx("Status")}</th>

@@ -13,6 +13,10 @@ import {
   type AdSpendEntry,
   type PartnerAnalyticsOverview,
 } from "@/lib/mart-api/dropshipper-hybrid";
+import {
+  ANALYTICS_LOCK_TITLE,
+  isAdProfitAnalyticsLocked,
+} from "@/lib/dropshipper/plan-labels";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/provider";
@@ -47,7 +51,7 @@ export default function DropshipperAnalyticsPage() {
         setOverview(ov);
         setEntries(sp.items);
         if (eff) {
-          setAdAnalyticsLocked(!eff.plan.allow_ad_profit_analytics);
+          setAdAnalyticsLocked(isAdProfitAnalyticsLocked(eff.plan));
         }
       } catch (err) {
         if (active) setError(err instanceof Error ? err.message : "Failed to load analytics.");
@@ -97,7 +101,7 @@ export default function DropshipperAnalyticsPage() {
     <div className="space-y-5">
       <div>
         <h1 className="text-xl font-bold tracking-tight text-slate-900">
-          {tx("Profit &amp; Ad-ROAS Analytics")}
+          {tx("Profit & Ad-ROAS Analytics")}
         </h1>
         <p className="text-xs text-slate-500">
           {tx("Track daily Facebook, TikTok, and Google ad spend to see your real take-home Net Profit (Gross Profit − RTO Deductions − Ad Spend).")}
@@ -161,7 +165,7 @@ export default function DropshipperAnalyticsPage() {
             <MaterialIcon name="lock" className="mt-0.5 text-[18px] text-amber-700" />
             <div>
               <p className="text-sm font-bold text-amber-950">
-                {tx("Ad-Spend & True Net Profit Tracking is a Pro Feature")}
+                {tx(ANALYTICS_LOCK_TITLE)}
               </p>
               <p className="mt-0.5 text-amber-800">
                 {tx("Log daily Facebook, TikTok & Google ad spend to calculate real ROAS and take-home net profit. Your basic sales & profit dashboard remains free forever.")}

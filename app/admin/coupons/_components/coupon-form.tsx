@@ -142,7 +142,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
 
       {formError ? (
         <div role="alert" className="flex items-center gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3.5 text-sm font-medium text-red-700">
-          <MaterialIcon name="error_outline" className="text-[20px] shrink-0" />
+          <MaterialIcon name="error" className="text-[20px] shrink-0" />
           <span>{formError}</span>
         </div>
       ) : null}
@@ -267,7 +267,7 @@ export function CouponForm({ couponId }: { couponId?: string }) {
       <section className="rounded-2xl border border-neutral-200/80 bg-white p-5 shadow-xs sm:p-6 dark:border-white/10 dark:bg-neutral-900 space-y-5">
         <div className="flex items-center gap-2.5 border-b border-neutral-100 pb-3.5 dark:border-white/5">
           <span className="flex size-7 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <MaterialIcon name="percent" className="text-[16px]" />
+            <MaterialIcon name="percent_discount" className="text-[16px]" />
           </span>
           <h2 className="text-base font-bold text-neutral-900 dark:text-white">{tx("Discount & Pricing Rules")}</h2>
         </div>

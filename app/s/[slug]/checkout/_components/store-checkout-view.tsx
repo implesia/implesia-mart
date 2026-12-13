@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import Link from "next/link";
+import { StoreLink as Link } from "@/lib/dropshipper-storefront/preview-context";
 import {
   CheckCircle2,
   Loader2,

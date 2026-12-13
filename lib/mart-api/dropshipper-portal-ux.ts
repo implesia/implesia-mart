@@ -4,6 +4,7 @@
  * `/billing/history`, `/wallet/payout-account-change`).
  */
 
+import { parseApiErrorBody } from "@/lib/mart-api/parse-api-error";
 import { MartApiError } from "@/lib/mart-api/products";
 
 const BFF_BASE = "/api/dropshipper";
@@ -26,11 +27,8 @@ async function bffJson<T>(path: string, init?: RequestInit): Promise<T> {
     parsed = {};
   }
   if (!res.ok) {
-    const errObj = parsed.error as { message?: string; code?: string } | undefined;
-    const detail = typeof parsed.detail === "string" ? parsed.detail : undefined;
-    throw new MartApiError(errObj?.message || detail || "Request failed.", {
-      code: errObj?.code,
-    });
+    const apiError = parseApiErrorBody(parsed, "Request failed.");
+    throw new MartApiError(apiError.message, { code: apiError.code });
   }
   return parsed as T;
 }

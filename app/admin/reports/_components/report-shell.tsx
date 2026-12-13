@@ -281,7 +281,7 @@ export function ReportErrorBanner({
       className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-200 bg-rose-50/80 px-4 py-3.5 text-sm text-rose-800"
     >
       <div className="flex items-center gap-2">
-        <MaterialIcon name="error_outline" className="text-[20px] shrink-0" />
+        <MaterialIcon name="error" className="text-[20px] shrink-0" />
         <span className="font-medium">{message}</span>
       </div>
       {onRetry ? (

@@ -229,7 +229,7 @@ export function HomeMediaEditor() {
           {/* Card 1: Visibility & Media Source */}
           <section className="space-y-4 rounded-2xl bg-white p-4 shadow-xs ring-1 ring-neutral-200/90 sm:p-5">
             <div>
-              <h2 className="text-sm font-semibold text-neutral-950">{tx("Visibility &amp; Media source")}</h2>
+              <h2 className="text-sm font-semibold text-neutral-950">{tx("Visibility & Media source")}</h2>
               <p className="mt-0.5 text-xs text-neutral-500">
                 {tx("Choose between a 16:9 image, uploaded video, or YouTube embed.")}
               </p>
@@ -393,7 +393,7 @@ export function HomeMediaEditor() {
           <section className="flex flex-col justify-between gap-4 rounded-2xl bg-white p-4 shadow-xs ring-1 ring-neutral-200/90 sm:p-5">
             <div className="space-y-4">
               <div>
-                <h2 className="text-sm font-semibold text-neutral-950">{tx("Section copy &amp; Button")}</h2>
+                <h2 className="text-sm font-semibold text-neutral-950">{tx("Section copy & Button")}</h2>
                 <p className="mt-0.5 text-xs text-neutral-500">
                   {tx("Add a heading, short caption, and optional button to guide shoppers.")}
                 </p>

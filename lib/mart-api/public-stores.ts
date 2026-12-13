@@ -8,6 +8,7 @@ import { cache } from "react";
 import { buildProductEdgeTag, buildStoreEdgeTag } from "@/lib/edge-tags";
 import type { StoreTemplateId } from "@/lib/mart-api/dropshipper-store";
 import { API_BASE_URL } from "@/lib/mart-api/media-url";
+import { parseApiErrorBody } from "@/lib/mart-api/parse-api-error";
 import { MartApiError, publicFetch } from "@/lib/mart-api/products";
 import type { PublicStoreVersion } from "@/lib/storefront-engine/types";
 
@@ -320,13 +321,7 @@ async function withStorefrontReadCache<T>(
 
 async function readApiError(response: Response, fallback: string): Promise<string> {
   try {
-    const body = (await response.json()) as {
-      detail?: string | Array<{ msg?: string }>;
-      error?: { message?: string };
-    };
-    if (body.error?.message) return body.error.message;
-    if (typeof body.detail === "string" && body.detail.trim()) return body.detail;
-    if (Array.isArray(body.detail) && body.detail[0]?.msg) return body.detail[0].msg;
+    return parseApiErrorBody(await response.json(), fallback).message;
   } catch {
     /* ignore malformed JSON */
   }

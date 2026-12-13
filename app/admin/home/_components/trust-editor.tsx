@@ -38,7 +38,7 @@ const ICONS: { name: TrustIcon; label: string }[] = [
   { name: "local_shipping", label: "Delivery" },
   { name: "assignment_return", label: "Returns" },
   { name: "verified", label: "Verified" },
-  { name: "local_offer", label: "Offer" },
+  { name: "sell", label: "Offer" },
   { name: "campaign", label: "Campaign" },
   { name: "shield", label: "Shield" },
   { name: "support_agent", label: "Support" },

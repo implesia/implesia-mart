@@ -507,7 +507,7 @@ export function HomeFaq() {
           {items.length === 0 ? (
             <div className="px-4 py-12 text-center">
               <span className="mx-auto grid size-10 place-items-center rounded-xl bg-neutral-100 text-neutral-400">
-                <MaterialIcon name="help_outline" className="text-[20px]" />
+                <MaterialIcon name="help" className="text-[20px]" />
               </span>
               <p className="mt-2.5 text-sm font-semibold text-neutral-950">{tx("No questions yet")}</p>
               <p className="mx-auto mt-1 max-w-sm text-xs text-neutral-500">
@@ -594,7 +594,7 @@ export function HomeFaq() {
                         >
                           <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-neutral-100 text-neutral-600">
                             <MaterialIcon
-                              name={CATEGORY_ICONS[item.category] ?? "help_outline"}
+                              name={CATEGORY_ICONS[item.category] ?? "help"}
                               className="text-[18px]"
                             />
                           </span>
@@ -800,7 +800,7 @@ export function HomeFaq() {
                           : "bg-neutral-100 text-neutral-600 hover:bg-neutral-200",
                       )}
                     >
-                      <MaterialIcon name={CATEGORY_ICONS[cat] ?? "help_outline"} className="text-[13px]" />
+                      <MaterialIcon name={CATEGORY_ICONS[cat] ?? "help"} className="text-[13px]" />
                       {cat}
                     </button>
                   ))}

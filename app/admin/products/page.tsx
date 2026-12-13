@@ -970,7 +970,7 @@ function ProductsView() {
                 {tx("Category")}
               </th>
               <th className="w-36 border-b-2 border-neutral-200 bg-neutral-50/80 px-2 py-3 text-right font-medium xl:px-4">
-                {tx("Price &amp; Margin")}
+                {tx("Price & Margin")}
               </th>
               <th className="w-[6.5rem] border-b-2 border-neutral-200 bg-neutral-50/80 px-3 py-3 font-medium xl:px-4">
                 {tx("Quantity")}

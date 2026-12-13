@@ -5,6 +5,7 @@
  */
 
 import { API_BASE_URL } from "@/lib/mart-api/media-url";
+import { parseApiErrorBody } from "@/lib/mart-api/parse-api-error";
 
 export type MarketingChannel =
   | "facebook"
@@ -133,13 +134,10 @@ export function buildMessengerShareUrl(productUrl: string): string {
 
 async function readErrorMessage(res: Response, fallback: string): Promise<string> {
   try {
-    const data = (await res.json()) as { detail?: string; error?: { message?: string } };
-    if (typeof data.detail === "string" && data.detail.trim()) return data.detail;
-    if (data.error?.message) return data.error.message;
+    return parseApiErrorBody(await res.json(), fallback).message;
   } catch {
-    /* ignore */
+    return fallback;
   }
-  return fallback;
 }
 
 export async function getMarketingKitDetail(productId: string): Promise<MarketingKitDetail> {

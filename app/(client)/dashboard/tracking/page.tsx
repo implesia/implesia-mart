@@ -242,7 +242,7 @@ function TrackingContent() {
         </DashboardCard>
       ) : trackingError || !tracking ? (
         <DashboardCard className="py-10 text-center">
-          <MaterialIcon name="error_outline" className="text-[32px] text-rose-500" />
+          <MaterialIcon name="error" className="text-[32px] text-rose-500" />
           <p className="mt-2 text-sm font-bold text-neutral-900 dark:text-white">
             {trackingError || tx("ট্র্যাকিং তথ্য পাওয়া যায়নি")}
           </p>
@@ -478,7 +478,7 @@ function TrackingContent() {
                       </p>
                       {event.location ? (
                         <p className="mt-0.5 inline-flex items-center gap-1 text-[10px] font-medium text-neutral-500 dark:text-neutral-400">
-                          <MaterialIcon name="location_on" className="text-[12px]" />
+                          <MaterialIcon name="place" className="text-[12px]" />
                           <span>{event.location}</span>
                         </p>
                       ) : null}

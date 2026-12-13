@@ -163,12 +163,12 @@ export function ReportsOverviewPage() {
           {(pl?.unknownCostLines ?? overview.profit.unknownCostLines) > 0 ? (
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50/90 px-4 py-3 text-xs text-amber-900">
               <div className="flex items-center gap-2">
-                <MaterialIcon name="warning_amber" className="text-[18px] text-amber-700" />
+                <MaterialIcon name="warning" className="text-[18px] text-amber-700" />
                 <span>
                   <strong>
                     {formatReportCount(pl?.unknownCostUnits ?? overview.profit.unknownCostUnits)} {tx("units")}
                   </strong>{" "}
-                  ({formatReportMoney(pl?.unknownCostRevenue ?? overview.profit.unknownCostRevenue)} {tx("revenue) have no cost price recorded and are excluded from COGS &amp; profit.")}
+                  ({formatReportMoney(pl?.unknownCostRevenue ?? overview.profit.unknownCostRevenue)} {tx("revenue) have no cost price recorded and are excluded from COGS & profit.")}
                 </span>
               </div>
               <Link
@@ -264,7 +264,7 @@ export function ReportsOverviewPage() {
                 href={query.hrefFor("/admin/reports/sales")}
                 className="text-xs font-semibold text-[#0b3d39] hover:underline"
               >
-                {tx("Open Sales &amp; Channels →")}
+                {tx("Open Sales & Channels →")}
               </Link>
             }
           >

@@ -641,7 +641,7 @@ function OrderRow({
             onClick={onDelete}
             className="inline-grid size-8 place-items-center rounded-lg text-slate-400 transition hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-300"
           >
-            <MaterialIcon name="delete_outline" className="text-[18px]" />
+            <MaterialIcon name="delete" className="text-[18px]" />
           </button>
         </td>
       ) : null}

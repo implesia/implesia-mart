@@ -129,7 +129,7 @@ export default function Footer({
             {config.address ? (
               <p className="mt-4 flex max-w-sm items-start gap-2.5 text-sm leading-relaxed whitespace-pre-line text-white/75">
                 <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-white/10 text-white">
-                  <MaterialIcon name="location_on" className="text-[16px]" />
+                  <MaterialIcon name="place" className="text-[16px]" />
                 </span>
                 <span className="pt-1">{config.address}</span>
               </p>

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import { StoreLink as Link, useStoreHref } from "@/lib/dropshipper-storefront/preview-context";
 import { useRouter } from "next/navigation";
 import {
   CheckCircle2,
@@ -29,6 +29,7 @@ import {
 
 export function FlashDealTemplate({ store, products, reviews = [] }: StoreTemplateProps) {
   const router = useRouter();
+  const storeHref = useStoreHref();
   const { addItem, itemCount, subtotal } = useStoreCart();
   const [selectedCategory, setSelectedCategory] = useState<string>("all");
 
@@ -47,7 +48,7 @@ export function FlashDealTemplate({ store, products, reviews = [] }: StoreTempla
   function handleInstantOrder(product: PublicStoreProduct) {
     if (!product.in_stock) return;
     if (product.has_variants && product.variants.length > 0) {
-      router.push(`/s/${store.slug}/products/${product.slug}`);
+      router.push(storeHref(`/s/${store.slug}/products/${product.slug}`));
       return;
     }
     addItem(
@@ -70,7 +71,7 @@ export function FlashDealTemplate({ store, products, reviews = [] }: StoreTempla
       value: product.selling_price,
       quantity: 1,
     });
-    router.push(`/s/${store.slug}/checkout`);
+    router.push(storeHref(`/s/${store.slug}/checkout`));
   }
 
   function renderDealCard(product: PublicStoreProduct) {

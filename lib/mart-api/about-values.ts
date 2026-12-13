@@ -6,7 +6,7 @@ export const VALUE_ICONS = [
   "assignment_return",
   "verified",
   "category",
-  "location_on",
+  "place",
   "design_services",
   "back_hand",
   "checkroom",

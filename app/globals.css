@@ -272,13 +272,33 @@ body:has(.force-light) {
 }
 
 /*
+  Zero-size face for the ASCII ligature letters ("search", "home", …). It is the
+  fallback while Material Symbols is still downloading, so a slow network never
+  paints clipped sans-serif text ("se", "ex", "ch", "loc"). The icon font stays
+  first in the stack and replaces this face when it loads. size-adjust does not
+  change the element's font-size, so the 1em icon box stays reserved.
+*/
+@font-face {
+  font-family: "Material Symbols Guard";
+  src: url("data:font/woff2;base64,d09GMgABAAAAAAFEAAoAAAAAAyAAAAD7AAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAABmAAgUgKASwBNgIkAwYLBgAEIAWBDQcsG4wCAC4KbKc11Fi4Kw7lQzZecprioX6svd39J2i6uYRN12TJvImlSG2WCInUIBTyV7cdk81QH4vFUM5EEeEiXB80QXggU3SUu/pQnx63IGwehDk3b1GEvxzwAHrQE17gAieA6w2vtZ2CT3kkJ6p8jg000gAcfFex7a30PWrNDwBgDSQKEyUw0Xxh1lhK+16J3zu2HRHoHTqEWUu4RQLAS9CY5W8EgvfvJPUfq/7g9+T8BUBJEHRT8hlRoIqqBTIjZlezI0CYIkAamSrRZoR1y+xp0dWGKG5x2oXD2i+rt6AMrs5MoNidZ6k2dbALDkxTdINTYAIzJJGDeQMA") format("woff2");
+  font-weight: 100 700;
+  font-style: normal;
+  font-display: block;
+  size-adjust: 0%;
+  ascent-override: 0%;
+  descent-override: 0%;
+  line-gap-override: 0%;
+  unicode-range: U+0030-0039, U+0041-005A, U+005F, U+0061-007A;
+}
+
+/*
   Layered so Tailwind utilities on <MaterialIcon> (e.g. `hidden sm:inline`, `text-[18px]`) win.
   Unlayered, this rule beat every utility: `hidden` icons still rendered (stray chevron next to
   the header cart on phones) and per-icon sizes were ignored.
 */
 @layer components {
 .material-symbols-outlined {
-  font-family: var(--font-material-symbols), sans-serif;
+  font-family: var(--font-material-symbols), "Material Symbols Guard";
   font-weight: normal;
   font-style: normal;
   font-size: 24px;

@@ -227,7 +227,7 @@ export function seedHomeSections(): HomeSections {
       cta: "সাবস্ক্রাইব",
       success: "ধন্যবাদ! শীঘ্রই আপডেট পাবেন।",
       perks: [
-        { id: "offers", icon: "local_offer", label: "ফ্ল্যাশ অফার আপডেট" },
+        { id: "offers", icon: "sell", label: "ফ্ল্যাশ অফার আপডেট" },
         { id: "gadgets", icon: "campaign", label: "নতুন গ্যাজেট আগে জানুন" },
         { id: "spam", icon: "shield", label: "স্প্যাম নেই" },
       ],
@@ -314,5 +314,5 @@ export function blankFaq(): FaqItem {
 }
 
 export function blankPerk(): NewsletterPerk {
-  return { id: newId("perk"), icon: "local_offer", label: "", isActive: true };
+  return { id: newId("perk"), icon: "sell", label: "", isActive: true };
 }

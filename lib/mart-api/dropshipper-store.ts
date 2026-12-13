@@ -4,6 +4,7 @@
 
 import { DropshipperApiError } from "@/lib/mart-api/dropshipper";
 import { mediaUrl } from "@/lib/mart-api/media-url";
+import { parseApiErrorBody } from "@/lib/mart-api/parse-api-error";
 
 export type StoreTemplateId = "modern_tech" | "minimal_boutique" | "flash_deal";
 
@@ -226,14 +227,10 @@ async function storeBff<T>(path: string, init?: RequestInit): Promise<T> {
     let code: string | undefined;
     let details: unknown;
     try {
-      const body = (await response.json()) as {
-        detail?: string;
-        message?: string;
-        error?: { code?: string; message?: string; details?: unknown };
-      };
-      message = body.error?.message || body.detail || body.message || message;
-      code = body.error?.code;
-      details = body.error?.details;
+      const parsed = parseApiErrorBody(await response.json(), message);
+      message = parsed.message;
+      code = parsed.code ?? undefined;
+      details = parsed.details;
     } catch {
       /* ignore */
     }

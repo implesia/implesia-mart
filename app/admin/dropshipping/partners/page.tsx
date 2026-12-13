@@ -328,7 +328,7 @@ export default function AdminDropshippingPartnersPage() {
                     onChange={selection.toggleAll}
                   />
                 </th>
-                <th className="px-3 py-2.5">{tx("Shop &amp; Owner")}</th>
+                <th className="px-3 py-2.5">{tx("Shop & Owner")}</th>
                 <th className="px-3 py-2.5">{tx("Storefront")}</th>
                 <th className="px-3 py-2.5">{tx("Phone")}</th>
                 <th className="px-3 py-2.5">{tx("Tier")}</th>
@@ -590,7 +590,7 @@ export default function AdminDropshippingPartnersPage() {
 
               {/* Shop & Payout Info */}
               <div className="rounded-xl border border-neutral-200 p-4 space-y-2 text-xs">
-                <p className="font-semibold text-neutral-900">{tx("Business &amp; Payout Details")}</p>
+                <p className="font-semibold text-neutral-900">{tx("Business & Payout Details")}</p>
                 <div className="grid grid-cols-2 gap-2">
                   <div>
                     <span className="text-neutral-500">{tx("Shop Phone:")}</span>{" "}

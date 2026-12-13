@@ -192,7 +192,7 @@ export default function AdminDropshippingSettingsPage() {
           <section className="rounded-xl border border-neutral-200/90 bg-white p-5 shadow-xs space-y-4">
             <div>
               <h2 className="text-sm font-semibold text-neutral-900">
-                {tx("Seller Trust &amp; Risk Limits")}
+                {tx("Seller Trust & Risk Limits")}
               </h2>
               <p className="text-xs text-neutral-500">
                 {tx("Protect against fake COD orders and unmanaged RTO exposure.")}
@@ -260,7 +260,7 @@ export default function AdminDropshippingSettingsPage() {
           <section className="rounded-xl border border-neutral-200/90 bg-white p-5 shadow-xs space-y-4">
             <div>
               <h2 className="text-sm font-semibold text-neutral-900">
-                {tx("Payout Maturity, RTO &amp; Fees")}
+                {tx("Payout Maturity, RTO & Fees")}
               </h2>
               <p className="text-xs text-neutral-500">
                 {tx("Controls T+N profit unlock, Steadfast COD check, RTO deduction, and platform fees.")}

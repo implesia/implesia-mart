@@ -5,7 +5,7 @@ export const TRUST_ICONS = [
   "local_shipping",
   "assignment_return",
   "verified",
-  "local_offer",
+  "sell",
   "campaign",
   "shield",
   "support_agent",

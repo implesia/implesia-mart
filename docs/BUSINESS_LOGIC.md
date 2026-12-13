@@ -387,6 +387,12 @@ Code: `app/api/customer/orders/[number]/{cancel,reorder,return}/route.ts`, `app/
 
 
 
+## Draft preview links, theme publish, and plan card copy (2026-12-13)
+
+- Draft preview (`/preview/store/{slug}` and its subpaths) rewrites internal `/s/{slug}/...` links so they stay on the preview URL with the signed preview token. Live `/s/{slug}` pages keep ISR (`revalidate = 300`) and do not read cookies, headers, or the preview token.
+- Store Pages saves visibility into the builder draft. **Publish Theme** calls the same theme publish as the editor. There is no per-page publish.
+- Customer plan cards use live plan names. The Business badge is **Best value**. Ad-spend analytics stays locked unless `allow_ad_profit_analytics` is true (Growth and Business). The Business card does not list Priority Support or an Own Courier API. Its white-label line is only “Shop name & logo on invoice and parcel”.
+
 ## Phase 0 (MP00) — One-Click CMS Dropshipping Link & Order Delete Guard (2026-12-06)
 
 - **Admin CMS Header & Footer Editors:** Display a `DropshippingMenuQuickAdd` card showing whether `/dropshipping` is already in the saved menu (detected by normalized path regardless of label or language). Clicking **Add Dropshipping link** appends `/dropshipping` idempotently without modifying or reordering saved items, and reveals an inline **Undo** action.

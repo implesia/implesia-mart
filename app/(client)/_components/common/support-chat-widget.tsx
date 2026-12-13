@@ -439,7 +439,7 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
                 ) : groupedMessages.length === 0 ? (
                   <div className="flex flex-1 flex-col items-center justify-center text-center text-xs text-neutral-500">
                     <MaterialIcon
-                      name="chat_bubble_outline"
+                      name="chat_bubble"
                       className="mb-1.5 text-[28px] text-emerald-600/60"
                     />
                     <p className="font-semibold text-neutral-700 dark:text-neutral-200">
