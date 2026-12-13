@@ -416,27 +416,66 @@ export default function DropshipperBillingPage() {
                     {lang === "bn" ? "মূল্য শীঘ্রই ঘোষণা করা হবে" : "Pricing coming soon"}
                   </div>
                 ) : !isFree ? (
-                  <div className="mt-5 space-y-2">
-                    <button
-                      type="button"
-                      disabled={busyPlanId === plan.id || !canWalletPay}
-                      onClick={() => void handleWalletSubscribe(plan)}
-                      className="w-full rounded-xl bg-[#0b5e56] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#094c45] disabled:opacity-45"
-                    >
-                      {busyPlanId === plan.id
-                        ? tx("Processing...")
-                        : canWalletPay
-                          ? `${tx("1-Click Pay from Wallet")} (৳${price})`
-                          : `${tx("Insufficient Wallet")} (৳${profile.availableBalance})`}
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setManualPlan(plan)}
-                      className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 hover:border-[#0b5e56] hover:text-[#0b5e56]"
-                    >
-                      {tx("Pay via bKash / Nagad / Bangla QR")}
-                    </button>
-                  </div>
+                  isCurrent ? (
+                    <div className="mt-5 space-y-2">
+                      <div className="rounded-xl border border-emerald-200 bg-emerald-50/80 px-3 py-2 text-center text-[11px] font-semibold text-emerald-800">
+                        {tx("Current plan")}
+                        {effective?.subscription?.current_period_end
+                          ? ` · ${tx("ends on")} ${formatDhakaDateTime(effective.subscription.current_period_end)}`
+                          : ""}
+                      </div>
+                      <button
+                        type="button"
+                        disabled={busyPlanId === plan.id || !canWalletPay}
+                        onClick={() => void handleWalletSubscribe(plan)}
+                        className="w-full rounded-xl bg-[#0b5e56] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#094c45] disabled:opacity-45"
+                      >
+                        {busyPlanId === plan.id
+                          ? tx("Processing...")
+                          : canWalletPay
+                            ? `${tx("Renew early from Wallet")} (৳${price})`
+                            : `${tx("Insufficient Wallet")} (৳${profile.availableBalance})`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setManualPlan(plan)}
+                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 hover:border-[#0b5e56] hover:text-[#0b5e56]"
+                      >
+                        {tx("Renew early via bKash / Nagad / Bangla QR")}
+                      </button>
+                    </div>
+                  ) : effective && effective.plan.sort_order > plan.sort_order ? (
+                    <div className="mt-5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2.5 text-center text-[11px] font-medium text-slate-600">
+                      <p className="font-bold text-slate-800">{tx("Lower tier (Downgrade)")}</p>
+                      <p className="mt-0.5">
+                        {tx(
+                          "Your current higher plan remains active until the end of the billing period.",
+                        )}
+                      </p>
+                    </div>
+                  ) : (
+                    <div className="mt-5 space-y-2">
+                      <button
+                        type="button"
+                        disabled={busyPlanId === plan.id || !canWalletPay}
+                        onClick={() => void handleWalletSubscribe(plan)}
+                        className="w-full rounded-xl bg-[#0b5e56] px-4 py-2 text-xs font-bold text-white transition hover:bg-[#094c45] disabled:opacity-45"
+                      >
+                        {busyPlanId === plan.id
+                          ? tx("Processing...")
+                          : canWalletPay
+                            ? `${tx("1-Click Pay from Wallet")} (৳${price})`
+                            : `${tx("Insufficient Wallet")} (৳${profile.availableBalance})`}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setManualPlan(plan)}
+                        className="w-full rounded-xl border border-slate-300 bg-white px-4 py-2 text-xs font-bold text-slate-800 hover:border-[#0b5e56] hover:text-[#0b5e56]"
+                      >
+                        {tx("Pay via bKash / Nagad / Bangla QR")}
+                      </button>
+                    </div>
+                  )
                 ) : (
                   <div className="mt-5 rounded-xl bg-slate-50 px-3 py-2 text-center text-xs font-semibold text-slate-500">
                     {tx("Included Free Forever")}
