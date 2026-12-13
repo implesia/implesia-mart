@@ -18,6 +18,7 @@ import {
   type DropshippingSettingsSummary,
   type PayoutMethod,
 } from "@/lib/mart-api/dropshipper";
+import { resolveApplyFormSubmit } from "@/lib/dropshipper/ux-helpers";
 import { useI18n } from "@/lib/i18n/provider";
 import { shouldWaitForTurnstileToken, waitForTurnstileToken } from "@/lib/turnstile";
 
@@ -291,6 +292,11 @@ export default function DropshipperApplyPage() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    const submitDecision = resolveApplyFormSubmit(step);
+    if (!submitDecision.allowSubmit) {
+      handleNextStep();
+      return;
+    }
     const cleanedEmail = applicantEmail.trim().toLowerCase();
     if (!cleanedEmail || !cleanedEmail.includes("@")) {
       setError(tx("ড্রপশিপার আবেদন করতে একটি বৈধ ইমেইল ঠিকানা আবশ্যক।"));
@@ -471,7 +477,12 @@ export default function DropshipperApplyPage() {
                   {tx("(activate from Billing after approval)")}
                 </span>
               </div>
-            ) : null}
+            ) : (
+              <div className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">
+                <MaterialIcon name="info" className="text-[14px] text-[#0b5e56]" />
+                {tx("Starts on Starter (Free) by default — you can upgrade to Growth or Business from Billing after approval.")}
+              </div>
+            )}
           </div>
           {settings ? (
             <div className="hidden rounded-xl border border-indigo-200 bg-indigo-50/70 px-3.5 py-2 text-right sm:block">
