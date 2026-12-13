@@ -122,6 +122,7 @@ export type PublicStorefront = {
   plan_features?: PublicStorePlanFeatures;
   primary_custom_domain?: string | null;
   orders_on_hold?: boolean;
+  default_language?: "bn" | "en";
   published_version?: PublicStoreVersion | null;
 };
 

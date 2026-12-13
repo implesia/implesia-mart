@@ -1,5 +1,5 @@
 export type Locale = "bn" | "en";
-export type Surface = "auth" | "portal" | "admin";
+export type Surface = "auth" | "portal" | "admin" | "storefront";
 
 export const COOKIE = {
   last: "im_lang",
@@ -20,6 +20,36 @@ export function parseLocale(value: string | null | undefined): Locale | null {
 
 export function resolveLocale(surface: Surface, cookieValue: string | null | undefined): Locale {
   return parseLocale(cookieValue) ?? defaultLocale(surface);
+}
+
+export function storefrontLangCookieName(storeSlug: string): string {
+  const safe = storeSlug.trim().toLowerCase().replace(/[^a-z0-9_-]/g, "_").slice(0, 64) || "default";
+  return `im_lang_store_${safe}`;
+}
+
+export function readCookieValue(name: string): string | null {
+  if (typeof document === "undefined") return null;
+  const target = `${name}=`;
+  for (const part of document.cookie.split(";")) {
+    const trimmed = part.trim();
+    if (trimmed.startsWith(target)) {
+      return decodeURIComponent(trimmed.slice(target.length));
+    }
+  }
+  return null;
+}
+
+export function readStorefrontLocaleCookie(storeSlug?: string): Locale | null {
+  if (!storeSlug) return parseLocale(readCookieValue(COOKIE.last));
+  return parseLocale(readCookieValue(storefrontLangCookieName(storeSlug)));
+}
+
+export function writeStorefrontLocaleCookie(storeSlug: string | undefined, locale: Locale): void {
+  if (typeof document === "undefined") return;
+  if (storeSlug) {
+    document.cookie = cookieHeader(storefrontLangCookieName(storeSlug), locale);
+  }
+  document.cookie = cookieHeader(COOKIE.last, locale);
 }
 
 export function cookiesForSwitch(surface: Surface, locale: Locale): { name: string; value: string }[] {
