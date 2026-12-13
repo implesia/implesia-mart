@@ -2,6 +2,12 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Soft in-browser NID check on partner apply (2026-12-13). Branch `cursor/dropshipper-nid-ocr-soft-check-b34d` → `testing`.**
+  - `/dropshipper/apply` accepts only JPEG, PNG, or WEBP NID photos up to 5 MB and a blank or 10/13/17-digit NID number. When a front or back image is chosen, Tesseract.js `eng+ben` runs in the browser (dynamic `import("tesseract.js")`, its own worker, traineddata from Tesseract.js's default jsDelivr CDN). Keyword and number checks are soft: a miss or an OCR timeout shows "পরিষ্কার NID ছবি দিন" / "Please upload a clear photo of your NID" and still allows submit. `passed` is sent only when both checks pass; otherwise `needs_review`. If OCR never ran, both fields are omitted.
+  - Admin partner detail shows a green / amber / neutral badge next to the KYC status, with expandable match details. Approval actions are unchanged.
+  - **Backend (`implesia-mart-backend`):** depends on PR #52 (`cursor/dropshipper-nid-soft-check-4825`). These two PRs must be merged together. `DropshipperApplyRequest` on current `testing` sets `extra="forbid"`, so `nid_check_status` and `nid_check_details` are rejected with 422 until that PR lands. After it lands, omitting the fields stores `needs_review` with null details, and a spoofed `passed` is downgraded unless the stored details actually match.
+  - Files touched: `lib/dropshipper/nid-check.ts`, `lib/dropshipper/nid-ocr.ts`, `lib/mart-api/dropshipper.ts`, `lib/mart-api/admin-dropshipping.ts`, `app/dropshipper/apply/page.tsx`, `app/admin/dropshipping/partners/[id]/page.tsx`, `app/admin/dropshipping/partners/_components/admin-nid-check-badge.tsx`, `tests/nid-soft-check.test.ts`, `package.json`, `package-lock.json`, `bun.lock`, `docs/CHANGELOG.md`, `docs/BUSINESS_LOGIC.md`, `docs/API.md`, `docs/TODO.md`.
+
 - **QA Fix Phase 8 — Final regression and staging verification (2026-12-13). Branch `fix/qa-phase-8-regression` → `testing`. No behaviour change.**
   - Added `docs/qa-staging-checklist.md` covering the full manual staging verification flow on `https://implesia-mart-staging.implesiaitltd.workers.dev/`.
   - Verified full `npm run lint`, `npm run typecheck`, `npm test` (617 passed, 0 failed), `npm run build`, and local production server smoke checks (`/`, `/dropshipping`, `/dropshipper`, `/s/qa-test-shop`, `/s/qa-test-shop/checkout` → HTTP 200).

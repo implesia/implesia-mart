@@ -9,6 +9,22 @@ import { useCustomerAuth } from "@/app/(client)/_providers/customer-auth-provide
 import { StoreTurnstile } from "@/app/s/[slug]/_components/store-turnstile";
 import { previewShopSlug } from "@/lib/dropshipper/helpers";
 import {
+  NID_CLEAR_PHOTO_BN,
+  NID_CLEAR_PHOTO_EN,
+  NID_IMAGE_ACCEPT,
+  buildNidCheckSubmission,
+  emptyNidOcrCapture,
+  nidOcrProgressLabel,
+  nidReuploadLabel,
+  typedNidErrorMessage,
+  validateNidImageFile,
+  validateTypedNid,
+  withNidOcrSide,
+  type NidCheckSubmission,
+  type NidOcrCapture,
+} from "@/lib/dropshipper/nid-check";
+import { recognizeNidImage } from "@/lib/dropshipper/nid-ocr";
+import {
   DropshipperApiError,
   applyDropshipper,
   getDropshipperMe,
@@ -72,6 +88,17 @@ export default function DropshipperApplyPage() {
   const [nidFrontPreview, setNidFrontPreview] = useState<string | null>(null);
   const [nidBackToken, setNidBackToken] = useState<string | null>(null);
   const [nidBackPreview, setNidBackPreview] = useState<string | null>(null);
+  const [nidCheck, setNidCheck] = useState<NidCheckSubmission | null>(null);
+  const [nidOcrRunning, setNidOcrRunning] = useState(false);
+  const [nidOcrProgress, setNidOcrProgress] = useState(0);
+  const nidFrontInputRef = useRef<HTMLInputElement>(null);
+  const nidNumberRef = useRef("");
+  const nidOcrCaptureRef = useRef<NidOcrCapture>(emptyNidOcrCapture());
+  const nidOcrPendingRef = useRef<Promise<void>[]>([]);
+
+  useEffect(() => {
+    nidNumberRef.current = nidNumber;
+  }, [nidNumber]);
 
   const [payoutMethod, setPayoutMethod] = useState<PayoutMethod>("bkash");
   const [payoutAccountNumber, setPayoutAccountNumber] = useState("");
@@ -247,47 +274,98 @@ export default function DropshipperApplyPage() {
       return;
     }
     if (step === 2) {
-      if (nidNumber.trim().length < 10) {
-        setError(
-          isBn
-            ? "১০, ১৩ বা ১৭ সংখ্যার সঠিক NID নম্বর দিন।"
-            : "Please enter a valid 10, 13, or 17 digit NID number.",
-        );
+      if (validateTypedNid(nidNumber)) {
+        setError(typedNidErrorMessage(isBn ? "bn" : "en"));
         return;
       }
       setStep(3);
     }
   }
 
+  function publishNidCheck(typed = nidNumberRef.current) {
+    setNidCheck(buildNidCheckSubmission(nidOcrCaptureRef.current, typed));
+  }
+
+  function trackNidOcr(task: Promise<void>) {
+    nidOcrPendingRef.current.push(task);
+    setNidOcrRunning(true);
+    void task.finally(() => {
+      nidOcrPendingRef.current = nidOcrPendingRef.current.filter((item) => item !== task);
+      if (nidOcrPendingRef.current.length === 0) {
+        setNidOcrRunning(false);
+        setNidOcrProgress(0);
+      }
+    });
+  }
+
+  async function waitForNidOcr() {
+    const pending = nidOcrPendingRef.current.slice();
+    if (pending.length === 0) return;
+    await Promise.all(pending);
+  }
+
   async function handleUpload(
     e: React.ChangeEvent<HTMLInputElement>,
     field: "shop_logo" | "nid_front" | "nid_back",
   ) {
-    const file = e.target.files?.[0];
+    const input = e.target;
+    const file = input.files?.[0];
+    input.value = "";
     if (!file) return;
+    const nidSide = field === "nid_front" ? "front" : field === "nid_back" ? "back" : null;
+    if (nidSide) {
+      const guard = validateNidImageFile(file);
+      if (guard) {
+        setError(errorText(guard));
+        return;
+      }
+    }
     setUploadingField(field);
     setError("");
-    try {
-      const res = await uploadDropshipperMedia(file, field);
-      if (field === "shop_logo") {
-        setShopLogoUrl(res.url);
-        setShopLogoPreview(res.previewUrl);
-      } else if (field === "nid_front") {
-        setNidFrontToken(res.uploadToken);
-        setNidFrontPreview(res.previewUrl);
-      } else {
-        setNidBackToken(res.uploadToken);
-        setNidBackPreview(res.previewUrl);
+    const work = (async () => {
+      const ocrPromise = nidSide
+        ? recognizeNidImage(file, {
+            onProgress: (progress) => setNidOcrProgress(progress),
+          })
+        : null;
+      let uploaded = false;
+      try {
+        const res = await uploadDropshipperMedia(file, field);
+        uploaded = true;
+        if (field === "shop_logo") {
+          setShopLogoUrl(res.url);
+          setShopLogoPreview(res.previewUrl);
+        } else if (field === "nid_front") {
+          setNidFrontToken(res.uploadToken);
+          setNidFrontPreview(res.previewUrl);
+        } else {
+          setNidBackToken(res.uploadToken);
+          setNidBackPreview(res.previewUrl);
+        }
+      } catch (err) {
+        if (err instanceof DropshipperApiError) {
+          setError(errorText(err.code, err.message));
+        } else {
+          setError(err instanceof Error ? err.message : tx("Image upload failed."));
+        }
+      } finally {
+        setUploadingField((current) => (current === field ? null : current));
       }
-    } catch (err) {
-      if (err instanceof DropshipperApiError) {
-        setError(errorText(err.code, err.message));
-      } else {
-        setError(err instanceof Error ? err.message : tx("Image upload failed."));
+      if (ocrPromise && nidSide) {
+        const ocr = await ocrPromise;
+        if (uploaded) {
+          nidOcrCaptureRef.current = withNidOcrSide(
+            nidOcrCaptureRef.current,
+            nidSide,
+            ocr,
+            new Date().toISOString(),
+          );
+          publishNidCheck();
+        }
       }
-    } finally {
-      setUploadingField(null);
-    }
+    })();
+    if (nidSide) trackNidOcr(work);
+    else void work;
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -301,6 +379,11 @@ export default function DropshipperApplyPage() {
     if (!cleanedEmail || !cleanedEmail.includes("@")) {
       setError(tx("ড্রপশিপার আবেদন করতে একটি বৈধ ইমেইল ঠিকানা আবশ্যক।"));
       setStep(1);
+      return;
+    }
+    if (validateTypedNid(nidNumberRef.current)) {
+      setError(typedNidErrorMessage(isBn ? "bn" : "en"));
+      setStep(2);
       return;
     }
     setSubmitting(true);
@@ -319,6 +402,7 @@ export default function DropshipperApplyPage() {
           },
         );
       }
+      await waitForNidOcr();
       const created = await applyDropshipper({
         shopName: shopName.trim(),
         shopPhone: shopPhone.trim(),
@@ -328,9 +412,10 @@ export default function DropshipperApplyPage() {
         shopLogoUrl: shopLogoUrl ?? undefined,
         businessUrl: businessUrl.trim(),
         shopAddress: shopAddress.trim(),
-        nidNumber: nidNumber.trim(),
+        nidNumber: nidNumberRef.current.trim(),
         nidFrontToken: nidFrontToken ?? undefined,
         nidBackToken: nidBackToken ?? undefined,
+        nidCheck: buildNidCheckSubmission(nidOcrCaptureRef.current, nidNumberRef.current),
         payoutMethod,
         payoutAccountNumber: payoutAccountNumber.trim(),
         payoutAccountName: payoutAccountName.trim(),
@@ -752,22 +837,33 @@ export default function DropshipperApplyPage() {
                 </label>
                 <input
                   type="text"
-                  required
-                  minLength={10}
-                  maxLength={40}
+                  inputMode="numeric"
+                  autoComplete="off"
+                  maxLength={17}
                   value={nidNumber}
-                  onChange={(e) => setNidNumber(e.target.value)}
+                  onChange={(e) => {
+                    const next = e.target.value.replace(/\D/g, "").slice(0, 17);
+                    nidNumberRef.current = next;
+                    setNidNumber(next);
+                    publishNidCheck(next);
+                  }}
                   className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                   placeholder={tx("10, 13, or 17 digit National ID number")}
                 />
+                {validateTypedNid(nidNumber) ? (
+                  <p className="mt-1 text-xs font-medium text-rose-700">
+                    {typedNidErrorMessage(isBn ? "bn" : "en")}
+                  </p>
+                ) : null}
               </div>
               <div>
                 <label className="mb-1 block text-xs font-semibold text-neutral-700">
                   {tx("NID Front Photo")}
                 </label>
                 <input
+                  ref={nidFrontInputRef}
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept={NID_IMAGE_ACCEPT}
                   disabled={uploadingField === "nid_front"}
                   onChange={(e) => void handleUpload(e, "nid_front")}
                   className="block w-full text-xs text-neutral-600 file:mr-2 file:rounded-lg file:border-0 file:bg-neutral-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-neutral-700"
@@ -787,7 +883,7 @@ export default function DropshipperApplyPage() {
                 </label>
                 <input
                   type="file"
-                  accept="image/jpeg,image/png,image/webp"
+                  accept={NID_IMAGE_ACCEPT}
                   disabled={uploadingField === "nid_back"}
                   onChange={(e) => void handleUpload(e, "nid_back")}
                   className="block w-full text-xs text-neutral-600 file:mr-2 file:rounded-lg file:border-0 file:bg-neutral-100 file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-neutral-700"
@@ -804,6 +900,28 @@ export default function DropshipperApplyPage() {
               <p className="sm:col-span-2 text-[11px] text-neutral-500">
                 {tx("JPG, PNG, or WEBP up to 5 MB. NID photos are stored privately and never exposed via public links.")}
               </p>
+              {nidOcrRunning ? (
+                <p className="sm:col-span-2 text-xs font-medium text-[#0b5e56]" role="status">
+                  {nidOcrProgressLabel(isBn ? "bn" : "en")}
+                  {nidOcrProgress > 0 ? ` ${Math.round(nidOcrProgress * 100)}%` : ""}
+                </p>
+              ) : null}
+              {nidCheck && nidCheck.status !== "passed" ? (
+                <div
+                  className="sm:col-span-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-xs text-amber-950"
+                  role="status"
+                >
+                  <p className="font-semibold">{NID_CLEAR_PHOTO_BN}</p>
+                  <p className="mt-0.5">{NID_CLEAR_PHOTO_EN}</p>
+                  <button
+                    type="button"
+                    onClick={() => nidFrontInputRef.current?.click()}
+                    className="mt-2 inline-flex items-center rounded-lg border border-amber-300 bg-white px-2.5 py-1 text-[11px] font-bold text-amber-900 hover:bg-amber-100"
+                  >
+                    {nidReuploadLabel(isBn ? "bn" : "en")}
+                  </button>
+                </div>
+              ) : null}
             </div>
           </section>
 
