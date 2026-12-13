@@ -104,10 +104,7 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
 
   // Lazily check dropshipper status and re-check on window focus so approval reflects immediately.
   useEffect(() => {
-    if (!customer?.id) {
-      setDropshipperStatus(null);
-      return;
-    }
+    if (!customer?.id) return;
     let cancelled = false;
     void getDropshipperMe()
       .then((res) => {
