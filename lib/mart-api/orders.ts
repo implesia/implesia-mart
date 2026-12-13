@@ -122,6 +122,58 @@ export type OrderActivity = {
   createdAt: string;
 };
 
+export type OrderPartnerSummary = {
+  profileId: string;
+  userId: string;
+  partnerName: string;
+  shopName: string;
+  shopSlug: string;
+  partnerPhone: string;
+  partnerPlan: string;
+  partnerPlanSlug: string;
+  partnerStatus: string;
+  kycVerified: boolean;
+  profileUrl: string;
+};
+
+export type OrderWalletSettlement = {
+  status: "unsettled" | "pending" | "credited" | "clawed_back";
+  pricingReviewRequired: boolean;
+  pricingReviewReason: string | null;
+  ledgerEntryId: string | null;
+  amount: number | null;
+  unlockAt: string | null;
+  unlockedAt: string | null;
+  note: string | null;
+};
+
+export type OrderCourierProviderStat = {
+  name: string;
+  total: number;
+  delivered: number;
+  cancelled: number;
+  successRate: number | null;
+};
+
+export type OrderCourierRiskSummary = {
+  riskLevel: "low" | "medium" | "high" | "unknown";
+  overallSuccessRate: number | null;
+  totalParcels: number;
+  deliveredParcels: number;
+  cancelledParcels: number;
+  checkedAt: string | null;
+  stale: boolean;
+  providers: OrderCourierProviderStat[];
+};
+
+export type OrderClosureReason = {
+  type: "cancelled" | "returned";
+  code: string;
+  label: string;
+  reportedBy: string | null;
+  reportedAt: string | null;
+};
+
 export type MartOrder = {
   id: string;
   number: string;
@@ -205,6 +257,10 @@ export type MartOrder = {
   whiteLabelShopName?: string | null;
   whiteLabelShopPhone?: string | null;
   whiteLabelLogoUrl?: string | null;
+  partnerSummary?: OrderPartnerSummary | null;
+  walletSettlement?: OrderWalletSettlement | null;
+  courierRiskSummary?: OrderCourierRiskSummary | null;
+  closureReason?: OrderClosureReason | null;
 };
 
 export type OrderDirectory = {
@@ -278,6 +334,7 @@ type ApiOrderItem = {
   unit_price: number;
   quantity: number;
   line_total: number;
+  unit_weight_grams?: number | null;
   selection?: { name: string; label: string; swatch?: string }[];
   regular_price?: number | null;
   base_discount_percent?: number | null;
@@ -362,6 +419,52 @@ type ApiOrder = {
   white_label_shop_name?: string | null;
   white_label_shop_phone?: string | null;
   white_label_logo_url?: string | null;
+  partner_summary?: {
+    profile_id?: string;
+    user_id?: string;
+    partner_name?: string;
+    shop_name?: string;
+    shop_slug?: string;
+    partner_phone?: string;
+    partner_plan?: string;
+    partner_plan_slug?: string;
+    partner_status?: string;
+    kyc_verified?: boolean;
+    profile_url?: string;
+  } | null;
+  wallet_settlement?: {
+    status?: string;
+    pricing_review_required?: boolean;
+    pricing_review_reason?: string | null;
+    ledger_entry_id?: string | null;
+    amount?: number | null;
+    unlock_at?: string | null;
+    unlocked_at?: string | null;
+    note?: string | null;
+  } | null;
+  courier_risk_summary?: {
+    risk_level?: string;
+    overall_success_rate?: number | null;
+    total_parcels?: number;
+    delivered_parcels?: number;
+    cancelled_parcels?: number;
+    checked_at?: string | null;
+    stale?: boolean;
+    providers?: {
+      name?: string;
+      total?: number;
+      delivered?: number;
+      cancelled?: number;
+      success_rate?: number | null;
+    }[];
+  } | null;
+  closure_reason?: {
+    type?: string;
+    code?: string;
+    label?: string;
+    reported_by?: string | null;
+    reported_at?: string | null;
+  } | null;
 };
 
 function readAnalyticsEventId(value: unknown): string | null {
@@ -464,6 +567,113 @@ function mapActivity(body: NonNullable<ApiOrder["activity"]>): OrderActivity[] {
   });
 }
 
+function mapPartnerSummary(
+  raw: ApiOrder["partner_summary"],
+): OrderPartnerSummary | null {
+  if (!raw || typeof raw.profile_id !== "string" || typeof raw.user_id !== "string") {
+    return null;
+  }
+  return {
+    profileId: raw.profile_id,
+    userId: raw.user_id,
+    partnerName: typeof raw.partner_name === "string" ? raw.partner_name : "",
+    shopName: typeof raw.shop_name === "string" ? raw.shop_name : "",
+    shopSlug: typeof raw.shop_slug === "string" ? raw.shop_slug : "",
+    partnerPhone: typeof raw.partner_phone === "string" ? raw.partner_phone : "",
+    partnerPlan: typeof raw.partner_plan === "string" ? raw.partner_plan : "Starter",
+    partnerPlanSlug:
+      typeof raw.partner_plan_slug === "string" ? raw.partner_plan_slug : "starter",
+    partnerStatus:
+      typeof raw.partner_status === "string" ? raw.partner_status : "pending",
+    kycVerified: raw.kyc_verified === true,
+    profileUrl:
+      typeof raw.profile_url === "string" && raw.profile_url.trim()
+        ? raw.profile_url.trim()
+        : `/admin/dropshipping/partners/${raw.profile_id}`,
+  };
+}
+
+function mapWalletSettlement(
+  raw: ApiOrder["wallet_settlement"],
+): OrderWalletSettlement | null {
+  if (!raw) return null;
+  const status =
+    raw.status === "pending" ||
+    raw.status === "credited" ||
+    raw.status === "clawed_back"
+      ? raw.status
+      : "unsettled";
+  return {
+    status,
+    pricingReviewRequired: raw.pricing_review_required === true,
+    pricingReviewReason:
+      typeof raw.pricing_review_reason === "string" && raw.pricing_review_reason.trim()
+        ? raw.pricing_review_reason.trim()
+        : null,
+    ledgerEntryId:
+      typeof raw.ledger_entry_id === "string" ? raw.ledger_entry_id : null,
+    amount: typeof raw.amount === "number" ? raw.amount : null,
+    unlockAt: readOrderTimestamp(raw.unlock_at),
+    unlockedAt: readOrderTimestamp(raw.unlocked_at),
+    note: typeof raw.note === "string" && raw.note.trim() ? raw.note.trim() : null,
+  };
+}
+
+function mapCourierRiskSummary(
+  raw: ApiOrder["courier_risk_summary"],
+): OrderCourierRiskSummary | null {
+  if (!raw) return null;
+  const riskLevel =
+    raw.risk_level === "low" ||
+    raw.risk_level === "medium" ||
+    raw.risk_level === "high"
+      ? raw.risk_level
+      : "unknown";
+  return {
+    riskLevel,
+    overallSuccessRate:
+      typeof raw.overall_success_rate === "number" &&
+      Number.isFinite(raw.overall_success_rate)
+        ? raw.overall_success_rate
+        : null,
+    totalParcels: typeof raw.total_parcels === "number" ? raw.total_parcels : 0,
+    deliveredParcels:
+      typeof raw.delivered_parcels === "number" ? raw.delivered_parcels : 0,
+    cancelledParcels:
+      typeof raw.cancelled_parcels === "number" ? raw.cancelled_parcels : 0,
+    checkedAt: readOrderTimestamp(raw.checked_at),
+    stale: raw.stale === true,
+    providers: Array.isArray(raw.providers)
+      ? raw.providers.map((p) => ({
+          name: typeof p.name === "string" ? p.name : "",
+          total: typeof p.total === "number" ? p.total : 0,
+          delivered: typeof p.delivered === "number" ? p.delivered : 0,
+          cancelled: typeof p.cancelled === "number" ? p.cancelled : 0,
+          successRate:
+            typeof p.success_rate === "number" && Number.isFinite(p.success_rate)
+              ? p.success_rate
+              : null,
+        }))
+      : [],
+  };
+}
+
+function mapClosureReason(
+  raw: ApiOrder["closure_reason"],
+): OrderClosureReason | null {
+  if (!raw || typeof raw.label !== "string" || !raw.label.trim()) return null;
+  return {
+    type: raw.type === "returned" ? "returned" : "cancelled",
+    code: typeof raw.code === "string" ? raw.code : "",
+    label: raw.label.trim(),
+    reportedBy:
+      typeof raw.reported_by === "string" && raw.reported_by.trim()
+        ? raw.reported_by.trim()
+        : null,
+    reportedAt: readOrderTimestamp(raw.reported_at),
+  };
+}
+
 export function mapOrder(body: ApiOrder): MartOrder {
   const payment = paymentFrom(body);
   const status = isOrderStatus(body.status) ? body.status : "new";
@@ -552,6 +762,10 @@ export function mapOrder(body: ApiOrder): MartOrder {
       typeof body.white_label_logo_url === "string" && body.white_label_logo_url.trim()
         ? mediaUrl(body.white_label_logo_url.trim())
         : null,
+    partnerSummary: mapPartnerSummary(body.partner_summary),
+    walletSettlement: mapWalletSettlement(body.wallet_settlement),
+    courierRiskSummary: mapCourierRiskSummary(body.courier_risk_summary),
+    closureReason: mapClosureReason(body.closure_reason),
     nextStatuses: Array.isArray(body.next_statuses)
       ? nextOrderStatuses(
           status,
@@ -571,6 +785,7 @@ export function mapOrder(body: ApiOrder): MartOrder {
       unitPrice: item.unit_price,
       quantity: item.quantity,
       lineTotal: item.line_total,
+      unitWeightGrams: item.unit_weight_grams ?? null,
       selection: mapSelection(item.selection),
       regularPrice: item.regular_price ?? null,
       basePercent: item.base_discount_percent ?? null,
@@ -1171,6 +1386,7 @@ export async function patchOrder(
   orderId: string,
   patch: {
     status?: OrderStatus;
+    statusReason?: string;
     callStatus?: CallStatus;
     courierName?: string;
     trackingNumber?: string;
@@ -1179,6 +1395,7 @@ export async function patchOrder(
 ) {
   const body: Record<string, string> = {};
   if (patch.status) body.status = patch.status;
+  if (patch.statusReason?.trim()) body.status_reason = patch.statusReason.trim();
   if (patch.callStatus) body.call_status = patch.callStatus;
   if (patch.courierName !== undefined) body.courier_name = patch.courierName;
   if (patch.trackingNumber !== undefined)

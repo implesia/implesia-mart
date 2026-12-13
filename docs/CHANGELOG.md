@@ -2,6 +2,12 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Merge `testing` into `feat/admin-orders-redesign` (2026-12-13). Branch `feat/admin-orders-redesign` (PR #52).**
+  - Merged `origin/testing` (`e0a043d`, QA Phases 2–6 through Phase 6 dropshipper UX) into the admin orders redesign. QA Phase 2–6 behavior, UI-01 Material Symbols ligatures, UI-02 `&` copy, UI-05 `parse-api-error.ts`, and the storefront ISR cache fixes stay as they landed on `testing`.
+  - Conflicts were only in `app/admin/orders/_components/order-detail.tsx` and `app/admin/orders/_components/orders-list.tsx`. Both files keep the redesign (order detail, mobile order list, lucide action icons, pricing-review approve). Testing’s edits on the pre-redesign files were `delete_outline` → `delete` and `Platform &amp; Packaging Fee` → `Platform & Packaging Fee`. The redesign already uses lucide `Trash2` (no outline ligature) and `Platform & Packaging Fee`.
+  - Files touched: `app/admin/orders/_components/order-detail.tsx`, `app/admin/orders/_components/orders-list.tsx`, `docs/CHANGELOG.md`.
+  - Backend (`implesia-mart-backend`): no change.
+
 - **QA Fix Phase 6 — Dropshipper UX & Onboarding (UX-01–UX-16) (2026-12-13). Branch `fix/qa-phase-6-dropshipper-ux-onboarding` → `testing`.**
   - **UX-01 / UX-02:** Catalog cards display backend-computed default selling price & net margin (`getCatalogDisplayPricing`); share/product links use `storeSlug` and fall back to `/s/<slug>/products/<productSlug>` when `allow_landing_funnel` is false.
   - **UX-03 / UX-04 / UX-05:** Guarded Apply form submission so Step 3 is never skipped on Enter + added Starter-by-default upgrade note; Start Free CTAs route logged-out users to `/register?intent=dropshipper&next=...` (preserving `?plan=`); `CustomerAuthProvider` revalidates `dropshipperStatus` on focus/visibility/refresh and header shows `Dropshipper Dashboard` / `Application pending` / `Become a Dropshipper`.
