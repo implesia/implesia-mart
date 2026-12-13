@@ -2,6 +2,12 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **QA Fix Phase 8 — Final regression and staging verification (2026-12-13). Branch `fix/qa-phase-8-regression` → `testing`. No behaviour change.**
+  - Added `docs/qa-staging-checklist.md` covering the full manual staging verification flow on `https://implesia-mart-staging.implesiaitltd.workers.dev/`.
+  - Verified full `npm run lint`, `npm run typecheck`, `npm test` (617 passed, 0 failed), `npm run build`, and local production server smoke checks (`/`, `/dropshipping`, `/dropshipper`, `/s/qa-test-shop`, `/s/qa-test-shop/checkout` → HTTP 200).
+  - **Backend (`implesia-mart-backend`):** Paired with `fix/qa-phase-8-regression` (`tests/test_qa_phase8_regression.py`, `tests/integration/test_phase8_migration_chain.py`).
+  - Files touched: `docs/qa-staging-checklist.md`, `docs/CHANGELOG.md`.
+
 - **QA Fix Phase 7 — Bangla/English consistency (dashboard, storefront, errors) (2026-12-13). Branch `fix/qa-phase-7-i18n-bangla-english` → `testing`.**
   - **B-10 (Storefront i18n, default language & shopper switch):** Added `"storefront"` i18n surface with per-store cookie (`im_lang_store_<slug>`) hydrated client-side in `I18nProvider` (preserving Phase 4 Cloudflare Workers Cache ISR — zero server `cookies()`/`headers()` calls in `/s/[slug]`), initialized from `store.default_language ?? "bn"`. Mounted `<LanguageSwitch />` in `StoreHeader` and localized storefront header, footer, cart drawer, checkout (`অর্ডার নম্বর`, `ডেলিভারি চার্জ`, `মোট প্রদেয়`), order status, warranty claim, contact, static pages (About/FAQs/Policies), catalog, product detail, landing funnel, section renderer defaults, templates, and error views. Added **Storefront Default Language** (`bn` / `en`) selector to Dropshipper Shop Settings.
   - **Dashboard mixed language (QA):** Localized `app/dropshipper/storefront/domain/page.tsx` (replaced Bangla-only/mixed literals with `tx()` EN keys + BN translations and single-language status chips), `app/dropshipper/storefront/customize/page.tsx` (switched `label_bn`/`label_en` and `name_bn`/`name_en` by active `locale`), and `app/dropshipper/storefront/pages/page.tsx` error fallbacks. Added 216 EN+BN phrase pairs to `lib/i18n/phrases.ts`.
