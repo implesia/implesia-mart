@@ -18,6 +18,8 @@ import {
 } from "@/lib/dropshipper-storefront/funnel";
 import { copyrightLine as formatCopyrightLine } from "@/lib/footer-view";
 import { isStoreLandingFunnelPath } from "@/lib/dropshipper-storefront/preview-links";
+import { LanguageSwitch } from "@/lib/i18n/language-switch";
+import { useI18n } from "@/lib/i18n/provider";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 
 import { useStoreCart } from "./store-cart-context";
@@ -37,6 +39,7 @@ function safeExternalUrl(raw: string | undefined): string | null {
 
 export function StoreHeader() {
   const pathname = usePathname();
+  const { tx } = useI18n();
   const { store, itemCount, openDrawer } = useStoreCart();
 
   // Single-Product Landing Funnel renders its own distraction-free branded header
@@ -62,10 +65,10 @@ export function StoreHeader() {
             href: resolveStoreNavHref(store.slug, l.href || ""),
           }))
       : [
-          { label: "Home", href: `/s/${store.slug}` },
-          { label: "Products", href: `/s/${store.slug}#all-products` },
-          ...(store.pages_config?.about ? [{ label: "About", href: `/s/${store.slug}/about` }] : []),
-          ...(store.pages_config?.faq ? [{ label: "FAQ", href: `/s/${store.slug}/faqs` }] : []),
+          { label: tx("Home"), href: `/s/${store.slug}` },
+          { label: tx("Products"), href: `/s/${store.slug}#all-products` },
+          ...(store.pages_config?.about ? [{ label: tx("About"), href: `/s/${store.slug}/about` }] : []),
+          ...(store.pages_config?.faq ? [{ label: tx("FAQ"), href: `/s/${store.slug}/faqs` }] : []),
         ];
 
   return (
@@ -85,7 +88,7 @@ export function StoreHeader() {
         </div>
       )}
 
-      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-2 px-4 sm:gap-4 sm:px-6">
         <Link href={`/s/${store.slug}`} className="flex min-w-0 items-center gap-2.5">
           {logo ? (
             // eslint-disable-next-line @next/next/no-img-element
@@ -135,15 +138,16 @@ export function StoreHeader() {
             className="inline-flex items-center gap-1.5 transition hover:opacity-75"
           >
             <PackageSearch className="h-4 w-4" />
-            Track Order
+            {tx("Track Order")}
           </Link>
         </nav>
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
+          <LanguageSwitch />
           {brand.phone && (
             <a
               href={`tel:${brand.phone.replace(/\s+/g, "")}`}
-              className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-white/80 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 sm:inline-flex"
+              className="hidden items-center gap-1.5 rounded-lg border border-slate-200 bg-white/80 px-3 py-2 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 lg:inline-flex"
             >
               <Phone className="h-3.5 w-3.5" style={{ color: "var(--ds-primary)" }} />
               {brand.phone}
@@ -151,8 +155,8 @@ export function StoreHeader() {
           )}
           <Link
             href={`/s/${store.slug}/order-status`}
-            aria-label="Track order"
-            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200 bg-white/80 text-slate-700 transition hover:bg-slate-50 md:hidden"
+            aria-label={tx("Track Order")}
+            className="inline-flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200 bg-white/80 text-slate-700 transition hover:bg-slate-50 md:hidden"
           >
             <PackageSearch className="h-4 w-4" />
           </Link>
@@ -160,15 +164,15 @@ export function StoreHeader() {
             <button
               type="button"
               onClick={openDrawer}
-              aria-label="Open cart"
-              className="relative inline-flex h-10 items-center gap-2 rounded-xl px-3.5 text-sm font-bold shadow-xs transition hover:opacity-95"
+              aria-label={tx("Open cart")}
+              className="relative inline-flex h-9 items-center gap-2 rounded-xl px-3 text-sm font-bold shadow-xs transition hover:opacity-95 sm:h-10 sm:px-3.5"
               style={{
                 backgroundColor: "var(--ds-btn)",
                 color: "var(--ds-btn-text)",
               }}
             >
               <ShoppingBag className="h-4 w-4" />
-              <span className="hidden sm:inline">Cart</span>
+              <span className="hidden sm:inline">{tx("Cart")}</span>
               {itemCount > 0 && (
                 <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-white/25 px-1.5 text-[11px] font-extrabold">
                   {itemCount}
@@ -184,6 +188,7 @@ export function StoreHeader() {
 
 export function StoreFooter() {
   const pathname = usePathname();
+  const { tx } = useI18n();
   const { store } = useStoreCart();
   const brand = store.brand_config;
   const footerCfg = store.footer_config;
@@ -199,7 +204,7 @@ export function StoreFooter() {
   const year = new Date().getFullYear();
   const copyrightText = footerCfg?.copyright_text?.trim()
     ? formatCopyrightLine(footerCfg.copyright_text, year)
-    : `© ${year} ${shopName}. All rights reserved. Cash on Delivery available nationwide.`;
+    : `© ${year} ${shopName}. ${tx("All rights reserved. Cash on Delivery available nationwide.")}`;
 
   if (isFunnel) {
     return (
@@ -210,7 +215,7 @@ export function StoreFooter() {
       >
         <p>{copyrightText}</p>
         {!hidePoweredBy ? (
-          <p className="mt-1 text-[11px] text-slate-500">Powered by Implesia</p>
+          <p className="mt-1 text-[11px] text-slate-500">{tx("Powered by Implesia")}</p>
         ) : null}
       </footer>
     );
@@ -225,12 +230,12 @@ export function StoreFooter() {
             href: resolveStoreNavHref(store.slug, l.href || ""),
           }))
       : [
-          { label: "Home", href: `/s/${store.slug}` },
-          { label: "All Products", href: `/s/${store.slug}#all-products` },
-          { label: "About Us", href: `/s/${store.slug}/about` },
-          { label: "FAQs", href: `/s/${store.slug}/faqs` },
-          { label: "Return & Privacy Policy", href: `/s/${store.slug}/policies` },
-          { label: "Track Your Order", href: `/s/${store.slug}/order-status` },
+          { label: tx("Home"), href: `/s/${store.slug}` },
+          { label: tx("All Products"), href: `/s/${store.slug}#all-products` },
+          { label: tx("About Us"), href: `/s/${store.slug}/about` },
+          { label: tx("FAQs"), href: `/s/${store.slug}/faqs` },
+          { label: tx("Return & Privacy Policy"), href: `/s/${store.slug}/policies` },
+          { label: tx("Track Your Order"), href: `/s/${store.slug}/order-status` },
         ];
 
   return (
@@ -299,7 +304,7 @@ export function StoreFooter() {
 
         <div>
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Quick Links
+            {tx("Quick Links")}
           </h4>
           <ul className="mt-3 space-y-2 text-sm text-slate-300">
             {quickLinks.map((link, idx) => (
@@ -314,7 +319,7 @@ export function StoreFooter() {
 
         <div>
           <h4 className="text-xs font-bold uppercase tracking-wider text-slate-400">
-            Contact Us
+            {tx("Contact Us")}
           </h4>
           <ul className="mt-3 space-y-2.5 text-sm text-slate-300">
             {brand.phone && (
@@ -349,7 +354,7 @@ export function StoreFooter() {
       <div className="border-t border-white/10 py-4 text-center text-xs text-slate-400">
         <p>{copyrightText}</p>
         {!hidePoweredBy ? (
-          <p className="mt-1 text-[11px] text-slate-500">Powered by Implesia</p>
+          <p className="mt-1 text-[11px] text-slate-500">{tx("Powered by Implesia")}</p>
         ) : null}
       </div>
     </footer>
@@ -357,6 +362,7 @@ export function StoreFooter() {
 }
 
 export function FloatingWhatsAppButton() {
+  const { tx } = useI18n();
   const { store } = useStoreCart();
   const brand = store.brand_config;
   if (store.footer_config?.show_whatsapp === false) return null;
@@ -371,7 +377,7 @@ export function FloatingWhatsAppButton() {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      aria-label="Chat on WhatsApp"
+      aria-label={tx("Chat on WhatsApp")}
       className="fixed right-4 bottom-5 z-40 inline-flex items-center gap-2 rounded-full bg-emerald-500 px-4 py-3 text-xs font-bold text-white shadow-lg transition hover:scale-105 hover:bg-emerald-600"
     >
       <MessageCircle className="h-4 w-4" />

@@ -88,9 +88,9 @@ export function uniqueCategories(
 }
 
 export const STORE_TRUST_BADGES = [
-  { title: "ক্যাশ অন ডেলিভারি", subtitle: "পণ্য হাতে পেয়ে টাকা পরিশোধ করুন" },
-  { title: "দ্রুত হোম ডেলিভারি", subtitle: "সারা বাংলাদেশে নিরাপদ ডেলিভারি" },
-  { title: "মান যাচাইকৃত পণ্য", subtitle: "পাঠানোর আগে কোয়ালিটি চেক করা হয়" },
-  { title: "সহজ সাপোর্ট", subtitle: "ফোন ও হোয়াটসঅ্যাপে সরাসরি সহায়তা" },
+  { title: "Cash on Delivery", subtitle: "Pay when you receive your parcel" },
+  { title: "Fast Home Delivery", subtitle: "Safe delivery across Bangladesh" },
+  { title: "Quality Checked Products", subtitle: "Inspected before dispatch" },
+  { title: "Easy Support", subtitle: "Direct help via phone & WhatsApp" },
 ] as const;
 

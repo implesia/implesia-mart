@@ -3,6 +3,7 @@
 import Link from "next/link";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
+import { useI18n } from "@/lib/i18n/provider";
 
 export function StoreErrorView({
   httpStatus,
@@ -11,6 +12,7 @@ export function StoreErrorView({
   httpStatus?: number;
   reason?: string;
 }) {
+  const { tx } = useI18n();
   return (
     <div className="force-light flex min-h-screen items-center justify-center bg-slate-50 px-4 py-12 text-slate-900">
       <div
@@ -21,21 +23,17 @@ export function StoreErrorView({
           <MaterialIcon name="cloud_off" className="text-[28px]" />
         </div>
         <h1 className="text-lg font-bold text-slate-900">
-          দোকানটি এই মুহূর্তে লোড করা যাচ্ছে না
+          {tx("This storefront is temporarily unavailable")}
         </h1>
         <p className="text-sm text-slate-600">
-          সার্ভারের সাথে সাময়িক সংযোগ বিচ্ছিন্ন হয়েছে। অনুগ্রহ করে কিছুক্ষণ পর আবার চেষ্টা করুন।
-          <span className="mt-1 block text-xs text-slate-500">
-            This storefront is temporarily unavailable due to a server or network issue. Please try
-            again.
-          </span>
+          {tx("A temporary server or network issue occurred. Please try again in a moment.")}
         </p>
         {httpStatus ? (
           <p className="font-mono text-[11px] text-slate-400">
-            Status: HTTP {httpStatus}
+            {tx("Status")}: HTTP {httpStatus}
           </p>
         ) : reason === "timeout" ? (
-          <p className="font-mono text-[11px] text-slate-400">Request timed out</p>
+          <p className="font-mono text-[11px] text-slate-400">{tx("Request timed out")}</p>
         ) : null}
         <div className="flex flex-wrap items-center justify-center gap-2.5 pt-2">
           <button
@@ -44,13 +42,13 @@ export function StoreErrorView({
             className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
           >
             <MaterialIcon name="refresh" className="text-[16px]" />
-            আবার চেষ্টা করুন / Try Again
+            {tx("Try Again")}
           </button>
           <Link
             href="/"
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50"
           >
-            হোম পেজে ফিরুন / Home
+            {tx("Return Home")}
           </Link>
         </div>
       </div>

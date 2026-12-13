@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { ArrowUpRight, ShoppingBag, Star } from "lucide-react";
 
 import { resolveStoreNavHref } from "@/lib/dropshipper-storefront/funnel";
+import { useI18n } from "@/lib/i18n/provider";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 import type { PublicStoreProduct } from "@/lib/mart-api/public-stores";
 
@@ -21,6 +22,7 @@ import {
 } from "./shared";
 
 export function MinimalBoutiqueTemplate({ store, products, reviews = [] }: StoreTemplateProps) {
+  const { tx } = useI18n();
   const router = useRouter();
   const storeHref = useStoreHref();
   const { addItem } = useStoreCart();
@@ -195,9 +197,9 @@ export function MinimalBoutiqueTemplate({ store, products, reviews = [] }: Store
                 {STORE_TRUST_BADGES.map((badge) => (
                   <div key={badge.title} className="text-center">
                     <p className="text-xs font-bold uppercase tracking-wider text-slate-900">
-                      {badge.title}
+                      {tx(badge.title)}
                     </p>
-                    <p className="mt-1 text-xs text-slate-500">{badge.subtitle}</p>
+                    <p className="mt-1 text-xs text-slate-500">{tx(badge.subtitle)}</p>
                   </div>
                 ))}
               </div>

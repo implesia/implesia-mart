@@ -158,7 +158,7 @@ export function StoreCheckoutView({
           if (!active) return;
           setQuote(null);
           setQuoteError(
-            err instanceof Error ? err.message : "Could not calculate delivery fee.",
+            err instanceof Error ? err.message : tx("Could not calculate delivery fee."),
           );
         })
         .finally(() => {
@@ -170,7 +170,7 @@ export function StoreCheckoutView({
       active = false;
       clearTimeout(timer);
     };
-  }, [hydrated, items, district, area, store.slug]);
+  }, [hydrated, items, district, area, store.slug, tx]);
 
   // Silent Incomplete Checkout Auto-Capture (1.5s debounce on valid 11-digit BD phone)
   useEffect(() => {
@@ -234,19 +234,19 @@ export function StoreCheckoutView({
     e.preventDefault();
     setSubmitError("");
     if (items.length === 0) {
-      setSubmitError("Your cart is empty.");
+      setSubmitError(tx("Your cart is empty."));
       return;
     }
     if (customerName.trim().length < 2) {
-      setSubmitError("Please enter your full name.");
+      setSubmitError(tx("Please enter your full name."));
       return;
     }
     if (phone.replace(/\D/g, "").length < 10) {
-      setSubmitError("Please enter a valid mobile number.");
+      setSubmitError(tx("Please enter a valid mobile number."));
       return;
     }
     if (district.trim().length < 2 || address.trim().length < 4) {
-      setSubmitError("Please provide your district and full delivery address.");
+      setSubmitError(tx("Please provide your district and full delivery address."));
       return;
     }
 
@@ -266,7 +266,7 @@ export function StoreCheckoutView({
         setVerifyingTurnstile(false);
         if (!token) {
           turnstileResetRef.current?.();
-          setSubmitError(TURNSTILE_UNAVAILABLE_MESSAGE);
+          setSubmitError(tx(TURNSTILE_UNAVAILABLE_MESSAGE));
           return;
         }
       }
@@ -300,7 +300,7 @@ export function StoreCheckoutView({
     } catch (err: unknown) {
       turnstileResetRef.current?.();
       setSubmitError(
-        err instanceof Error ? err.message : "Could not complete your order.",
+        err instanceof Error ? err.message : tx("Could not complete your order."),
       );
     } finally {
       setVerifyingTurnstile(false);
@@ -316,37 +316,37 @@ export function StoreCheckoutView({
             <PackageCheck className="h-8 w-8" />
           </div>
           <h1 className="mt-4 text-2xl font-black text-slate-950">
-            Order Confirmed!
+            {tx("Order Confirmed!")}
           </h1>
           <p className="mt-2 text-sm text-slate-600">
-            Thank you for ordering from{" "}
+            {tx("Thank you for ordering from")}{" "}
             <span className="font-bold text-slate-900">
               {store.brand_config.shop_name || store.slug}
             </span>
-            . Our team will confirm your Cash on Delivery parcel shortly.
+            . {tx("Our team will confirm your Cash on Delivery parcel shortly.")}
           </p>
 
           <div className="mt-6 rounded-2xl bg-slate-50 p-5 text-left text-sm">
             <div className="flex items-center justify-between border-b border-slate-200 pb-3">
-              <span className="text-slate-500">Order Number</span>
+              <span className="text-slate-500">{tx("Order Number")}</span>
               <span className="font-mono text-base font-black text-slate-950">
                 {confirmed.order_number}
               </span>
             </div>
             <div className="mt-3 flex items-center justify-between">
-              <span className="text-slate-500">Subtotal</span>
+              <span className="text-slate-500">{tx("Subtotal")}</span>
               <span className="font-semibold text-slate-900">
                 ৳{confirmed.subtotal.toLocaleString()}
               </span>
             </div>
             <div className="mt-1.5 flex items-center justify-between">
-              <span className="text-slate-500">Delivery Charge</span>
+              <span className="text-slate-500">{tx("Delivery Charge")}</span>
               <span className="font-semibold text-slate-900">
                 ৳{confirmed.shipping.toLocaleString()}
               </span>
             </div>
             <div className="mt-3 flex items-center justify-between border-t border-slate-200 pt-3 text-base">
-              <span className="font-bold text-slate-900">Total Payable (COD)</span>
+              <span className="font-bold text-slate-900">{tx("Total Payable (COD)")}</span>
               <span
                 className="font-black"
                 style={{ color: "var(--ds-primary)" }}
@@ -365,13 +365,13 @@ export function StoreCheckoutView({
                 color: "var(--ds-btn-text)",
               }}
             >
-              Track Your Order
+              {tx("Track Your Order")}
             </Link>
             <Link
               href={`/s/${store.slug}`}
               className="rounded-xl border border-slate-300 bg-white px-6 py-3 text-sm font-bold text-slate-800 transition hover:bg-slate-50"
             >
-              Continue Shopping
+              {tx("Continue Shopping")}
             </Link>
           </div>
         </div>
@@ -382,7 +382,7 @@ export function StoreCheckoutView({
   if (!hydrated) {
     return (
       <div className="mx-auto max-w-5xl px-4 py-16 text-center text-sm text-slate-500">
-        Loading checkout...
+        {tx("Loading checkout...")}
       </div>
     );
   }
@@ -393,10 +393,10 @@ export function StoreCheckoutView({
         <div className="rounded-3xl border border-slate-200 bg-white p-10 shadow-xs">
           <ShoppingBag className="mx-auto h-10 w-10 text-slate-300" />
           <h1 className="mt-4 text-xl font-black text-slate-900">
-            Your cart is empty
+            {tx("Your cart is empty")}
           </h1>
           <p className="mt-1.5 text-sm text-slate-500">
-            Add at least one product before checking out.
+            {tx("Add at least one product before checking out.")}
           </p>
           <Link
             href={`/s/${store.slug}`}
@@ -406,7 +406,7 @@ export function StoreCheckoutView({
               color: "var(--ds-btn-text)",
             }}
           >
-            Browse Products
+            {tx("Browse Products")}
           </Link>
         </div>
       </div>
@@ -421,10 +421,10 @@ export function StoreCheckoutView({
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
       <div className="mb-6">
         <h1 className="text-2xl font-black tracking-tight text-slate-950">
-          Cash on Delivery Checkout
+          {tx("Cash on Delivery Checkout")}
         </h1>
         <p className="mt-1 text-sm text-slate-500">
-          Complete your shipping details below — pay only when your parcel arrives.
+          {tx("Complete your shipping details below — pay only when your parcel arrives.")}
         </p>
       </div>
 
@@ -452,28 +452,28 @@ export function StoreCheckoutView({
           <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
             <MapPin className="h-4 w-4" style={{ color: "var(--ds-primary)" }} />
             <h2 className="text-sm font-extrabold uppercase tracking-wider text-slate-900">
-              Delivery Information
+              {tx("Delivery Information")}
             </h2>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-bold text-slate-700">
-                Full Name *
+                {tx("Full Name *")}
               </label>
               <input
                 type="text"
                 required
                 value={customerName}
                 onChange={(e) => setCustomerName(e.target.value)}
-                placeholder="e.g. Mahmudul Hasan"
+                placeholder={tx("e.g. Mahmudul Hasan")}
                 className="h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
               />
             </div>
 
             <div>
               <label className="mb-1 block text-xs font-bold text-slate-700">
-                Mobile Number *
+                {tx("Mobile Number *")}
               </label>
               <input
                 type="tel"
@@ -489,7 +489,7 @@ export function StoreCheckoutView({
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-bold text-slate-700">
-                District *
+                {tx("District *")}
               </label>
               <input
                 type="text"
@@ -500,7 +500,7 @@ export function StoreCheckoutView({
                   setDistrict(e.target.value);
                   setArea("");
                 }}
-                placeholder="Select or type district"
+                placeholder={tx("Select or type district")}
                 className="h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
               />
               <datalist id="ds-district-list">
@@ -512,14 +512,14 @@ export function StoreCheckoutView({
 
             <div>
               <label className="mb-1 block text-xs font-bold text-slate-700">
-                Thana / Area
+                {tx("Thana / Area")}
               </label>
               <input
                 type="text"
                 list="ds-area-list"
                 value={area}
                 onChange={(e) => setArea(e.target.value)}
-                placeholder="Select or type thana/area"
+                placeholder={tx("Select or type thana/area")}
                 className="h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
               />
               <datalist id="ds-area-list">
@@ -532,27 +532,27 @@ export function StoreCheckoutView({
 
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-700">
-              Full Address (House, Road, Landmark) *
+              {tx("Full Address (House, Road, Landmark) *")}
             </label>
             <textarea
               required
               rows={3}
               value={address}
               onChange={(e) => setAddress(e.target.value)}
-              placeholder="House #, Road #, Sector/Block, nearby landmark"
+              placeholder={tx("House #, Road #, Sector/Block, nearby landmark")}
               className="w-full rounded-xl border border-slate-300 p-3.5 text-sm outline-none focus:border-slate-900"
             />
           </div>
 
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-700">
-              Delivery Note (Optional)
+              {tx("Delivery Note (Optional)")}
             </label>
             <input
               type="text"
               value={note}
               onChange={(e) => setNote(e.target.value)}
-              placeholder="e.g. Call before delivery"
+              placeholder={tx("e.g. Call before delivery")}
               className="h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
             />
           </div>
@@ -560,9 +560,9 @@ export function StoreCheckoutView({
           <div className="flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/70 p-4 text-xs text-emerald-900">
             <ShieldCheck className="h-5 w-5 shrink-0 text-emerald-600" />
             <div>
-              <p className="font-bold">Payment Method: Cash on Delivery (COD)</p>
+              <p className="font-bold">{tx("Payment Method: Cash on Delivery (COD)")}</p>
               <p className="mt-0.5 text-emerald-800">
-                Zero advance payment required. Pay the delivery rider in cash.
+                {tx("Zero advance payment required. Pay the delivery rider in cash.")}
               </p>
             </div>
           </div>
@@ -571,7 +571,7 @@ export function StoreCheckoutView({
         {/* Order Summary */}
         <div className="h-fit space-y-4 rounded-3xl border border-slate-200 bg-white p-6 shadow-xs">
           <h2 className="border-b border-slate-100 pb-3 text-sm font-extrabold uppercase tracking-wider text-slate-900">
-            Order Summary ({itemCount})
+            {tx("Order Summary")} ({itemCount})
           </h2>
 
           <ul className="divide-y divide-slate-100">
@@ -598,7 +598,7 @@ export function StoreCheckoutView({
                     </p>
                     <p className="text-xs text-slate-500">
                       {item.variantLabel ? `${item.variantLabel} · ` : ""}
-                      Qty {item.quantity} × ৳{item.unitPrice.toLocaleString()}
+                      {tx("Qty")} {item.quantity} × ৳{item.unitPrice.toLocaleString()}
                     </p>
                   </div>
                   <span className="text-sm font-bold text-slate-900">
@@ -611,7 +611,7 @@ export function StoreCheckoutView({
 
           <div className="space-y-2 border-t border-slate-200 pt-4 text-sm">
             <div className="flex justify-between">
-              <span className="text-slate-600">Subtotal</span>
+              <span className="text-slate-600">{tx("Subtotal")}</span>
               <span className="font-semibold text-slate-900">
                 ৳{displaySubtotal.toLocaleString()}
               </span>
@@ -620,10 +620,10 @@ export function StoreCheckoutView({
             <div className="flex items-center justify-between">
               <span className="inline-flex items-center gap-1.5 text-slate-600">
                 <Truck className="h-3.5 w-3.5" />
-                Delivery
+                {tx("Delivery Charge")}
                 {quote ? (
                   <span className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-medium text-slate-600">
-                    {ZONE_LABELS[quote.delivery_zone] ?? quote.delivery_zone} ·{" "}
+                    {tx(ZONE_LABELS[quote.delivery_zone] ?? quote.delivery_zone)} ·{" "}
                     {(quote.total_weight_grams / 1000).toFixed(2)}kg
                   </span>
                 ) : null}
@@ -640,7 +640,7 @@ export function StoreCheckoutView({
             </div>
 
             <div className="flex items-center justify-between border-t border-slate-200 pt-3 text-base">
-              <span className="font-extrabold text-slate-950">Total Payable</span>
+              <span className="font-extrabold text-slate-950">{tx("Total Payable")}</span>
               <span
                 className="text-xl font-black"
                 style={{ color: "var(--ds-primary)" }}
@@ -679,12 +679,12 @@ export function StoreCheckoutView({
             {submitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                {verifyingTurnstile ? TURNSTILE_WAITING_MESSAGE : "Placing Order..."}
+                {verifyingTurnstile ? tx(TURNSTILE_WAITING_MESSAGE) : tx("Placing Order...")}
               </>
             ) : (
               <>
                 <CheckCircle2 className="h-4 w-4" />
-                Confirm Order (৳{displayTotal.toLocaleString()})
+                {tx("Confirm Order")} (৳{displayTotal.toLocaleString()})
               </>
             )}
           </button>

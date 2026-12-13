@@ -11,6 +11,7 @@ import { mediaUrl } from "@/lib/mart-api/media-url";
 import { getPublicStorefrontResult } from "@/lib/mart-api/public-stores";
 import { absoluteUrl } from "@/lib/seo";
 
+import { I18nProvider } from "@/lib/i18n/provider";
 import { StoreCartProvider } from "./_components/store-cart-context";
 import {
   FloatingWhatsAppButton,
@@ -145,9 +146,11 @@ export default async function DropshipperStorefrontLayout({
   }
 
   const store = result.store;
+  const initialLocale = store.default_language === "en" ? "en" : "bn";
 
   return (
     <div
+      lang={initialLocale}
       style={{
         ...storeThemeStyle(store.theme_config),
         backgroundColor: "var(--ds-bg)",
@@ -163,12 +166,14 @@ export default async function DropshipperStorefrontLayout({
       <Suspense fallback={null}>
         <StoreMarketingBeacon storeSlug={store.slug} />
       </Suspense>
-      <StoreCartProvider store={store}>
-        <StoreHeader />
-        <main className="flex-1">{children}</main>
-        <StoreFooter />
-        <FloatingWhatsAppButton />
-      </StoreCartProvider>
+      <I18nProvider initialLocale={initialLocale} surface="storefront" storeSlug={store.slug}>
+        <StoreCartProvider store={store}>
+          <StoreHeader />
+          <main className="flex-1">{children}</main>
+          <StoreFooter />
+          <FloatingWhatsAppButton />
+        </StoreCartProvider>
+      </I18nProvider>
     </div>
   );
 }
