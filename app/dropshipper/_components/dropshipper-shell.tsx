@@ -450,25 +450,25 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
         {/* Main Column */}
         <div className="flex min-w-0 flex-1 flex-col">
           {/* Sticky Top Bar (Desktop + Mobile) */}
-          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-3 border-b border-slate-200 bg-white/95 px-4 backdrop-blur sm:px-6">
-            <div className="flex min-w-0 items-center gap-2.5">
+          <header className="sticky top-0 z-30 flex h-14 items-center justify-between gap-2 border-b border-slate-200 bg-white/95 px-3 backdrop-blur sm:gap-3 sm:px-6">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
               <button
                 type="button"
                 onClick={() => setMobileOpen(true)}
-                className="rounded-lg p-1.5 text-slate-700 hover:bg-slate-100 lg:hidden"
+                className="shrink-0 rounded-lg p-1.5 text-slate-700 hover:bg-slate-100 lg:hidden"
                 aria-label={t("partner.menu")}
               >
                 <MaterialIcon name="menu" className="text-[21px]" />
               </button>
               <div className="min-w-0">
                 <p className="truncate text-sm font-bold text-slate-900">{pageTitle}</p>
-                <p className="hidden text-[11px] text-slate-400 sm:block">
+                <p className="hidden truncate text-[11px] text-slate-400 sm:block">
                   {t("partner.portal")} · {profile.shopName}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
+            <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
               <LanguageSwitch />
               {/* Active Plan Pill */}
               <Link
