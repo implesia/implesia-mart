@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
+import { copyrightLine } from "@/lib/footer-view";
 import { useI18n } from "@/lib/i18n/provider";
 import {
   getMyStore,
@@ -346,6 +347,13 @@ export default function StorefrontNavigationCmsPage() {
               onChange={(e) => setFooter((p) => ({ ...p, copyrightText: e.target.value }))}
               className="w-full rounded-xl border border-slate-300 px-3 py-1.5 text-xs focus:border-[#0b5e56] focus:outline-none"
             />
+            <p className="mt-1 text-[11px] text-slate-500">
+              {tx("Use")} <code className="rounded bg-slate-100 px-1 py-0.5 text-[10px]">{"{year}"}</code>{" "}
+              {tx("for the current year — renders as")}{" "}
+              <span className="font-medium text-slate-700">
+                {copyrightLine(footer.copyrightText, new Date().getFullYear()) || "—"}
+              </span>
+            </p>
           </div>
         </div>
 

@@ -16,6 +16,7 @@ import {
   resolveStoreNavHref,
   safeExternalSocialUrl,
 } from "@/lib/dropshipper-storefront/funnel";
+import { copyrightLine as formatCopyrightLine } from "@/lib/footer-view";
 import { isStoreLandingFunnelPath } from "@/lib/dropshipper-storefront/preview-links";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 
@@ -196,8 +197,8 @@ export function StoreFooter() {
   const isFunnel = isStoreLandingFunnelPath(pathname, store.slug);
 
   const year = new Date().getFullYear();
-  const copyrightLine = footerCfg?.copyright_text?.trim()
-    ? footerCfg.copyright_text.replaceAll("{year}", String(year))
+  const copyrightText = footerCfg?.copyright_text?.trim()
+    ? formatCopyrightLine(footerCfg.copyright_text, year)
     : `© ${year} ${shopName}. All rights reserved. Cash on Delivery available nationwide.`;
 
   if (isFunnel) {
@@ -207,7 +208,7 @@ export function StoreFooter() {
         className="border-t border-slate-200/80 py-6 text-center text-xs text-slate-400"
         style={{ backgroundColor: "var(--ds-secondary)" }}
       >
-        <p>{copyrightLine}</p>
+        <p>{copyrightText}</p>
         {!hidePoweredBy ? (
           <p className="mt-1 text-[11px] text-slate-500">Powered by Implesia</p>
         ) : null}
@@ -346,7 +347,7 @@ export function StoreFooter() {
       </div>
 
       <div className="border-t border-white/10 py-4 text-center text-xs text-slate-400">
-        <p>{copyrightLine}</p>
+        <p>{copyrightText}</p>
         {!hidePoweredBy ? (
           <p className="mt-1 text-[11px] text-slate-500">Powered by Implesia</p>
         ) : null}

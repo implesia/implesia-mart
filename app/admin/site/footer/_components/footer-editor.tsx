@@ -686,7 +686,7 @@ export function FooterEditor() {
                   aria-describedby={`${id}-copy-hint`}
                 />
                 <p id={`${id}-copy-hint`} className="mt-1.5 text-xs text-neutral-500">
-                  {tx("Use")} <code className="rounded bg-neutral-100 px-1 py-0.5 text-[11px]">{tx("{year}")}</code> {tx("for the current year — renders as")}{" "}
+                  {tx("Use")} <code className="rounded bg-neutral-100 px-1 py-0.5 text-[11px]">{"{year}"}</code> {tx("for the current year — renders as")}{" "}
                   <span className="font-medium text-neutral-700">
                     {copyrightLine(draft.copyrightText, currentYear) || "—"}
                   </span>
