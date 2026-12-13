@@ -137,6 +137,7 @@ function OfflineOrderContent() {
                   key: `${foundExt.id}-${Date.now()}-${hydrated.length}`,
                   sourceType: "external",
                   product: foundExt,
+                  variantId: null,
                   quantity: item.quantity,
                   sellingPrice: item.unitPrice > 0 ? item.unitPrice : foundExt.price,
                 });

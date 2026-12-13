@@ -22,6 +22,8 @@ import {
   Zap,
 } from "lucide-react";
 
+import { useOptionalCustomerAuth } from "@/app/(client)/_providers/customer-auth-provider";
+import { resolveStartFreeHref } from "@/lib/dropshipper/ux-helpers";
 import {
   buildCatalogPreviewFallback,
   estimateDropshipEarnings,
