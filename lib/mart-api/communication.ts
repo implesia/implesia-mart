@@ -656,6 +656,40 @@ async function parseError(res: Response, fallback: string): Promise<string> {
   return fallback;
 }
 
+const NON_STAFF_ASSIGNMENT_ROLES = new Set(["customer", "dropshipper"]);
+
+/** Keep only active internal admin/staff accounts eligible for support chat assignment. */
+export function filterAssignableStaffUsers<
+  T extends { isActive: boolean; role: string },
+>(users: readonly T[]): T[] {
+  return users.filter(
+    (u) => u.isActive && !NON_STAFF_ASSIGNMENT_ROLES.has(u.role.trim().toLowerCase()),
+  );
+}
+
+/** True when a thread subject carries the legacy/partner suffix (e.g. "<Shop> — Partner Support"). */
+export function isPartnerSupportSubject(subject: string | null | undefined): boolean {
+  if (!subject) return false;
+  return subject.trim().toLowerCase().endsWith("partner support");
+}
+
+/**
+ * Resolve a thread's display title scoped strictly to its conversation channel.
+ * Prevents customer_support threads from ever showing a stale "<Shop> — Partner Support" label.
+ */
+export function resolveConversationSubject(
+  conv: Pick<ConversationItem, "type" | "subject">,
+): string {
+  const cleaned = (conv.subject ?? "").trim();
+  if (conv.type === "customer_support") {
+    if (!cleaned || isPartnerSupportSubject(cleaned)) {
+      return "Support Conversation";
+    }
+    return cleaned;
+  }
+  return cleaned || channelTypeLabel(conv.type);
+}
+
 // ---------------------------------------------------------------------------
 // Customer API client (via /api/customer/conversations BFF)
 // ---------------------------------------------------------------------------
@@ -663,9 +697,15 @@ async function parseError(res: Response, fallback: string): Promise<string> {
 export async function listCustomerConversations(
   page = 1,
   pageSize = 20,
+  type?: ConversationType,
 ): Promise<CustomerConversationList> {
+  const qs = new URLSearchParams({
+    page: String(page),
+    page_size: String(pageSize),
+  });
+  if (type) qs.set("type", type);
   const res = await fetch(
-    `/api/customer/conversations?page=${page}&page_size=${pageSize}`,
+    `/api/customer/conversations?${qs.toString()}`,
     { credentials: "same-origin", cache: "no-store" },
   );
   if (!res.ok) {

@@ -19,12 +19,14 @@ import {
   createOrReuseCustomerConversation,
   formatChatTime,
   groupThreadMessages,
+  isPartnerSupportSubject,
   listCustomerConversations,
   listCustomerMessages,
   markCustomerConversationRead,
   mergeIncomingMessage,
   notifyCustomerMessagesChanged,
   parseRealtimeMessagePayload,
+  resolveConversationSubject,
   sendCustomerMessage,
   shouldShowSupportWidget,
   statusBadgeMeta,
@@ -113,11 +115,18 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
     setLoading(true);
     setError(null);
     try {
-      const list = await listCustomerConversations(1, 10);
+      const list = await listCustomerConversations(1, 10, "customer_support");
       setUnreadCount(list.totalUnread);
-      let active = list.items.find((c) => c.status === "open" || c.status === "pending") ?? list.items[0] ?? null;
+      const customerThreads = list.items.filter(
+        (c) => c.type === "customer_support" && !isPartnerSupportSubject(c.subject),
+      );
+      let active =
+        customerThreads.find((c) => c.status === "open" || c.status === "pending") ??
+        customerThreads[0] ??
+        null;
       if (!active) {
         active = await createOrReuseCustomerConversation({
+          type: "customer_support",
           subject: "Live Storefront Support",
         });
       }
@@ -418,7 +427,7 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
               {conversation ? (
                 <div className="flex items-center justify-between border-b border-neutral-100 bg-neutral-50/80 px-3.5 py-2 text-[11px] dark:border-white/10 dark:bg-white/[0.03]">
                   <span className="truncate font-semibold text-neutral-700 dark:text-neutral-200">
-                    {conversation.subject || "Support Conversation"}
+                    {resolveConversationSubject(conversation)}
                   </span>
                   <span
                     className={cn(
