@@ -16,9 +16,11 @@ import {
 } from "@/lib/mart-api/dropshipper";
 import {
   createDropshipOfflineOrder,
+  getIncompleteOrder,
   listExternalProducts,
   type ExternalProduct,
 } from "@/lib/mart-api/dropshipper-hybrid";
+import { mapIncompleteOrderToNewOrderPrefill } from "@/lib/dropshipper/ux-helpers";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
 
@@ -70,6 +72,7 @@ function OfflineOrderContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const preselectId = searchParams.get("product");
+  const incompleteId = searchParams.get("incomplete_id");
   const { settings, subscription } = useDropshipperPortal();
 
   const [sourceTab, setSourceTab] = useState<"implesia" | "external">("implesia");
@@ -105,9 +108,10 @@ function OfflineOrderContent() {
     async function load() {
       setLoadingCatalog(true);
       try {
-        const [catRes, extRes] = await Promise.allSettled([
-          getDropshipperCatalog({ page: 1, pageSize: 60 }),
+        const [catRes, extRes, incRes] = await Promise.allSettled([
+          getDropshipperCatalog({ page: 1, pageSize: 100 }),
           listExternalProducts(),
+          incompleteId ? getIncompleteOrder(incompleteId) : Promise.resolve(null),
         ]);
         if (!active) return;
         const catItems = catRes.status === "fulfilled" ? catRes.value.items : [];
@@ -115,7 +119,64 @@ function OfflineOrderContent() {
         setCatalog(catItems);
         setExternalProducts(extItems);
 
-        if (preselectId) {
+        const incRecord = incRes.status === "fulfilled" ? incRes.value : null;
+        if (incRecord) {
+          const prefill = mapIncompleteOrderToNewOrderPrefill(incRecord);
+          if (prefill.customerName) setCustomerName((prev) => prev || prefill.customerName);
+          if (prefill.phone) setPhone((prev) => prev || prefill.phone);
+          if (prefill.district) setDistrict((prev) => prev || prefill.district);
+          if (prefill.area) setArea((prev) => prev || prefill.area);
+          if (prefill.address) setAddress((prev) => prev || prefill.address);
+
+          const hydrated: DraftLine[] = [];
+          for (const item of prefill.items) {
+            if (item.sourceType === "external") {
+              const foundExt = extItems.find((p) => p.id === item.productId);
+              if (foundExt) {
+                hydrated.push({
+                  key: `${foundExt.id}-${Date.now()}-${hydrated.length}`,
+                  sourceType: "external",
+                  product: foundExt,
+                  variantId: null,
+                  quantity: item.quantity,
+                  sellingPrice: item.unitPrice > 0 ? item.unitPrice : foundExt.price,
+                });
+              }
+            } else {
+              const foundCat = catItems.find((p) => p.id === item.productId);
+              if (foundCat) {
+                const chosenVariant = item.variantId
+                  ? (foundCat.variants.find((v) => v.id === item.variantId) ?? null)
+                  : foundCat.hasVariants
+                    ? (foundCat.variants.find((v) => v.isActive) ?? null)
+                    : null;
+                hydrated.push({
+                  key: `${foundCat.id}-${Date.now()}-${hydrated.length}`,
+                  sourceType: "implesia",
+                  product: foundCat,
+                  variantId: chosenVariant?.id ?? null,
+                  quantity: item.quantity,
+                  sellingPrice:
+                    item.unitPrice > 0
+                      ? item.unitPrice
+                      : Math.max(
+                          foundCat.defaultSellingPrice ??
+                            chosenVariant?.suggestedRetailPrice ??
+                            foundCat.suggestedRetailPrice,
+                          foundCat.minSellPrice ?? 0,
+                          chosenVariant?.dropshipPrice ?? foundCat.dropshipPrice,
+                        ),
+                });
+              }
+            }
+          }
+          if (hydrated.length > 0) {
+            setLines(hydrated);
+            if (hydrated.every((l) => l.sourceType === "external")) {
+              setSourceTab("external");
+            }
+          }
+        } else if (preselectId) {
           const found = catItems.find((p) => p.id === preselectId);
           if (found) {
             const firstVariant = found.hasVariants
@@ -129,7 +190,9 @@ function OfflineOrderContent() {
                 variantId: firstVariant?.id ?? null,
                 quantity: 1,
                 sellingPrice: Math.max(
-                  firstVariant?.suggestedRetailPrice ?? found.suggestedRetailPrice,
+                  found.defaultSellingPrice ??
+                    firstVariant?.suggestedRetailPrice ??
+                    found.suggestedRetailPrice,
                   found.minSellPrice ?? 0,
                   firstVariant?.dropshipPrice ?? found.dropshipPrice,
                 ),
@@ -145,7 +208,7 @@ function OfflineOrderContent() {
     return () => {
       active = false;
     };
-  }, [preselectId]);
+  }, [preselectId, incompleteId]);
 
   const hasImplesiaLines = lines.some((l) => l.sourceType === "implesia");
   const hasExternalLines = lines.some((l) => l.sourceType === "external");
@@ -326,6 +389,7 @@ function OfflineOrderContent() {
           shipping_override: shippingOverride.trim() ? Number(shippingOverride) : null,
           note: note.trim(),
           send_to_implesia_now: hasImplesiaLines ? sendToImplesiaNow : false,
+          incomplete_order_id: incompleteId || null,
         },
         idemKey,
       );

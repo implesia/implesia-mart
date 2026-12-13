@@ -15,6 +15,7 @@ import {
   type StoreCustomDomainItem,
 } from "@/lib/storefront-engine/domain-api";
 
+import { getDomainStatusPresentation } from "@/lib/dropshipper/ux-helpers";
 import { useDropshipperPortal } from "../../_components/dropshipper-shell";
 
 function statusChipInfo(item: StoreCustomDomainItem): {
@@ -22,49 +23,11 @@ function statusChipInfo(item: StoreCustomDomainItem): {
   labelEn: string;
   className: string;
 } {
-  if (item.status === "active" && item.ssl_status === "active") {
-    return {
-      labelBn: "লাইভ",
-      labelEn: "Live",
-      className: "bg-emerald-50 text-emerald-700 border-emerald-200",
-    };
-  }
-  if (
-    item.status === "active" ||
-    item.ssl_status === "initializing" ||
-    item.ssl_status === "pending_validation"
-  ) {
-    return {
-      labelBn: "SSL প্রস্তুত হচ্ছে",
-      labelEn: "Securing (SSL)",
-      className: "bg-sky-50 text-sky-700 border-sky-200",
-    };
-  }
-  if (item.status === "verifying") {
-    return {
-      labelBn: "যাচাই হচ্ছে",
-      labelEn: "Verifying",
-      className: "bg-indigo-50 text-indigo-700 border-indigo-200",
-    };
-  }
-  if (item.status === "failed") {
-    return {
-      labelBn: "ব্যর্থ",
-      labelEn: "Failed",
-      className: "bg-rose-50 text-rose-700 border-rose-200",
-    };
-  }
-  if (item.status === "suspended") {
-    return {
-      labelBn: "স্থগিত",
-      labelEn: "Suspended",
-      className: "bg-amber-50 text-amber-800 border-amber-200",
-    };
-  }
+  const info = getDomainStatusPresentation(item);
   return {
-    labelBn: "DNS অপেক্ষমান",
-    labelEn: "Waiting for DNS",
-    className: "bg-amber-50 text-amber-700 border-amber-200",
+    labelBn: info.labelBn,
+    labelEn: info.labelEn,
+    className: info.cls,
   };
 }
 
@@ -178,11 +141,17 @@ export default function StorefrontDomainPage() {
         );
       } else if (updated.status === "failed") {
         setError(updated.last_error || "DNS যাচাই ব্যর্থ হয়েছে। রেকর্ডগুলো আবার মিলিয়ে দেখুন।");
+      } else if (updated.status === "pending_dns") {
+        setError(
+          locale === "bn"
+            ? "DNS রেকর্ড এখনো পাওয়া যায়নি — নিচের রেকর্ডগুলো আপনার ডোমেইন প্যানেলে যোগ করে আবার চেষ্টা করুন।"
+            : "DNS not found — add the records shown below in your domain panel and check again.",
+        );
       } else {
         setNotice(
           locale === "bn"
-            ? "DNS ও SSL যাচাই চলছে — কয়েক মিনিট পর আবার 'এখনই যাচাই করুন' চাপুন।"
-            : "DNS & SSL verification is in progress — check again shortly.",
+            ? "DNS যাচাই ও SSL সেটআপ চলছে — কয়েক মিনিট পর আবার 'এখনই যাচাই করুন' চাপুন।"
+            : "DNS verified / SSL provisioning in progress — check again shortly.",
         );
       }
     } catch (err) {

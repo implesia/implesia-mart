@@ -120,7 +120,28 @@ async function bffJson<T>(path: string, init?: RequestInit): Promise<T> {
       throw new PlanLimitApiError(planLimit, res.status);
     }
     const apiError = parseApiErrorBody(parsed, "Request failed.");
-    throw new MartApiError(apiError.message, { code: apiError.code });
+    const fieldErrors = Array.isArray(apiError.details)
+      ? apiError.details
+          .map((d) => {
+            if (!d || typeof d !== "object") return null;
+            const rec = d as Record<string, unknown>;
+            const rawField =
+              typeof rec.field === "string"
+                ? rec.field
+                : Array.isArray(rec.loc)
+                  ? String(rec.loc[rec.loc.length - 1] ?? "")
+                  : "";
+            const msg =
+              typeof rec.message === "string"
+                ? rec.message
+                : typeof rec.msg === "string"
+                  ? rec.msg
+                  : "";
+            return rawField && msg ? { field: rawField, message: msg, fix: "" } : null;
+          })
+          .filter((x): x is { field: string; message: string; fix: string } => x !== null)
+      : [];
+    throw new MartApiError(apiError.message, { code: apiError.code, fieldErrors });
   }
   return parsed as T;
 }
@@ -680,6 +701,7 @@ export async function createDropshipOfflineOrder(
     shipping_override?: number | null;
     note?: string;
     send_to_implesia_now?: boolean;
+    incomplete_order_id?: string | null;
   },
   idempotencyKey: string,
 ): Promise<{ number: string; status: string; customer_total: number }> {
@@ -717,6 +739,10 @@ export async function listIncompleteOrders(status?: string): Promise<IncompleteO
     `incomplete-orders${qs}`,
   );
   return data.items ?? [];
+}
+
+export async function getIncompleteOrder(id: string): Promise<IncompleteOrder> {
+  return bffJson<IncompleteOrder>(`incomplete-orders/${encodeURIComponent(id)}`);
 }
 
 export async function updateIncompleteOrderStatus(

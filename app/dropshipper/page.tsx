@@ -239,11 +239,29 @@ export default function DropshipperOverviewPage() {
           <p className="mt-2 text-2xl font-extrabold text-slate-900 tabular-nums">
             {loading ? "—" : String(wallet?.activeOrdersCount ?? 0)}
           </p>
-          <p className="mt-0.5 text-[11px] text-slate-500">
-            {wallet?.tier === "new"
-              ? `Limit: ${wallet.newSellerMaxActiveOrders} active (New Seller)`
-              : tx("Unlimited active orders")}
+          <p
+            className="mt-0.5 flex items-center gap-1 text-[11px] text-slate-500"
+            title={tx(
+              "New Seller is a fulfillment trust tier (active Implesia-fulfilled orders), separate from your subscription plan. Complete delivered orders to unlock Trusted Partner.",
+            )}
+          >
+            {wallet?.tier === "new" ? (
+              <>
+                <span>
+                  {tx("Limit:")} {wallet.newSellerMaxActiveOrders} {tx("active (New Seller trust tier)")}
+                </span>
+                <MaterialIcon name="info" className="text-[13px] text-slate-400" />
+              </>
+            ) : (
+              tx("Unlimited active orders")
+            )}
           </p>
+          {wallet?.tier === "new" ? (
+            <p className="mt-0.5 text-[10px] text-slate-400">
+              {tx("Separate from your plan ·")} {wallet.deliveredCount}/{wallet.trustedDeliveryThreshold}{" "}
+              {tx("deliveries to Trusted Partner")}
+            </p>
+          ) : null}
         </div>
 
         <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">

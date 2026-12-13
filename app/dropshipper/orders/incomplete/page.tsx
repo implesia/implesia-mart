@@ -171,6 +171,7 @@ export default function DropshipperIncompleteOrdersPage() {
               ) : (
                 items.map((row) => {
                   const convertParams = new URLSearchParams({
+                    incomplete_id: row.id,
                     name: row.customer_name || "",
                     phone: row.phone || "",
                     district: row.district || "Dhaka",
