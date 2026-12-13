@@ -12,6 +12,7 @@ import {
 } from "react";
 
 import { Button } from "@/components/ui/button";
+import { resolveHeaderDropshipperLink } from "@/lib/dropshipper/ux-helpers";
 import { DEFAULT_HEADER_ITEMS, type HeaderItem } from "@/lib/header-view";
 import { cn } from "@/lib/utils";
 
@@ -392,30 +393,49 @@ export default function Header({
                           <MaterialIcon name="dashboard" className="text-[17px] text-neutral-400" />
                           <span>ড্যাশবোর্ড</span>
                         </Link>
-                        {dropshipperStatus === "approved" ? (
-                          <Link
-                            href="/dropshipper"
-                            role="menuitem"
-                            onClick={closeUserMenu}
-                            className="flex items-center gap-2.5 rounded-xl bg-indigo-50/90 px-2.5 py-2 text-xs font-bold text-indigo-700 transition-colors hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
-                          >
-                            <MaterialIcon name="storefront" className="text-[17px] text-indigo-600 dark:text-indigo-400" />
-                            <span>Dropshipper Portal</span>
-                            <span className="ml-auto rounded-full bg-indigo-600 px-1.5 py-0.5 text-[9px] font-bold text-white uppercase">
-                              Partner
-                            </span>
-                          </Link>
-                        ) : (
-                          <Link
-                            href="/dropshipper/apply"
-                            role="menuitem"
-                            onClick={closeUserMenu}
-                            className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-neutral-600 transition-colors hover:bg-neutral-100/80 hover:text-indigo-700 dark:text-neutral-300 dark:hover:bg-white/10"
-                          >
-                            <MaterialIcon name="storefront" className="text-[17px] text-neutral-400" />
-                            <span>Become a Dropshipper</span>
-                          </Link>
-                        )}
+                        {(() => {
+                          const dsLink = resolveHeaderDropshipperLink(dropshipperStatus);
+                          if (dsLink.kind === "dashboard") {
+                            return (
+                              <Link
+                                href={dsLink.href}
+                                role="menuitem"
+                                onClick={closeUserMenu}
+                                className="flex items-center gap-2.5 rounded-xl bg-indigo-50/90 px-2.5 py-2 text-xs font-bold text-indigo-700 transition-colors hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:hover:bg-indigo-900/60"
+                              >
+                                <MaterialIcon name="storefront" className="text-[17px] text-indigo-600 dark:text-indigo-400" />
+                                <span>{dsLink.label}</span>
+                                <span className="ml-auto rounded-full bg-indigo-600 px-1.5 py-0.5 text-[9px] font-bold text-white uppercase">
+                                  Partner
+                                </span>
+                              </Link>
+                            );
+                          }
+                          if (dsLink.kind === "pending") {
+                            return (
+                              <Link
+                                href={dsLink.href}
+                                role="menuitem"
+                                onClick={closeUserMenu}
+                                className="flex items-center gap-2.5 rounded-xl bg-amber-50/90 px-2.5 py-2 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300"
+                              >
+                                <MaterialIcon name="hourglass_top" className="text-[17px] text-amber-600" />
+                                <span>{dsLink.label}</span>
+                              </Link>
+                            );
+                          }
+                          return (
+                            <Link
+                              href={dsLink.href}
+                              role="menuitem"
+                              onClick={closeUserMenu}
+                              className="flex items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-neutral-600 transition-colors hover:bg-neutral-100/80 hover:text-indigo-700 dark:text-neutral-300 dark:hover:bg-white/10"
+                            >
+                              <MaterialIcon name="storefront" className="text-[17px] text-neutral-400" />
+                              <span>{dsLink.label}</span>
+                            </Link>
+                          );
+                        })()}
                         <Link
                           href="/dashboard/orders"
                           role="menuitem"
@@ -791,25 +811,43 @@ export default function Header({
                     <MaterialIcon name="settings" className="text-[16px] text-neutral-500" />
                     <span>সেটিংস</span>
                   </Link>
-                  {dropshipperStatus === "approved" ? (
-                    <Link
-                      href="/dropshipper"
-                      onClick={closeMenu}
-                      className="col-span-2 flex items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300"
-                    >
-                      <MaterialIcon name="storefront" className="text-[16px] text-indigo-600" />
-                      <span>Dropshipper Portal</span>
-                    </Link>
-                  ) : (
-                    <Link
-                      href="/dropshipper/apply"
-                      onClick={closeMenu}
-                      className="col-span-2 flex items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-200/60 dark:text-neutral-300 dark:hover:bg-white/10"
-                    >
-                      <MaterialIcon name="storefront" className="text-[16px] text-neutral-500" />
-                      <span>Become a Dropshipper</span>
-                    </Link>
-                  )}
+                  {(() => {
+                    const dsLink = resolveHeaderDropshipperLink(dropshipperStatus);
+                    if (dsLink.kind === "dashboard") {
+                      return (
+                        <Link
+                          href={dsLink.href}
+                          onClick={closeMenu}
+                          className="col-span-2 flex min-w-0 items-center gap-1.5 rounded-lg bg-indigo-50 px-2.5 py-2 text-xs font-bold text-indigo-700 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300"
+                        >
+                          <MaterialIcon name="storefront" className="shrink-0 text-[16px] text-indigo-600" />
+                          <span className="truncate">{dsLink.label}</span>
+                        </Link>
+                      );
+                    }
+                    if (dsLink.kind === "pending") {
+                      return (
+                        <Link
+                          href={dsLink.href}
+                          onClick={closeMenu}
+                          className="col-span-2 flex min-w-0 items-center gap-1.5 rounded-lg bg-amber-50 px-2.5 py-2 text-xs font-semibold text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300"
+                        >
+                          <MaterialIcon name="hourglass_top" className="shrink-0 text-[16px] text-amber-600" />
+                          <span className="truncate">{dsLink.label}</span>
+                        </Link>
+                      );
+                    }
+                    return (
+                      <Link
+                        href={dsLink.href}
+                        onClick={closeMenu}
+                        className="col-span-2 flex min-w-0 items-center gap-1.5 rounded-lg px-2 py-1.5 text-xs font-medium text-neutral-600 hover:bg-neutral-200/60 dark:text-neutral-300 dark:hover:bg-white/10"
+                      >
+                        <MaterialIcon name="storefront" className="shrink-0 text-[16px] text-neutral-500" />
+                        <span className="truncate">{dsLink.label}</span>
+                      </Link>
+                    );
+                  })()}
                 </div>
                 <button
                   type="button"

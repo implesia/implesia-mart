@@ -93,9 +93,21 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
   const [dropshipperStatus, setDropshipperStatus] = useState<DropshipperStatus | null>(null);
   const [cartSyncVersion, setCartSyncVersion] = useState(0);
 
-  // Lazily check dropshipper status in the background so regular shoppers are never slowed down.
+  const refreshDropshipperStatus = useCallback(async () => {
+    try {
+      const res = await getDropshipperMe();
+      setDropshipperStatus(res.profile?.status ?? null);
+    } catch {
+      setDropshipperStatus(null);
+    }
+  }, []);
+
+  // Lazily check dropshipper status and re-check on window focus so approval reflects immediately.
   useEffect(() => {
-    if (!customer?.id) return;
+    if (!customer?.id) {
+      setDropshipperStatus(null);
+      return;
+    }
     let cancelled = false;
     void getDropshipperMe()
       .then((res) => {
@@ -104,10 +116,19 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       .catch(() => {
         if (!cancelled) setDropshipperStatus(null);
       });
+
+    const handleRevalidate = () => {
+      if (typeof document !== "undefined" && document.visibilityState === "hidden") return;
+      void refreshDropshipperStatus();
+    };
+    window.addEventListener("focus", handleRevalidate);
+    document.addEventListener("visibilitychange", handleRevalidate);
     return () => {
       cancelled = true;
+      window.removeEventListener("focus", handleRevalidate);
+      document.removeEventListener("visibilitychange", handleRevalidate);
     };
-  }, [customer?.id]);
+  }, [customer?.id, refreshDropshipperStatus]);
 
   useEffect(() => {
     let cancelled = false;
@@ -145,17 +166,20 @@ export function CustomerAuthProvider({ children }: { children: ReactNode }) {
       if (session.authenticated && session.customer) {
         setCustomerCartAuthenticated(true);
         setCustomer(session.customer);
+        void refreshDropshipperStatus();
       } else {
         setCustomerCartAuthenticated(false);
         setCustomer(null);
+        setDropshipperStatus(null);
       }
     } catch {
       setCustomerCartAuthenticated(false);
       setCustomer(null);
+      setDropshipperStatus(null);
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [refreshDropshipperStatus]);
 
   const login = useCallback(
     async (identifier: string, password: string) => {
