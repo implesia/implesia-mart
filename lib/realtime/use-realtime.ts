@@ -2,9 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 
-import {
-  createDebouncedRefresh,
-} from "@/lib/realtime/order-sync";
+import { bindDebouncedRealtimeRefresh } from "@/lib/realtime/order-sync";
 import {
   getRealtimeClient,
   type RealtimeConnectionState,
@@ -126,21 +124,16 @@ export function useDebouncedRealtimeRefresh(
     if (!enabled) return;
     const types = eventTypesKey ? eventTypesKey.split(",") : [];
     if (types.length === 0) return;
-    const client = getRealtimeClient(scope);
-    const debounced = createDebouncedRefresh(() => {
-      onRefreshRef.current();
-    }, delayMs);
-    const unsubs = types.map((eventType) =>
-      client.on(eventType, (envelope) => {
-        if (filterRef.current && !filterRef.current(envelope)) return;
-        debounced.trigger();
-      }),
+    return bindDebouncedRealtimeRefresh(
+      getRealtimeClient(scope),
+      types,
+      () => onRefreshRef.current(),
+      {
+        enabled,
+        delayMs,
+        filter: (envelope) =>
+          filterRef.current ? filterRef.current(envelope) : true,
+      },
     );
-    const release = client.acquire();
-    return () => {
-      debounced.cancel();
-      for (const unsub of unsubs) unsub();
-      release();
-    };
   }, [scope, eventTypesKey, enabled, delayMs]);
 }

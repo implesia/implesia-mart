@@ -85,3 +85,45 @@ export function createDebouncedRefresh(
     },
   };
 }
+
+export type RealtimeSubscriptionClient = {
+  on: (eventType: string, handler: (envelope: RealtimeEnvelope) => void) => () => void;
+  acquire: () => () => void;
+};
+
+export type BindDebouncedRealtimeRefreshOptions = {
+  enabled?: boolean;
+  delayMs?: number;
+  filter?: (envelope: RealtimeEnvelope) => boolean;
+};
+
+/**
+ * Core subscription + debounce + cleanup binding used by `useDebouncedRealtimeRefresh`.
+ * Returns a cleanup function that cancels pending timers, unsubscribes all listeners,
+ * and releases the shared realtime connection.
+ */
+export function bindDebouncedRealtimeRefresh(
+  client: RealtimeSubscriptionClient,
+  eventTypes: readonly string[],
+  onRefresh: () => void,
+  options?: BindDebouncedRealtimeRefreshOptions,
+): () => void {
+  const enabled = options?.enabled ?? true;
+  if (!enabled || eventTypes.length === 0) {
+    return () => {};
+  }
+  const delayMs = options?.delayMs ?? 250;
+  const debounced = createDebouncedRefresh(onRefresh, delayMs);
+  const unsubs = eventTypes.map((eventType) =>
+    client.on(eventType, (envelope) => {
+      if (options?.filter && !options.filter(envelope)) return;
+      debounced.trigger();
+    }),
+  );
+  const release = client.acquire();
+  return () => {
+    debounced.cancel();
+    for (const unsub of unsubs) unsub();
+    release();
+  };
+}

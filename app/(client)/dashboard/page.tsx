@@ -52,21 +52,35 @@ export default function DashboardOverviewPage() {
 
     async function loadData() {
       try {
-        const [statsData, ordersPage, notifData] = await Promise.all([
-          getCustomerDashboardSummary().catch(() => null),
-          getCustomerOrders({ page: 1, pageSize: 5 }).catch(() => ({
-            items: [],
-          })),
-          getCustomerNotifications(5).catch(() => ({
-            items: [],
-            unreadCount: 0,
-          })),
-        ]);
+        const [statsResult, ordersResult, notifResult] =
+          await Promise.allSettled([
+            getCustomerDashboardSummary(),
+            getCustomerOrders({ page: 1, pageSize: 5 }),
+            getCustomerNotifications(5),
+          ]);
         if (cancelled) return;
-        setStats(statsData);
-        setRecentOrders(ordersPage.items);
-        setNotifications(notifData.items);
-        setError(null);
+        if (statsResult.status === "fulfilled") {
+          setStats(statsResult.value);
+        } else if (!silent) {
+          setStats(null);
+        }
+        if (ordersResult.status === "fulfilled") {
+          setRecentOrders(ordersResult.value.items);
+        } else if (!silent) {
+          setRecentOrders([]);
+        }
+        if (notifResult.status === "fulfilled") {
+          setNotifications(notifResult.value.items);
+        } else if (!silent) {
+          setNotifications([]);
+        }
+        if (
+          statsResult.status === "fulfilled" ||
+          ordersResult.status === "fulfilled" ||
+          notifResult.status === "fulfilled"
+        ) {
+          setError(null);
+        }
       } catch (e) {
         if (cancelled) return;
         if (!silent) {
