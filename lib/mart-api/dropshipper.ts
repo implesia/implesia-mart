@@ -4,6 +4,7 @@
  */
 
 import type { NidCheckSubmission } from "@/lib/dropshipper/nid-check";
+import { clampCatalogPageSize } from "@/lib/dropshipper/store-product-helpers";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 import { parseApiErrorBody } from "@/lib/mart-api/parse-api-error";
 
@@ -706,8 +707,9 @@ export async function getDropshipperCatalog(params: {
   const qs = new URLSearchParams();
   if (params.q?.trim()) qs.set("q", params.q.trim());
   if (params.category?.trim()) qs.set("category", params.category.trim());
-  if (params.page) qs.set("page", String(params.page));
-  if (params.pageSize) qs.set("page_size", String(params.pageSize));
+  if (params.page) qs.set("page", String(Math.max(1, Math.trunc(params.page))));
+  const safePageSize = clampCatalogPageSize(params.pageSize);
+  if (safePageSize !== undefined) qs.set("page_size", String(safePageSize));
   const suffix = qs.toString() ? `?${qs.toString()}` : "";
 
   const raw = await bffJson<Record<string, unknown>>(`catalog${suffix}`);

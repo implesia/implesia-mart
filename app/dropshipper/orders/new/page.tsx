@@ -20,6 +20,7 @@ import {
   listExternalProducts,
   type ExternalProduct,
 } from "@/lib/mart-api/dropshipper-hybrid";
+import { MAX_DROPSHIPPER_CATALOG_PAGE_SIZE } from "@/lib/dropshipper/store-product-helpers";
 import { mapIncompleteOrderToNewOrderPrefill } from "@/lib/dropshipper/ux-helpers";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
@@ -77,6 +78,12 @@ function OfflineOrderContent() {
 
   const [sourceTab, setSourceTab] = useState<"implesia" | "external">("implesia");
   const [catalog, setCatalog] = useState<DropshipperCatalogProduct[]>([]);
+  const [catalogPage, setCatalogPage] = useState(1);
+  const [catalogPages, setCatalogPages] = useState(1);
+  const [catalogTotal, setCatalogTotal] = useState(0);
+  const [catalogQuery, setCatalogQuery] = useState("");
+  const [searchingCatalog, setSearchingCatalog] = useState(false);
+  const [loadingMoreCatalog, setLoadingMoreCatalog] = useState(false);
   const [externalProducts, setExternalProducts] = useState<ExternalProduct[]>([]);
   const [loadingCatalog, setLoadingCatalog] = useState(true);
   const [lines, setLines] = useState<DraftLine[]>([]);
@@ -109,7 +116,7 @@ function OfflineOrderContent() {
       setLoadingCatalog(true);
       try {
         const [catRes, extRes, incRes] = await Promise.allSettled([
-          getDropshipperCatalog({ page: 1, pageSize: 100 }),
+          getDropshipperCatalog({ page: 1, pageSize: MAX_DROPSHIPPER_CATALOG_PAGE_SIZE }),
           listExternalProducts(),
           incompleteId ? getIncompleteOrder(incompleteId) : Promise.resolve(null),
         ]);
@@ -117,6 +124,11 @@ function OfflineOrderContent() {
         const catItems = catRes.status === "fulfilled" ? catRes.value.items : [];
         const extItems = extRes.status === "fulfilled" ? extRes.value : [];
         setCatalog(catItems);
+        if (catRes.status === "fulfilled") {
+          setCatalogPage(catRes.value.page);
+          setCatalogPages(catRes.value.pages);
+          setCatalogTotal(catRes.value.total);
+        }
         setExternalProducts(extItems);
 
         const incRecord = incRes.status === "fulfilled" ? incRes.value : null;
@@ -472,26 +484,96 @@ function OfflineOrderContent() {
 
             <div className="flex flex-wrap items-center gap-2">
               {sourceTab === "implesia" ? (
-                <select
-                  value={pickerId}
-                  onChange={(e) => {
-                    setPickerId(e.target.value);
-                    if (e.target.value) addImplesiaProduct(e.target.value);
-                  }}
-                  disabled={loadingCatalog}
-                  className="w-full rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-[#0b5e56] focus:outline-none"
-                >
-                  <option value="">
-                    {loadingCatalog
-                      ? tx("Loading Implesia catalog...")
-                      : tx("+ Add product from Implesia Warehouse")}
-                  </option>
-                  {catalog.map((p) => (
-                    <option key={p.id} value={p.id}>
-                      {p.title} {tx("(Wholesale ৳")}{p.dropshipPrice})
-                    </option>
-                  ))}
-                </select>
+                <div className="w-full space-y-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      type="search"
+                      value={catalogQuery}
+                      onChange={(e) => {
+                        const nextQ = e.target.value;
+                        setCatalogQuery(nextQ);
+                        setSearchingCatalog(true);
+                        void getDropshipperCatalog({
+                          q: nextQ.trim() || undefined,
+                          page: 1,
+                          pageSize: MAX_DROPSHIPPER_CATALOG_PAGE_SIZE,
+                        })
+                          .then((res) => {
+                            setCatalog(res.items);
+                            setCatalogPage(res.page);
+                            setCatalogPages(res.pages);
+                            setCatalogTotal(res.total);
+                          })
+                          .catch(() => undefined)
+                          .finally(() => setSearchingCatalog(false));
+                      }}
+                      placeholder={tx("Search Implesia catalog products...")}
+                      className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-[#0b5e56] focus:outline-none"
+                    />
+                    {catalogTotal > 0 ? (
+                      <span className="shrink-0 text-[11px] text-slate-500 tabular-nums">
+                        {catalog.length}/{catalogTotal}
+                      </span>
+                    ) : null}
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <select
+                      value={pickerId}
+                      onChange={(e) => {
+                        setPickerId(e.target.value);
+                        if (e.target.value) addImplesiaProduct(e.target.value);
+                      }}
+                      disabled={loadingCatalog || searchingCatalog}
+                      className="min-w-0 flex-1 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs focus:border-[#0b5e56] focus:outline-none"
+                    >
+                      <option value="">
+                        {loadingCatalog || searchingCatalog
+                          ? tx("Loading Implesia catalog...")
+                          : catalog.length === 0
+                            ? tx("No matching catalog products")
+                            : tx("+ Add product from Implesia Warehouse")}
+                      </option>
+                      {catalog.map((p) => (
+                        <option key={p.id} value={p.id}>
+                          {p.title} {tx("(Wholesale ৳")}{p.dropshipPrice})
+                        </option>
+                      ))}
+                    </select>
+                    {catalogPage < catalogPages ? (
+                      <button
+                        type="button"
+                        disabled={loadingMoreCatalog}
+                        onClick={() => {
+                          const nextPage = catalogPage + 1;
+                          setLoadingMoreCatalog(true);
+                          void getDropshipperCatalog({
+                            q: catalogQuery.trim() || undefined,
+                            page: nextPage,
+                            pageSize: MAX_DROPSHIPPER_CATALOG_PAGE_SIZE,
+                          })
+                            .then((res) => {
+                              setCatalog((prev) => {
+                                const seen = new Set(prev.map((item) => item.id));
+                                const merged = [...prev];
+                                for (const item of res.items) {
+                                  if (!seen.has(item.id)) merged.push(item);
+                                }
+                                return merged;
+                              });
+                              setCatalogPage(res.page);
+                              setCatalogPages(res.pages);
+                              setCatalogTotal(res.total);
+                            })
+                            .catch(() => undefined)
+                            .finally(() => setLoadingMoreCatalog(false));
+                        }}
+                        className="shrink-0 rounded-xl border border-slate-300 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40"
+                      >
+                        {loadingMoreCatalog ? tx("Loading...") : tx("Load more")}
+                      </button>
+                    ) : null}
+                  </div>
+                </div>
               ) : (
                 <div className="flex w-full items-center gap-2">
                   <select

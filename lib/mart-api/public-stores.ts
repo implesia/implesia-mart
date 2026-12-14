@@ -634,6 +634,58 @@ export async function getPublicStoreDraftPreview(
   }
 }
 
+export async function getPublicStoreDraftPreviewProducts(
+  slug: string,
+  token: string,
+  params: {
+    q?: string;
+    category?: string;
+    featured?: boolean;
+    page?: number;
+    pageSize?: number;
+  } = {},
+): Promise<PublicStoreProductListResponse> {
+  try {
+    const encoded = encodeURIComponent(slug.trim().toLowerCase());
+    const qs = new URLSearchParams();
+    qs.set("token", token);
+    if (params.q?.trim()) qs.set("q", params.q.trim());
+    if (params.category?.trim()) qs.set("category", params.category.trim());
+    if (params.featured !== undefined) qs.set("featured", String(params.featured));
+    if (params.page) qs.set("page", String(params.page));
+    if (params.pageSize) qs.set("page_size", String(Math.min(60, Math.max(1, params.pageSize))));
+    const response = await publicFetch(
+      `/api/v1/public/stores/${encoded}/draft-preview/products?${qs.toString()}`,
+      { cache: "no-store" },
+    );
+    if (!response.ok) {
+      return { items: [], total: 0, page: 1, page_size: params.pageSize ?? 24, pages: 0 };
+    }
+    return (await response.json()) as PublicStoreProductListResponse;
+  } catch {
+    return { items: [], total: 0, page: 1, page_size: params.pageSize ?? 24, pages: 0 };
+  }
+}
+
+export async function getPublicStoreDraftPreviewProduct(
+  slug: string,
+  productSlug: string,
+  token: string,
+): Promise<PublicStoreProduct | null> {
+  try {
+    const encodedSlug = encodeURIComponent(slug.trim().toLowerCase());
+    const encodedProd = encodeURIComponent(productSlug.trim());
+    const response = await publicFetch(
+      `/api/v1/public/stores/${encodedSlug}/draft-preview/products/${encodedProd}?token=${encodeURIComponent(token)}`,
+      { cache: "no-store" },
+    );
+    if (!response.ok) return null;
+    return (await response.json()) as PublicStoreProduct;
+  } catch {
+    return null;
+  }
+}
+
 export type PublicStoreTrackingStep = {
   key: string;
   label_bn: string;
