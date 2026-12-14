@@ -38,3 +38,22 @@ export function isSameOrigin(request: Request) {
     return false;
   }
 }
+
+/**
+ * Forward trusted client IP (CF-Connecting-IP set by Cloudflare) and User-Agent
+ * from BFF routes to the backend so rate limiting, Turnstile verification, and
+ * Meta CAPI see the real shopper without trusting spoofable client IP headers.
+ */
+export function forwardClientContextHeaders(
+  request: Request,
+): Record<string, string> {
+  const out: Record<string, string> = {};
+  const cfIp = request.headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) {
+    out["CF-Connecting-IP"] = cfIp;
+    out["X-Forwarded-For"] = cfIp;
+  }
+  const ua = request.headers.get("user-agent");
+  if (ua) out["User-Agent"] = ua;
+  return out;
+}

@@ -133,21 +133,61 @@ export async function readCustomerProfile(
   }
 }
 
+const JWT_EXPIRY_SKEW_SECONDS = 30;
+
+/**
+ * Lightweight base64url JWT `exp` check (no signature verification — backend
+ * validates signatures). Returns true if the token is malformed, missing `exp`,
+ * or within `skewSec` seconds of expiring.
+ */
+export function isJwtExpiredOrExpiring(
+  token: string,
+  nowSec = Math.floor(Date.now() / 1000),
+  skewSec = JWT_EXPIRY_SKEW_SECONDS,
+): boolean {
+  const parts = token.split(".");
+  if (parts.length !== 3 || !parts[1]) return true;
+  try {
+    const base64 = parts[1].replace(/-/g, "+").replace(/_/g, "/");
+    const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, "=");
+    const json = atob(padded);
+    const payload = JSON.parse(json) as { exp?: unknown };
+    if (typeof payload.exp !== "number" || !Number.isFinite(payload.exp)) {
+      return true;
+    }
+    return payload.exp <= nowSec + skewSec;
+  } catch {
+    return true;
+  }
+}
+
+export async function resolveCustomerAccessToken(
+  access: string | null,
+  refresh: string | null,
+  rotate: (refreshToken: string) => Promise<TokenPair | null>,
+  nowSec = Math.floor(Date.now() / 1000),
+): Promise<{
+  access: string | null;
+  rotated: TokenPair | null;
+}> {
+  if (access && !isJwtExpiredOrExpiring(access, nowSec)) {
+    return { access, rotated: null };
+  }
+  if (refresh) {
+    const rotated = await rotate(refresh);
+    return { access: rotated?.access ?? null, rotated };
+  }
+  return { access: null, rotated: null };
+}
+
 export async function getValidCustomerToken(): Promise<{
   access: string | null;
   rotated: TokenPair | null;
 }> {
   const jar = await cookies();
-  let access = jar.get(CUSTOMER_ACCESS_COOKIE)?.value ?? null;
+  const access = jar.get(CUSTOMER_ACCESS_COOKIE)?.value ?? null;
   const refresh = jar.get(CUSTOMER_REFRESH_COOKIE)?.value ?? null;
-  let rotated: TokenPair | null = null;
-
-  if (!access && refresh) {
-    rotated = await rotateCustomerOnce(refresh);
-    access = rotated?.access ?? null;
-  }
-
-  return { access, rotated };
+  return resolveCustomerAccessToken(access, refresh, rotateCustomerOnce);
 }
 
 export function forbiddenCustomerResponse(): NextResponse {

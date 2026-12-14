@@ -77,8 +77,12 @@ export function useCustomerAuth(): CustomerAuthContextValue {
 }
 
 async function mergeGuestCartIfPresent(): Promise<void> {
-  const guestToken = readGuestCartToken();
+  const guestToken = readGuestCartToken()?.trim() ?? "";
   if (!guestToken) return;
+  if (guestToken.length < 20) {
+    clearGuestCartToken();
+    return;
+  }
   try {
     await mergeGuestCart(guestToken);
     clearGuestCartToken();
