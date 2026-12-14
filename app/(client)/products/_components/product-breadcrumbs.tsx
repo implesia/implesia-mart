@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 
+import { useI18n } from "@/lib/i18n/provider";
 import { cn } from "@/lib/utils";
 
 import { MaterialIcon } from "../../_components/common/material-icon";
@@ -9,6 +10,7 @@ import { MaterialIcon } from "../../_components/common/material-icon";
 type BreadcrumbItem = { label: string; href?: string };
 
 export function ProductBreadcrumbs({ items }: { items: BreadcrumbItem[] }) {
+  const { tx } = useI18n();
   return (
     <nav
       aria-label="Breadcrumb"
@@ -16,19 +18,20 @@ export function ProductBreadcrumbs({ items }: { items: BreadcrumbItem[] }) {
     >
       {items.map((item, idx) => {
         const isLast = idx === items.length - 1;
+        const label = tx(item.label);
         const content = item.href ? (
           <Link
             href={item.href}
             className="inline-flex items-center rounded py-0.5 font-medium transition-colors hover:text-primary focus-visible:outline-2 focus-visible:outline-primary"
           >
-            {item.label}
+            {label}
           </Link>
         ) : (
           <span
             className={cn("font-bold", isLast ? "text-neutral-900 dark:text-white" : "font-medium text-neutral-500")}
             aria-current={isLast ? "page" : undefined}
           >
-            {item.label}
+            {label}
           </span>
         );
 

@@ -1,6 +1,7 @@
 "use client";
 
 import { couponDisplay } from "@/lib/coupons";
+import { useI18n } from "@/lib/i18n/provider";
 import { cn } from "@/lib/utils";
 
 import { MaterialIcon } from "../../_components/common/material-icon";
@@ -8,6 +9,7 @@ import { MaterialIcon } from "../../_components/common/material-icon";
 import { useCheckoutForm } from "./checkout-form-context";
 
 export function CheckoutCoupon() {
+  const { tx } = useI18n();
   const { couponInput, setCouponInput, applyCoupon, removeCoupon, couponMessage, quote, pricingBusy } =
     useCheckoutForm();
   const state = couponDisplay(quote?.coupon);
@@ -16,7 +18,7 @@ export function CheckoutCoupon() {
   return (
     <div className="rounded-2xl bg-[#f5f6f8] p-3">
       <label htmlFor="checkout-coupon" className="text-sm font-medium text-neutral-950">
-        Coupon code আছে?
+        {tx("Coupon code আছে?")}
       </label>
       <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
         <input
@@ -30,7 +32,7 @@ export function CheckoutCoupon() {
               applyCoupon();
             }
           }}
-          placeholder="যেমন SAVE10"
+          placeholder={tx("যেমন SAVE10")}
           autoCapitalize="characters"
           autoCorrect="off"
           spellCheck={false}
@@ -45,7 +47,7 @@ export function CheckoutCoupon() {
             disabled={pricingBusy || couponInput.trim().length === 0}
             className="inline-flex h-11 min-w-[7.5rem] flex-1 items-center justify-center rounded-full bg-neutral-950 px-4 text-sm font-semibold text-white hover:bg-neutral-800 disabled:bg-neutral-200 disabled:text-neutral-500 sm:flex-none"
           >
-            অ্যাপ্লাই
+            {tx("অ্যাপ্লাই")}
           </button>
           {applied || couponInput.trim() ? (
             <button
@@ -55,27 +57,27 @@ export function CheckoutCoupon() {
               disabled={pricingBusy}
               className="inline-flex h-11 items-center justify-center rounded-full bg-white px-4 text-sm font-semibold text-neutral-800 ring-1 ring-neutral-200 hover:bg-neutral-50 disabled:opacity-50"
             >
-              সরান
+              {tx("সরান")}
             </button>
           ) : null}
         </div>
       </div>
       {couponMessage ? (
         <p role="alert" data-testid="coupon-error" className="mt-2 text-xs leading-relaxed text-red-600">
-          {couponMessage}
+          {tx(couponMessage)}
         </p>
       ) : null}
       {applied ? (
         <p className={cn("mt-2 flex items-center gap-1.5 text-xs text-[#0b5e56]", pricingBusy && "opacity-50")}>
           <MaterialIcon name="sell" className="text-[14px]" />
           <span>
-            {state.code} লাগানো হয়েছে
-            {state.freeDelivery ? " · ডেলিভারি ফ্রি" : ""}
+            {state.code} {tx("লাগানো হয়েছে")}
+            {state.freeDelivery ? ` · ${tx("ডেলিভারি ফ্রি")}` : ""}
           </span>
         </p>
       ) : (
         <p className="mt-2 text-[11px] leading-relaxed text-neutral-500">
-          কোড দিয়ে অ্যাপ্লাই করলে ছাড় ও নতুন মোট সাথে সাথে দেখাবে।
+          {tx("কোড দিয়ে অ্যাপ্লাই করলে ছাড় ও নতুন মোট সাথে সাথে দেখাবে।")}
         </p>
       )}
     </div>

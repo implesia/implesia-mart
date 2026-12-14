@@ -4,6 +4,7 @@ import Image from "next/image";
 
 import { Separator } from "@/components/ui/separator";
 import { couponDisplay, shownCheckoutTotal } from "@/lib/coupons";
+import { useI18n } from "@/lib/i18n/provider";
 import { lineDiscount, maxQuantityText, percentText } from "@/lib/mart-api/pricing";
 import { cn } from "@/lib/utils";
 import { formatShippingBreakdownNote, formatWeight } from "@/lib/weight";
@@ -24,6 +25,7 @@ const TRUST_ITEMS = [
 ] as const;
 
 export function CheckoutOrderSummary({ className }: { className?: string }) {
+  const { tx, locale } = useI18n();
   const {
     quote,
     rates,
@@ -41,10 +43,10 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
   const payable = quote ? shownCheckoutTotal(zoneKnown, quote) : 0;
   const zoneLabel =
     deliveryZone === "inside"
-      ? "Inside Dhaka"
+      ? tx("ঢাকার ভেতরে")
       : deliveryZone === "suburban"
-        ? "Dhaka Suburban"
-        : "Outside Dhaka";
+        ? tx("ঢাকার শহরতলি")
+        : tx("ঢাকার বাইরে");
   const weightLabel = formatWeight(quote?.totalWeightGrams);
   const freeDeliveryApplied = coupon.state === "applied" && coupon.freeDelivery;
   const breakdownNote =
@@ -70,10 +72,10 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
       >
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-semibold tracking-tight text-neutral-950">
-            {checkoutCopy.summaryTitle}
+            {tx(checkoutCopy.summaryTitle)}
           </h2>
           <span className="shrink-0 rounded-full bg-[#f5f6f8] px-2.5 py-1 text-xs text-neutral-600">
-            {items.length} আইটেম
+            {items.length} {tx("আইটেম")}
           </span>
         </div>
 
@@ -112,19 +114,21 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
                     ) : null}
                     {item.regularPrice > item.unitPrice ? (
                       <p className="mt-0.5 text-xs text-neutral-500">
-                        {formatCartMoney(item.unitPrice)} / পিস{" "}
+                        {formatCartMoney(item.unitPrice)} / {tx("পিস")}{" "}
                         <span className="line-through">
-                          <span className="sr-only">আগের দাম </span>
+                          <span className="sr-only">{tx("আগের দাম")} </span>
                           {formatCartMoney(item.regularPrice)}
                         </span>{" "}
                         <span className="font-semibold text-[#ba1a1a]">
-                          {percentText(item.totalPercent - item.quantityPercent)}% ছাড়
+                          {percentText(item.totalPercent - item.quantityPercent)}
+                          {tx("% ছাড়")}
                         </span>
                       </p>
                     ) : null}
                     {item.quantityPercent ? (
                       <p className="mt-0.5 text-xs text-[#0b5e56]">
-                        পরিমাণে {percentText(item.quantityPercent)}% ছাড়: −
+                        {tx("পরিমাণে")} {percentText(item.quantityPercent)}
+                        {tx("% ছাড়")}: −
                         {formatCartMoney(
                           lineDiscount(item.unitPrice, item.quantity, item.lineTotal),
                         )}
@@ -132,7 +136,7 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
                     ) : null}
                     {item.available ? null : (
                       <p className="mt-0.5 text-xs text-red-500">
-                        এখন কেনা যাচ্ছে না
+                        {tx("এখন কেনা যাচ্ছে না")}
                       </p>
                     )}
                   </div>
@@ -141,7 +145,7 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
                     onClick={() => removeLine(item)}
                     disabled={pricingBusy}
                     className="shrink-0 rounded-full p-1 text-neutral-400 transition-colors hover:bg-[#f5f6f8] hover:text-red-500 disabled:opacity-40"
-                    aria-label={`${item.title} সরান`}
+                    aria-label={`${tx("সরান")} ${item.title}`}
                   >
                     <MaterialIcon name="close" className="text-[16px]" />
                   </button>
@@ -154,7 +158,7 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
                       className="flex size-8 items-center justify-center hover:text-primary disabled:opacity-40"
                       onClick={() => changeQuantity(item, item.quantity - 1)}
                       disabled={pricingBusy || item.quantity <= 1}
-                      aria-label="পরিমাণ কমান"
+                      aria-label={tx("পরিমাণ কমান")}
                     >
                       <MaterialIcon name="remove" className="text-[16px]" />
                     </button>
@@ -170,7 +174,7 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
                         !item.available ||
                         item.quantity >= item.maxQuantity
                       }
-                      aria-label="পরিমাণ বাড়ান"
+                      aria-label={tx("পরিমাণ বাড়ান")}
                     >
                       <MaterialIcon name="add" className="text-[16px]" />
                     </button>
@@ -189,7 +193,7 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
                     className="mt-1 text-xs text-neutral-500"
                     data-testid="checkout-qty-limit"
                   >
-                    {maxQuantityText(item.maxQuantity)}
+                    {maxQuantityText(item.maxQuantity, locale)}
                   </p>
                 ) : null}
               </div>
@@ -203,7 +207,7 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
             className="mt-0.5 shrink-0 text-[18px] text-primary"
           />
           <span className="min-w-0 leading-snug">
-            {checkoutCopy.deliveryEta}
+            {tx(checkoutCopy.deliveryEta)}
           </span>
         </div>
 
@@ -211,7 +215,7 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
 
         <div className="flex flex-col gap-2.5">
           <div className="flex items-center justify-between gap-3 text-sm">
-            <span className="text-neutral-600">সাবটোটাল</span>
+            <span className="text-neutral-600">{tx("সাবটোটাল")}</span>
             <span
               className={cn(
                 "font-medium text-neutral-950",
@@ -223,10 +227,12 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
           </div>
           {coupon.state === "applied" && (coupon.discount > 0 || coupon.freeDelivery) ? (
             <div className="flex items-center justify-between gap-3 text-sm" data-testid="coupon-discount">
-              <span className="text-[#0b5e56]">কুপন {coupon.code}</span>
+              <span className="text-[#0b5e56]">
+                {tx("কুপন")} {coupon.code}
+              </span>
               <span className={cn("font-medium text-[#0b5e56]", pricingBusy && "opacity-50")}>
-                {coupon.discount > 0 ? `−${formatCartMoney(coupon.discount)}` : "ফ্রি ডেলিভারি"}
-                {coupon.discount > 0 && coupon.freeDelivery ? " · ফ্রি ডেলিভারি" : ""}
+                {coupon.discount > 0 ? `−${formatCartMoney(coupon.discount)}` : tx("ফ্রি ডেলিভারি")}
+                {coupon.discount > 0 && coupon.freeDelivery ? ` · ${tx("ফ্রি ডেলিভারি")}` : ""}
               </span>
             </div>
           ) : null}
@@ -234,19 +240,19 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
             <span className="min-w-0 text-neutral-600">
               {zoneKnown && quote?.deliveryAvailable !== false ? (
                 <>
-                  Delivery ({zoneLabel}
+                  {tx("ডেলিভারি")} ({zoneLabel}
                   {weightLabel ? ` · ${weightLabel}` : ""})
                 </>
               ) : (
-                "Delivery"
+                tx("ডেলিভারি")
               )}
               {!zoneKnown ? (
                 <span className="mt-0.5 block text-[11px] text-neutral-400">
-                  Calculated once district is selected
+                  {tx("Calculated once district is selected")}
                 </span>
               ) : quote?.deliveryAvailable === false ? (
                 <span className="mt-0.5 block text-[11px] text-red-500">
-                  Unavailable in this area
+                  {tx("Unavailable in this area")}
                 </span>
               ) : breakdownNote ? (
                 <span
@@ -265,7 +271,7 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
             >
               {zoneKnown
                 ? freeDeliveryApplied
-                  ? "Free"
+                  ? tx("ফ্রি ডেলিভারি")
                   : formatCartMoney(deliveryFee)
                 : "—"}
             </span>
@@ -274,7 +280,7 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
 
         <div className="flex items-center justify-between gap-3 rounded-xl bg-[#f5f6f8] px-3.5 py-3.5">
           <span className="text-base font-semibold text-neutral-950">
-            সর্বমোট
+            {tx("সর্বমোট")}
           </span>
           <span
             className={cn(
@@ -293,17 +299,19 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
             )}
           >
             <div className="flex items-center justify-between gap-3">
-              <span className="text-neutral-700">এখন Bangla QR-এ অগ্রিম ({advanceChoice.percent}%)</span>
+              <span className="text-neutral-700">
+                {tx("এখন Bangla QR-এ অগ্রিম")} ({advanceChoice.percent}%)
+              </span>
               <span className="font-semibold text-neutral-950">{formatCartMoney(advanceChoice.advance)}</span>
             </div>
             <div className="flex items-center justify-between gap-3">
-              <span className="text-neutral-700">ডেলিভারিতে বাকি (ক্যাশ)</span>
+              <span className="text-neutral-700">{tx("ডেলিভারিতে বাকি (ক্যাশ)")}</span>
               <span className="font-semibold text-neutral-950">{formatCartMoney(advanceChoice.due)}</span>
             </div>
           </div>
         ) : null}
         {pricingMessage ? (
-          <p className="text-center text-xs text-red-500">{pricingMessage}</p>
+          <p className="text-center text-xs text-red-500">{tx(pricingMessage)}</p>
         ) : null}
 
         <CheckoutTurnstile />
@@ -323,14 +331,14 @@ export function CheckoutOrderSummary({ className }: { className?: string }) {
                 className="text-[18px] text-primary"
               />
               <span className="text-[10px] leading-tight text-neutral-600">
-                {item.label}
+                {tx(item.label)}
               </span>
             </div>
           ))}
         </div>
 
         <p className="text-center text-[11px] text-neutral-500">
-          {checkoutCopy.sslNote}
+          {tx(checkoutCopy.sslNote)}
         </p>
       </div>
     </aside>

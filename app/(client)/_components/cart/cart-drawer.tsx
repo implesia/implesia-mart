@@ -12,6 +12,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { useI18n } from "@/lib/i18n/provider";
 import { cn } from "@/lib/utils";
 
 import {
@@ -25,6 +26,7 @@ import { productPath } from "@/lib/mart-api/product-url";
 import { formatShippingBreakdownNote, formatWeight } from "@/lib/weight";
 
 export function CartDrawer() {
+  const { tx, locale } = useI18n();
   const {
     hydrated,
     items,
@@ -43,19 +45,21 @@ export function CartDrawer() {
     <Sheet open={isOpen} onOpenChange={setCartOpen}>
       <SheetContent
         side="right"
-        closeLabel="কার্ট বন্ধ করুন"
+        closeLabel={tx("কার্ট বন্ধ করুন")}
         className="w-full max-w-full gap-0 border-outline-variant/30 bg-surface-container-lowest p-0 sm:max-w-md"
       >
         <SheetHeader className="border-b border-outline-variant/25 px-5 py-5 text-left">
           <SheetTitle className="font-headline-sm text-on-background">
-            আপনার কার্ট
+            {tx("আপনার কার্ট")}
           </SheetTitle>
           <SheetDescription className="text-body-md text-on-surface-variant">
             {hydrated
               ? itemCount > 0
-                ? `${itemCount} টি আইটেম নির্বাচিত`
-                : "কার্ট এখনো খালি"
-              : "লোড হচ্ছে..."}
+                ? locale === "en"
+                  ? `${itemCount} ${itemCount === 1 ? "item" : "items"} selected`
+                  : `${itemCount} টি আইটেম নির্বাচিত`
+                : tx("কার্ট এখনো খালি")
+              : tx("লোড হচ্ছে...")}
           </SheetDescription>
         </SheetHeader>
 
@@ -66,10 +70,10 @@ export function CartDrawer() {
                 <MaterialIcon name="shopping_bag" className="text-[32px]" />
               </span>
               <h3 className="mb-2 font-headline-sm text-on-background">
-                কার্ট খালি
+                {tx("কার্ট খালি")}
               </h3>
               <p className="mb-6 max-w-xs text-body-md text-on-surface-variant">
-                পছন্দের গ্যাজেট কার্টে যোগ করে সহজেই অর্ডার সম্পন্ন করুন।
+                {tx("পছন্দের গ্যাজেট কার্টে যোগ করে সহজেই অর্ডার সম্পন্ন করুন।")}
               </p>
               <Link
                 href="/products"
@@ -79,7 +83,7 @@ export function CartDrawer() {
                   "rounded-full px-6",
                 )}
               >
-                প্রোডাক্ট দেখুন
+                {tx("প্রোডাক্ট দেখুন")}
               </Link>
             </div>
           ) : (
@@ -118,12 +122,12 @@ export function CartDrawer() {
                           </p>
                         ) : null}
                         <p className="mt-0.5 text-label-sm text-outline">
-                          {formatCartMoney(item.unitPrice)} / পিস
+                          {formatCartMoney(item.unitPrice)} / {tx("পিস")}
                           {item.regularPrice && item.regularPrice > item.unitPrice ? (
                             <>
                               {" "}
                               <span className="line-through">
-                                <span className="sr-only">আগের দাম </span>
+                                <span className="sr-only">{tx("আগের দাম")} </span>
                                 {formatCartMoney(item.regularPrice)}
                               </span>{" "}
                               <span
@@ -133,14 +137,15 @@ export function CartDrawer() {
                                 {percentText(
                                   (item.totalPercent ?? 0) - (item.quantityPercent ?? 0),
                                 )}
-                                % ছাড়
+                                {tx("% ছাড়")}
                               </span>
                             </>
                           ) : null}
                         </p>
                         {item.quantityPercent ? (
                           <p className="mt-0.5 text-label-sm text-[#0b5e56]">
-                            পরিমাণে {percentText(item.quantityPercent)}% ছাড়: −
+                            {tx("পরিমাণে")} {percentText(item.quantityPercent)}
+                            {tx("% ছাড়")}: −
                             {formatCartMoney(
                               lineDiscount(item.unitPrice, item.quantity, item.lineTotal),
                             )}
@@ -152,7 +157,7 @@ export function CartDrawer() {
                             data-cart-unavailable=""
                             className="mt-1 text-label-sm font-medium text-[#ba1a1a]"
                           >
-                            এই অপশনটি এখন পাওয়া যাচ্ছে না। সরিয়ে দিন বা অন্য অপশন বেছে নিন।
+                            {tx("এই অপশনটি এখন পাওয়া যাচ্ছে না। সরিয়ে দিন বা অন্য অপশন বেছে নিন।")}
                           </p>
                         )}
                       </div>
@@ -160,7 +165,7 @@ export function CartDrawer() {
                         type="button"
                         onClick={() => removeItem(item.key)}
                         className="rounded-full p-1 text-outline transition-colors hover:bg-surface-container hover:text-red-500"
-                        aria-label={`${item.title} সরান`}
+                        aria-label={`${tx("সরান")} ${item.title}`}
                       >
                         <MaterialIcon name="delete" className="text-[18px]" />
                       </button>
@@ -170,14 +175,14 @@ export function CartDrawer() {
                       <div
                         className="inline-flex items-center rounded-full border border-outline-variant/40 bg-surface-container-lowest"
                         role="group"
-                        aria-label={`${item.title} এর পরিমাণ`}
+                        aria-label={item.title}
                       >
                         <button
                           type="button"
                           className="flex size-11 items-center justify-center text-on-surface focus-visible:outline-2 focus-visible:outline-[#0b5e56] disabled:opacity-40"
                           onClick={() => adjustQuantity(item.key, -1)}
                           disabled={item.quantity <= item.minQuantity}
-                          aria-label={`${item.title} এর পরিমাণ কমান`}
+                          aria-label={`${tx("পরিমাণ কমান")} ${item.title}`}
                         >
                           <MaterialIcon name="remove" className="text-[16px]" />
                         </button>
@@ -192,7 +197,7 @@ export function CartDrawer() {
                           className="flex size-11 items-center justify-center text-on-surface focus-visible:outline-2 focus-visible:outline-[#0b5e56] disabled:opacity-40"
                           onClick={() => adjustQuantity(item.key, 1)}
                           disabled={item.quantity >= item.maxQuantity}
-                          aria-label={`${item.title} এর পরিমাণ বাড়ান`}
+                          aria-label={`${tx("পরিমাণ বাড়ান")} ${item.title}`}
                         >
                           <MaterialIcon name="add" className="text-[16px]" />
                         </button>
@@ -206,7 +211,7 @@ export function CartDrawer() {
                         className="mt-1 text-xs text-on-surface-variant"
                         data-testid="cart-qty-limit"
                       >
-                        {maxQuantityText(item.maxQuantity)}
+                        {maxQuantityText(item.maxQuantity, locale)}
                       </p>
                     ) : null}
                   </div>
@@ -219,14 +224,14 @@ export function CartDrawer() {
         {!isEmpty ? (
           <SheetFooter className="border-t border-outline-variant/25 bg-surface-container-lowest px-5 py-5">
             <div className="mb-1 flex items-center justify-between text-body-md">
-              <span className="text-on-surface-variant">সাবটোটাল</span>
+              <span className="text-on-surface-variant">{tx("সাবটোটাল")}</span>
               <span className="font-medium text-on-surface">
                 {formatCartMoney(pricing.subtotal)}
               </span>
             </div>
             <div className="mb-3 flex items-start justify-between gap-2 text-body-md">
               <span className="min-w-0 text-on-surface-variant">
-                Delivery
+                {tx("ডেলিভারি")}
                 {formatWeight(pricing.totalWeightGrams) ? (
                   <span className="text-xs text-outline">
                     {" "}
@@ -243,11 +248,17 @@ export function CartDrawer() {
                 ) : null}
               </span>
               <span className="shrink-0 font-medium text-on-surface">
-                {offeredDeliveryLabel(pricing)}
+                {(() => {
+                  const deliveryLabel = offeredDeliveryLabel(pricing);
+                  if (deliveryLabel === "বন্ধ") {
+                    return locale === "en" ? "Unavailable" : "বন্ধ";
+                  }
+                  return tx(deliveryLabel);
+                })()}
               </span>
             </div>
             <div className="mb-4 flex items-center justify-between rounded-xl bg-surface-container-low px-4 py-3">
-              <span className="font-label-md text-on-surface">সর্বমোট</span>
+              <span className="font-label-md text-on-surface">{tx("সর্বমোট")}</span>
               <span className="font-headline-sm text-[#0b5e56]">
                 {formatCartMoney(pricing.total)}
               </span>
@@ -262,7 +273,7 @@ export function CartDrawer() {
               )}
             >
               <MaterialIcon name="shopping_bag" className="mr-2 text-[20px]" />
-              অর্ডার পেজে যান
+              {tx("অর্ডার পেজে যান")}
             </Link>
             <Button
               type="button"
@@ -270,7 +281,7 @@ export function CartDrawer() {
               className="h-10 w-full rounded-full text-on-surface-variant"
               onClick={closeCart}
             >
-              কেনাকাটা চালিয়ে যান
+              {tx("কেনাকাটা চালিয়ে যান")}
             </Button>
           </SheetFooter>
         ) : null}

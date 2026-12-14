@@ -2,6 +2,7 @@
 
 import { Input } from "@/components/ui/input";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { useI18n } from "@/lib/i18n/provider";
 import { BANGLA_QR_HINT, type AdvancePercent, type PaymentMethod } from "@/lib/payment";
 import { cn } from "@/lib/utils";
 
@@ -18,7 +19,7 @@ type CheckoutPaymentMethodProps = {
 
 type MethodId = PaymentMethod | "online";
 
-const PERCENT_LABEL: Record<AdvancePercent, string> = {
+const PERCENT_LABEL_BN: Record<AdvancePercent, string> = {
   25: "২৫%",
   50: "৫০%",
   75: "৭৫%",
@@ -26,6 +27,7 @@ const PERCENT_LABEL: Record<AdvancePercent, string> = {
 };
 
 export function CheckoutPaymentMethod({ className }: CheckoutPaymentMethodProps) {
+  const { tx, locale } = useI18n();
   const {
     paymentMethod,
     setPaymentMethod,
@@ -49,28 +51,31 @@ export function CheckoutPaymentMethod({ className }: CheckoutPaymentMethodProps)
   }[] = [
     {
       id: "cod",
-      title: "ক্যাশ অন ডেলিভারি",
-      description: "প্রোডাক্ট হাতে পাওয়ার পর টাকা পরিশোধ করুন। আগে থেকে পেমেন্ট বাধ্যতামূলক নয়।",
+      title: tx("ক্যাশ অন ডেলিভারি"),
+      description: tx(
+        "প্রোডাক্ট হাতে পাওয়ার পর টাকা পরিশোধ করুন। আগে থেকে পেমেন্ট বাধ্যতামূলক নয়।",
+      ),
       icon: "payments",
-      badge: "চালু আছে",
+      badge: tx("চালু আছে"),
     },
     ...(qrOffered
       ? [
           {
             id: "bangla_qr" as const,
             title: "Bangla QR",
-            description:
+            description: tx(
               "QR স্ক্যান করে ২৫% / ৫০% / ৭৫% / ১০০% অগ্রিম দিন, বাকি টাকা ডেলিভারির সময় ক্যাশে।",
+            ),
             icon: "qr_code_2",
           },
         ]
       : []),
     {
       id: "online",
-      title: "অনলাইন পেমেন্ট",
+      title: tx("অনলাইন পেমেন্ট"),
       description: qrOffered
-        ? "কার্ড পেমেন্ট এখন চালু নেই।"
-        : "কার্ড / মোবাইল ব্যাংকিং এখন চালু নেই। অর্ডার COD দিয়েই করুন।",
+        ? tx("কার্ড পেমেন্ট এখন চালু নেই।")
+        : tx("কার্ড / মোবাইল ব্যাংকিং এখন চালু নেই। অর্ডার COD দিয়েই করুন।"),
       icon: "credit_card",
       disabled: true,
     },
@@ -84,10 +89,10 @@ export function CheckoutPaymentMethod({ className }: CheckoutPaymentMethodProps)
         </span>
         <div className="min-w-0">
           <h2 className="text-lg font-semibold tracking-tight text-neutral-950">
-            {checkoutCopy.paymentTitle}
+            {tx(checkoutCopy.paymentTitle)}
           </h2>
           <p className="mt-1 text-sm leading-relaxed text-neutral-600">
-            {qrOffered ? checkoutCopy.paymentHintQr : checkoutCopy.paymentHint}
+            {qrOffered ? tx(checkoutCopy.paymentHintQr) : tx(checkoutCopy.paymentHint)}
           </p>
         </div>
       </div>
@@ -132,7 +137,7 @@ export function CheckoutPaymentMethod({ className }: CheckoutPaymentMethodProps)
                     ) : null}
                     {disabled ? (
                       <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-semibold text-neutral-500 ring-1 ring-neutral-200">
-                        শীঘ্রই আসছে
+                        {tx("শীঘ্রই আসছে")}
                       </span>
                     ) : null}
                   </span>
@@ -146,7 +151,7 @@ export function CheckoutPaymentMethod({ className }: CheckoutPaymentMethodProps)
                 <div className="grid gap-4 rounded-2xl bg-white p-3.5 ring-1 ring-primary/30 sm:p-4">
                   <div>
                     <p id="checkout-advance-label" className="mb-2 text-sm font-medium text-neutral-700">
-                      কত শতাংশ অগ্রিম দেবেন?<span className="ml-0.5 text-red-500">*</span>
+                      {tx("কত শতাংশ অগ্রিম দেবেন?")}<span className="ml-0.5 text-red-500">*</span>
                     </p>
                     <div
                       role="radiogroup"
@@ -170,13 +175,18 @@ export function CheckoutPaymentMethod({ className }: CheckoutPaymentMethodProps)
                             )}
                           >
                             <span className="block text-sm font-semibold text-neutral-950">
-                              {PERCENT_LABEL[option.percent]}
+                              {locale === "en"
+                                ? `${option.percent}%`
+                                : PERCENT_LABEL_BN[option.percent]}
                             </span>
                             <span className="mt-0.5 block text-xs text-neutral-700">
-                              এখন <span className="font-semibold text-neutral-950">{formatCartMoney(option.advance)}</span>
+                              {tx("এখন")}{" "}
+                              <span className="font-semibold text-neutral-950">
+                                {formatCartMoney(option.advance)}
+                              </span>
                             </span>
                             <span className="block text-xs text-neutral-600">
-                              বাকি {formatCartMoney(option.due)}
+                              {tx("বাকি")} {formatCartMoney(option.due)}
                               {option.due > 0 ? " (COD)" : ""}
                             </span>
                           </button>
@@ -184,16 +194,18 @@ export function CheckoutPaymentMethod({ className }: CheckoutPaymentMethodProps)
                       })}
                     </div>
                     {paymentErrors.percent ? (
-                      <p className="mt-1.5 text-xs text-red-500">{paymentErrors.percent}</p>
+                      <p className="mt-1.5 text-xs text-red-500">{tx(paymentErrors.percent)}</p>
                     ) : null}
                   </div>
 
                   <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:gap-4">
                     <BanglaQrPreview src={qrSrc} />
                     <div className="min-w-0 flex-1 text-center sm:text-left">
-                      <p className="text-sm leading-relaxed text-neutral-800">{BANGLA_QR_HINT}</p>
+                      <p className="text-sm leading-relaxed text-neutral-800">{tx(BANGLA_QR_HINT)}</p>
                       <p className="mt-1 text-xs leading-relaxed text-neutral-600">
-                        উপরে বেছে নেওয়া অগ্রিম টাকা পাঠান, তারপর নিচে ট্রানজেকশন আইডি বা যে নম্বর থেকে পাঠিয়েছেন সেটি লিখুন। বাকি টাকা ডেলিভারির সময় ক্যাশে দেবেন।
+                        {tx(
+                          "উপরে বেছে নেওয়া অগ্রিম টাকা পাঠান, তারপর নিচে ট্রানজেকশন আইডি বা যে নম্বর থেকে পাঠিয়েছেন সেটি লিখুন। বাকি টাকা ডেলিভারির সময় ক্যাশে দেবেন।",
+                        )}
                       </p>
                     </div>
                   </div>
@@ -203,14 +215,15 @@ export function CheckoutPaymentMethod({ className }: CheckoutPaymentMethodProps)
                       htmlFor="checkout-payment-reference"
                       className="mb-1.5 block text-sm font-medium text-neutral-700"
                     >
-                      ট্রানজেকশন আইডি / সেন্ডার নম্বর<span className="ml-0.5 text-red-500">*</span>
+                      {tx("ট্রানজেকশন আইডি / সেন্ডার নম্বর")}
+                      <span className="ml-0.5 text-red-500">*</span>
                     </label>
                     <Input
                       id="checkout-payment-reference"
                       name="payment_reference"
                       autoComplete="off"
                       spellCheck={false}
-                      placeholder="যেমন 8N7A6D5C4B বা 01XXXXXXXXX"
+                      placeholder={tx("যেমন 8N7A6D5C4B বা 01XXXXXXXXX")}
                       maxLength={80}
                       value={paymentReference}
                       onChange={(e) => setPaymentReference(e.target.value)}
@@ -221,7 +234,7 @@ export function CheckoutPaymentMethod({ className }: CheckoutPaymentMethodProps)
                       aria-invalid={Boolean(paymentErrors.reference)}
                     />
                     {paymentErrors.reference ? (
-                      <p className="mt-1.5 text-xs text-red-500">{paymentErrors.reference}</p>
+                      <p className="mt-1.5 text-xs text-red-500">{tx(paymentErrors.reference)}</p>
                     ) : null}
                   </div>
                 </div>

@@ -1,5 +1,8 @@
+"use client";
+
 import type { ReactNode } from "react";
 
+import { useI18n } from "@/lib/i18n/provider";
 import { cn } from "@/lib/utils";
 import { MaterialIcon } from "../../_components/common/material-icon";
 
@@ -147,6 +150,7 @@ const ORDER_STATUS_META: Record<string, { label: string; className: string }> =
   };
 
 export function DashboardOrderStatusBadge({ status }: { status: string }) {
+  const { tx } = useI18n();
   const meta = ORDER_STATUS_META[status.toLowerCase()] ?? {
     label: status,
     className:
@@ -159,15 +163,19 @@ export function DashboardOrderStatusBadge({ status }: { status: string }) {
         meta.className,
       )}
     >
-      {meta.label}
+      {tx(meta.label)}
     </span>
   );
 }
 
-export function formatBanglaDate(iso: string, withTime = false): string {
+export function formatBanglaDate(
+  iso: string,
+  withTime = false,
+  locale: "bn" | "en" = "bn",
+): string {
   try {
     const date = new Date(iso);
-    return date.toLocaleDateString("bn-BD", {
+    return date.toLocaleDateString(locale === "en" ? "en-US" : "bn-BD", {
       day: "numeric",
       month: "short",
       year: "numeric",
