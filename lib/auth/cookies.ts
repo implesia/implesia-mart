@@ -40,19 +40,19 @@ export function isSameOrigin(request: Request) {
 }
 
 /**
- * Forward client IP and User-Agent headers from BFF routes to the backend so
- * rate limiting, Turnstile verification, and Meta CAPI see the real shopper.
+ * Forward trusted client IP (CF-Connecting-IP set by Cloudflare) and User-Agent
+ * from BFF routes to the backend so rate limiting, Turnstile verification, and
+ * Meta CAPI see the real shopper without trusting spoofable client IP headers.
  */
 export function forwardClientContextHeaders(
   request: Request,
 ): Record<string, string> {
   const out: Record<string, string> = {};
-  const cfIp = request.headers.get("cf-connecting-ip");
-  if (cfIp) out["CF-Connecting-IP"] = cfIp;
-  const xff = request.headers.get("x-forwarded-for");
-  if (xff) out["X-Forwarded-For"] = xff;
-  const realIp = request.headers.get("x-real-ip");
-  if (realIp) out["X-Real-IP"] = realIp;
+  const cfIp = request.headers.get("cf-connecting-ip")?.trim();
+  if (cfIp) {
+    out["CF-Connecting-IP"] = cfIp;
+    out["X-Forwarded-For"] = cfIp;
+  }
   const ua = request.headers.get("user-agent");
   if (ua) out["User-Agent"] = ua;
   return out;

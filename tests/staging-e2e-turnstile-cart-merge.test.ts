@@ -3,7 +3,12 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
-import { forwardClientContextHeaders, isSameOrigin } from "@/lib/auth/cookies";
+import {
+  GET as getCustomerOrdersRoute,
+  POST as postCustomerOrdersRoute,
+} from "@/app/api/customer/orders/route";
+import { POST as postCustomerOrdersQuoteRoute } from "@/app/api/customer/orders/quote/route";
+import { forwardClientContextHeaders } from "@/lib/auth/cookies";
 import { setCustomerCartAuthenticated } from "@/lib/mart-api/cart";
 import { placeOrder, quoteOrder } from "@/lib/mart-api/orders";
 import {
@@ -225,20 +230,33 @@ test("P0: /dropshipper/apply page is a Server Component reading Turnstile siteke
   assert.match(formSrc, /turnstileSiteKey\s*=\s*""/);
 });
 
-test("P0: BFF routes forward client IP (CF-Connecting-IP / X-Forwarded-For / X-Real-IP) and User-Agent", () => {
-  const req = new Request("https://implesiamart.com/api/customer/orders", {
+test("P0: forwardClientContextHeaders trusts only CF-Connecting-IP (mirrored to X-Forwarded-For) and User-Agent, dropping spoofed client IP headers", () => {
+  // With CF-Connecting-IP present, spoofed X-Forwarded-For and X-Real-IP must be ignored/overwritten.
+  const withCfAndSpoof = new Request("https://implesiamart.com/api/customer/orders", {
     method: "POST",
     headers: {
       "cf-connecting-ip": "203.0.113.42",
-      "x-forwarded-for": "203.0.113.42, 10.0.0.1",
-      "x-real-ip": "203.0.113.42",
+      "x-forwarded-for": "1.2.3.4, 5.6.7.8",
+      "x-real-ip": "9.9.9.9",
       "user-agent": "Mozilla/5.0 ImplesiaTest/1.0",
     },
   });
-  assert.deepEqual(forwardClientContextHeaders(req), {
+  assert.deepEqual(forwardClientContextHeaders(withCfAndSpoof), {
     "CF-Connecting-IP": "203.0.113.42",
-    "X-Forwarded-For": "203.0.113.42, 10.0.0.1",
-    "X-Real-IP": "203.0.113.42",
+    "X-Forwarded-For": "203.0.113.42",
+    "User-Agent": "Mozilla/5.0 ImplesiaTest/1.0",
+  });
+
+  // Without CF-Connecting-IP, client-supplied X-Forwarded-For and X-Real-IP must be dropped completely.
+  const spoofOnly = new Request("https://implesiamart.com/api/customer/orders/quote", {
+    method: "POST",
+    headers: {
+      "x-forwarded-for": "1.2.3.4",
+      "x-real-ip": "5.6.7.8",
+      "user-agent": "Mozilla/5.0 ImplesiaTest/1.0",
+    },
+  });
+  assert.deepEqual(forwardClientContextHeaders(spoofOnly), {
     "User-Agent": "Mozilla/5.0 ImplesiaTest/1.0",
   });
 
@@ -248,50 +266,56 @@ test("P0: BFF routes forward client IP (CF-Connecting-IP / X-Forwarded-For / X-R
   assert.deepEqual(forwardClientContextHeaders(emptyReq), {});
 });
 
-test("P0: BFF /api/customer/orders and /quote reject cross-origin POST requests with 403", () => {
-  const crossOriginPost = new Request("https://implesiamart.com/api/customer/orders", {
+test("P0: /api/customer/orders and /api/customer/orders/quote route handlers return 403 for cross-origin and missing-origin requests", async () => {
+  const crossOriginOrderPost = new Request("https://implesiamart.com/api/customer/orders", {
     method: "POST",
     headers: {
       host: "implesiamart.com",
       origin: "https://evil.example",
     },
+    body: JSON.stringify({ source: "cart" }),
   });
-  assert.equal(isSameOrigin(crossOriginPost), false);
+  const orderPostRes = await postCustomerOrdersRoute(crossOriginOrderPost);
+  assert.equal(orderPostRes.status, 403);
+  assert.equal(orderPostRes.headers.get("cache-control"), "no-store");
 
-  const missingOriginPost = new Request("https://implesiamart.com/api/customer/orders/quote", {
+  const missingOriginOrderPost = new Request("https://implesiamart.com/api/customer/orders", {
     method: "POST",
     headers: { host: "implesiamart.com" },
+    body: JSON.stringify({ source: "cart" }),
   });
-  assert.equal(isSameOrigin(missingOriginPost), false);
+  const missingOriginOrderRes = await postCustomerOrdersRoute(missingOriginOrderPost);
+  assert.equal(missingOriginOrderRes.status, 403);
 
-  const sameOriginPost = new Request("https://implesiamart.com/api/customer/orders", {
+  const crossOriginQuotePost = new Request("https://implesiamart.com/api/customer/orders/quote", {
     method: "POST",
     headers: {
       host: "implesiamart.com",
-      origin: "https://implesiamart.com",
+      origin: "https://evil.example",
     },
+    body: JSON.stringify({ source: "cart" }),
   });
-  assert.equal(isSameOrigin(sameOriginPost), true);
+  const quotePostRes = await postCustomerOrdersQuoteRoute(crossOriginQuotePost);
+  assert.equal(quotePostRes.status, 403);
+  assert.equal(quotePostRes.headers.get("cache-control"), "no-store");
 
-  const forwardedHostMatch = new Request("https://worker.internal/api/customer/orders/quote", {
+  const missingOriginQuotePost = new Request("https://implesiamart.com/api/customer/orders/quote", {
     method: "POST",
+    headers: { host: "implesiamart.com" },
+    body: JSON.stringify({ source: "cart" }),
+  });
+  const missingOriginQuoteRes = await postCustomerOrdersQuoteRoute(missingOriginQuotePost);
+  assert.equal(missingOriginQuoteRes.status, 403);
+
+  const crossOriginOrderGet = new Request("https://implesiamart.com/api/customer/orders", {
+    method: "GET",
     headers: {
-      host: "worker.internal",
-      "x-forwarded-host": "implesiamart.com",
-      origin: "https://implesiamart.com",
+      host: "implesiamart.com",
+      origin: "https://evil.example",
     },
   });
-  assert.equal(isSameOrigin(forwardedHostMatch), true);
-
-  const ordersRouteSrc = fs.readFileSync(
-    path.join(ROOT, "app/api/customer/orders/route.ts"),
-    "utf8",
-  );
-  const quoteRouteSrc = fs.readFileSync(
-    path.join(ROOT, "app/api/customer/orders/quote/route.ts"),
-    "utf8",
-  );
-  assert.match(ordersRouteSrc, /if\s*\(!isSameOrigin\(request\)\)\s*\{\s*return forbiddenCustomerResponse\(\);/);
-  assert.match(quoteRouteSrc, /if\s*\(!isSameOrigin\(request\)\)\s*\{\s*return forbiddenCustomerResponse\(\);/);
+  const orderGetRes = await getCustomerOrdersRoute(crossOriginOrderGet);
+  assert.equal(orderGetRes.status, 403);
+  assert.equal(orderGetRes.headers.get("cache-control"), "no-store");
 });
 
