@@ -41,6 +41,7 @@ import {
   shouldSuppressChatAlert,
   showChatBrowserNotification,
 } from "@/lib/realtime/chat-sound";
+import { useI18n } from "@/lib/i18n/provider";
 import { useRealtimeConnection, useRealtimeEvent } from "@/lib/realtime/use-realtime";
 import { cn } from "@/lib/utils";
 
@@ -49,6 +50,7 @@ import { WhatsAppIcon } from "./brand-icons";
 import { MaterialIcon } from "./material-icon";
 
 export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
+  const { tx } = useI18n();
   const pathname = usePathname() || "/";
   const { customer, isAuthenticated } = useCustomerAuth();
   const visible = shouldShowSupportWidget(pathname);
@@ -98,7 +100,7 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
 
   const syncUnread = useCallback(() => {
     if (!isAuthenticated || !visible) return;
-    void listCustomerConversations(1, 5)
+    void listCustomerConversations(1, 5, "customer_support")
       .then((res) => setUnreadCount(res.totalUnread))
       .catch(() => undefined);
   }, [isAuthenticated, visible]);
@@ -427,7 +429,7 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
               {conversation ? (
                 <div className="flex items-center justify-between border-b border-neutral-100 bg-neutral-50/80 px-3.5 py-2 text-[11px] dark:border-white/10 dark:bg-white/[0.03]">
                   <span className="truncate font-semibold text-neutral-700 dark:text-neutral-200">
-                    {resolveConversationSubject(conversation)}
+                    {tx(resolveConversationSubject(conversation))}
                   </span>
                   <span
                     className={cn(
