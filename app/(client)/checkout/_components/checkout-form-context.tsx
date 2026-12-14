@@ -247,7 +247,12 @@ export function CheckoutFormProvider({
   const ticket = useRef(0);
   const busyRef = useRef(false);
   const itemsRef = useRef(directItems);
-  const { customer, isAuthenticated } = useCustomerAuth();
+  const {
+    customer,
+    isAuthenticated,
+    isLoading: authLoading,
+    cartSyncVersion,
+  } = useCustomerAuth();
   const autofilledRef = useRef(false);
 
   useEffect(() => {
@@ -466,6 +471,7 @@ export function CheckoutFormProvider({
 
   useEffect(() => {
     if (!couponReady) return;
+    if (source === "cart" && authLoading) return;
     if (source === "direct" && !directReady) return;
     if (source === "direct" && itemsRef.current.length === 0) return;
     const handle = window.setTimeout(() => {
@@ -479,6 +485,9 @@ export function CheckoutFormProvider({
     return () => window.clearTimeout(handle);
   }, [
     source,
+    authLoading,
+    isAuthenticated,
+    cartSyncVersion,
     directReady,
     shipping.district,
     shipping.area,

@@ -33,6 +33,7 @@ import {
   notifyCustomerMessagesChanged,
   parseRealtimeMessagePayload,
   prependOlderMessages,
+  resolveConversationSubject,
   sendCustomerMessage,
   statusBadgeMeta,
   uploadCustomerChatAttachment,
@@ -608,7 +609,7 @@ function CustomerMessagesContent() {
                             unread ? "font-extrabold" : "font-bold",
                           )}
                         >
-                          {conv.subject || tx("Support Conversation")}
+                          {tx(resolveConversationSubject(conv))}
                         </span>
                         <span className="shrink-0 text-[11px] text-neutral-400">
                           {formatChatTime(conv.lastMessageAt || conv.createdAt)}
@@ -686,7 +687,7 @@ function CustomerMessagesContent() {
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <h3 className="truncate text-sm font-bold text-neutral-950 dark:text-white">
-                        {activeConversation.subject || tx("Support Conversation")}
+                        {tx(resolveConversationSubject(activeConversation))}
                       </h3>
                       <ChatRoleBadge role="Staff" />
                     </div>

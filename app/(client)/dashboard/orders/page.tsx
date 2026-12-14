@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   cancelCustomerOrder,
@@ -16,6 +16,11 @@ import {
   type CustomerOrderSummary,
   type CustomerReturnRequestItem,
 } from "@/lib/mart-api/customer";
+import {
+  CUSTOMER_ORDER_REALTIME_EVENTS,
+  isCustomerOrderNotificationEvent,
+} from "@/lib/realtime/order-sync";
+import { useDebouncedRealtimeRefresh } from "@/lib/realtime/use-realtime";
 import { cn } from "@/lib/utils";
 
 import { MaterialIcon } from "../../_components/common/material-icon";
@@ -94,8 +99,16 @@ function OrdersContent() {
   const [detailLoading, setDetailLoading] = useState(false);
   const [detailError, setDetailError] = useState<string | null>(null);
 
+  const [refreshTick, setRefreshTick] = useState(0);
+  const modalOrderNumRef = useRef<string | null>(modalOrderNumber);
+
+  useEffect(() => {
+    modalOrderNumRef.current = modalOrderNumber;
+  }, [modalOrderNumber]);
+
   useEffect(() => {
     let cancelled = false;
+    const silent = refreshTick > 0;
     async function load() {
       try {
         const [data, returnsList] = await Promise.all([
@@ -104,25 +117,55 @@ function OrdersContent() {
         ]);
         if (cancelled) return;
         setOrders(data.items);
+        setError(null);
         const byOrder: Record<string, CustomerReturnRequestItem> = {};
         for (const r of returnsList) {
           if (!byOrder[r.orderNumber]) byOrder[r.orderNumber] = r;
         }
         setReturnsByOrder(byOrder);
+
+        // If an order detail modal is currently open, silently sync its status & actions too.
+        const openOrderNum = modalOrderNumRef.current;
+        if (silent && openOrderNum) {
+          void getCustomerOrderDetail(openOrderNum)
+            .then((freshDetail) => {
+              if (!cancelled && modalOrderNumRef.current === openOrderNum) {
+                setDetail(freshDetail);
+              }
+            })
+            .catch(() => undefined);
+        }
       } catch (e) {
         if (cancelled) return;
-        setError(
-          e instanceof Error ? e.message : "অর্ডারের তালিকা লোড করা যায়নি",
-        );
+        if (!silent) {
+          setError(
+            e instanceof Error ? e.message : "অর্ডারের তালিকা লোড করা যায়নি",
+          );
+        }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled && !silent) {
+          setLoading(false);
+        }
       }
     }
     void load();
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [refreshTick]);
+
+  useDebouncedRealtimeRefresh(
+    "customer",
+    CUSTOMER_ORDER_REALTIME_EVENTS,
+    () => {
+      setRefreshTick((n) => n + 1);
+    },
+    {
+      enabled: Boolean(customer),
+      delayMs: 250,
+      filter: isCustomerOrderNotificationEvent,
+    },
+  );
 
   async function handleSelfCancelSubmit() {
     if (!cancelOrderNum || cancelReason.trim().length < 3) return;
