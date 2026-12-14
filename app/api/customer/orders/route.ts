@@ -8,7 +8,7 @@ import {
   proxyCustomerRequest,
   proxyGuestFallbackRequest,
 } from "@/lib/auth/customer-bff";
-import { isSameOrigin } from "@/lib/auth/cookies";
+import { forwardClientContextHeaders, isSameOrigin } from "@/lib/auth/cookies";
 
 export async function GET(request: Request) {
   if (!isSameOrigin(request)) {
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = forwardClientContextHeaders(request);
   const idempotencyKey = request.headers.get("idempotency-key");
   if (idempotencyKey) {
     headers["Idempotency-Key"] = idempotencyKey;

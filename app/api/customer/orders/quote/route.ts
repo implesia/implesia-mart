@@ -7,7 +7,7 @@ import {
   proxyCustomerRequest,
   proxyGuestFallbackRequest,
 } from "@/lib/auth/customer-bff";
-import { isSameOrigin } from "@/lib/auth/cookies";
+import { forwardClientContextHeaders, isSameOrigin } from "@/lib/auth/cookies";
 
 export async function POST(request: Request) {
   if (!isSameOrigin(request)) {
@@ -24,7 +24,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const headers: Record<string, string> = {};
+  const headers: Record<string, string> = forwardClientContextHeaders(request);
   const cartToken = request.headers.get("x-cart-token");
   if (cartToken) {
     headers["X-Cart-Token"] = cartToken;

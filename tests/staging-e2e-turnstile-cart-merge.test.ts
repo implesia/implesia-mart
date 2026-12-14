@@ -3,6 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
+import { forwardClientContextHeaders, isSameOrigin } from "@/lib/auth/cookies";
 import { setCustomerCartAuthenticated } from "@/lib/mart-api/cart";
 import { placeOrder, quoteOrder } from "@/lib/mart-api/orders";
 import {
@@ -194,4 +195,103 @@ test("P0: CheckoutFormProvider waits for customer auth hydration and BFF order r
   );
   assert.match(ordersRouteSrc, /export async function POST/);
   assert.match(ordersRouteSrc, /proxyCustomerRequest\(["']\/api\/v1\/orders["']/);
+  assert.match(ordersRouteSrc, /forwardClientContextHeaders\(request\)/);
+  assert.match(quoteRouteSrc, /forwardClientContextHeaders\(request\)/);
 });
+
+test("P0: /dropshipper/apply page is a Server Component reading Turnstile sitekey at runtime", () => {
+  const pageSrc = fs.readFileSync(
+    path.join(ROOT, "app/dropshipper/apply/page.tsx"),
+    "utf8",
+  );
+  assert.doesNotMatch(
+    pageSrc,
+    /^["']use client["']/m,
+    "/dropshipper/apply/page.tsx must be a Server Component",
+  );
+  assert.match(pageSrc, /await connection\(\)/);
+  assert.match(pageSrc, /readTurnstileSiteKey\(\)/);
+  assert.match(pageSrc, /turnstileSiteKey=\{turnstileSiteKey\}/);
+
+  const formSrc = fs.readFileSync(
+    path.join(ROOT, "app/dropshipper/apply/_components/dropshipper-apply-form.tsx"),
+    "utf8",
+  );
+  assert.doesNotMatch(
+    formSrc,
+    /process\.env\.NEXT_PUBLIC_TURNSTILE_SITE_KEY/,
+    "DropshipperApplyForm must not read static NEXT_PUBLIC_TURNSTILE_SITE_KEY",
+  );
+  assert.match(formSrc, /turnstileSiteKey\s*=\s*""/);
+});
+
+test("P0: BFF routes forward client IP (CF-Connecting-IP / X-Forwarded-For / X-Real-IP) and User-Agent", () => {
+  const req = new Request("https://implesiamart.com/api/customer/orders", {
+    method: "POST",
+    headers: {
+      "cf-connecting-ip": "203.0.113.42",
+      "x-forwarded-for": "203.0.113.42, 10.0.0.1",
+      "x-real-ip": "203.0.113.42",
+      "user-agent": "Mozilla/5.0 ImplesiaTest/1.0",
+    },
+  });
+  assert.deepEqual(forwardClientContextHeaders(req), {
+    "CF-Connecting-IP": "203.0.113.42",
+    "X-Forwarded-For": "203.0.113.42, 10.0.0.1",
+    "X-Real-IP": "203.0.113.42",
+    "User-Agent": "Mozilla/5.0 ImplesiaTest/1.0",
+  });
+
+  const emptyReq = new Request("https://implesiamart.com/api/customer/orders/quote", {
+    method: "POST",
+  });
+  assert.deepEqual(forwardClientContextHeaders(emptyReq), {});
+});
+
+test("P0: BFF /api/customer/orders and /quote reject cross-origin POST requests with 403", () => {
+  const crossOriginPost = new Request("https://implesiamart.com/api/customer/orders", {
+    method: "POST",
+    headers: {
+      host: "implesiamart.com",
+      origin: "https://evil.example",
+    },
+  });
+  assert.equal(isSameOrigin(crossOriginPost), false);
+
+  const missingOriginPost = new Request("https://implesiamart.com/api/customer/orders/quote", {
+    method: "POST",
+    headers: { host: "implesiamart.com" },
+  });
+  assert.equal(isSameOrigin(missingOriginPost), false);
+
+  const sameOriginPost = new Request("https://implesiamart.com/api/customer/orders", {
+    method: "POST",
+    headers: {
+      host: "implesiamart.com",
+      origin: "https://implesiamart.com",
+    },
+  });
+  assert.equal(isSameOrigin(sameOriginPost), true);
+
+  const forwardedHostMatch = new Request("https://worker.internal/api/customer/orders/quote", {
+    method: "POST",
+    headers: {
+      host: "worker.internal",
+      "x-forwarded-host": "implesiamart.com",
+      origin: "https://implesiamart.com",
+    },
+  });
+  assert.equal(isSameOrigin(forwardedHostMatch), true);
+
+  const ordersRouteSrc = fs.readFileSync(
+    path.join(ROOT, "app/api/customer/orders/route.ts"),
+    "utf8",
+  );
+  const quoteRouteSrc = fs.readFileSync(
+    path.join(ROOT, "app/api/customer/orders/quote/route.ts"),
+    "utf8",
+  );
+  assert.match(ordersRouteSrc, /if\s*\(!isSameOrigin\(request\)\)\s*\{\s*return forbiddenCustomerResponse\(\);/);
+  assert.match(quoteRouteSrc, /if\s*\(!isSameOrigin\(request\)\)\s*\{\s*return forbiddenCustomerResponse\(\);/);
+});
+

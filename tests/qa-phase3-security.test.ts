@@ -57,7 +57,13 @@ test("A-08: buildCustomerRegisterPayload and buildDropshipperApplyPayload includ
     path.join(process.cwd(), "app/dropshipper/apply/page.tsx"),
     "utf8",
   );
-  assert.match(applyPageSrc, /<StoreTurnstile/);
+  assert.match(applyPageSrc, /readTurnstileSiteKey/);
+
+  const applyFormSrc = fs.readFileSync(
+    path.join(process.cwd(), "app/dropshipper/apply/_components/dropshipper-apply-form.tsx"),
+    "utf8",
+  );
+  assert.match(applyFormSrc, /<StoreTurnstile/);
 });
 
 test("A-07: resolveStoreNavHref blocks javascript:, data:, vbscript:, and http:// schemes", () => {
