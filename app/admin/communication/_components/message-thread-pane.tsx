@@ -18,11 +18,11 @@ import {
   ChatRoleBadge,
 } from "@/components/realtime/chat-avatar";
 import {
-  channelTypeLabel,
   formatChatTime,
   formatPresenceStatus,
   groupThreadMessages,
   primaryParticipant,
+  resolveConversationSubject,
   statusBadgeMeta,
   type AdminConversationDetail,
   type ConversationStatus,
@@ -218,7 +218,7 @@ export function MessageThreadPane({
               </span>
               <span className="text-slate-300">·</span>
               <span className="truncate">
-                {conversation.subject || channelTypeLabel(conversation.type)}
+                {resolveConversationSubject(conversation)}
               </span>
               {conversation.order ? (
                 <Link

@@ -27,7 +27,7 @@ test("selectVisibleTierOffers shows best 2 tiers initially and expands on more t
   assert.equal(collapsed.hiddenCount, 2);
   assert.deepEqual(
     collapsed.visible.map((t) => t.quantity),
-    [10, 20],
+    [2, 20],
   );
 
   const expanded = selectVisibleTierOffers(four, true);

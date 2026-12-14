@@ -41,12 +41,10 @@ export default function DropshipperSupportChatPage() {
       setError("");
       try {
         // Load existing support thread via GET only — never auto-create empty conversations on visit.
-        const convList = await listCustomerConversations(1, 50);
+        const convList = await listCustomerConversations(1, 50, "dropshipper_support");
         if (!active) return;
         const existing =
-          convList.items.find((item) => item.type === "dropshipper_support") ??
-          convList.items.find((item) => item.type === "customer_support") ??
-          null;
+          convList.items.find((item) => item.type === "dropshipper_support") ?? null;
         if (!existing) {
           setConversation(null);
           setMessages([]);

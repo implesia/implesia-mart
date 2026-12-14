@@ -18,6 +18,7 @@ import {
   uploadAdminChatAttachment,
 } from "@/lib/mart-api/admin-communication";
 import {
+  filterAssignableStaffUsers,
   mergeIncomingMessage,
   notifyAdminCommunicationChanged,
   parseRealtimeMessagePayload,
@@ -197,9 +198,9 @@ function WorkspaceContent({ initialChannelGroup }: { initialChannelGroup?: Chann
 
   useEffect(() => {
     if (!isSuperadmin) return;
-    void fetchAdminUsers({ page: 1, pageSize: 100 })
+    void fetchAdminUsers({ role: "staff", isActive: true, page: 1, pageSize: 100 })
       .then((res) => {
-        setStaffUsers(res.items.filter((u) => u.isActive && u.role !== "customer"));
+        setStaffUsers(filterAssignableStaffUsers(res.items));
       })
       .catch(() => undefined);
   }, [isSuperadmin]);
