@@ -44,7 +44,7 @@ type UnifiedRow = {
 };
 
 export default function DropshipperProductsPage() {
-  const { tx } = useI18n();
+  const { tx, locale } = useI18n();
   const { storeSlug, storePublished, subscription, setStoreState } = useDropshipperPortal();
   const [storeProducts, setStoreProducts] = useState<DropshipperStoreProduct[]>([]);
   const [externalProducts, setExternalProducts] = useState<ExternalProduct[]>([]);
@@ -202,7 +202,7 @@ export default function DropshipperProductsPage() {
           : tx("Product unpublished (set to draft)."),
       );
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update product status.");
+      setError(err instanceof Error ? err.message : tx("Failed to update product status."));
     } finally {
       setBusyId(null);
     }
@@ -228,6 +228,7 @@ export default function DropshipperProductsPage() {
       wholesalePrice: row.costOrWholesale,
       minSellPrice: row.minSellPrice,
       maxSellPrice: row.maxSellPrice,
+      locale,
     });
     if (!check.valid) {
       setPriceError(check.error);
@@ -255,7 +256,7 @@ export default function DropshipperProductsPage() {
       setEditingPriceValue("");
       setNotice(tx("Selling price updated."));
     } catch (err) {
-      setPriceError(err instanceof Error ? err.message : "Failed to update selling price.");
+      setPriceError(err instanceof Error ? err.message : tx("Failed to update selling price."));
     } finally {
       setBusyId(null);
     }
@@ -270,7 +271,7 @@ export default function DropshipperProductsPage() {
       setStoreState(updated.slug, updated.isPublished, updated.publishedAt);
       setNotice(tx("Your store is now live! Public product links are active."));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to publish store.");
+      setError(err instanceof Error ? err.message : tx("Failed to publish store."));
     } finally {
       setPublishingStore(false);
     }

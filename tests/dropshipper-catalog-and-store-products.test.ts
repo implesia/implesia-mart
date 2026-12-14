@@ -105,6 +105,7 @@ test("validateStoreProductSellingPrice enforces base/min/max bounds", () => {
     wholesalePrice: 500,
     minSellPrice: 550,
     maxSellPrice: 1200,
+    locale: "en",
   });
   assert.equal(belowWholesale.valid, false);
   if (!belowWholesale.valid) {
@@ -177,6 +178,80 @@ test("validateStoreProductSellingPrice enforces base/min/max bounds", () => {
     normalizedPrice: 299,
     minPrice: 1,
   });
+});
+
+test("validateStoreProductSellingPrice localizes all 4 validation errors in bn and en", () => {
+  const cases = [
+    {
+      name: "invalid whole number",
+      input: {
+        source: "implesia" as const,
+        rawValue: "0",
+        wholesalePrice: 500,
+        minSellPrice: 550,
+        maxSellPrice: 1200,
+      },
+      bnPattern: /সঠিক পূর্ণসংখ্যার মূল্য.*৳550/,
+      enPattern: /Enter a valid whole number price.*৳550/,
+    },
+    {
+      name: "below wholesale",
+      input: {
+        source: "implesia" as const,
+        rawValue: "450",
+        wholesalePrice: 500,
+        minSellPrice: 550,
+        maxSellPrice: 1200,
+      },
+      bnPattern: /পাইকারি মূল্যের.*৳500/,
+      enPattern: /below wholesale price.*৳500/,
+    },
+    {
+      name: "below min_sell_price",
+      input: {
+        source: "implesia" as const,
+        rawValue: "520",
+        wholesalePrice: 500,
+        minSellPrice: 550,
+        maxSellPrice: 1200,
+      },
+      bnPattern: /অন্তত ৳550 হতে হবে/,
+      enPattern: /must be at least ৳550/,
+    },
+    {
+      name: "above max_sell_price",
+      input: {
+        source: "implesia" as const,
+        rawValue: "1500",
+        wholesalePrice: 500,
+        minSellPrice: 550,
+        maxSellPrice: 1200,
+      },
+      bnPattern: /৳1200-এর বেশি হতে পারবে না/,
+      enPattern: /cannot exceed ৳1200/,
+    },
+  ];
+
+  for (const c of cases) {
+    // Default locale is bn
+    const bnDefault = validateStoreProductSellingPrice(c.input);
+    assert.equal(bnDefault.valid, false, `${c.name} (default bn)`);
+    if (!bnDefault.valid) {
+      assert.match(bnDefault.error, c.bnPattern, `${c.name} (default bn)`);
+    }
+
+    const bnExplicit = validateStoreProductSellingPrice({ ...c.input, locale: "bn" });
+    assert.equal(bnExplicit.valid, false, `${c.name} (explicit bn)`);
+    if (!bnExplicit.valid) {
+      assert.match(bnExplicit.error, c.bnPattern, `${c.name} (explicit bn)`);
+    }
+
+    const enRes = validateStoreProductSellingPrice({ ...c.input, locale: "en" });
+    assert.equal(enRes.valid, false, `${c.name} (en)`);
+    if (!enRes.valid) {
+      assert.match(enRes.error, c.enPattern, `${c.name} (en)`);
+    }
+  }
 });
 
 test("preview store loader uses draft-preview endpoints and subpath route uses loadPreviewStoreProduct", () => {

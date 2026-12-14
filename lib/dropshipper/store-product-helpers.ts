@@ -23,7 +23,9 @@ export function validateStoreProductSellingPrice(params: {
   wholesalePrice: number | null;
   minSellPrice?: number | null;
   maxSellPrice?: number | null;
+  locale?: "bn" | "en";
 }): StoreProductPriceValidation {
+  const isBn = (params.locale ?? "bn") === "bn";
   const num =
     typeof params.rawValue === "number"
       ? params.rawValue
@@ -42,7 +44,9 @@ export function validateStoreProductSellingPrice(params: {
     return {
       valid: false,
       minPrice: floorPrice,
-      error: `Enter a valid whole number price (at least ৳${floorPrice}).`,
+      error: isBn
+        ? `সঠিক পূর্ণসংখ্যার মূল্য দিন (সর্বনিম্ন ৳${floorPrice})।`
+        : `Enter a valid whole number price (at least ৳${floorPrice}).`,
     };
   }
 
@@ -51,21 +55,27 @@ export function validateStoreProductSellingPrice(params: {
       return {
         valid: false,
         minPrice: floorPrice,
-        error: `Selling price cannot be below wholesale price (৳${params.wholesalePrice}).`,
+        error: isBn
+          ? `বিক্রয় মূল্য পাইকারি মূল্যের (৳${params.wholesalePrice}) চেয়ে কম হতে পারবে না।`
+          : `Selling price cannot be below wholesale price (৳${params.wholesalePrice}).`,
       };
     }
     if (params.minSellPrice != null && num < params.minSellPrice) {
       return {
         valid: false,
         minPrice: floorPrice,
-        error: `Selling price must be at least ৳${params.minSellPrice}.`,
+        error: isBn
+          ? `বিক্রয় মূল্য অন্তত ৳${params.minSellPrice} হতে হবে।`
+          : `Selling price must be at least ৳${params.minSellPrice}.`,
       };
     }
     if (params.maxSellPrice != null && num > params.maxSellPrice) {
       return {
         valid: false,
         minPrice: floorPrice,
-        error: `Selling price cannot exceed ৳${params.maxSellPrice}.`,
+        error: isBn
+          ? `বিক্রয় মূল্য ৳${params.maxSellPrice}-এর বেশি হতে পারবে না।`
+          : `Selling price cannot exceed ৳${params.maxSellPrice}.`,
       };
     }
   }

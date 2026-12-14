@@ -4987,6 +4987,9 @@ export const phraseEn: Record<string, string> = {
   "Your storefront is live": "Your storefront is live",
   "Your store is now live! Public product links are active.": "Your store is now live! Public product links are active.",
   "Edit selling price": "Edit selling price",
+  "Failed to update product status.": "Failed to update product status.",
+  "Failed to update selling price.": "Failed to update selling price.",
+  "Failed to publish store.": "Failed to publish store.",
 };
 
 export const phraseBn: Record<string, string> = {
@@ -9977,4 +9980,7 @@ export const phraseBn: Record<string, string> = {
   "Your storefront is live": "আপনার স্টোরফ্রন্ট লাইভ আছে",
   "Your store is now live! Public product links are active.": "আপনার স্টোর এখন লাইভ! পাবলিক পণ্যের লিংকগুলো সক্রিয় হয়েছে।",
   "Edit selling price": "বিক্রয় মূল্য সম্পাদনা করুন",
+  "Failed to update product status.": "পণ্যের স্ট্যাটাস আপডেট করা যায়নি।",
+  "Failed to update selling price.": "বিক্রয় মূল্য আপডেট করা যায়নি।",
+  "Failed to publish store.": "স্টোর পাবলিশ করা যায়নি।",
 };
