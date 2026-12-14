@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 
-import { isSameOrigin } from "@/lib/auth/cookies";
+import { forwardClientContextHeaders, isSameOrigin } from "@/lib/auth/cookies";
 
 const API = process.env.NEXT_PUBLIC_MART_API_URL ?? "http://127.0.0.1:8001";
 
@@ -25,11 +25,8 @@ export async function POST(request: Request) {
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     Accept: "application/json",
+    ...forwardClientContextHeaders(request),
   };
-  const cfIp = request.headers.get("cf-connecting-ip");
-  const xff = request.headers.get("x-forwarded-for");
-  if (cfIp) headers["cf-connecting-ip"] = cfIp;
-  if (xff) headers["x-forwarded-for"] = xff;
 
   let response: Response;
   try {
