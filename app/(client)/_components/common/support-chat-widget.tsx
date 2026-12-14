@@ -19,12 +19,14 @@ import {
   createOrReuseCustomerConversation,
   formatChatTime,
   groupThreadMessages,
+  isPartnerSupportSubject,
   listCustomerConversations,
   listCustomerMessages,
   markCustomerConversationRead,
   mergeIncomingMessage,
   notifyCustomerMessagesChanged,
   parseRealtimeMessagePayload,
+  resolveConversationSubject,
   sendCustomerMessage,
   shouldShowSupportWidget,
   statusBadgeMeta,
@@ -39,6 +41,7 @@ import {
   shouldSuppressChatAlert,
   showChatBrowserNotification,
 } from "@/lib/realtime/chat-sound";
+import { useI18n } from "@/lib/i18n/provider";
 import { useRealtimeConnection, useRealtimeEvent } from "@/lib/realtime/use-realtime";
 import { cn } from "@/lib/utils";
 
@@ -47,6 +50,7 @@ import { WhatsAppIcon } from "./brand-icons";
 import { MaterialIcon } from "./material-icon";
 
 export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
+  const { tx } = useI18n();
   const pathname = usePathname() || "/";
   const { customer, isAuthenticated } = useCustomerAuth();
   const visible = shouldShowSupportWidget(pathname);
@@ -96,7 +100,7 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
 
   const syncUnread = useCallback(() => {
     if (!isAuthenticated || !visible) return;
-    void listCustomerConversations(1, 5)
+    void listCustomerConversations(1, 5, "customer_support")
       .then((res) => setUnreadCount(res.totalUnread))
       .catch(() => undefined);
   }, [isAuthenticated, visible]);
@@ -113,11 +117,18 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
     setLoading(true);
     setError(null);
     try {
-      const list = await listCustomerConversations(1, 10);
+      const list = await listCustomerConversations(1, 10, "customer_support");
       setUnreadCount(list.totalUnread);
-      let active = list.items.find((c) => c.status === "open" || c.status === "pending") ?? list.items[0] ?? null;
+      const customerThreads = list.items.filter(
+        (c) => c.type === "customer_support" && !isPartnerSupportSubject(c.subject),
+      );
+      let active =
+        customerThreads.find((c) => c.status === "open" || c.status === "pending") ??
+        customerThreads[0] ??
+        null;
       if (!active) {
         active = await createOrReuseCustomerConversation({
+          type: "customer_support",
           subject: "Live Storefront Support",
         });
       }
@@ -418,7 +429,7 @@ export function SupportChatWidget({ whatsappHref }: { whatsappHref: string }) {
               {conversation ? (
                 <div className="flex items-center justify-between border-b border-neutral-100 bg-neutral-50/80 px-3.5 py-2 text-[11px] dark:border-white/10 dark:bg-white/[0.03]">
                   <span className="truncate font-semibold text-neutral-700 dark:text-neutral-200">
-                    {conversation.subject || "Support Conversation"}
+                    {tx(resolveConversationSubject(conversation))}
                   </span>
                   <span
                     className={cn(

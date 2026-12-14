@@ -14,18 +14,24 @@ export function selectVisibleTierOffers<T extends DisplayTierOffer>(
   offers: readonly T[],
   expanded: boolean,
 ): { visible: T[]; hiddenCount: number } {
-  if (expanded || offers.length <= 2) {
-    return { visible: [...offers], hiddenCount: 0 };
+  const ascending = [...offers].sort((a, b) => a.quantity - b.quantity);
+  if (expanded || ascending.length <= 2) {
+    return { visible: ascending, hiddenCount: 0 };
   }
-  // Pick the 2 highest-discount tiers (or last 2 ascending-quantity tiers if percent is omitted),
-  // then keep them ordered by ascending quantity for clear shopper reading.
-  const ranked = [...offers].sort((a, b) => {
-    const diff = (b.percent ?? b.quantity) - (a.percent ?? a.quantity);
-    return diff !== 0 ? diff : b.quantity - a.quantity;
-  });
-  const bestTwo = ranked.slice(0, 2).sort((a, b) => a.quantity - b.quantity);
+  // Always surface the entry (lowest-threshold) tier so shoppers see the exact quantity
+  // where cart bulk discounts begin, paired with the highest-discount tier.
+  const entry = ascending[0];
+  const best = ascending.reduce((top, candidate) => {
+    const diff = (candidate.percent ?? candidate.quantity) - (top.percent ?? top.quantity);
+    if (diff !== 0) return diff > 0 ? candidate : top;
+    return candidate.quantity > top.quantity ? candidate : top;
+  }, ascending[ascending.length - 1]);
+  const selected =
+    best.quantity === entry.quantity
+      ? [entry, ascending[1]]
+      : [entry, best].sort((a, b) => a.quantity - b.quantity);
   return {
-    visible: bestTwo,
-    hiddenCount: offers.length - bestTwo.length,
+    visible: selected,
+    hiddenCount: ascending.length - selected.length,
   };
 }

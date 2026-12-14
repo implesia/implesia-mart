@@ -3,10 +3,10 @@
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import { ChatAvatar, ChatRoleBadge } from "@/components/realtime/chat-avatar";
 import {
-  channelTypeLabel,
   formatChatTime,
   formatPresenceStatus,
   primaryParticipant,
+  resolveConversationSubject,
   statusBadgeMeta,
   type AdminCommunicationSummary,
   type ChannelGroup,
@@ -280,7 +280,7 @@ export function ConversationListPane({
                       unread ? "font-semibold text-slate-900" : "text-slate-500",
                     )}
                   >
-                    {conv.lastMessagePreview || conv.subject || channelTypeLabel(conv.type)}
+                    {conv.lastMessagePreview || resolveConversationSubject(conv)}
                   </p>
 
                   <div className="mt-1.5 flex items-center justify-between gap-1.5">
