@@ -248,7 +248,13 @@ export function CartDrawer() {
                 ) : null}
               </span>
               <span className="shrink-0 font-medium text-on-surface">
-                {tx(offeredDeliveryLabel(pricing))}
+                {(() => {
+                  const deliveryLabel = offeredDeliveryLabel(pricing);
+                  if (deliveryLabel === "বন্ধ") {
+                    return locale === "en" ? "Unavailable" : "বন্ধ";
+                  }
+                  return tx(deliveryLabel);
+                })()}
               </span>
             </div>
             <div className="mb-4 flex items-center justify-between rounded-xl bg-surface-container-low px-4 py-3">
