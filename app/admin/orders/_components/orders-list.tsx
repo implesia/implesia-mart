@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Check,
   ChevronDown,
@@ -47,6 +47,11 @@ import {
 } from "@/lib/mart-api/orders";
 import { MartApiError } from "@/lib/mart-api/products";
 import { ORDER_STATUSES, formatTaka, type OrderStatus } from "@/lib/mart-mock/store";
+import {
+  ADMIN_ORDER_REALTIME_EVENTS,
+  isAdminOrderSyncEvent,
+} from "@/lib/realtime/order-sync";
+import { useDebouncedRealtimeRefresh } from "@/lib/realtime/use-realtime";
 import { cn } from "@/lib/utils";
 import { formatWeight } from "@/lib/weight";
 import { useAdminPermissions } from "@/app/admin/_hooks/use-admin-permissions";
@@ -141,6 +146,8 @@ export function OrdersList() {
   const [bulkStatus, setBulkStatus] = useState<OrderStatus>("confirmed");
   const [printKind, setPrintKind] = useState("both");
   const [reload, setReload] = useState(0);
+  const [silentReload, setSilentReload] = useState(0);
+  const lastSilentReloadRef = useRef(0);
   const [deleteTarget, setDeleteTarget] = useState<ImpactDeleteTarget | null>(null);
   const [filtersOpenMobile, setFiltersOpenMobile] = useState(false);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -150,6 +157,18 @@ export function OrdersList() {
   const canDelete = useIsSuperadmin();
   const confirmAction = useConfirmDelete();
   const { unreadIds } = useOrderAlerts();
+
+  useDebouncedRealtimeRefresh(
+    "admin",
+    ADMIN_ORDER_REALTIME_EVENTS,
+    () => {
+      setSilentReload((n) => n + 1);
+    },
+    {
+      delayMs: 350,
+      filter: isAdminOrderSyncEvent,
+    },
+  );
 
   const activeFilterCount = [
     origin,
@@ -181,6 +200,8 @@ export function OrdersList() {
 
   useEffect(() => {
     if (rangeError) return;
+    const isSilentRealtime = silentReload !== lastSilentReloadRef.current;
+    lastSilentReloadRef.current = silentReload;
     let cancelled = false;
     void listDeskOrders({
       q: params.get("q") ?? undefined,
@@ -204,11 +225,19 @@ export function OrdersList() {
         if (!cancelled) {
           setDirectory(next);
           setError(null);
-          setSelected([]);
+          if (isSilentRealtime) {
+            setSelected((prev) => {
+              if (prev.length === 0) return prev;
+              const visibleIds = new Set(next.items.map((o) => o.id));
+              return prev.filter((id) => visibleIds.has(id));
+            });
+          } else {
+            setSelected([]);
+          }
         }
       })
       .catch((reason: unknown) => {
-        if (!cancelled) {
+        if (!cancelled && !isSilentRealtime) {
           setError(reason instanceof MartApiError ? reason.message : "Could not load orders.");
         }
       });
@@ -232,6 +261,7 @@ export function OrdersList() {
     page,
     rangeError,
     reload,
+    silentReload,
   ]);
 
   function setParam(key: string, value: string | null) {

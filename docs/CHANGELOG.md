@@ -2,6 +2,13 @@
 
 New entries newest first. Every task adds an entry: date, what changed, files touched, and anything the backend repo (`implesia-mart-backend`) must change.
 
+- **Staging E2E realtime UI sync — live customer My Orders & admin `/admin/orders` updates (2026-12-13). Branch `fix/realtime-order-sync` → `testing`.**
+  - Added `lib/realtime/order-sync.ts` (`isCustomerOrderNotificationEvent`, `isAdminOrderSyncEvent`, `createDebouncedRefresh`) and `useDebouncedRealtimeRefresh` in `lib/realtime/use-realtime.ts` to coalesce rapid WebSocket events without opening extra connections.
+  - **Customer My Orders & Dashboard (`/dashboard/orders`, `/dashboard`):** Subscribed to customer WebSocket `notification.created` (filtered to order-status events) and `order.updated`/`order.status_changed` to silently refetch orders, returns, open order detail modal, and dashboard stats so status badges and action buttons (`Cancel order` vs `Return / Replacement`) update immediately without reload.
+  - **Admin `/admin/orders` & `/admin/orders/list`:** Subscribed to admin WebSocket `order.new`, `order.updated`, and `order.status_changed` (debounced 300–350ms) so KPI metric cards (`Today's Orders`, `All Orders`, `Online Orders`, status counts) and orders tables refresh automatically in real time.
+  - **Backend (`implesia-mart-backend`):** Paired with PR #55 (`fix/realtime-order-sync`: publishes `order.status_changed` to `STAFF_ORDERS_CHANNEL` and `user_channel(order.user_id)` in `order_service.update_order`, `order_admin_service.bulk_status`, and `dropshipper_hybrid_service.py`).
+  - Files touched: `lib/realtime/order-sync.ts`, `lib/realtime/use-realtime.ts`, `app/(client)/dashboard/orders/page.tsx`, `app/(client)/dashboard/page.tsx`, `app/admin/orders/_components/orders-overview.tsx`, `app/admin/orders/_components/orders-list.tsx`, `tests/realtime-order-sync.test.ts`, `docs/CHANGELOG.md`.
+
 - **Staging E2E logic bug fixes — Assigned Staff filter, bulk discount tier display, support chat title scoping (2026-12-13). Branch `fix/staging-e2e-logic-bugs` → `testing`.**
   - **Assigned Staff dropdown (`/admin/communication`):** Updated `admin-communication-workspace.tsx` to query `fetchAdminUsers({ role: "staff", isActive: true, page: 1, pageSize: 100 })` and filter via `filterAssignableStaffUsers` (`lib/mart-api/communication.ts`) so dropshippers and customers are strictly excluded.
   - **Bulk discount tier display parity:** Updated `selectVisibleTierOffers` (`app/(client)/products/_lib/tier-display.ts`) to always surface the entry (lowest-quantity) tier alongside the best-discount tier when collapsed, so product pages always show the true starting threshold (`2+`) matching cart `priceLine` instead of hiding lower tiers and appearing to start at `7+`.
