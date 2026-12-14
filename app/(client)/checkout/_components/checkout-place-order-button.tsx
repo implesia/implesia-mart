@@ -1,5 +1,6 @@
 "use client";
 
+import { useI18n } from "@/lib/i18n/provider";
 import { TURNSTILE_WAITING_MESSAGE } from "@/lib/turnstile";
 import { cn } from "@/lib/utils";
 
@@ -17,6 +18,7 @@ export function CheckoutPlaceOrderButton({
   className,
   fullWidth = true,
 }: CheckoutPlaceOrderButtonProps) {
+  const { tx } = useI18n();
   const { status, submitOrder, errorMessage, canSubmit } = useCheckoutForm();
   const submitting = status === "submitting";
 
@@ -39,20 +41,20 @@ export function CheckoutPlaceOrderButton({
             <MaterialIcon name="progress_activity" className="mr-1.5 animate-spin text-[18px]" />
             <span className="truncate">
               {errorMessage === TURNSTILE_WAITING_MESSAGE
-                ? TURNSTILE_WAITING_MESSAGE
-                : "পাঠানো হচ্ছে..."}
+                ? tx(TURNSTILE_WAITING_MESSAGE)
+                : tx("পাঠানো হচ্ছে...")}
             </span>
           </>
         ) : (
           <>
             <MaterialIcon name="shopping_bag" className="mr-1.5 shrink-0 text-[18px]" />
-            <span className="truncate">{checkoutCopy.placeOrder}</span>
+            <span className="truncate">{tx(checkoutCopy.placeOrder)}</span>
           </>
         )}
       </button>
       {status === "error" && errorMessage ? (
         <p role="alert" className="mt-2 text-center text-xs break-words text-red-500">
-          {errorMessage}
+          {tx(errorMessage)}
         </p>
       ) : null}
     </div>

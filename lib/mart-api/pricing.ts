@@ -218,8 +218,9 @@ export function tierOffers(
     );
 }
 
-/** "সর্বোচ্চ ৮টি নেওয়া যাবে": shown next to a quantity selector at its limit. */
-export function maxQuantityText(maxQuantity: number) {
+/** "সর্বোচ্চ ৮টি নেওয়া যাবে" (bn) / "Maximum 8 per order" (en): shown next to a quantity selector at its limit. */
+export function maxQuantityText(maxQuantity: number, locale: "bn" | "en" = "bn") {
+  if (locale === "en") return `Maximum ${maxQuantity} per order`;
   return `সর্বোচ্চ ${bangla(String(maxQuantity))}টি নেওয়া যাবে`;
 }
 

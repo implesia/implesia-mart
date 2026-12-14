@@ -21,6 +21,11 @@ import { formatRatePercent, sumStatusCounts } from "@/lib/admin/orders-desk";
 import { getOrderOverview, type OrderOverview } from "@/lib/mart-api/orders-desk";
 import { MartApiError } from "@/lib/mart-api/products";
 import { ORDER_STATUSES, formatTaka } from "@/lib/mart-mock/store";
+import {
+  ADMIN_ORDER_REALTIME_EVENTS,
+  isAdminOrderSyncEvent,
+} from "@/lib/realtime/order-sync";
+import { useDebouncedRealtimeRefresh } from "@/lib/realtime/use-realtime";
 import { cn } from "@/lib/utils";
 
 import { ADMIN_ORDER_STATUS_LABEL, AdminEmpty, AdminPageHeader, OrderStatusBadge } from "../../_components/admin-ui";
@@ -31,9 +36,11 @@ export function OrdersOverview() {
   const { tx } = useI18n();
   const [data, setData] = useState<OrderOverview | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    const silent = refreshTick > 0;
     void getOrderOverview()
       .then((next) => {
         if (!cancelled) {
@@ -42,12 +49,30 @@ export function OrdersOverview() {
         }
       })
       .catch((reason: unknown) => {
-        if (!cancelled) setError(reason instanceof MartApiError ? reason.message : "Could not load the orders overview.");
+        if (!cancelled && !silent) {
+          setError(
+            reason instanceof MartApiError
+              ? reason.message
+              : "Could not load the orders overview.",
+          );
+        }
       });
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [refreshTick]);
+
+  useDebouncedRealtimeRefresh(
+    "admin",
+    ADMIN_ORDER_REALTIME_EVENTS,
+    () => {
+      setRefreshTick((n) => n + 1);
+    },
+    {
+      delayMs: 300,
+      filter: isAdminOrderSyncEvent,
+    },
+  );
 
   return (
     <div className="min-w-0 space-y-4 pb-10">

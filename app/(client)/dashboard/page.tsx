@@ -13,6 +13,8 @@ import {
   type CustomerNotificationItem,
   type CustomerOrderSummary,
 } from "@/lib/mart-api/customer";
+import { CUSTOMER_ORDER_REALTIME_EVENTS } from "@/lib/realtime/order-sync";
+import { useDebouncedRealtimeRefresh } from "@/lib/realtime/use-realtime";
 import { cn } from "@/lib/utils";
 
 import {
@@ -31,7 +33,7 @@ import {
 import { useI18n } from "@/lib/i18n/provider";
 
 export default function DashboardOverviewPage() {
-  const { tx } = useI18n();
+  const { tx, locale } = useI18n();
   const { customer } = useCustomerAuth();
   const [stats, setStats] = useState<CustomerDashboardStats | null>(null);
   const [recentOrders, setRecentOrders] = useState<CustomerOrderSummary[]>([]);
@@ -42,31 +44,50 @@ export default function DashboardOverviewPage() {
   const [error, setError] = useState<string | null>(null);
   const [verifyBusy, setVerifyBusy] = useState(false);
   const [verifyNotice, setVerifyNotice] = useState<string | null>(null);
+  const [refreshTick, setRefreshTick] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
+    const silent = refreshTick > 0;
 
     async function loadData() {
       try {
-        const [statsData, ordersPage, notifData] = await Promise.all([
-          getCustomerDashboardSummary().catch(() => null),
-          getCustomerOrders({ page: 1, pageSize: 5 }).catch(() => ({
-            items: [],
-          })),
-          getCustomerNotifications(5).catch(() => ({
-            items: [],
-            unreadCount: 0,
-          })),
-        ]);
+        const [statsResult, ordersResult, notifResult] =
+          await Promise.allSettled([
+            getCustomerDashboardSummary(),
+            getCustomerOrders({ page: 1, pageSize: 5 }),
+            getCustomerNotifications(5),
+          ]);
         if (cancelled) return;
-        setStats(statsData);
-        setRecentOrders(ordersPage.items);
-        setNotifications(notifData.items);
+        if (statsResult.status === "fulfilled") {
+          setStats(statsResult.value);
+        } else if (!silent) {
+          setStats(null);
+        }
+        if (ordersResult.status === "fulfilled") {
+          setRecentOrders(ordersResult.value.items);
+        } else if (!silent) {
+          setRecentOrders([]);
+        }
+        if (notifResult.status === "fulfilled") {
+          setNotifications(notifResult.value.items);
+        } else if (!silent) {
+          setNotifications([]);
+        }
+        if (
+          statsResult.status === "fulfilled" ||
+          ordersResult.status === "fulfilled" ||
+          notifResult.status === "fulfilled"
+        ) {
+          setError(null);
+        }
       } catch (e) {
         if (cancelled) return;
-        setError(e instanceof Error ? e.message : "তথ্য লোড করা যায়নি");
+        if (!silent) {
+          setError(e instanceof Error ? e.message : "তথ্য লোড করা যায়নি");
+        }
       } finally {
-        if (!cancelled) setLoading(false);
+        if (!cancelled && !silent) setLoading(false);
       }
     }
 
@@ -74,7 +95,19 @@ export default function DashboardOverviewPage() {
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [refreshTick]);
+
+  useDebouncedRealtimeRefresh(
+    "customer",
+    CUSTOMER_ORDER_REALTIME_EVENTS,
+    () => {
+      setRefreshTick((n) => n + 1);
+    },
+    {
+      enabled: Boolean(customer),
+      delayMs: 250,
+    },
+  );
 
   const totalOrdersCount = stats?.totalOrders ?? 0;
   const activeOrdersCount = stats?.activeOrders ?? 0;
@@ -260,7 +293,7 @@ export default function DashboardOverviewPage() {
 
           {error ? (
             <div className="mt-4 rounded-xl border border-rose-200 bg-rose-50 p-4 text-xs text-rose-800 dark:border-rose-900/40 dark:bg-rose-950/40 dark:text-rose-300">
-              {error}
+              {tx(error)}
             </div>
           ) : loading ? (
             <div className="mt-4 space-y-2.5">
@@ -316,7 +349,7 @@ export default function DashboardOverviewPage() {
                           #{order.number}
                         </Link>
                         <p className="mt-0.5 text-[10px] text-neutral-400 dark:text-neutral-500">
-                          {formatBanglaDate(order.createdAt)}
+                          {formatBanglaDate(order.createdAt, false, locale)}
                         </p>
                       </td>
                       <td className="py-3 pr-3 text-neutral-800 dark:text-neutral-200">
@@ -334,7 +367,10 @@ export default function DashboardOverviewPage() {
                               className="max-w-[130px] truncate font-medium"
                               title={order.firstItemTitle || ""}
                             >
-                              {order.firstItemTitle || `${order.itemsCount}টি আইটেম`}
+                              {order.firstItemTitle ||
+                                (locale === "en"
+                                  ? `${order.itemsCount} ${order.itemsCount === 1 ? "item" : "items"}`
+                                  : `${order.itemsCount}টি আইটেম`)}
                             </p>
                             <p className="text-[10px] text-neutral-400 uppercase">
                               {order.paymentMethod || "COD"} · {order.itemsCount} {tx("পিস")}

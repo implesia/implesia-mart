@@ -9,6 +9,9 @@ registerHooks({
     if (specifier.startsWith("@/")) {
       return nextResolve(pathToFileURL(path.join(root, `${specifier.slice(2)}.ts`)).href, context);
     }
+    if (specifier === "next/server" || specifier === "next/headers") {
+      return nextResolve(`${specifier}.js`, context);
+    }
     try {
       return nextResolve(specifier, context);
     } catch (error) {

@@ -273,7 +273,14 @@ test("Tesseract.js is dynamic-imported and the partner page mounts the badge", (
   assert.doesNotMatch(ocr, /langPath\s*:/);
   assert.match(ocr, /NID_OCR_LANGS/);
 
-  const apply = fs.readFileSync(path.join(process.cwd(), "app/dropshipper/apply/page.tsx"), "utf8");
+  const applyPage = fs.readFileSync(path.join(process.cwd(), "app/dropshipper/apply/page.tsx"), "utf8");
+  assert.match(applyPage, /readTurnstileSiteKey/);
+  assert.doesNotMatch(applyPage, /recognizeNidImage/);
+
+  const apply = fs.readFileSync(
+    path.join(process.cwd(), "app/dropshipper/apply/_components/dropshipper-apply-form.tsx"),
+    "utf8",
+  );
   assert.match(apply, /recognizeNidImage/);
   assert.match(apply, /NID_IMAGE_ACCEPT/);
   assert.match(apply, /NID_CLEAR_PHOTO_BN/);

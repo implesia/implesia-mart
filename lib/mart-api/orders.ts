@@ -24,7 +24,10 @@ import {
 import { turnstileRequestFields } from "@/lib/turnstile";
 import { orderLookupBody, publicTimelineFrom } from "@/lib/order-lookup";
 import { quoteCouponFromBody, type QuoteCoupon } from "@/lib/coupons";
-import { guestCartHeaders } from "@/lib/mart-api/cart";
+import {
+  guestCartHeaders,
+  isCustomerCartAuthenticated,
+} from "@/lib/mart-api/cart";
 import type { DeliveryZone } from "@/lib/mart-api/delivery";
 import {
   buildQuotePayload,
@@ -899,17 +902,40 @@ function pricedByMock(input: QuoteInput) {
   );
 }
 
+async function customerOrderFetch(path: string, init: RequestInit) {
+  try {
+    return await fetch(path, {
+      ...init,
+      cache: "no-store",
+      credentials: "same-origin",
+    });
+  } catch {
+    throw new MartApiError("Could not reach the API.");
+  }
+}
+
 export async function quoteOrder(input: QuoteInput) {
   if (pricingMockForced()) return pricedByMock(input);
   try {
-    const response = await publicFetch("/api/v1/orders/quote", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        ...guestCartHeaders(),
-      },
-      body: JSON.stringify(quoteBody(input)),
-    });
+    const body = JSON.stringify(quoteBody(input));
+    const response = isCustomerCartAuthenticated()
+      ? await customerOrderFetch("/api/customer/orders/quote", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            ...guestCartHeaders(),
+          },
+          body,
+        })
+      : await publicFetch("/api/v1/orders/quote", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            ...guestCartHeaders(),
+          },
+          body,
+        });
     if (routeMissing(response.status) && mockFallbackAllowed())
       return pricedByMock(input);
     if (!response.ok)
@@ -957,26 +983,38 @@ export async function placeOrder(
 ) {
   if (pricingMockForced()) return placedByMock(input);
   try {
-    const response = await publicFetch("/api/v1/orders", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "Idempotency-Key": input.idempotencyKey,
-        ...guestCartHeaders(),
-      },
-      body: JSON.stringify({
-        ...quoteBody(input),
-        customer_name: input.customerName.trim(),
-        phone: input.phone.trim(),
-        email: input.email.trim(),
-        area: input.area.trim(),
-        address: input.address.trim(),
-        notes: input.notes.trim(),
-        ...buildPaymentPayload(input.payment ?? { method: "cod" }),
-        tracking: input.tracking ?? currentOrderTracking(),
-        ...turnstileRequestFields(input.turnstileToken),
-      }),
+    const body = JSON.stringify({
+      ...quoteBody(input),
+      customer_name: input.customerName.trim(),
+      phone: input.phone.trim(),
+      email: input.email.trim(),
+      area: input.area.trim(),
+      address: input.address.trim(),
+      notes: input.notes.trim(),
+      ...buildPaymentPayload(input.payment ?? { method: "cod" }),
+      tracking: input.tracking ?? currentOrderTracking(),
+      ...turnstileRequestFields(input.turnstileToken),
     });
+    const response = isCustomerCartAuthenticated()
+      ? await customerOrderFetch("/api/customer/orders", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Accept: "application/json",
+            "Idempotency-Key": input.idempotencyKey,
+            ...guestCartHeaders(),
+          },
+          body,
+        })
+      : await publicFetch("/api/v1/orders", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Idempotency-Key": input.idempotencyKey,
+            ...guestCartHeaders(),
+          },
+          body,
+        });
     if (
       (response.status === 404 || response.status === 501) &&
       pricingMode !== "live" &&
