@@ -3,12 +3,17 @@ import fs from "node:fs";
 import path from "node:path";
 import test from "node:test";
 
+import { POST as postForgotPasswordRoute } from "@/app/api/customer/forgot-password/route";
 import {
   GET as getCustomerOrdersRoute,
   POST as postCustomerOrdersRoute,
 } from "@/app/api/customer/orders/route";
 import { POST as postCustomerOrdersQuoteRoute } from "@/app/api/customer/orders/quote/route";
 import { forwardClientContextHeaders } from "@/lib/auth/cookies";
+import {
+  isJwtExpiredOrExpiring,
+  resolveCustomerAccessToken,
+} from "@/lib/auth/customer-bff";
 import { setCustomerCartAuthenticated } from "@/lib/mart-api/cart";
 import { placeOrder, quoteOrder } from "@/lib/mart-api/orders";
 import {
@@ -317,5 +322,168 @@ test("P0: /api/customer/orders and /api/customer/orders/quote route handlers ret
   const orderGetRes = await getCustomerOrdersRoute(crossOriginOrderGet);
   assert.equal(orderGetRes.status, 403);
   assert.equal(orderGetRes.headers.get("cache-control"), "no-store");
+});
+
+function makeFakeJwt(payload: Record<string, unknown>): string {
+  const encode = (obj: Record<string, unknown>) =>
+    Buffer.from(JSON.stringify(obj))
+      .toString("base64")
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_")
+      .replace(/=+$/, "");
+  return `${encode({ alg: "HS256", typ: "JWT" })}.${encode(payload)}.sig`;
+}
+
+test("P0: isJwtExpiredOrExpiring and resolveCustomerAccessToken proactively rotate expired/expiring JWTs", async () => {
+  const nowSec = 1_800_000_000;
+  const freshJwt = makeFakeJwt({ sub: "u1", exp: nowSec + 300 });
+  const expiringJwt = makeFakeJwt({ sub: "u1", exp: nowSec + 20 });
+  const expiredJwt = makeFakeJwt({ sub: "u1", exp: nowSec - 60 });
+  const noExpJwt = makeFakeJwt({ sub: "u1" });
+
+  assert.equal(isJwtExpiredOrExpiring(freshJwt, nowSec), false);
+  assert.equal(isJwtExpiredOrExpiring(expiringJwt, nowSec), true);
+  assert.equal(isJwtExpiredOrExpiring(expiredJwt, nowSec), true);
+  assert.equal(isJwtExpiredOrExpiring(noExpJwt, nowSec), true);
+  assert.equal(isJwtExpiredOrExpiring("not-a-jwt", nowSec), true);
+
+  // Fresh access token: returns immediately without calling rotate.
+  let rotateCalls = 0;
+  const freshRes = await resolveCustomerAccessToken(
+    freshJwt,
+    "refresh-tok",
+    async () => {
+      rotateCalls += 1;
+      return { access: "new-access", refresh: "new-refresh" };
+    },
+    nowSec,
+  );
+  assert.equal(rotateCalls, 0);
+  assert.equal(freshRes.access, freshJwt);
+  assert.equal(freshRes.rotated, null);
+
+  // Expired access token + valid refresh token: proactively rotates BEFORE upstream call.
+  const rotatedJwt = makeFakeJwt({ sub: "u1", exp: nowSec + 900 });
+  const rotatedRes = await resolveCustomerAccessToken(
+    expiredJwt,
+    "refresh-tok-1",
+    async (rt) => {
+      rotateCalls += 1;
+      assert.equal(rt, "refresh-tok-1");
+      return { access: rotatedJwt, refresh: "refresh-tok-2" };
+    },
+    nowSec,
+  );
+  assert.equal(rotateCalls, 1);
+  assert.equal(rotatedRes.access, rotatedJwt);
+  assert.deepEqual(rotatedRes.rotated, {
+    access: rotatedJwt,
+    refresh: "refresh-tok-2",
+  });
+
+  // Expiring-soon access token (within 30s skew) also proactively rotates.
+  const skewRes = await resolveCustomerAccessToken(
+    expiringJwt,
+    "refresh-tok-2",
+    async () => ({ access: rotatedJwt, refresh: "refresh-tok-3" }),
+    nowSec,
+  );
+  assert.equal(skewRes.access, rotatedJwt);
+  assert.equal(skewRes.rotated?.refresh, "refresh-tok-3");
+
+  // Expired access token + failed rotation: omits stale access token so upstream treats cleanly.
+  const failedRes = await resolveCustomerAccessToken(
+    expiredJwt,
+    "revoked-refresh",
+    async () => null,
+    nowSec,
+  );
+  assert.equal(failedRes.access, null);
+  assert.equal(failedRes.rotated, null);
+
+  // Expired access token + no refresh token: omits stale access token.
+  const noRefreshRes = await resolveCustomerAccessToken(
+    expiredJwt,
+    null,
+    async () => ({ access: rotatedJwt, refresh: "unused" }),
+    nowSec,
+  );
+  assert.equal(noRefreshRes.access, null);
+  assert.equal(noRefreshRes.rotated, null);
+});
+
+test("P0: /forgot-password reads Turnstile sitekey at runtime and /api/customer/forgot-password uses forwardClientContextHeaders", async () => {
+  const pageSrc = fs.readFileSync(
+    path.join(ROOT, "app/(client)/forgot-password/page.tsx"),
+    "utf8",
+  );
+  assert.doesNotMatch(
+    pageSrc,
+    /^["']use client["']/m,
+    "/forgot-password/page.tsx must be a Server Component",
+  );
+  assert.match(pageSrc, /await connection\(\)/);
+  assert.match(pageSrc, /readTurnstileSiteKey\(\)/);
+  assert.match(pageSrc, /turnstileSiteKey=\{turnstileSiteKey\}/);
+
+  const formSrc = fs.readFileSync(
+    path.join(ROOT, "app/(client)/forgot-password/_components/forgot-password-form.tsx"),
+    "utf8",
+  );
+  assert.doesNotMatch(
+    formSrc,
+    /process\.env\.NEXT_PUBLIC_TURNSTILE_SITE_KEY/,
+    "ForgotPasswordForm must not read static NEXT_PUBLIC_TURNSTILE_SITE_KEY",
+  );
+  assert.match(formSrc, /turnstileSiteKey\s*=\s*""/);
+
+  const routeSrc = fs.readFileSync(
+    path.join(ROOT, "app/api/customer/forgot-password/route.ts"),
+    "utf8",
+  );
+  assert.match(routeSrc, /forwardClientContextHeaders\(request\)/);
+  assert.doesNotMatch(routeSrc, /request\.headers\.get\(["']x-forwarded-for["']\)/i);
+
+  // Verify real handler rejects cross-origin with 403 and forwards only CF-Connecting-IP (never spoofed XFF).
+  const crossOriginRes = await postForgotPasswordRoute(
+    new Request("https://implesiamart.com/api/customer/forgot-password", {
+      method: "POST",
+      headers: { host: "implesiamart.com", origin: "https://evil.example" },
+      body: JSON.stringify({ identifier: "01700000000" }),
+    }),
+  );
+  assert.equal(crossOriginRes.status, 403);
+
+  const originalFetch = globalThis.fetch;
+  let capturedHeaders: Record<string, string> = {};
+  globalThis.fetch = (async (_input: string | URL | Request, init?: RequestInit) => {
+    capturedHeaders = (init?.headers ?? {}) as Record<string, string>;
+    return new Response(JSON.stringify({ ok: true }), {
+      status: 200,
+      headers: { "Content-Type": "application/json" },
+    });
+  }) as typeof fetch;
+
+  try {
+    const okRes = await postForgotPasswordRoute(
+      new Request("https://implesiamart.com/api/customer/forgot-password", {
+        method: "POST",
+        headers: {
+          host: "implesiamart.com",
+          origin: "https://implesiamart.com",
+          "cf-connecting-ip": "198.51.100.7",
+          "x-forwarded-for": "1.2.3.4",
+          "user-agent": "ImplesiaForgotTest/1.0",
+        },
+        body: JSON.stringify({ identifier: "01700000000" }),
+      }),
+    );
+    assert.equal(okRes.status, 200);
+    assert.equal(capturedHeaders["CF-Connecting-IP"], "198.51.100.7");
+    assert.equal(capturedHeaders["X-Forwarded-For"], "198.51.100.7");
+    assert.equal(capturedHeaders["User-Agent"], "ImplesiaForgotTest/1.0");
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
 });
 
