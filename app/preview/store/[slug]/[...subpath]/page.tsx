@@ -2,7 +2,11 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 
 import { PreviewStoreFrame } from "../_components/preview-frame";
-import { loadPreviewStore, type PreviewStoreData } from "../_lib/load-preview-store";
+import {
+  loadPreviewStore,
+  loadPreviewStoreProduct,
+  type PreviewStoreData,
+} from "../_lib/load-preview-store";
 import { StorefrontSectionRenderer } from "@/app/s/[slug]/_components/section-renderer";
 import {
   StoreAboutBody,
@@ -17,10 +21,7 @@ import { StoreProductDetail } from "@/app/s/[slug]/products/[productSlug]/_compo
 import { StoreProductsCatalogView } from "@/app/s/[slug]/products/_components/store-products-catalog";
 import { StoreWarrantyClaimView } from "@/app/s/[slug]/warranty-claim/_components/store-warranty-claim-view";
 import { isStoreFeatureAllowed } from "@/lib/dropshipper-storefront/funnel";
-import {
-  getPublicStoreProduct,
-  getPublicStoreReviews,
-} from "@/lib/mart-api/public-stores";
+import { getPublicStoreReviews } from "@/lib/mart-api/public-stores";
 import { readTurnstileSiteKey } from "@/lib/turnstile";
 
 export const dynamic = "force-dynamic";
@@ -60,7 +61,7 @@ async function PreviewSubroute({
   if (route.startsWith("products/")) {
     const productSlug = route.slice("products/".length);
     if (!productSlug || productSlug.includes("/")) notFound();
-    const product = await getPublicStoreProduct(store.slug, productSlug);
+    const product = await loadPreviewStoreProduct(store.slug, productSlug, token || undefined);
     if (!product) notFound();
     const related = products.items.filter((item) => item.product_id !== product.product_id).slice(0, 4);
     const productReviews = await getPublicStoreReviews(store.slug, { productSlug, limit: 12 }).catch(
@@ -95,7 +96,7 @@ async function PreviewSubroute({
   if (route.startsWith("lp/")) {
     const productSlug = route.slice("lp/".length);
     if (!productSlug || productSlug.includes("/")) notFound();
-    const product = await getPublicStoreProduct(store.slug, productSlug);
+    const product = await loadPreviewStoreProduct(store.slug, productSlug, token || undefined);
     if (!product) notFound();
     if (!isStoreFeatureAllowed(store, "allow_landing_funnel")) {
       redirect(previewProductPath(store.slug, product.slug, token));

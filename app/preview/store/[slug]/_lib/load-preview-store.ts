@@ -1,8 +1,10 @@
 import { proxyCustomerRequest } from "@/lib/auth/customer-bff";
 import {
   getPublicStoreDraftPreview,
-  getPublicStoreProducts,
+  getPublicStoreDraftPreviewProduct,
+  getPublicStoreDraftPreviewProducts,
   getPublicStoreReviews,
+  type PublicStoreProduct,
   type PublicStoreProductListResponse,
   type PublicStoreReviewItem,
   type PublicStorefront,
@@ -35,10 +37,13 @@ export async function loadPreviewStore(
   if (!norm) return null;
 
   if (signedToken && signedToken.trim()) {
-    const store = await getPublicStoreDraftPreview(norm, signedToken.trim());
+    const tok = signedToken.trim();
+    const store = await getPublicStoreDraftPreview(norm, tok);
     if (!store) return null;
     const [products, reviewsRes] = await Promise.all([
-      getPublicStoreProducts(store.slug, { page: 1, pageSize: 60 }).catch(() => EMPTY_PRODUCTS),
+      getPublicStoreDraftPreviewProducts(store.slug, tok, { page: 1, pageSize: 60 }).catch(
+        () => EMPTY_PRODUCTS,
+      ),
       getPublicStoreReviews(store.slug, { limit: 12 }).catch(() => ({
         items: [],
         total: 0,
@@ -65,6 +70,35 @@ export async function loadPreviewStore(
       : EMPTY_PRODUCTS;
 
     return { store, products, reviews: [] };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Load a single active product inside `/preview/store/[slug]/products/[productSlug]`
+ * or `/preview/store/[slug]/lp/[productSlug]` — works even before the store is published.
+ */
+export async function loadPreviewStoreProduct(
+  slug: string,
+  productSlug: string,
+  signedToken?: string,
+): Promise<PublicStoreProduct | null> {
+  const norm = slug.trim().toLowerCase();
+  const prodSlug = productSlug.trim();
+  if (!norm || !prodSlug) return null;
+
+  if (signedToken && signedToken.trim()) {
+    return getPublicStoreDraftPreviewProduct(norm, prodSlug, signedToken.trim());
+  }
+
+  try {
+    const { response } = await proxyCustomerRequest(
+      `/api/v1/dropshipper/store/preview/products/${encodeURIComponent(prodSlug)}`,
+      { method: "GET" },
+    );
+    if (!response.ok) return null;
+    return (await response.json()) as PublicStoreProduct;
   } catch {
     return null;
   }
