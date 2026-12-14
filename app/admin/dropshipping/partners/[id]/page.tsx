@@ -10,6 +10,7 @@ import {
   adminFieldClass,
 } from "@/app/admin/_components/admin-ui";
 import { useAdminPermissions } from "@/app/admin/_components/use-admin-permissions";
+import { AdminNidCheckBadge } from "@/app/admin/dropshipping/partners/_components/admin-nid-check-badge";
 import { AdminNidViewer } from "@/app/admin/dropshipping/partners/_components/admin-nid-viewer";
 import { formatDhakaDateTime } from "@/lib/admin/order-timestamps";
 import { useI18n } from "@/lib/i18n/provider";
@@ -422,9 +423,16 @@ function PartnerDetailInner() {
               <p className="mt-1 text-lg font-black capitalize text-slate-900">
                 {partner.status} · {partner.tier}
               </p>
-              <p className="mt-1 text-xs text-slate-500">
-                {tx("KYC NID:")} {partner.hasNidFront && partner.hasNidBack ? tx("Uploaded") : tx("Incomplete")}
-              </p>
+              <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-slate-500">
+                <span>
+                  {tx("KYC NID:")}{" "}
+                  {partner.hasNidFront && partner.hasNidBack ? tx("Uploaded") : tx("Incomplete")}
+                </span>
+                <AdminNidCheckBadge
+                  status={partner.nidCheckStatus}
+                  details={partner.nidCheckDetails}
+                />
+              </div>
             </div>
             <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
               <p className="text-xs font-semibold text-slate-500">{tx("Current Plan")}</p>
@@ -1019,6 +1027,13 @@ function PartnerDetailInner() {
       {/* TAB 5: KYC & PROFILE */}
       {activeTab === "kyc" ? (
         <div className="space-y-5">
+          <div className="flex flex-wrap items-center gap-2">
+            <h2 className="text-sm font-bold text-slate-900">{tx("KYC & Profile")}</h2>
+            <AdminNidCheckBadge
+              status={partner.nidCheckStatus}
+              details={partner.nidCheckDetails}
+            />
+          </div>
           <div className="grid gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-xs sm:grid-cols-2">
             <div>
               <p className="text-xs font-semibold text-slate-500">{tx("Applicant Name")}</p>

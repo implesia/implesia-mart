@@ -453,9 +453,10 @@ All routes go through `/api/proxy` via `lib/mart-api/steadfast.ts` (`authorizedF
   - `GET`/`PATCH /api/dropshipper/notification-preferences` → `GET`/`PATCH /api/v1/dropshipper/notification-preferences`.
   - `GET /api/dropshipper/onboarding`, `POST /api/dropshipper/onboarding/dismiss`, `POST /api/dropshipper/onboarding/mark-shared` → the same paths under `/api/v1/dropshipper/`.
   - `POST /api/dropshipper/profile/upload` → `POST /api/v1/dropshipper/profile/upload` (returns `{ field, url, upload_token, preview_url, expires_at }`; `url` is `null` for `nid_front`/`nid_back`, `preview_url` is a short-lived signed URL).
-  - `POST /api/dropshipper/apply` → `POST /api/v1/dropshipper/apply` (sends `nid_front_token`, `nid_back_token` — never public NID URLs).
+  - `POST /api/dropshipper/apply` → `POST /api/v1/dropshipper/apply` (sends `nid_front_token`, `nid_back_token` — never public NID URLs). After a browser OCR attempt it also sends `nid_check_status` (`passed` | `needs_review`) and `nid_check_details` (`keywords_found`, `keyword_match`, `number_match`, `extracted_numbers`, `typed_nid_length`, `engine`, `langs`, `confidence`, `checked_at`). Both are omitted when OCR never ran. Requires backend PR #52; until that schema change, the current apply model rejects the extra keys.
   - `GET /api/dropshipper/me/nid-urls` → `GET /api/v1/dropshipper/me/nid-urls` (owner-only short-lived signed URLs `<= 600s`).
 - **Admin proxy (`/api/proxy` via `lib/mart-api/admin-dropshipping.ts`, RBAC `dropshipping:read`):**
+  - `GET /api/v1/admin/dropshipping/partners/{profile_id}` and each item of `GET /api/v1/admin/dropshipping/partners` include `nid_check_status` (`passed` | `needs_review` | `null`) and `nid_check_details` (backend PR #52). The partner detail page reads them through `mapAdminDropshipperPartner`.
   - `GET /api/v1/admin/dropshipping/partners/{profile_id}/nid-urls` (returns `{ nid_front_url, nid_back_url, expires_at, expires_in_seconds, has_legacy_unmigrated_nid }`).
 
 ## Public Dropshipping & Partner Storefront Updates (Phase 0A-2)

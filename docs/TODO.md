@@ -4,6 +4,11 @@
 
 Open items found in the code and in recent work. Remove an item when it is done.
 
+## Done (not live) — soft in-browser NID check (2026-12-13)
+
+- `/dropshipper/apply` runs Tesseract.js `eng+ben` in the browser and sends `nid_check_status` / `nid_check_details`. `/admin/dropshipping/partners/[id]` shows the KYC badge.
+- Ship together with backend PR #52. Current `DropshipperApplyRequest` uses `extra="forbid"`, so the new fields 422 until that PR is on `testing`.
+
 ## Open — backend cache on public store reads (2026-12-11)
 
 - `implesia-mart-backend`: `GET /api/v1/public/stores/{slug}` (and products, product, and reviews) still answers `Cache-Control: public, max-age=30, s-maxage=60, stale-while-revalidate=120`. The Workers app bypasses that for non-Cloudflare origins. Production `mart-api.implesia.com` needs `Cache-Control: private, no-store` or a purge of those URLs on publish/unpublish, because a Worker cannot override another zone's cache.

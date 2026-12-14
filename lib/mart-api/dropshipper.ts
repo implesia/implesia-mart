@@ -3,6 +3,7 @@
  * Strictly isolated from Admin APIs; authenticates via customer session cookies.
  */
 
+import type { NidCheckSubmission } from "@/lib/dropshipper/nid-check";
 import { mediaUrl } from "@/lib/mart-api/media-url";
 import { parseApiErrorBody } from "@/lib/mart-api/parse-api-error";
 
@@ -107,6 +108,8 @@ export type DropshipperApplyInput = {
   nidNumber?: string;
   nidFrontToken?: string | null;
   nidBackToken?: string | null;
+  /** Present only after a browser OCR attempt. Omitted when OCR never ran. */
+  nidCheck?: NidCheckSubmission | null;
   payoutMethod: PayoutMethod;
   payoutAccountNumber: string;
   payoutAccountName?: string;
@@ -116,7 +119,10 @@ export type DropshipperApplyInput = {
 };
 
 export type DropshipperProfileUpdateInput = Partial<
-  Omit<DropshipperApplyInput, "shopSlug" | "nidNumber" | "nidFrontToken" | "nidBackToken">
+  Omit<
+    DropshipperApplyInput,
+    "shopSlug" | "nidNumber" | "nidFrontToken" | "nidBackToken" | "nidCheck"
+  >
 > & {
   autoForwardOrders?: boolean;
 };
@@ -592,6 +598,12 @@ export function buildDropshipperApplyPayload(
     nid_number: input.nidNumber ?? "",
     nid_front_token: input.nidFrontToken ?? null,
     nid_back_token: input.nidBackToken ?? null,
+    ...(input.nidCheck
+      ? {
+          nid_check_status: input.nidCheck.status,
+          nid_check_details: input.nidCheck.details,
+        }
+      : {}),
     payout_method: input.payoutMethod,
     payout_account_number: input.payoutAccountNumber,
     payout_account_name: input.payoutAccountName ?? "",

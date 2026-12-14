@@ -3,6 +3,12 @@
  * Calls go through the same-origin `/api/proxy` via `authorizedFetch`.
  */
 
+import {
+  parseNidCheckDetails,
+  parseNidCheckStatus,
+  type NidCheckDetailsView,
+  type NidCheckStatus,
+} from "@/lib/dropshipper/nid-check";
 import { authorizedFetch, MartApiError, mediaUrl } from "@/lib/mart-api/products";
 
 export type DropshipperStatus = "pending" | "approved" | "rejected" | "suspended";
@@ -88,6 +94,9 @@ export type AdminDropshipperPartner = {
   hasNidFront: boolean;
   hasNidBack: boolean;
   hasLegacyUnmigratedNid: boolean;
+  /** Null on rows saved before the soft check existed. */
+  nidCheckStatus: NidCheckStatus | null;
+  nidCheckDetails: NidCheckDetailsView | null;
   payoutMethod: PayoutMethod;
   payoutAccountNumber: string;
   payoutAccountName: string;
@@ -302,6 +311,8 @@ export function mapAdminDropshipperPartner(raw: Record<string, unknown>): AdminD
     hasNidFront: Boolean(raw.has_nid_front),
     hasNidBack: Boolean(raw.has_nid_back),
     hasLegacyUnmigratedNid: Boolean(raw.has_legacy_unmigrated_nid),
+    nidCheckStatus: parseNidCheckStatus(raw.nid_check_status),
+    nidCheckDetails: parseNidCheckDetails(raw.nid_check_details),
     payoutMethod: (raw.payout_method as PayoutMethod) ?? "bkash",
     payoutAccountNumber: String(raw.payout_account_number ?? ""),
     payoutAccountName: String(raw.payout_account_name ?? ""),
