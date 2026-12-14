@@ -323,7 +323,12 @@ export function primaryParticipant(conv: ConversationItem): {
   participant: ParticipantBrief | null;
   roleLabel: ChatRoleLabel;
 } {
-  if (conv.type === "dropshipper_support") {
+  if (
+    conv.type === "dropshipper_support" ||
+    conv.dropshipper !== null ||
+    (conv.type === "customer_support" &&
+      conv.customer?.role?.trim().toLowerCase() === "dropshipper")
+  ) {
     return {
       participant: conv.dropshipper ?? conv.customer,
       roleLabel: "Dropshipper",

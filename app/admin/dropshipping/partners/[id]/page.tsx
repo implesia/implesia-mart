@@ -146,14 +146,14 @@ function PartnerDetailInner() {
       try {
         const [p, ov, sub, planList] = await Promise.all([
           getAdminDropshippingPartner(partnerId),
-          getAdminPartner360Overview(partnerId),
-          getPartnerSubscriptionTab(partnerId),
+          getAdminPartner360Overview(partnerId).catch(() => null),
+          getPartnerSubscriptionTab(partnerId).catch(() => null),
           listAdminDropshipperPlans().catch(() => [] as AdminDropshipperPlan[]),
         ]);
         if (!active) return;
         setPartner(p);
-        setOverview(ov);
-        setSubTab(sub);
+        if (ov) setOverview(ov);
+        if (sub) setSubTab(sub);
         setPlans(planList);
         if (planList.length > 0) {
           setGrantPlanSlug((prev) => prev || planList[0].slug);
@@ -483,10 +483,11 @@ function PartnerDetailInner() {
                       type="button"
                       disabled={busy}
                       onClick={() =>
-                        void runAction(
-                          () => approveAdminDropshippingPartner(partnerId),
-                          tx("Partner approved."),
-                        )
+                        void runAction(async () => {
+                          const updated = await approveAdminDropshippingPartner(partnerId);
+                          setPartner(updated);
+                          router.refresh();
+                        }, tx("Partner approved."))
                       }
                       className={adminButtonClass.primary}
                     >
@@ -498,10 +499,14 @@ function PartnerDetailInner() {
                       onClick={() => {
                         const reason = window.prompt(tx("Enter rejection reason:"));
                         if (reason && reason.trim()) {
-                          void runAction(
-                            () => rejectAdminDropshippingPartner(partnerId, reason.trim()),
-                            tx("Partner rejected."),
-                          );
+                          void runAction(async () => {
+                            const updated = await rejectAdminDropshippingPartner(
+                              partnerId,
+                              reason.trim(),
+                            );
+                            setPartner(updated);
+                            router.refresh();
+                          }, tx("Partner rejected."));
                         }
                       }}
                       className={adminButtonClass.secondary}
@@ -518,10 +523,14 @@ function PartnerDetailInner() {
                     onClick={() => {
                       const reason = window.prompt(tx("Enter suspension reason:"));
                       if (reason && reason.trim()) {
-                        void runAction(
-                          () => suspendAdminDropshippingPartner(partnerId, reason.trim()),
-                          tx("Partner suspended."),
-                        );
+                        void runAction(async () => {
+                          const updated = await suspendAdminDropshippingPartner(
+                            partnerId,
+                            reason.trim(),
+                          );
+                          setPartner(updated);
+                          router.refresh();
+                        }, tx("Partner suspended."));
                       }
                     }}
                     className={adminButtonClass.secondary}
@@ -535,10 +544,11 @@ function PartnerDetailInner() {
                     type="button"
                     disabled={busy}
                     onClick={() =>
-                      void runAction(
-                        () => reactivateAdminDropshippingPartner(partnerId),
-                        tx("Partner reactivated."),
-                      )
+                      void runAction(async () => {
+                        const updated = await reactivateAdminDropshippingPartner(partnerId);
+                        setPartner(updated);
+                        router.refresh();
+                      }, tx("Partner reactivated."))
                     }
                     className={adminButtonClass.primary}
                   >
@@ -551,21 +561,22 @@ function PartnerDetailInner() {
                   disabled={busy}
                   onClick={() => {
                     if (partner.autoForwardLocked) {
-                      void runAction(
-                        () => setAdminPartnerAutoForwardLock(partnerId, { locked: false }),
-                        tx("Auto-forward unlocked."),
-                      );
+                      void runAction(async () => {
+                        const updated = await setAdminPartnerAutoForwardLock(partnerId, {
+                          locked: false,
+                        });
+                        setPartner(updated);
+                      }, tx("Auto-forward unlocked."));
                     } else {
                       const reason = window.prompt(tx("Reason for locking auto-forward OFF:"));
                       if (reason && reason.trim()) {
-                        void runAction(
-                          () =>
-                            setAdminPartnerAutoForwardLock(partnerId, {
-                              locked: true,
-                              reason: reason.trim(),
-                            }),
-                          tx("Auto-forward locked OFF."),
-                        );
+                        void runAction(async () => {
+                          const updated = await setAdminPartnerAutoForwardLock(partnerId, {
+                            locked: true,
+                            reason: reason.trim(),
+                          });
+                          setPartner(updated);
+                        }, tx("Auto-forward locked OFF."));
                       }
                     }
                   }}
