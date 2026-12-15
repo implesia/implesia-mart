@@ -34,8 +34,14 @@ import {
   type DropshippingSettingsSummary,
   type PayoutMethod,
 } from "@/lib/mart-api/dropshipper";
-import { resolveApplyFormSubmit } from "@/lib/dropshipper/ux-helpers";
+import {
+  DROPSHIPPER_STATUS_REALTIME_EVENTS,
+  isDropshipperStatusRealtimeEvent,
+  resolveApplyFormSubmit,
+  validateDropshipperPayoutStep,
+} from "@/lib/dropshipper/ux-helpers";
 import { useI18n } from "@/lib/i18n/provider";
+import { useDebouncedRealtimeRefresh } from "@/lib/realtime/use-realtime";
 import { shouldWaitForTurnstileToken, waitForTurnstileToken } from "@/lib/turnstile";
 
 const APPLY_DRAFT_KEY = "im_dropshipper_apply_draft_v1";
@@ -48,7 +54,13 @@ export function DropshipperApplyForm({
   const { tx, errorText, locale } = useI18n();
   const isBn = locale !== "en";
   const router = useRouter();
-  const { isAuthenticated, isLoading: authLoading, customer } = useCustomerAuth();
+  const {
+    isAuthenticated,
+    isLoading: authLoading,
+    customer,
+    dropshipperStatus,
+    refreshSession,
+  } = useCustomerAuth();
 
   const [loading, setLoading] = useState(true);
   const [selectedPlan, setSelectedPlan] = useState<string | null>(null);
@@ -103,7 +115,7 @@ export function DropshipperApplyForm({
     nidNumberRef.current = nidNumber;
   }, [nidNumber]);
 
-  const [payoutMethod, setPayoutMethod] = useState<PayoutMethod>("bkash");
+  const [payoutMethod, setPayoutMethod] = useState<PayoutMethod | "">("");
   const [payoutAccountNumber, setPayoutAccountNumber] = useState("");
   const [payoutAccountName, setPayoutAccountName] = useState("");
   const [bankName, setBankName] = useState("");
@@ -118,9 +130,19 @@ export function DropshipperApplyForm({
   }, []);
 
   useEffect(() => {
+    if (!authLoading && isAuthenticated && dropshipperStatus === "approved") {
+      router.replace("/dropshipper");
+    }
+  }, [authLoading, dropshipperStatus, isAuthenticated, router]);
+
+  useEffect(() => {
     if (authLoading) return;
     if (!isAuthenticated) {
       router.replace("/login?next=/dropshipper/apply");
+      return;
+    }
+    if (dropshipperStatus === "approved") {
+      router.replace("/dropshipper");
       return;
     }
     let active = true;
@@ -132,6 +154,7 @@ export function DropshipperApplyForm({
         setSettings(res.settings);
         setProfile(res.profile);
         if (res.profile?.status === "approved") {
+          void refreshSession();
           router.replace("/dropshipper");
           return;
         }
@@ -196,7 +219,6 @@ export function DropshipperApplyForm({
           }
           if (customer) {
             setShopPhone((prev) => prev || customer.phone || "");
-            setPayoutAccountNumber((prev) => prev || customer.phone || "");
             setPayoutAccountName((prev) => prev || customer.fullName || "");
           }
         }
@@ -216,7 +238,32 @@ export function DropshipperApplyForm({
     return () => {
       active = false;
     };
-  }, [authLoading, customer, errorText, isAuthenticated, router, tx]);
+  }, [authLoading, customer, dropshipperStatus, errorText, isAuthenticated, refreshSession, router, tx]);
+
+  // Realtime sync: notify applicant immediately on approval or rejection (no reload required)
+  const syncStatusRealtime = useCallback(() => {
+    void getDropshipperMe()
+      .then((res) => {
+        setSettings(res.settings);
+        setProfile(res.profile);
+        if (res.profile?.status === "approved") {
+          void refreshSession();
+          router.replace("/dropshipper");
+        }
+      })
+      .catch(() => undefined);
+  }, [refreshSession, router]);
+
+  useDebouncedRealtimeRefresh(
+    "customer",
+    DROPSHIPPER_STATUS_REALTIME_EVENTS,
+    syncStatusRealtime,
+    {
+      enabled: isAuthenticated && !authLoading,
+      delayMs: 200,
+      filter: isDropshipperStatusRealtimeEvent,
+    },
+  );
 
   // Auto-save text draft locally (never stores NID photos/tokens)
   useEffect(() => {
@@ -389,6 +436,18 @@ export function DropshipperApplyForm({
       setStep(2);
       return;
     }
+    const payoutErr = validateDropshipperPayoutStep({
+      payoutMethod,
+      payoutAccountNumber,
+      payoutAccountName,
+      bankName,
+      locale: isBn ? "bn" : "en",
+    });
+    if (payoutErr) {
+      setError(payoutErr);
+      setStep(3);
+      return;
+    }
     setSubmitting(true);
     setError("");
     try {
@@ -419,7 +478,7 @@ export function DropshipperApplyForm({
         nidFrontToken: nidFrontToken ?? undefined,
         nidBackToken: nidBackToken ?? undefined,
         nidCheck: buildNidCheckSubmission(nidOcrCaptureRef.current, nidNumberRef.current),
-        payoutMethod,
+        payoutMethod: payoutMethod as PayoutMethod,
         payoutAccountNumber: payoutAccountNumber.trim(),
         payoutAccountName: payoutAccountName.trim(),
         bankName: payoutMethod === "bank" ? bankName.trim() : null,
@@ -448,6 +507,16 @@ export function DropshipperApplyForm({
     return (
       <div className="flex min-h-screen items-center justify-center bg-neutral-50 p-6">
         <div className="text-sm font-medium text-neutral-500">{tx("Loading Partner Onboarding...")}</div>
+      </div>
+    );
+  }
+
+  if (dropshipperStatus === "approved" || profile?.status === "approved") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-neutral-50 p-6">
+        <div className="text-sm font-medium text-neutral-500">
+          {tx("Redirecting to your Partner Portal...")}
+        </div>
       </div>
     );
   }
@@ -953,10 +1022,12 @@ export function DropshipperApplyForm({
                   {tx("Payout Method *")}
                 </label>
                 <select
+                  required
                   value={payoutMethod}
-                  onChange={(e) => setPayoutMethod(e.target.value as PayoutMethod)}
+                  onChange={(e) => setPayoutMethod(e.target.value as PayoutMethod | "")}
                   className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none"
                 >
+                  <option value="">{tx("Select payout method")}</option>
                   <option value="bkash">{tx("bKash")}</option>
                   <option value="nagad">{tx("Nagad")}</option>
                   <option value="rocket">{tx("Rocket")}</option>
@@ -1034,6 +1105,7 @@ export function DropshipperApplyForm({
           <div className="flex items-center justify-between gap-3">
             {step > 1 ? (
               <button
+                key="apply-prev-step"
                 type="button"
                 onClick={() => {
                   setError("");
@@ -1050,6 +1122,7 @@ export function DropshipperApplyForm({
 
             {step < 3 ? (
               <button
+                key="apply-next-step"
                 type="button"
                 disabled={uploadingField !== null}
                 onClick={handleNextStep}
@@ -1060,6 +1133,7 @@ export function DropshipperApplyForm({
               </button>
             ) : (
               <button
+                key="apply-submit"
                 type="submit"
                 disabled={submitting || uploadingField !== null}
                 className="inline-flex items-center gap-2 rounded-xl bg-[#0b5e56] px-6 py-2.5 text-sm font-bold text-white shadow-sm transition hover:bg-[#094c45] disabled:opacity-50"

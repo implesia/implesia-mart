@@ -255,7 +255,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
                   {profile.shopName}
                 </p>
                 <span className="inline-flex items-center gap-1 rounded-full bg-[#d6f7f5] px-1.5 py-0.5 text-[10px] font-bold uppercase text-[#0b5e56]">
-                  {tierLabel(profile.tier)}
+                  {tx(tierLabel(profile.tier))}
                 </span>
               </div>
             ) : null}

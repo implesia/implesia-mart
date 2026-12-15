@@ -66,6 +66,82 @@ export function resolveApplyFormSubmit(step: 1 | 2 | 3): {
   return { allowSubmit: true, nextStep: 3 };
 }
 
+const VALID_PAYOUT_METHODS = new Set(["bkash", "nagad", "rocket", "bank"]);
+const BD_MFS_PHONE_RE = /^(?:\+?880|880)?01[3-9]\d{8}$/;
+
+export function validateDropshipperPayoutStep(input: {
+  payoutMethod: string;
+  payoutAccountNumber: string;
+  payoutAccountName: string;
+  bankName?: string;
+  locale?: "bn" | "en";
+}): string | null {
+  const isBn = (input.locale ?? "bn") === "bn";
+  const method = input.payoutMethod.trim().toLowerCase();
+  if (!VALID_PAYOUT_METHODS.has(method)) {
+    return isBn
+      ? "অনুগ্রহ করে একটি পেআউট পদ্ধতি (bKash, Nagad, Rocket বা Bank) বেছে নিন।"
+      : "Please choose a payout method (bKash, Nagad, Rocket, or Bank).";
+  }
+
+  const acct = input.payoutAccountNumber.trim();
+  if (!acct) {
+    return isBn
+      ? "পেআউট অ্যাকাউন্ট নম্বর লিখুন।"
+      : "Please enter your payout account number.";
+  }
+
+  if (method === "bank") {
+    if (acct.length < 6) {
+      return isBn
+        ? "ব্যাংক অ্যাকাউন্ট নম্বর কমপক্ষে ৬ অক্ষরের হতে হবে।"
+        : "Bank account number must be at least 6 characters.";
+    }
+    if ((input.bankName ?? "").trim().length < 2) {
+      return isBn
+        ? "ব্যাংকের নাম লিখুন।"
+        : "Please enter your bank name.";
+    }
+  } else {
+    const cleanedPhone = acct.replace(/[\s\-().]/g, "");
+    if (!BD_MFS_PHONE_RE.test(cleanedPhone)) {
+      return isBn
+        ? "সঠিক ১১ সংখ্যার মোবাইল ফিন্যান্সিয়াল নম্বর দিন (যেমন 017XXXXXXXX)।"
+        : "Please enter a valid 11-digit mobile wallet number (e.g. 017XXXXXXXX).";
+    }
+  }
+
+  if (input.payoutAccountName.trim().length < 2) {
+    return isBn
+      ? "অ্যাকাউন্ট হোল্ডারের পূর্ণ নাম লিখুন।"
+      : "Please enter the account holder's full name.";
+  }
+
+  return null;
+}
+
+export const DROPSHIPPER_STATUS_REALTIME_EVENTS = [
+  "dropshipper.status_changed",
+  "notification.created",
+] as const;
+
+export function isDropshipperStatusRealtimeEvent(envelope: {
+  type: string;
+  data?: Record<string, unknown>;
+}): boolean {
+  if (envelope.type === "dropshipper.status_changed") return true;
+  if (envelope.type !== "notification.created") return false;
+  const data = envelope.data;
+  if (!data || typeof data !== "object") return false;
+  const notifType = typeof data.type === "string" ? data.type.toLowerCase() : "";
+  if (notifType.includes("dropshipper")) return true;
+  const title = typeof data.title === "string" ? data.title.toLowerCase() : "";
+  return (
+    title.includes("dropshipper application") ||
+    title.includes("ড্রপশিপার আবেদন")
+  );
+}
+
 export interface IncompleteOrderPrefillItem {
   sourceType: "implesia" | "external";
   productId: string;
