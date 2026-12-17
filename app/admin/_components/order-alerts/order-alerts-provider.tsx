@@ -30,6 +30,7 @@ import {
   loadAlertSnapshot,
   markAllRead,
   orderAlertHref,
+  parseRealtimeDropshipAlertPayload,
   parseRealtimeOrderPayload,
   pollDelayMs,
   readLeader,
@@ -41,6 +42,7 @@ import {
   unreadCount,
   type AlertSettings,
   type AlertSnapshot,
+  type DropshipAlertNotice,
   type NewOrderNotice,
   type NotificationPermissionState,
 } from "@/lib/admin/order-alerts";
@@ -57,6 +59,9 @@ type OrderAlertsValue = {
   unread: number;
   unreadIds: string[];
   recent: NewOrderNotice[];
+  dropshipAlerts: DropshipAlertNotice[];
+  unreadDropshipAlertIds: string[];
+  totalUnread: number;
   settings: AlertSettings;
   permission: NotificationPermissionState;
   audioBlocked: boolean;
@@ -80,7 +85,9 @@ export function useOrderAlerts() {
 
 const SOUND_ELEMENT_ID = "new-order-alert-sound";
 
-type ToastItem = { key: string; order: NewOrderNotice };
+type ToastItem =
+  | { kind: "order"; key: string; order: NewOrderNotice }
+  | { kind: "dropship"; key: string; alert: DropshipAlertNotice };
 
 function readPermission(): NotificationPermissionState {
   if (typeof window === "undefined" || typeof Notification === "undefined") return "unsupported";
@@ -143,6 +150,24 @@ function showBrowserNotification(order: NewOrderNotice) {
   }
 }
 
+function showDropshipBrowserNotification(alert: DropshipAlertNotice) {
+  if (typeof Notification === "undefined" || Notification.permission !== "granted") return;
+  try {
+    const notification = new Notification(alert.title, {
+      body: alert.body || undefined,
+      tag: `implesia-ds-${alert.id}`,
+      lang: "en",
+    });
+    notification.onclick = () => {
+      window.focus();
+      window.location.assign(alert.url);
+      notification.close();
+    };
+  } catch {
+    /* The browser refused the notification. */
+  }
+}
+
 let alertsChannel: BroadcastChannel | null | undefined;
 
 function openAlertsChannel() {
@@ -165,13 +190,23 @@ function closeAlertsChannel(channel: BroadcastChannel | null) {
 type ChannelMessage =
   | { type: "snapshot"; snapshot: AlertSnapshot }
   | { type: "settings"; settings: AlertSettings }
+  | { type: "dropship_alert"; alert: DropshipAlertNotice }
+  | { type: "dropship_mark_read" }
   | { type: "resign"; tabId: string };
 
-  export function OrderAlertsProvider({ children }: { children: ReactNode }) {
+  export function OrderAlertsProvider({
+    enabled = true,
+    children,
+  }: {
+    enabled?: boolean;
+    children: ReactNode;
+  }) {
   const { tx } = useI18n();
     const [snapshot, setSnapshot] = useState<AlertSnapshot>(() =>
       typeof window === "undefined" ? { cursor: null, recent: [], unreadIds: [], alertedIds: [] } : loadAlertSnapshot(window.localStorage),
     );
+    const [dropshipAlerts, setDropshipAlerts] = useState<DropshipAlertNotice[]>([]);
+    const [unreadDropshipAlertIds, setUnreadDropshipAlertIds] = useState<string[]>([]);
     const [settings, setSettings] = useState<AlertSettings>(() =>
       typeof window === "undefined"
         ? { soundEnabled: true, volume: 0.8 }
@@ -205,7 +240,11 @@ type ChannelMessage =
       if (plan.notification) {
         for (const order of orders) showBrowserNotification(order);
       }
-      const items = orders.map((order) => ({ key: `${order.id}-${Date.now()}`, order }));
+      const items: ToastItem[] = orders.map((order) => ({
+        kind: "order",
+        key: `${order.id}-${Date.now()}`,
+        order,
+      }));
       setToasts((prev) => [...items, ...prev].slice(0, 4));
       setAnnouncement(announceNewOrders(orders));
       for (const item of items) {
@@ -214,9 +253,36 @@ type ChannelMessage =
         }, 8000);
       }
     }, []);
+
+    const raiseDropshipAlert = useCallback((alert: DropshipAlertNotice) => {
+      const current = loadAlertSettings(window.localStorage);
+      const plan = alertPlan({
+        claimedIds: [alert.id],
+        soundEnabled: current.soundEnabled,
+        permission: readPermission(),
+      });
+      if (plan.sound) {
+        void playChime(current.volume).then((ok) => {
+          setAudioBlocked(!ok);
+        });
+      }
+      if (plan.notification) {
+        showDropshipBrowserNotification(alert);
+      }
+      const item: ToastItem = {
+        kind: "dropship",
+        key: `${alert.id}-${Date.now()}`,
+        alert,
+      };
+      setToasts((prev) => [item, ...prev].slice(0, 4));
+      setAnnouncement(alert.title);
+      window.setTimeout(() => {
+        setToasts((prev) => prev.filter((toast) => toast.key !== item.key));
+      }, 8000);
+    }, []);
   
     useEffect(() => {
-      const count = unreadCount(snapshot);
+      const count = unreadCount(snapshot) + unreadDropshipAlertIds.length;
       const apply = () => {
         const next = formatTabTitle(document.title, count);
         if (document.title !== next) document.title = next;
@@ -227,9 +293,10 @@ type ChannelMessage =
       const observer = new MutationObserver(apply);
       observer.observe(title, { childList: true, subtree: true, characterData: true });
       return () => observer.disconnect();
-    }, [snapshot]);
+    }, [snapshot, unreadDropshipAlertIds.length]);
   
     useEffect(() => {
+      if (!enabled) return;
       const id = tabId();
       const stopped = { current: false };
       const failures = { current: 0 };
@@ -245,6 +312,7 @@ type ChannelMessage =
       let releaseWs: (() => void) | null = null;
       let unsubWsState: (() => void) | null = null;
       let unsubWsOrder: (() => void) | null = null;
+      let unsubWsDropship: (() => void) | null = null;
 
       function ingestRealtimeOrder(payload: unknown) {
         if (stopped.current || !shouldWatchOrders(window.location.pathname)) return;
@@ -269,6 +337,23 @@ type ChannelMessage =
         raiseAlerts(claimed);
       }
 
+      function ingestRealtimeDropshipAlert(payload: unknown) {
+        if (stopped.current || !shouldWatchOrders(window.location.pathname)) return;
+        const notice = parseRealtimeDropshipAlertPayload(payload);
+        if (!notice) return;
+        setDropshipAlerts((prev) =>
+          [notice, ...prev.filter((item) => item.id !== notice.id)].slice(0, 10),
+        );
+        setUnreadDropshipAlertIds((prev) =>
+          prev.includes(notice.id) ? prev : [notice.id, ...prev].slice(0, 20),
+        );
+        channel?.postMessage({ type: "dropship_alert", alert: notice });
+        const claimedIds = claimOrders(window.localStorage, [notice.id], id);
+        if (claimedIds.includes(notice.id)) {
+          raiseDropshipAlert(notice);
+        }
+      }
+
       if (orderAlertsMode() !== "mock" && shouldWatchOrders(window.location.pathname)) {
         const wsClient = getRealtimeClient("admin");
         unsubWsState = wsClient.onStateChange((nextState) => {
@@ -283,6 +368,9 @@ type ChannelMessage =
         });
         unsubWsOrder = wsClient.on("order.new", (envelope) => {
           ingestRealtimeOrder(envelope.data);
+        });
+        unsubWsDropship = wsClient.on("dropshipping.alert", (envelope) => {
+          ingestRealtimeDropshipAlert(envelope.data);
         });
         releaseWs = wsClient.acquire();
       }
@@ -303,6 +391,15 @@ type ChannelMessage =
             setSnapshot(data.snapshot);
           } else if (data.type === "settings") {
             setSettings(data.settings);
+          } else if (data.type === "dropship_alert") {
+            setDropshipAlerts((prev) =>
+              [data.alert, ...prev.filter((item) => item.id !== data.alert.id)].slice(0, 10),
+            );
+            setUnreadDropshipAlertIds((prev) =>
+              prev.includes(data.alert.id) ? prev : [data.alert.id, ...prev].slice(0, 20),
+            );
+          } else if (data.type === "dropship_mark_read") {
+            setUnreadDropshipAlertIds([]);
           } else if (data.type === "resign") {
             force.current = true;
             void tick();
@@ -413,6 +510,7 @@ type ChannelMessage =
         window.clearInterval(timer);
         window.clearTimeout(demoTimer);
         unsubWsOrder?.();
+        unsubWsDropship?.();
         unsubWsState?.();
         releaseWs?.();
         releaseLeader(window.localStorage, id);
@@ -423,11 +521,13 @@ type ChannelMessage =
         unsubscribe();
         document.title = formatTabTitle(document.title, 0);
       };
-    }, [raiseAlerts]);
+    }, [enabled, raiseAlerts, raiseDropshipAlert]);
   
     const markRead = useCallback(() => {
       const next = markAllRead(loadAlertSnapshot(window.localStorage));
       publishSnapshot(next);
+      setUnreadDropshipAlertIds([]);
+      postAlertMessage({ type: "dropship_mark_read" });
     }, [publishSnapshot]);
   
     const updateSettings = useCallback((next: AlertSettings) => {
@@ -469,10 +569,14 @@ type ChannelMessage =
       setToasts((prev) => prev.filter((toast) => toast.key !== key));
     }, []);
   
+    const orderUnread = unreadCount(snapshot);
     const value: OrderAlertsValue = {
-      unread: unreadCount(snapshot),
+      unread: orderUnread,
       unreadIds: snapshot.unreadIds,
       recent: snapshot.recent,
+      dropshipAlerts,
+      unreadDropshipAlertIds,
+      totalUnread: orderUnread + unreadDropshipAlertIds.length,
       settings,
       permission,
       audioBlocked,
@@ -494,49 +598,93 @@ type ChannelMessage =
         
         {/* Premium Toasts Container */}
         <div className="force-light pointer-events-none fixed top-20 right-3 z-[100] flex w-[min(24rem,calc(100vw-1.5rem))] flex-col gap-2.5 sm:right-5">
-          {toasts.map((toast) => (
-            <div
-              key={toast.key}
-              className={cn(
-                "pointer-events-auto group relative flex items-start gap-3 overflow-hidden rounded-xl border border-slate-200 bg-white/95 p-4 shadow-xl shadow-slate-200/50 backdrop-blur-md",
-                "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-4 motion-safe:duration-300",
-              )}
-            >
-              {/* Left color indicator */}
-              <div className="absolute bottom-0 left-0 top-0 w-1 bg-indigo-500" />
-  
-              <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#2bc0b5] text-white ring-1 ring-inset ring-[#2bc0b5]">
-                <MaterialIcon name="notifications" className="text-[20px]" />
-              </div>
-              
-              <div className="min-w-0 flex-1 pt-0.5">
-                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
-                  {tx("New Order")}
-                </p>
-                <p className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-slate-900">
-                  #{toast.order.number}
-                  <span className="text-[11px] font-medium text-slate-400">·</span>
-                  <span className="text-sm font-bold text-emerald-600">{formatAlertTaka(toast.order.total)}</span>
-                </p>
-                <Link
-                  href={orderAlertHref(toast.order.id)}
-                  className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 transition hover:text-indigo-800 hover:underline"
-                >
-                  {tx("View Order")}
-                  <MaterialIcon name="arrow_forward" className="text-[14px]" />
-                </Link>
-              </div>
-              
-              <button
-                type="button"
-                onClick={() => dismissToast(toast.key)}
-                aria-label={`Dismiss order ${toast.order.number}`}
-                className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40"
+          {toasts.map((toast) =>
+            toast.kind === "dropship" ? (
+              <div
+                key={toast.key}
+                className={cn(
+                  "pointer-events-auto group relative flex items-start gap-3 overflow-hidden rounded-xl border border-amber-200 bg-white/95 p-4 shadow-xl shadow-slate-200/50 backdrop-blur-md",
+                  "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-4 motion-safe:duration-300",
+                )}
               >
-                <MaterialIcon name="close" className="text-[16px]" />
-              </button>
-            </div>
-          ))}
+                <div className="absolute bottom-0 left-0 top-0 w-1 bg-amber-500" />
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500 text-white">
+                  <MaterialIcon name="storefront" className="text-[20px]" />
+                </div>
+                <div className="min-w-0 flex-1 pt-0.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-amber-600">
+                    {tx("Dropshipping Alert")}
+                  </p>
+                  <p className="mt-0.5 truncate text-sm font-semibold text-slate-900">
+                    {toast.alert.title}
+                  </p>
+                  {toast.alert.body ? (
+                    <p className="mt-0.5 line-clamp-2 text-xs text-slate-600">
+                      {toast.alert.body}
+                    </p>
+                  ) : null}
+                  <Link
+                    href={toast.alert.url}
+                    onClick={() => dismissToast(toast.key)}
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 transition hover:text-indigo-800 hover:underline"
+                  >
+                    {tx("View Details")}
+                    <MaterialIcon name="arrow_forward" className="text-[14px]" />
+                  </Link>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => dismissToast(toast.key)}
+                  aria-label={`Dismiss alert ${toast.alert.title}`}
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40"
+                >
+                  <MaterialIcon name="close" className="text-[16px]" />
+                </button>
+              </div>
+            ) : (
+              <div
+                key={toast.key}
+                className={cn(
+                  "pointer-events-auto group relative flex items-start gap-3 overflow-hidden rounded-xl border border-slate-200 bg-white/95 p-4 shadow-xl shadow-slate-200/50 backdrop-blur-md",
+                  "motion-safe:animate-in motion-safe:fade-in motion-safe:slide-in-from-top-4 motion-safe:duration-300",
+                )}
+              >
+                {/* Left color indicator */}
+                <div className="absolute bottom-0 left-0 top-0 w-1 bg-indigo-500" />
+    
+                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-[#2bc0b5] text-white ring-1 ring-inset ring-[#2bc0b5]">
+                  <MaterialIcon name="notifications" className="text-[20px]" />
+                </div>
+                
+                <div className="min-w-0 flex-1 pt-0.5">
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                    {tx("New Order")}
+                  </p>
+                  <p className="mt-0.5 flex items-center gap-1.5 text-sm font-semibold text-slate-900">
+                    #{toast.order.number}
+                    <span className="text-[11px] font-medium text-slate-400">·</span>
+                    <span className="text-sm font-bold text-emerald-600">{formatAlertTaka(toast.order.total)}</span>
+                  </p>
+                  <Link
+                    href={orderAlertHref(toast.order.id)}
+                    className="mt-2 inline-flex items-center gap-1 text-xs font-semibold text-indigo-600 transition hover:text-indigo-800 hover:underline"
+                  >
+                    {tx("View Order")}
+                    <MaterialIcon name="arrow_forward" className="text-[14px]" />
+                  </Link>
+                </div>
+                
+                <button
+                  type="button"
+                  onClick={() => dismissToast(toast.key)}
+                  aria-label={`Dismiss order ${toast.order.number}`}
+                  className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-slate-400 transition-colors hover:bg-rose-50 hover:text-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40"
+                >
+                  <MaterialIcon name="close" className="text-[16px]" />
+                </button>
+              </div>
+            ),
+          )}
         </div>
       </OrderAlertsContext.Provider>
     );

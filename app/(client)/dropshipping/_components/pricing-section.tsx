@@ -10,6 +10,7 @@ import {
   BUSINESS_WHITE_LABEL_COPY,
   LAUNCH_FEATURES_HEADING,
   planHighlightBadge,
+  sanitizePartnerPlanDescription,
 } from "@/lib/dropshipper/plan-labels";
 import {
   DEFAULT_PUBLIC_DROPSHIPPING_SETTINGS,
@@ -137,9 +138,8 @@ export function DropshippingPricingSection({
                   const isFree = !isTbd && rawPrice === 0;
                   const displayName = lang === "bn" && plan.name_bn ? plan.name_bn : plan.name;
                   const displayDesc =
-                    lang === "bn" && plan.description_bn
-                      ? plan.description_bn
-                      : plan.description || tx("Everything you need to run your dropshipping store.");
+                    sanitizePartnerPlanDescription(plan, lang) ||
+                    tx("Everything you need to run your dropshipping store.");
                   return (
                     <div
                       key={plan.id}

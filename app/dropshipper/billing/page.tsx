@@ -24,6 +24,7 @@ import {
   LAUNCH_OFFER_ACTIVE,
   LAUNCH_OFFER_ENDING,
   planHighlightBadge,
+  sanitizePartnerPlanDescription,
 } from "@/lib/dropshipper/plan-labels";
 import { formatTaka } from "@/lib/mart-mock/store";
 import { cn } from "@/lib/utils";
@@ -315,8 +316,7 @@ export default function DropshipperBillingPage() {
             const canWalletPay = !isTbd && profile.availableBalance >= price;
             const badgeText = planHighlightBadge(plan);
             const displayName = lang === "bn" && plan.name_bn ? plan.name_bn : plan.name;
-            const displayDesc =
-              lang === "bn" && plan.description_bn ? plan.description_bn : plan.description;
+            const displayDesc = sanitizePartnerPlanDescription(plan, lang);
 
             return (
               <div

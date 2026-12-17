@@ -76,6 +76,21 @@ export const STEADFAST_PATHS = {
     `/api/v1/admin/courier/steadfast/payments/${encodeURIComponent(paymentId)}/reconcile`,
 } as const;
 
+/**
+ * Only fetch Steadfast tracking for orders that already have a Steadfast courier
+ * assignment or tracking number, avoiding guaranteed 404 console noise on unbooked orders.
+ */
+export function shouldFetchSteadfastTracking(order: {
+  courierName?: string | null;
+  trackingNumber?: string | null;
+}): boolean {
+  const courier = (order.courierName ?? "").trim().toLowerCase();
+  const tracking = (order.trackingNumber ?? "").trim();
+  if (courier.includes("steadfast")) return true;
+  if (!courier && tracking.length > 0) return true;
+  return false;
+}
+
 export type SteadfastPingResult = {
   configured: boolean;
   ok: boolean;
