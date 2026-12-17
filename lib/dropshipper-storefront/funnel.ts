@@ -58,10 +58,12 @@ export function buildFunnelQuotePayload(input: {
   sourceType?: "implesia" | "external";
   variantId?: string | null;
   quantity: number;
-  district: string;
+  district?: string;
   area?: string;
+  deliveryZone?: "inside" | "suburban" | "outside";
 }): PublicStoreOrderQuoteRequest {
-  return {
+  const district = (input.district ?? "").trim();
+  const payload: PublicStoreOrderQuoteRequest = {
     items: [
       {
         source_type: input.sourceType ?? "implesia",
@@ -70,9 +72,13 @@ export function buildFunnelQuotePayload(input: {
         quantity: Math.max(1, Math.min(100, Math.floor(input.quantity || 1))),
       },
     ],
-    district: input.district.trim() || "Dhaka",
+    district: input.deliveryZone ? district : district || "Dhaka",
     area: (input.area ?? "").trim(),
   };
+  if (input.deliveryZone) {
+    payload.delivery_zone = input.deliveryZone;
+  }
+  return payload;
 }
 
 export function buildFunnelOrderPayload(input: {
@@ -82,8 +88,9 @@ export function buildFunnelOrderPayload(input: {
   quantity: number;
   customerName: string;
   phone: string;
-  district: string;
+  district?: string;
   area?: string;
+  deliveryZone?: "inside" | "suburban" | "outside";
   address: string;
   note?: string;
   turnstileToken?: string | null;
