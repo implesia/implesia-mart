@@ -106,6 +106,15 @@ export function shouldSuppressChatAlert(input: ChatSuppressionInput): boolean {
   return false;
 }
 
+/**
+ * Roles that represent external support senders (triggering admin chat alerts,
+ * chimes, and toasts when they send a non-internal message).
+ */
+export function isIncomingSupportSenderRole(role: string | null | undefined): boolean {
+  const normalized = (role ?? "").trim().toLowerCase();
+  return normalized === "customer" || normalized === "seller" || normalized === "dropshipper";
+}
+
 const memoryClaimed = new Map<string, number>();
 
 /**

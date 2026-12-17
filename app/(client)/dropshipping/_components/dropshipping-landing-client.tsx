@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 
 import { useOptionalCustomerAuth } from "@/app/(client)/_providers/customer-auth-provider";
+import { sanitizePartnerPlanDescription } from "@/lib/dropshipper/plan-labels";
 import { resolveStartFreeHref } from "@/lib/dropshipper/ux-helpers";
 import {
   buildCatalogPreviewFallback,
@@ -666,7 +667,9 @@ export function DropshippingLandingClient({
                     }`}
                   >
                     <h3 className="text-lg font-extrabold text-slate-900">{plan.name}</h3>
-                    <p className="mt-1 min-h-[32px] text-xs text-slate-600">{plan.description}</p>
+                    <p className="mt-1 min-h-[32px] text-xs text-slate-600">
+                      {sanitizePartnerPlanDescription(plan, lang)}
+                    </p>
                     <div className="mt-4 flex items-baseline gap-1.5 border-b border-slate-100 pb-4">
                       <span className="text-2xl font-black text-slate-900 tabular-nums sm:text-3xl">
                         {display.label}

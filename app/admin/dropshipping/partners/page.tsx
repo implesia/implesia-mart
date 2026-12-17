@@ -408,6 +408,7 @@ export default function AdminDropshippingPartnersPage() {
                             </span>
                             <Link
                               href={`/s/${partner.storeSlug}`}
+                              prefetch={false}
                               target="_blank"
                               rel="noopener noreferrer"
                               className="inline-flex items-center gap-0.5 font-mono font-semibold text-indigo-600 hover:underline"

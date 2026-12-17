@@ -23,6 +23,7 @@ import {
   formatSteadfastStatusMeta,
   getOrderCourierTracking,
   refreshOrderStatus,
+  shouldFetchSteadfastTracking,
   type SteadfastShipment,
   type SteadfastTrackingEvent,
 } from "@/lib/mart-api/steadfast";
@@ -52,7 +53,7 @@ export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
   const { canWrite } = useAdminPermissions("orders");
   const [shipment, setShipment] = useState<SteadfastShipment | null>(null);
   const [events, setEvents] = useState<SteadfastTrackingEvent[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => shouldFetchSteadfastTracking(order));
   const [booking, setBooking] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [bookNote, setBookNote] = useState("");
@@ -67,7 +68,12 @@ export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
   const [returnReason, setReturnReason] = useState("");
   const [submittingReturn, setSubmittingReturn] = useState(false);
 
+  const shouldFetch = shouldFetchSteadfastTracking(order);
+
   useEffect(() => {
+    if (!shouldFetch) {
+      return;
+    }
     let cancelled = false;
     void getOrderCourierTracking(order.id)
       .then((res) => {
@@ -92,7 +98,7 @@ export function SteadfastOrderCard({ order, onOrderSynced }: Props) {
     return () => {
       cancelled = true;
     };
-  }, [order.id]);
+  }, [order.id, shouldFetch]);
 
   async function handleBook() {
     if (booking || !canWrite) return;

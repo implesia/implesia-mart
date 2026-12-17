@@ -52,3 +52,30 @@ export function isAdProfitAnalyticsLocked(
 ): boolean {
   return !plan?.allow_ad_profit_analytics;
 }
+
+const DISALLOWED_COURIER_API_EN = /own\s+courier\s+api/i;
+const DISALLOWED_COURIER_API_BN = /নিজস্ব\s+কুরিয়ার\s*api/i;
+
+/**
+ * Partner-facing plan description sanitizer (BN & EN).
+ * Ensures legacy DB-seeded Business descriptions never advertise "Own Courier API"
+ * / "নিজস্ব কুরিয়ার API" on /dropshipper/billing or /dropshipping cards.
+ */
+export function sanitizePartnerPlanDescription(
+  plan: { slug?: string; description?: string | null; description_bn?: string | null },
+  lang: "bn" | "en",
+): string {
+  const raw =
+    lang === "bn" && plan.description_bn?.trim()
+      ? plan.description_bn.trim()
+      : (plan.description ?? "").trim();
+  if (!raw) return "";
+  if (DISALLOWED_COURIER_API_EN.test(raw) || DISALLOWED_COURIER_API_BN.test(raw)) {
+    if (lang === "bn") {
+      return "আনলিমিটেড এক্সটার্নাল প্রোডাক্ট, কাস্টম ডোমেইন এবং ইনভয়েস ও পার্সেলে শপের নাম ও লোগো।";
+    }
+    return "Unlimited external products, custom domain, and shop name & logo on invoice and parcel.";
+  }
+  return raw;
+}
+

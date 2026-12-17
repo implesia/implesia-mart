@@ -52,9 +52,11 @@ export function OrderAlertBadge({ collapsed }: { collapsed: boolean }) {
 export function OrderAlertBell() {
   const { tx } = useI18n();
   const {
-    unread,
     unreadIds,
     recent,
+    dropshipAlerts,
+    unreadDropshipAlertIds,
+    totalUnread,
     settings,
     permission,
     markAllRead,
@@ -68,7 +70,7 @@ export function OrderAlertBell() {
   const panelRef = useRef<HTMLDivElement>(null);
   const panelId = useId();
   const titleId = useId();
-  const label = unread > 0 ? `New orders, ${unread} unread` : "New orders";
+  const label = totalUnread > 0 ? `Notifications, ${totalUnread} unread` : "Notifications";
 
   useEffect(() => {
     if (!open) return;
@@ -119,8 +121,10 @@ export function OrderAlertBell() {
     }
   }
 
-  const countLabel = badgeLabel(unread);
+  const countLabel = badgeLabel(totalUnread);
+  const visibleDropship = dropshipAlerts.slice(0, MAX_VISIBLE_NOTIFICATIONS);
   const visibleRecent = recent.slice(0, MAX_VISIBLE_NOTIFICATIONS);
+  const hasAny = visibleDropship.length > 0 || visibleRecent.length > 0;
 
   return (
     <div className="relative">
@@ -165,17 +169,17 @@ export function OrderAlertBell() {
           {/* Header */}
           <div className="flex items-center justify-between gap-2 border-b border-slate-100 bg-white px-4 py-3">
             <h2 id={titleId} className="flex items-center gap-2 text-sm font-bold text-slate-900">
-              {tx("New Orders")}
-              {unread > 0 && (
+              {tx("Notifications")}
+              {totalUnread > 0 && (
                 <span className="rounded-full bg-rose-50 px-1.5 py-0.5 text-[10px] font-bold text-rose-600">
-                  {unread} {tx("new")}
+                  {totalUnread} {tx("new")}
                 </span>
               )}
             </h2>
             <button
               type="button"
               onClick={markAllRead}
-              disabled={unread === 0}
+              disabled={totalUnread === 0}
               className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-[11px] font-semibold text-slate-500 transition-colors hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40"
             >
               <CheckCheck className="h-3 w-3" />
@@ -185,28 +189,79 @@ export function OrderAlertBell() {
 
           {/* List (capped at 10 latest notifications) */}
           <ul className="min-h-0 flex-1 space-y-1 overflow-y-auto p-2 scrollbar-thin">
-            {visibleRecent.length === 0 ? (
+            {!hasAny ? (
               <li className="flex flex-col items-center justify-center px-4 py-10 text-center">
                 <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-slate-50 text-slate-400 ring-1 ring-inset ring-slate-100">
                   <Bell className="h-5 w-5" />
                 </div>
-                <p className="mt-3 text-xs font-medium text-slate-500">{tx("No new orders yet.")}</p>
+                <p className="mt-3 text-xs font-medium text-slate-500">{tx("No new notifications yet.")}</p>
               </li>
             ) : (
-              visibleRecent.map((order) => {
-                const unreadOrder = unreadIds.includes(order.id);
-                return (
-                  <li key={order.id}>
-                    <Link
-                      href={orderAlertHref(order.id)}
-                      onClick={() => setOpen(false)}
-                      className={cn(
-                        "group relative flex flex-col gap-1 rounded-lg border-l-[3px] px-3 py-2.5 transition-colors",
-                        unreadOrder
-                          ? "border-l-emerald-500 bg-emerald-50/85 hover:bg-emerald-100/70"
-                          : "border-l-transparent bg-slate-50/70 hover:bg-slate-100/80",
-                      )}
-                    >
+              <>
+                {visibleDropship.map((alert) => {
+                  const unreadAlert = unreadDropshipAlertIds.includes(alert.id);
+                  return (
+                    <li key={alert.id}>
+                      <Link
+                        href={alert.url}
+                        onClick={() => setOpen(false)}
+                        className={cn(
+                          "group relative flex flex-col gap-1 rounded-lg border-l-[3px] px-3 py-2.5 transition-colors",
+                          unreadAlert
+                            ? "border-l-amber-500 bg-amber-50/85 hover:bg-amber-100/70"
+                            : "border-l-transparent bg-slate-50/70 hover:bg-slate-100/80",
+                        )}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="flex min-w-0 items-center gap-1.5">
+                            <span
+                              className={cn(
+                                "shrink-0 rounded-full",
+                                unreadAlert ? "h-2 w-2 bg-amber-500" : "h-1.5 w-1.5 bg-slate-300",
+                              )}
+                              aria-hidden="true"
+                            />
+                            <span
+                              className={cn(
+                                "truncate text-xs",
+                                unreadAlert ? "font-bold text-slate-950" : "font-medium text-slate-600",
+                              )}
+                            >
+                              {alert.title}
+                            </span>
+                            {unreadAlert ? (
+                              <span className="shrink-0 rounded-full bg-amber-600 px-1.5 py-0.5 text-[9px] font-bold tracking-wide text-white uppercase">
+                                {tx("New")}
+                              </span>
+                            ) : null}
+                          </span>
+                          <span className="shrink-0 text-[10px] font-medium text-slate-400">
+                            {relativeTimeDhaka(alert.createdAt, now)}
+                          </span>
+                        </div>
+                        {alert.body ? (
+                          <span className="mt-0.5 block truncate pl-3.5 text-xs text-slate-600">
+                            {alert.body}
+                          </span>
+                        ) : null}
+                      </Link>
+                    </li>
+                  );
+                })}
+                {visibleRecent.map((order) => {
+                  const unreadOrder = unreadIds.includes(order.id);
+                  return (
+                    <li key={order.id}>
+                      <Link
+                        href={orderAlertHref(order.id)}
+                        onClick={() => setOpen(false)}
+                        className={cn(
+                          "group relative flex flex-col gap-1 rounded-lg border-l-[3px] px-3 py-2.5 transition-colors",
+                          unreadOrder
+                            ? "border-l-emerald-500 bg-emerald-50/85 hover:bg-emerald-100/70"
+                            : "border-l-transparent bg-slate-50/70 hover:bg-slate-100/80",
+                        )}
+                      >
                       <div className="flex items-center justify-between gap-2">
                         <span className="flex min-w-0 items-center gap-1.5">
                           {unreadOrder ? (
@@ -272,7 +327,8 @@ export function OrderAlertBell() {
                     </Link>
                   </li>
                 );
-              })
+              })}
+              </>
             )}
           </ul>
 

@@ -19,11 +19,12 @@ import {
 import { LanguageSwitch } from "@/lib/i18n/language-switch";
 import { useI18n } from "@/lib/i18n/provider";
 import { cn } from "@/lib/utils";
-import { logoutMart } from "@/lib/mart-api/products";
+import { MartApiError, logoutMart } from "@/lib/mart-api/products";
 import { INQUIRIES_CHANGED, getInquiryCounts } from "@/lib/mart-api/inquiries";
 import { getAdminCommunicationSummary } from "@/lib/mart-api/admin-communication";
 import { ADMIN_COMMUNICATION_CHANGED } from "@/lib/mart-api/communication";
 import { useRealtimeEvent } from "@/lib/realtime/use-realtime";
+import { resetSharedRealtimeClients } from "@/lib/realtime/ws-client";
 import {
   clearSession,
   dropStoredTokens,
@@ -38,6 +39,7 @@ import { ChangePasswordDialog } from "./change-password-dialog";
 import {
   AdminChatAlertsProvider,
   AdminChatBell,
+  useAdminChatAlerts,
 } from "./communication/admin-chat-alerts-provider";
 import { ConfirmDeleteProvider } from "./confirm-delete";
 import {
@@ -162,7 +164,9 @@ function CommunicationBadge({
   collapsed: boolean;
   channel?: "all" | "customer" | "seller" | "dropshipper";
 }) {
+  const { enabled } = useAdminChatAlerts();
   const [count, setCount] = useState(0);
+  const authStoppedRef = useRef(false);
 
   const pickCount = (summary: Awaited<ReturnType<typeof getAdminCommunicationSummary>>) => {
     if (channel === "all") return summary.unreadConversationsCount;
@@ -170,22 +174,37 @@ function CommunicationBadge({
   };
 
   const load = () => {
+    if (!enabled || authStoppedRef.current) return;
     void getAdminCommunicationSummary()
-      .then((summary) => setCount(pickCount(summary)))
-      .catch(() => undefined);
+      .then((summary) => {
+        if (!authStoppedRef.current) setCount(pickCount(summary));
+      })
+      .catch((err: unknown) => {
+        if (err instanceof MartApiError && err.code === "unauthorized") {
+          authStoppedRef.current = true;
+        }
+      });
   };
 
-  useRealtimeEvent("admin", "message.created", load, true);
-  useRealtimeEvent("admin", "conversation.updated", load, true);
+  useRealtimeEvent("admin", "message.created", load, enabled);
+  useRealtimeEvent("admin", "conversation.updated", load, enabled);
 
   useEffect(() => {
+    if (!enabled) return;
+    authStoppedRef.current = false;
     let alive = true;
     const sync = () => {
+      if (!alive || authStoppedRef.current) return;
       void getAdminCommunicationSummary()
         .then((summary) => {
-          if (alive) setCount(pickCount(summary));
+          if (alive && !authStoppedRef.current) setCount(pickCount(summary));
         })
-        .catch(() => undefined);
+        .catch((err: unknown) => {
+          if (err instanceof MartApiError && err.code === "unauthorized") {
+            authStoppedRef.current = true;
+            window.clearInterval(id);
+          }
+        });
     };
     sync();
     const id = window.setInterval(sync, 60_000);
@@ -198,7 +217,7 @@ function CommunicationBadge({
       window.removeEventListener("focus", sync);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [channel]);
+  }, [channel, enabled]);
 
   if (!count) return null;
   const label = count > 99 ? "99+" : String(count);
@@ -954,11 +973,16 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
     writeCollapsed(!collapsed);
   }
 
+  const [signingOut, setSigningOut] = useState(false);
+
   async function logout() {
     setLogoutError("");
+    setSigningOut(true);
+    resetSharedRealtimeClients();
     try {
       await logoutMart();
     } catch (error) {
+      setSigningOut(false);
       setLogoutError(
         error instanceof Error
           ? error.message
@@ -975,6 +999,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   async function finishPasswordChange() {
     markPasswordChanged();
+    setSigningOut(true);
+    resetSharedRealtimeClients();
     try {
       await logoutMart();
     } catch {
@@ -1025,10 +1051,10 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
 
   return (
     <ConfirmDeleteProvider>
-      <OrderAlertsProvider>
-        <AdminChatAlertsProvider>
+      <OrderAlertsProvider enabled={!signingOut}>
+        <AdminChatAlertsProvider enabled={!signingOut}>
           <DropshippingBadgesProvider
-            enabled={canReadModule(session.role, session.permissions, "dropshipping")}
+            enabled={!signingOut && canReadModule(session.role, session.permissions, "dropshipping")}
           >
         <div className="force-light min-h-dvh bg-slate-50/80 text-slate-900">
           
