@@ -170,8 +170,32 @@ export type DropshipperCatalogProduct = {
   status: string;
   hasVariants: boolean;
   imageSrc: string;
+  isVerified?: boolean;
+  warrantyMonths?: number;
+  warrantyType?: string;
   media: DropshipperCatalogMediaItem[];
   variants: DropshipperCatalogVariant[];
+};
+
+export type DropshipperCatalogSpec = {
+  label: string;
+  value: string;
+  group: string;
+};
+
+export type DropshipperCatalogProductDetail = DropshipperCatalogProduct & {
+  tagline: string;
+  description: string;
+  highlights: string[];
+  specs: DropshipperCatalogSpec[];
+  warrantyCoveredBn: string;
+  warrantyCoveredEn: string;
+  warrantyExcludedBn: string;
+  warrantyExcludedEn: string;
+  warrantyClaimWindowDays: number;
+  warrantyHandler: string;
+  platformFeePercent: number;
+  packagingFeeFlat: number;
 };
 
 export type DropshipperCatalogResponse = {
@@ -698,6 +722,63 @@ export async function getMyNidSignedUrls(): Promise<DropshipperNidSignedUrls> {
   };
 }
 
+function mapCatalogProduct(p: Record<string, unknown>): DropshipperCatalogProduct {
+  const mediaRows = Array.isArray(p.media) ? p.media : [];
+  const variantRows = Array.isArray(p.variants) ? p.variants : [];
+  return {
+    id: String(p.id ?? ""),
+    slug: String(p.slug ?? ""),
+    title: String(p.title ?? ""),
+    subtitle: String(p.subtitle ?? ""),
+    categoryId: typeof p.category_id === "string" ? p.category_id : null,
+    categorySlug: String(p.category_slug ?? ""),
+    categoryName: String(p.category_name ?? ""),
+    dropshipPrice: Number(p.dropship_price ?? 0),
+    suggestedRetailPrice: Number(p.suggested_retail_price ?? 0),
+    defaultSellingPrice:
+      typeof p.default_selling_price === "number" ? p.default_selling_price : undefined,
+    minProfitablePrice:
+      typeof p.min_profitable_price === "number" ? p.min_profitable_price : undefined,
+    estimatedFees: typeof p.estimated_fees === "number" ? p.estimated_fees : undefined,
+    estimatedProfit: typeof p.estimated_profit === "number" ? p.estimated_profit : undefined,
+    suggestedRetailBelowWholesale: Boolean(p.suggested_retail_below_wholesale),
+    minSellPrice: typeof p.min_sell_price === "number" ? p.min_sell_price : null,
+    maxSellPrice: typeof p.max_sell_price === "number" ? p.max_sell_price : null,
+    stockQuantity: typeof p.stock_quantity === "number" ? p.stock_quantity : null,
+    weightGrams: typeof p.weight_grams === "number" ? p.weight_grams : null,
+    status: String(p.status ?? "available"),
+    hasVariants: Boolean(p.has_variants),
+    imageSrc: typeof p.image_src === "string" ? mediaUrl(p.image_src) : "",
+    isVerified: Boolean(p.is_verified),
+    warrantyMonths: typeof p.warranty_months === "number" ? p.warranty_months : 0,
+    warrantyType: typeof p.warranty_type === "string" ? p.warranty_type : "none",
+    media: mediaRows.map((m) => {
+      const mr = m as Record<string, unknown>;
+      return {
+        kind: (mr.kind as "image" | "video" | "youtube") ?? "image",
+        url: typeof mr.url === "string" ? mediaUrl(mr.url) : "",
+        youtubeId: String(mr.youtube_id ?? ""),
+        thumbnail: typeof mr.thumbnail === "string" ? mediaUrl(mr.thumbnail) : "",
+        alt: String(mr.alt ?? ""),
+      };
+    }),
+    variants: variantRows.map((v) => {
+      const vr = v as Record<string, unknown>;
+      return {
+        id: String(vr.id ?? ""),
+        options: (vr.options as Record<string, string>) ?? {},
+        label: String(vr.label ?? ""),
+        sku: String(vr.sku ?? ""),
+        dropshipPrice: Number(vr.dropship_price ?? 0),
+        suggestedRetailPrice: Number(vr.suggested_retail_price ?? 0),
+        stockQuantity: typeof vr.stock_quantity === "number" ? vr.stock_quantity : null,
+        weightGrams: typeof vr.weight_grams === "number" ? vr.weight_grams : null,
+        isActive: Boolean(vr.is_active ?? true),
+      };
+    }),
+  };
+}
+
 export async function getDropshipperCatalog(params: {
   q?: string;
   category?: string;
@@ -715,64 +796,44 @@ export async function getDropshipperCatalog(params: {
   const raw = await bffJson<Record<string, unknown>>(`catalog${suffix}`);
   const rows = Array.isArray(raw.items) ? raw.items : [];
   return {
-    items: rows.map((row) => {
-      const p = row as Record<string, unknown>;
-      const mediaRows = Array.isArray(p.media) ? p.media : [];
-      const variantRows = Array.isArray(p.variants) ? p.variants : [];
-      return {
-        id: String(p.id ?? ""),
-        slug: String(p.slug ?? ""),
-        title: String(p.title ?? ""),
-        subtitle: String(p.subtitle ?? ""),
-        categoryId: typeof p.category_id === "string" ? p.category_id : null,
-        categorySlug: String(p.category_slug ?? ""),
-        categoryName: String(p.category_name ?? ""),
-        dropshipPrice: Number(p.dropship_price ?? 0),
-        suggestedRetailPrice: Number(p.suggested_retail_price ?? 0),
-        defaultSellingPrice:
-          typeof p.default_selling_price === "number" ? p.default_selling_price : undefined,
-        minProfitablePrice:
-          typeof p.min_profitable_price === "number" ? p.min_profitable_price : undefined,
-        estimatedFees: typeof p.estimated_fees === "number" ? p.estimated_fees : undefined,
-        estimatedProfit: typeof p.estimated_profit === "number" ? p.estimated_profit : undefined,
-        suggestedRetailBelowWholesale: Boolean(p.suggested_retail_below_wholesale),
-        minSellPrice: typeof p.min_sell_price === "number" ? p.min_sell_price : null,
-        maxSellPrice: typeof p.max_sell_price === "number" ? p.max_sell_price : null,
-        stockQuantity: typeof p.stock_quantity === "number" ? p.stock_quantity : null,
-        weightGrams: typeof p.weight_grams === "number" ? p.weight_grams : null,
-        status: String(p.status ?? "available"),
-        hasVariants: Boolean(p.has_variants),
-        imageSrc: typeof p.image_src === "string" ? mediaUrl(p.image_src) : "",
-        media: mediaRows.map((m) => {
-          const mr = m as Record<string, unknown>;
-          return {
-            kind: (mr.kind as "image" | "video" | "youtube") ?? "image",
-            url: typeof mr.url === "string" ? mediaUrl(mr.url) : "",
-            youtubeId: String(mr.youtube_id ?? ""),
-            thumbnail: typeof mr.thumbnail === "string" ? mediaUrl(mr.thumbnail) : "",
-            alt: String(mr.alt ?? ""),
-          };
-        }),
-        variants: variantRows.map((v) => {
-          const vr = v as Record<string, unknown>;
-          return {
-            id: String(vr.id ?? ""),
-            options: (vr.options as Record<string, string>) ?? {},
-            label: String(vr.label ?? ""),
-            sku: String(vr.sku ?? ""),
-            dropshipPrice: Number(vr.dropship_price ?? 0),
-            suggestedRetailPrice: Number(vr.suggested_retail_price ?? 0),
-            stockQuantity: typeof vr.stock_quantity === "number" ? vr.stock_quantity : null,
-            weightGrams: typeof vr.weight_grams === "number" ? vr.weight_grams : null,
-            isActive: Boolean(vr.is_active ?? true),
-          };
-        }),
-      };
-    }),
+    items: rows.map((row) => mapCatalogProduct(row as Record<string, unknown>)),
     total: Number(raw.total ?? rows.length),
     page: Number(raw.page ?? 1),
     pageSize: Number(raw.page_size ?? 24),
     pages: Number(raw.pages ?? 1),
+  };
+}
+
+export async function getDropshipperCatalogProduct(
+  productId: string,
+): Promise<DropshipperCatalogProductDetail> {
+  const raw = await bffJson<Record<string, unknown>>(
+    `catalog/${encodeURIComponent(productId.trim())}`,
+  );
+  const base = mapCatalogProduct(raw);
+  const specRows = Array.isArray(raw.specs) ? raw.specs : [];
+  const highlightRows = Array.isArray(raw.highlights) ? raw.highlights : [];
+  return {
+    ...base,
+    tagline: String(raw.tagline ?? ""),
+    description: String(raw.description ?? ""),
+    highlights: highlightRows.map((h) => String(h ?? "")).filter(Boolean),
+    specs: specRows.map((s) => {
+      const sr = s as Record<string, unknown>;
+      return {
+        label: String(sr.label ?? ""),
+        value: String(sr.value ?? ""),
+        group: String(sr.group ?? ""),
+      };
+    }),
+    warrantyCoveredBn: String(raw.warranty_covered_bn ?? ""),
+    warrantyCoveredEn: String(raw.warranty_covered_en ?? ""),
+    warrantyExcludedBn: String(raw.warranty_excluded_bn ?? ""),
+    warrantyExcludedEn: String(raw.warranty_excluded_en ?? ""),
+    warrantyClaimWindowDays: Number(raw.warranty_claim_window_days ?? 7),
+    warrantyHandler: String(raw.warranty_handler ?? "implesia"),
+    platformFeePercent: Number(raw.platform_fee_percent ?? 0),
+    packagingFeeFlat: Number(raw.packaging_fee_flat ?? 0),
   };
 }
 

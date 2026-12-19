@@ -447,9 +447,9 @@ function OfflineOrderContent() {
         </div>
       ) : null}
 
-      <form onSubmit={handleSubmit} className="grid gap-5 lg:grid-cols-3">
-        {/* Left 2 Columns */}
-        <div className="space-y-5 lg:col-span-2">
+      <form onSubmit={handleSubmit} className="grid gap-6 lg:grid-cols-12">
+        {/* Left Column: Products & Customer */}
+        <div className="space-y-5 lg:col-span-8">
           {/* Product Picker */}
           <section className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -914,7 +914,7 @@ function OfflineOrderContent() {
         </div>
 
         {/* Right Column: Live Profit Calculator */}
-        <div className="space-y-4">
+        <div className="space-y-4 lg:col-span-4">
           <section className="sticky top-20 space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs">
             <h2 className="text-sm font-bold text-slate-900">{tx("Live Profit Calculator")}</h2>
 
