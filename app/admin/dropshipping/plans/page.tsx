@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
 
 import {
   AdminPageHeader,
@@ -8,6 +9,12 @@ import {
   adminFieldClass,
 } from "@/app/admin/_components/admin-ui";
 import { useAdminPermissions } from "@/app/admin/_components/use-admin-permissions";
+import {
+  buildPlansUrl,
+  parsePlansTabParam,
+  plansHeadingForTab,
+  type PlansTab,
+} from "@/lib/admin/dropshipping-query";
 import { formatDhakaDateTime } from "@/lib/admin/order-timestamps";
 import {
   approveAdminPlanPayment,
@@ -49,10 +56,19 @@ const FEATURE_FLAGS: Array<{
   { key: "hide_powered_by", label: 'Hide "Powered by Implesia"' },
 ];
 
-export default function AdminDropshippingPlansPage() {
+function AdminDropshippingPlansInner() {
   const { tx } = useI18n();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { canRead, canWrite } = useAdminPermissions("dropshipping");
-  const [tab, setTab] = useState<"plans" | "payments">("plans");
+
+  const tab = parsePlansTabParam(searchParams.get("tab"));
+  const heading = plansHeadingForTab(tab);
+
+  function switchTab(nextTab: PlansTab) {
+    router.replace(buildPlansUrl(nextTab), { scroll: false });
+  }
+
   const [plans, setPlans] = useState<AdminDropshipperPlan[]>([]);
   const [payments, setPayments] = useState<AdminPlanPaymentRequest[]>([]);
   const [dsSettings, setDsSettings] = useState<DropshippingSettings | null>(null);
@@ -204,10 +220,10 @@ export default function AdminDropshippingPlansPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4 pb-10">
       <AdminPageHeader
-        title={tx("Plans & Subscriptions")}
-        description={tx("Edit Starter, Growth, and Business pricing & quotas live, and verify manual bKash / Bangla QR upgrade payments.")}
+        title={tx(heading.title)}
+        description={tx(heading.description)}
       />
 
       {toast ? (
@@ -222,28 +238,30 @@ export default function AdminDropshippingPlansPage() {
       ) : null}
 
       {/* Main Tabs */}
-      <div className="inline-flex rounded-xl border border-neutral-200 bg-white p-1 shadow-xs">
+      <div className="grid w-full grid-cols-2 rounded-xl border border-neutral-200 bg-white p-1 shadow-xs sm:inline-flex sm:w-auto">
         <button
           type="button"
-          onClick={() => setTab("plans")}
+          onClick={() => switchTab("plans")}
           className={cn(
-            "rounded-lg px-4 py-1.5 text-xs font-bold transition",
-            tab === "plans" ? "bg-neutral-900 text-white" : "text-neutral-600 hover:text-neutral-900",
+            "rounded-lg px-3 py-1.5 text-center text-xs font-bold transition sm:px-4",
+            tab === "plans"
+              ? "bg-neutral-900 text-white"
+              : "text-neutral-600 hover:text-neutral-900",
           )}
         >
           {tx("Plans Editor (")}{plans.length})
         </button>
         <button
           type="button"
-          onClick={() => setTab("payments")}
+          onClick={() => switchTab("payments")}
           className={cn(
-            "rounded-lg px-4 py-1.5 text-xs font-bold transition",
+            "rounded-lg px-3 py-1.5 text-center text-xs font-bold transition sm:px-4",
             tab === "payments"
               ? "bg-neutral-900 text-white"
               : "text-neutral-600 hover:text-neutral-900",
           )}
         >
-          {tx("Manual Plan Payments Queue (")}{payments.length})
+          {tx("Plan Payments Queue (")}{payments.length})
         </button>
       </div>
 
@@ -591,8 +609,86 @@ export default function AdminDropshippingPlansPage() {
           </div>
 
           <div className="overflow-hidden rounded-xl border border-neutral-200 bg-white shadow-xs">
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+            {/* Mobile Cards (<md) */}
+            <div className="divide-y divide-neutral-100 md:hidden">
+              {payments.length === 0 ? (
+                <div className="px-4 py-10 text-center text-xs text-neutral-500">
+                  {tx("No manual plan payment requests found.")}
+                </div>
+              ) : (
+                payments.map((p) => (
+                  <div key={p.id} className="space-y-2 p-3.5 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div>
+                        <p className="font-bold text-neutral-900">
+                          {p.plan_name}{" "}
+                          <span className="font-normal capitalize text-neutral-500">
+                            ({p.billing_cycle})
+                          </span>
+                        </p>
+                        <p className="text-[11px] text-neutral-500">
+                          {formatDhakaDateTime(p.created_at)}
+                        </p>
+                      </div>
+                      <div className="text-right">
+                        <p className="font-bold tabular-nums text-neutral-900">
+                          {formatTaka(p.amount)}
+                        </p>
+                        <span
+                          className={cn(
+                            "mt-0.5 inline-flex rounded-full px-2 py-0.5 text-[10px] font-bold uppercase",
+                            p.status === "approved"
+                              ? "bg-emerald-50 text-emerald-700"
+                              : p.status === "rejected"
+                                ? "bg-rose-50 text-rose-700"
+                                : "bg-amber-50 text-amber-800",
+                          )}
+                        >
+                          {p.status}
+                        </span>
+                      </div>
+                    </div>
+
+                    <div className="rounded-lg border border-neutral-100 bg-neutral-50/70 p-2 font-mono text-[11px] text-neutral-700">
+                      <p className="font-bold uppercase">{p.payment_method}</p>
+                      <p className="break-all">
+                        {p.sender_number} {tx("· TrxID:")} {p.transaction_id}
+                      </p>
+                      {p.has_duplicate_trx_id ? (
+                        <span className="mt-1 inline-flex rounded-full border border-rose-200 bg-rose-50 px-2 py-0.5 font-sans text-[10px] font-bold text-rose-700">
+                          {tx("Duplicate TrxID")}
+                        </span>
+                      ) : null}
+                    </div>
+
+                    {canWrite && p.status === "pending" ? (
+                      <div className="flex justify-end gap-1.5 pt-0.5">
+                        <button
+                          type="button"
+                          disabled={busyPaymentId === p.id}
+                          onClick={() => void handleApprovePayment(p)}
+                          className={adminButtonClass.primary}
+                        >
+                          {tx("Approve")}
+                        </button>
+                        <button
+                          type="button"
+                          disabled={busyPaymentId === p.id}
+                          onClick={() => setRejectModal({ payment: p, reason: "" })}
+                          className="inline-flex h-9 items-center justify-center rounded-lg bg-rose-600 px-3 text-xs font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+                        >
+                          {tx("Reject")}
+                        </button>
+                      </div>
+                    ) : null}
+                  </div>
+                ))
+              )}
+            </div>
+
+            {/* Desktop Table (md+) */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[48rem] text-left text-sm">
                 <thead>
                   <tr className="border-b border-neutral-200 bg-neutral-50/80 text-xs font-semibold text-neutral-600">
                     <th className="px-4 py-2.5">{tx("Submitted")}</th>
@@ -724,5 +820,19 @@ export default function AdminDropshippingPlansPage() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+export default function AdminDropshippingPlansPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">
+          Loading...
+        </div>
+      }
+    >
+      <AdminDropshippingPlansInner />
+    </Suspense>
   );
 }

@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useState, useSyncExternalStore, useRef } from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useState, useSyncExternalStore, useRef } from "react";
 
 import { Sheet, SheetContent } from "@/components/ui/sheet";
 import {
@@ -266,6 +266,8 @@ function renderNavBadge(badge: AdminNavItem["badge"], collapsed: boolean) {
 function NavLink({
   item,
   pathname,
+  searchString,
+  siblings,
   collapsed,
   onNavigate,
   nested = false,
@@ -273,13 +275,15 @@ function NavLink({
 }: {
   item: AdminNavItem;
   pathname: string;
+  searchString?: string;
+  siblings?: AdminNavItem[];
   collapsed: boolean;
   onNavigate?: () => void;
   nested?: boolean;
   forceActive?: boolean;
 }) {
   const { t } = useI18n();
-  const active = forceActive ?? isAdminNavActive(pathname, item);
+  const active = forceActive ?? isAdminNavActive(pathname, item, searchString, siblings);
   const label = t(`nav.${item.label}`);
 
   return (
@@ -331,6 +335,8 @@ function navItemKey(item: AdminNavItem) {
 function NavBranch({
   item,
   pathname,
+  searchString,
+  siblings,
   collapsed,
   onNavigate,
   openMap,
@@ -339,6 +345,8 @@ function NavBranch({
 }: {
   item: AdminNavItem;
   pathname: string;
+  searchString?: string;
+  siblings?: AdminNavItem[];
   collapsed: boolean;
   onNavigate?: () => void;
   openMap: Record<string, boolean>;
@@ -348,7 +356,7 @@ function NavBranch({
   const { t } = useI18n();
   const label = t(`nav.${item.label}`);
   const children = item.children ?? [];
-  const branchActive = isAdminBranchActive(pathname, item);
+  const branchActive = isAdminBranchActive(pathname, item, searchString);
   const key = navItemKey(item);
   const open = Boolean(openMap[key]);
 
@@ -357,10 +365,12 @@ function NavBranch({
       <NavLink
         item={item}
         pathname={pathname}
+        searchString={searchString}
+        siblings={siblings}
         collapsed={collapsed}
         onNavigate={onNavigate}
         nested={nested}
-        forceActive={branchActive}
+        forceActive={children.length === 0 ? undefined : branchActive}
       />
     );
   }
@@ -403,7 +413,7 @@ function NavBranch({
             className={cn(
               "flex min-w-0 flex-1 items-center gap-2.5 rounded-xl px-3 font-medium transition-colors",
               nested ? "py-1.5 text-[13px]" : "py-2 text-sm",
-              isAdminNavActive(pathname, item)
+              isAdminNavActive(pathname, item, searchString, siblings)
                 ? "text-primary"
                 : branchActive
                   ? "text-neutral-950"
@@ -435,6 +445,8 @@ function NavBranch({
               key={navItemKey(child)}
               item={child}
               pathname={pathname}
+              searchString={searchString}
+              siblings={children}
               collapsed={false}
               onNavigate={onNavigate}
               openMap={openMap}
@@ -450,21 +462,22 @@ function NavBranch({
 
 function collectOpenBranches(
   pathname: string,
+  searchString: string,
   items: AdminNavItem[],
   acc: Record<string, boolean>,
 ) {
   for (const item of items) {
-    if (item.children?.length && isAdminBranchActive(pathname, item)) {
+    if (item.children?.length && isAdminBranchActive(pathname, item, searchString)) {
       acc[navItemKey(item)] = true;
-      collectOpenBranches(pathname, item.children, acc);
+      collectOpenBranches(pathname, searchString, item.children, acc);
     }
   }
 }
 
-function openMapForPath(pathname: string) {
+function openMapForPath(pathname: string, searchString = "") {
   const next: Record<string, boolean> = {};
   for (const group of ADMIN_NAV) {
-    collectOpenBranches(pathname, group.items, next);
+    collectOpenBranches(pathname, searchString, group.items, next);
   }
   return next;
 }
@@ -498,27 +511,55 @@ function canSeeNavItem(
   return true;
 }
 
-function SidebarNav({
-  pathname,
-  role,
-  permissions,
-  onNavigate,
-  collapsed = false,
-}: {
+function SidebarNav(props: {
   pathname: string;
   role: AdminSession["role"];
   permissions: ModulePermissionsMap | null | undefined;
   onNavigate?: () => void;
   collapsed?: boolean;
 }) {
-  const { t, tx } = useI18n();
-  const [openMap, setOpenMap] = useState<Record<string, boolean>>(() =>
-    openMapForPath(pathname),
+  return (
+    <Suspense fallback={<SidebarNavInner {...props} searchString="" />}>
+      <SidebarNavWithSearch {...props} />
+    </Suspense>
   );
-  const [openForPath, setOpenForPath] = useState(pathname);
-  if (pathname !== openForPath) {
-    setOpenForPath(pathname);
-    setOpenMap((prev) => ({ ...prev, ...openMapForPath(pathname) }));
+}
+
+function SidebarNavWithSearch(props: {
+  pathname: string;
+  role: AdminSession["role"];
+  permissions: ModulePermissionsMap | null | undefined;
+  onNavigate?: () => void;
+  collapsed?: boolean;
+}) {
+  const searchParams = useSearchParams();
+  return <SidebarNavInner {...props} searchString={searchParams.toString()} />;
+}
+
+function SidebarNavInner({
+  pathname,
+  searchString,
+  role,
+  permissions,
+  onNavigate,
+  collapsed = false,
+}: {
+  pathname: string;
+  searchString: string;
+  role: AdminSession["role"];
+  permissions: ModulePermissionsMap | null | undefined;
+  onNavigate?: () => void;
+  collapsed?: boolean;
+}) {
+  const { t, tx } = useI18n();
+  const navLocationKey = `${pathname}?${searchString}`;
+  const [openMap, setOpenMap] = useState<Record<string, boolean>>(() =>
+    openMapForPath(pathname, searchString),
+  );
+  const [openForPath, setOpenForPath] = useState(navLocationKey);
+  if (navLocationKey !== openForPath) {
+    setOpenForPath(navLocationKey);
+    setOpenMap((prev) => ({ ...prev, ...openMapForPath(pathname, searchString) }));
   }
 
   const visibleGroups = ADMIN_NAV.filter((group) =>
@@ -588,6 +629,8 @@ function SidebarNav({
                     key={navItemKey(item)}
                     item={item}
                     pathname={pathname}
+                    searchString={searchString}
+                    siblings={group.items}
                     collapsed={collapsed}
                     onNavigate={onNavigate}
                     openMap={openMap}
