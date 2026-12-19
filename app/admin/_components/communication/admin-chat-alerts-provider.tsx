@@ -33,6 +33,7 @@ import {
   getBrowserNotificationPermission,
   installChatAudioUnlock,
   isChatSoundEnabled,
+  isIncomingSupportSenderRole,
   playChatChime,
   requestBrowserNotificationPermission,
   setChatSoundEnabled,
@@ -40,6 +41,7 @@ import {
   showChatBrowserNotification,
   type BrowserNotificationPermission,
 } from "@/lib/realtime/chat-sound";
+import { MartApiError } from "@/lib/mart-api/products";
 import { useRealtimeEvent } from "@/lib/realtime/use-realtime";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/lib/i18n/provider";
@@ -83,10 +85,17 @@ export function useAdminChatAlerts(): AdminChatAlertsContextValue {
   return ctx;
 }
 
-export function AdminChatAlertsProvider({ children }: { children: ReactNode }) {
+export function AdminChatAlertsProvider({
+  enabled = true,
+  children,
+}: {
+  enabled?: boolean;
+  children: ReactNode;
+}) {
   const { tx } = useI18n();
   const pathname = usePathname() || "";
   const { canRead } = useAdminPermissions("communication");
+  const active = enabled && canRead;
 
   const [unreadCount, setUnreadCount] = useState(0);
   const [recentUnread, setRecentUnread] = useState<ConversationItem[]>([]);
@@ -99,10 +108,17 @@ export function AdminChatAlertsProvider({ children }: { children: ReactNode }) {
   const [toasts, setToasts] = useState<ChatToastItem[]>([]);
 
   const activeConversationIdRef = useRef<string | null>(null);
+  const authStoppedRef = useRef(false);
   const pathnameRef = useRef(pathname);
   useEffect(() => {
     pathnameRef.current = pathname;
   }, [pathname]);
+
+  useEffect(() => {
+    if (active) {
+      authStoppedRef.current = false;
+    }
+  }, [active]);
 
   const setActiveConversationId = useCallback((id: string | null) => {
     activeConversationIdRef.current = id;
@@ -121,22 +137,28 @@ export function AdminChatAlertsProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refresh = useCallback(() => {
-    if (!canRead) return;
+    if (!active || authStoppedRef.current) return;
     void getAdminCommunicationSummary()
       .then((summary) => {
-        setUnreadCount(summary.unreadConversationsCount);
+        if (!authStoppedRef.current) setUnreadCount(summary.unreadConversationsCount);
       })
-      .catch(() => undefined);
+      .catch((err: unknown) => {
+        if (err instanceof MartApiError && err.code === "unauthorized") {
+          authStoppedRef.current = true;
+        }
+      });
 
     void listAdminConversations({ page: 1, pageSize: 15 })
       .then((res) => {
-        setRecentUnread(res.items.filter((c) => c.unreadCount > 0).slice(0, 6));
+        if (!authStoppedRef.current) {
+          setRecentUnread(res.items.filter((c) => c.unreadCount > 0).slice(0, 6));
+        }
       })
       .catch(() => undefined);
-  }, [canRead]);
+  }, [active]);
 
   useEffect(() => {
-    if (!canRead) return;
+    if (!active) return;
     let alive = true;
     void Promise.resolve().then(() => {
       if (alive) refresh();
@@ -147,16 +169,16 @@ export function AdminChatAlertsProvider({ children }: { children: ReactNode }) {
       alive = false;
       window.removeEventListener(ADMIN_COMMUNICATION_CHANGED, onChanged);
     };
-  }, [canRead, refresh]);
+  }, [active, refresh]);
 
   // Coordinate browser tab title for unread messages
   useEffect(() => {
-    if (!canRead || typeof document === "undefined") return;
+    if (!active || typeof document === "undefined") return;
     document.title = formatChatTabTitle(document.title, unreadCount);
     return () => {
       document.title = formatChatTabTitle(document.title, 0);
     };
-  }, [canRead, unreadCount, pathname]);
+  }, [active, unreadCount, pathname]);
 
   const dismissToast = useCallback((id: string) => {
     setToasts((prev) => prev.filter((t) => t.id !== id));
@@ -172,9 +194,9 @@ export function AdminChatAlertsProvider({ children }: { children: ReactNode }) {
       // Refresh badge + recent unread list
       refresh();
 
-      // Only alert for non-internal incoming messages from customers/sellers (not staff)
+      // Only alert for non-internal incoming messages from customers/sellers/dropshippers (not staff)
       if (incoming.isInternalNote) return;
-      if (incoming.senderRole !== "customer" && incoming.senderRole !== "seller") {
+      if (!isIncomingSupportSenderRole(incoming.senderRole)) {
         return;
       }
 
@@ -206,7 +228,11 @@ export function AdminChatAlertsProvider({ children }: { children: ReactNode }) {
 
       const senderName =
         incoming.senderName?.trim() ||
-        (incoming.senderRole === "seller" ? "Seller" : "Customer");
+        (incoming.senderRole === "seller"
+          ? "Seller"
+          : incoming.senderRole === "dropshipper"
+            ? "Dropshipper"
+            : "Customer");
       const excerpt =
         incoming.body.trim().slice(0, 120) ||
         (incoming.attachmentUrl ? "Sent an image attachment" : "New message");
@@ -233,7 +259,7 @@ export function AdminChatAlertsProvider({ children }: { children: ReactNode }) {
         setToasts((prev) => prev.filter((t) => t.id !== toast.id));
       }, 6000);
     },
-    canRead,
+    active,
   );
 
   const toggleSound = useCallback(() => {
@@ -445,6 +471,7 @@ export function AdminChatBell() {
             ) : (
               recentUnread.map((conv) => {
                 const name =
+                  conv.dropshipper?.fullName ||
                   conv.customer?.fullName ||
                   conv.seller?.fullName ||
                   conv.subject ||

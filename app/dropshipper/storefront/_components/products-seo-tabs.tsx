@@ -238,7 +238,7 @@ export function StoreProductsTab({
                           ? tx("Paused Upstream")
                           : item.stockQuantity == null
                             ? tx("In Stock")
-                            : `${item.stockQuantity} left`}
+                            : `${item.stockQuantity} ${tx("left")}`}
                       </span>
                     </td>
                     <td className="px-3 py-2.5 text-center">

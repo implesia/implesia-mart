@@ -29,6 +29,7 @@ import { useI18n } from "@/lib/i18n/provider";
 
 type UnifiedRow = {
   id: string;
+  catalogProductId?: string;
   source: "implesia" | "external";
   title: string;
   slug: string;
@@ -124,6 +125,7 @@ export default function DropshipperProductsPage() {
   const rows = useMemo<UnifiedRow[]>(() => {
     const imp: UnifiedRow[] = storeProducts.map((p) => ({
       id: p.id,
+      catalogProductId: p.productId,
       source: "implesia",
       title: p.customTitle || p.title,
       slug: p.productSlug,
@@ -398,9 +400,9 @@ export default function DropshipperProductsPage() {
         <div className="flex flex-wrap gap-1.5">
           {(
             [
-              ["all", `All (${storeProducts.length + externalProducts.length})`],
-              ["implesia", `Implesia (${storeProducts.length})`],
-              ["external", `External (${externalProducts.length})`],
+              ["all", `${tx("All")} (${storeProducts.length + externalProducts.length})`],
+              ["implesia", `${tx("Implesia")} (${storeProducts.length})`],
+              ["external", `${tx("External")} (${externalProducts.length})`],
             ] as const
           ).map(([val, label]) => (
             <button
@@ -446,7 +448,9 @@ export default function DropshipperProductsPage() {
                 <th className="px-3 py-2.5">{tx("Product")}</th>
                 <th className="px-3 py-2.5">{tx("Source")}</th>
                 <th className="px-3 py-2.5">{tx("Status")}</th>
+                <th className="px-3 py-2.5 text-right">{tx("Wholesale Price")}</th>
                 <th className="px-3 py-2.5 text-right">{tx("Selling Price")}</th>
+                <th className="px-3 py-2.5 text-right">{locale === "bn" ? "নিট লাভ" : "Net Profit"}</th>
                 <th className="px-3 py-2.5 text-right">{tx("Stock")}</th>
                 <th className="px-4 py-2.5 text-right">{tx("Actions")}</th>
               </tr>
@@ -454,13 +458,13 @@ export default function DropshipperProductsPage() {
             <tbody className="divide-y divide-slate-100">
               {loading ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-10 text-center text-xs text-slate-400">
+                  <td colSpan={10} className="px-4 py-10 text-center text-xs text-slate-400">
                     {tx("Loading store products...")}
                   </td>
                 </tr>
               ) : rows.length === 0 ? (
                 <tr>
-                  <td colSpan={8} className="px-4 py-10 text-center text-xs text-slate-500">
+                  <td colSpan={10} className="px-4 py-10 text-center text-xs text-slate-500">
                     {tx("No products in your store yet. Import from")}{" "}
                     <Link
                       href="/dropshipper/catalog"
@@ -576,6 +580,9 @@ export default function DropshipperProductsPage() {
                               : tx("Ready (Store Draft)")}
                         </span>
                       </td>
+                      <td className="px-3 py-2.5 text-right text-xs font-semibold tabular-nums text-slate-600">
+                        {row.costOrWholesale !== null ? formatTaka(row.costOrWholesale) : "—"}
+                      </td>
                       <td className="px-3 py-2.5 text-right">
                         {isEditingThis ? (
                           <div className="flex flex-col items-end gap-1">
@@ -641,12 +648,22 @@ export default function DropshipperProductsPage() {
                                 className="text-[13px] text-slate-400 group-hover:text-[#0b5e56]"
                               />
                             </button>
-                            {row.costOrWholesale !== null ? (
-                              <p className="text-[10px] text-slate-400">
-                                {tx("Cost:")} {formatTaka(row.costOrWholesale)}
-                              </p>
-                            ) : null}
                           </div>
+                        )}
+                      </td>
+                      <td className="px-3 py-2.5 text-right text-xs font-bold tabular-nums">
+                        {row.costOrWholesale !== null ? (
+                          <span
+                            className={
+                              row.sellingPrice - row.costOrWholesale < 0
+                                ? "text-rose-600"
+                                : "text-emerald-700"
+                            }
+                          >
+                            {formatTaka(row.sellingPrice - row.costOrWholesale)}
+                          </span>
+                        ) : (
+                          <span className="text-slate-400">—</span>
                         )}
                       </td>
                       <td className="px-3 py-2.5 text-right text-xs font-semibold tabular-nums text-slate-700">
@@ -654,6 +671,28 @@ export default function DropshipperProductsPage() {
                       </td>
                       <td className="px-4 py-2.5 text-right">
                         <div className="flex flex-wrap justify-end gap-1.5">
+                          {row.source === "implesia" && row.catalogProductId ? (
+                            <Link
+                              href={`/dropshipper/catalog/${encodeURIComponent(row.catalogProductId)}`}
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                              <MaterialIcon name="visibility" className="text-[13px]" />
+                              {locale === "bn" ? "বিস্তারিত" : "Details"}
+                            </Link>
+                          ) : storeSlug ? (
+                            <Link
+                              href={
+                                storePublished && row.isActive
+                                  ? productPublicPath(row.slug)
+                                  : `/preview/store/${encodeURIComponent(storeSlug)}/products/${encodeURIComponent(row.slug)}`
+                              }
+                              target="_blank"
+                              className="inline-flex items-center gap-1 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                            >
+                              <MaterialIcon name="visibility" className="text-[13px]" />
+                              {locale === "bn" ? "বিস্তারিত" : "Details"}
+                            </Link>
+                          ) : null}
                           <button
                             type="button"
                             disabled={busyId === row.id}

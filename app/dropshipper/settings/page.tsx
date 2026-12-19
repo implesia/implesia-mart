@@ -130,7 +130,8 @@ export default function DropshipperSettingsPage() {
         </div>
       ) : null}
 
-      <form onSubmit={handleSave} className="space-y-5">
+      <form onSubmit={handleSave} className="grid gap-6 lg:grid-cols-12">
+        <div className="space-y-5 lg:col-span-8">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-4">
           <h2 className="text-sm font-bold text-slate-900">{tx("White-Label Branding")}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -291,7 +292,10 @@ export default function DropshipperSettingsPage() {
             ) : null}
           </div>
         </section>
+        </div>
 
+        <div className="space-y-4 lg:col-span-4">
+        <div className="sticky top-20 space-y-4">
         <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs space-y-3">
           <h2 className="text-sm font-bold text-slate-900">{tx("Order Fulfillment Workflow")}</h2>
 
@@ -337,14 +341,14 @@ export default function DropshipperSettingsPage() {
           </label>
         </section>
 
-        <div className="flex justify-end">
-          <button
-            type="submit"
-            disabled={saving || uploading}
-            className="rounded-xl bg-[#0b5e56] px-6 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-[#094c45] disabled:opacity-50"
-          >
-            {saving ? tx("Saving...") : tx("Save Settings")}
-          </button>
+        <button
+          type="submit"
+          disabled={saving || uploading}
+          className="w-full rounded-xl bg-[#0b5e56] px-6 py-2.5 text-sm font-bold text-white shadow-xs hover:bg-[#094c45] disabled:opacity-50"
+        >
+          {saving ? tx("Saving...") : tx("Save Settings")}
+        </button>
+        </div>
         </div>
       </form>
     </div>

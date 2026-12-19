@@ -123,7 +123,7 @@ export default function DropshipperNotificationsPage() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6">
+    <div className="w-full space-y-6">
       <div>
         <h1 className="text-xl font-bold tracking-tight text-neutral-900">
           {tx("নোটিফিকেশন পছন্দ")}
@@ -162,7 +162,7 @@ export default function DropshipperNotificationsPage() {
           {tx("কোনো নোটিফিকেশন ক্যাটাগরি পাওয়া যায়নি।")}
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="grid gap-3 xl:grid-cols-2">
           {items.map((item) => {
             const meta = CATEGORY_COPY[item.category];
             const planLocked =

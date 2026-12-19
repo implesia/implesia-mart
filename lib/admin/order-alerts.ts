@@ -581,3 +581,33 @@ export function relativeTimeDhaka(iso: string, now: Date) {
   if (thenParts.year !== nowParts.year) return `${day} ${month} ${thenParts.year}`;
   return `${day} ${month}`;
 }
+
+export type DropshipAlertNotice = {
+  id: string;
+  eventType: string;
+  title: string;
+  body: string;
+  url: string;
+  entityId: string | null;
+  createdAt: string;
+};
+
+/** Parse a `dropshipping.alert` WebSocket event payload sent on `rt:staff:dropshipping`. */
+export function parseRealtimeDropshipAlertPayload(value: unknown): DropshipAlertNotice | null {
+  if (!isRecord(value)) return null;
+  const eventType = readString(value.event_type);
+  const title = readString(value.title);
+  if (!eventType || !title) return null;
+  const body = readString(value.body);
+  const rawUrl = readString(value.url);
+  const url = rawUrl.startsWith("/") ? rawUrl : "/admin/dropshipping";
+  const entityId = readString(value.entity_id) || null;
+  const rawCreatedAt = readString(value.created_at);
+  const createdAt =
+    rawCreatedAt && !Number.isNaN(Date.parse(rawCreatedAt))
+      ? rawCreatedAt
+      : new Date().toISOString();
+  const id = `ds:${eventType}:${entityId ?? createdAt}`;
+  return { id, eventType, title, body, url, entityId, createdAt };
+}
+

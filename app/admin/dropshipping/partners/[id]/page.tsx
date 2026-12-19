@@ -360,6 +360,7 @@ function PartnerDetailInner() {
             {partner.storeSlug && partner.storePublished ? (
               <Link
                 href={`/s/${partner.storeSlug}`}
+                prefetch={false}
                 target="_blank"
                 className={adminButtonClass.primary}
               >

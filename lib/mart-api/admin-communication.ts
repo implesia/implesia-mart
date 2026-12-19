@@ -46,7 +46,9 @@ async function readError(response: Response, fallback: string): Promise<string> 
 export async function getAdminCommunicationSummary(): Promise<AdminCommunicationSummary> {
   const response = await authorizedFetch("/api/v1/admin/communication/summary");
   if (!response.ok) {
-    throw new MartApiError(await readError(response, "Could not load communication summary."));
+    throw new MartApiError(await readError(response, "Could not load communication summary."), {
+      code: response.status === 401 ? "unauthorized" : response.status === 403 ? "forbidden" : null,
+    });
   }
   const raw = (await response.json()) as {
     open_count: number;
