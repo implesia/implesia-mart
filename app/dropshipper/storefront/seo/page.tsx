@@ -96,7 +96,7 @@ export default function StorefrontSeoTrackingPage() {
   }
 
   return (
-    <form onSubmit={handleSave} className="mx-auto max-w-4xl space-y-5">
+    <form onSubmit={handleSave} className="w-full space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900">{tx("SEO & Ad Tracking")}</h1>

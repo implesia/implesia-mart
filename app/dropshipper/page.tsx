@@ -343,8 +343,8 @@ export default function DropshipperOverviewPage() {
             </div>
             <span className="font-bold text-[#0b5e56] tabular-nums">
               {wallet?.tier === "new"
-                ? `${wallet.deliveredCount} / ${wallet.trustedDeliveryThreshold} deliveries`
-                : `${wallet?.deliveredCount ?? 0} delivered · Unlimited active orders`}
+                ? `${wallet.deliveredCount} / ${wallet.trustedDeliveryThreshold} ${tx("deliveries")}`
+                : `${wallet?.deliveredCount ?? 0} ${tx("delivered")} · ${tx("Unlimited active orders")}`}
             </span>
           </div>
           <div className="mt-3 h-2.5 w-full overflow-hidden rounded-full bg-white/80 ring-1 ring-[#2bc0b5]/30">
