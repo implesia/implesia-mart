@@ -398,9 +398,9 @@ export default function DropshipperProductsPage() {
         <div className="flex flex-wrap gap-1.5">
           {(
             [
-              ["all", `All (${storeProducts.length + externalProducts.length})`],
-              ["implesia", `Implesia (${storeProducts.length})`],
-              ["external", `External (${externalProducts.length})`],
+              ["all", `${tx("All")} (${storeProducts.length + externalProducts.length})`],
+              ["implesia", `${tx("Implesia")} (${storeProducts.length})`],
+              ["external", `${tx("External")} (${externalProducts.length})`],
             ] as const
           ).map(([val, label]) => (
             <button

@@ -255,7 +255,7 @@ export default function DropshipperCatalogPage() {
                     {product.categoryName || tx("Catalog")}
                   </label>
                   <span className="absolute top-2.5 right-2.5 rounded-full bg-emerald-600/95 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-xs">
-                    {product.stockQuantity == null ? tx("In Stock") : `${product.stockQuantity} left`}
+                    {product.stockQuantity == null ? tx("In Stock") : `${product.stockQuantity} ${tx("left")}`}
                   </span>
                 </div>
 
@@ -333,7 +333,7 @@ export default function DropshipperCatalogPage() {
                     </button>
                   </div>
 
-                  {/* Secondary Row: Copy Copy, Download Image, Direct Order */}
+                  {/* Secondary Row: Copy, Download Image, Direct Order */}
                   <div className="mt-2 flex items-center gap-2">
                     <button
                       type="button"
@@ -345,7 +345,7 @@ export default function DropshipperCatalogPage() {
                         name={copiedId === product.id ? "check" : "content_copy"}
                         className="text-[14px]"
                       />
-                      {copiedId === product.id ? tx("Copied") : tx("Copy Copy")}
+                      {copiedId === product.id ? tx("Copied") : tx("Copy")}
                     </button>
                     {product.imageSrc ? (
                       <a
