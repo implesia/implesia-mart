@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { StoreLink as Link } from "@/lib/dropshipper-storefront/preview-context";
 import {
   CheckCircle2,
@@ -12,13 +12,19 @@ import {
   Truck,
 } from "lucide-react";
 
+import {
+  CHECKOUT_DELIVERY_ZONES,
+  defaultDistrictForZone,
+  deliveryZoneHint,
+  deliveryZoneLabel,
+} from "@/lib/checkout-zones";
 import { evaluateIncompleteCapture } from "@/lib/dropshipper-storefront/funnel";
 import { useI18n } from "@/lib/i18n/provider";
 import {
-  getAreaSuggestions,
-  getDistrictSuggestions,
-  getPublicDeliveryLocations,
-  type DeliveryLocationsCatalog,
+  getPublicDeliveryRates,
+  zoneEnabled,
+  type DeliveryRates,
+  type DeliveryZone,
 } from "@/lib/mart-api/delivery";
 import { readFirstTouchMarketingUtm } from "@/lib/mart-api/dropshipper-marketing";
 import { mediaUrl } from "@/lib/mart-api/media-url";
@@ -53,7 +59,7 @@ function makeIdempotencyKey() {
 
 const ZONE_LABELS: Record<string, string> = {
   inside: "Inside Dhaka",
-  suburban: "Dhaka Suburbs",
+  suburban: "Dhaka Suburban",
   outside: "Outside Dhaka",
 };
 
@@ -62,22 +68,17 @@ export function StoreCheckoutView({
 }: {
   turnstileSiteKey?: string;
 }) {
-  const { tx } = useI18n();
+  const { tx, locale } = useI18n();
   const { store, items, itemCount, subtotal, hydrated, clearCart } = useStoreCart();
   const ordersOnHold = Boolean(store.orders_on_hold);
 
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
-  const [district, setDistrict] = useState("Dhaka");
-  const [area, setArea] = useState("");
+  const [deliveryZone, setDeliveryZone] = useState<DeliveryZone>("inside");
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
 
-  const [locations, setLocations] = useState<DeliveryLocationsCatalog>({
-    provider: "steadfast",
-    districts: [],
-    totalAreas: 0,
-  });
+  const [rates, setRates] = useState<DeliveryRates | null>(null);
   const [quote, setQuote] = useState<PublicStoreOrderQuoteResponse | null>(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteError, setQuoteError] = useState("");
@@ -108,15 +109,23 @@ export function StoreCheckoutView({
     turnstileResetRef.current = reset;
   }, []);
 
-  // Load delivery districts/areas once
+  // Load delivery rates once for displaying zone charges
   useEffect(() => {
     let active = true;
-    void getPublicDeliveryLocations().then((catalog) => {
-      if (active) setLocations(catalog);
-    });
+    void getPublicDeliveryRates()
+      .then((next) => {
+        if (!active) return;
+        setRates(next);
+        if (!zoneEnabled(next, deliveryZone)) {
+          const fallback = CHECKOUT_DELIVERY_ZONES.find((z) => zoneEnabled(next, z.id));
+          if (fallback) setDeliveryZone(fallback.id);
+        }
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // Fire InitiateCheckout once when hydrated cart has items
@@ -130,9 +139,9 @@ export function StoreCheckoutView({
     });
   }, [hydrated, items, itemCount, subtotal]);
 
-  // Live server quote whenever cart or district/area changes
+  // Live server quote whenever cart or deliveryZone changes
   useEffect(() => {
-    if (!hydrated || items.length === 0 || district.trim().length < 2) {
+    if (!hydrated || items.length === 0) {
       return;
     }
     let active = true;
@@ -146,8 +155,9 @@ export function StoreCheckoutView({
           variant_id: i.variantId,
           quantity: i.quantity,
         })),
-        district: district.trim(),
-        area: area.trim(),
+        district: "",
+        area: "",
+        delivery_zone: deliveryZone,
       })
         .then((res) => {
           if (!active) return;
@@ -170,15 +180,16 @@ export function StoreCheckoutView({
       active = false;
       clearTimeout(timer);
     };
-  }, [hydrated, items, district, area, store.slug, tx]);
+  }, [hydrated, items, deliveryZone, store.slug, tx]);
 
   // Silent Incomplete Checkout Auto-Capture (1.5s debounce on valid 11-digit BD phone)
   useEffect(() => {
     if (!hydrated || confirmed || items.length === 0) return;
+    const zoneDistrict = defaultDistrictForZone(deliveryZone);
     const evalResult = evaluateIncompleteCapture({
       phone,
       customerName,
-      district,
+      district: zoneDistrict,
       itemsCount: itemCount,
       lastCapturedKey: lastCaptureKeyRef.current,
     });
@@ -189,8 +200,8 @@ export function StoreCheckoutView({
       void capturePublicIncompleteCheckout(store.slug, {
         customer_name: customerName.trim(),
         phone: evalResult.normalizedPhone!,
-        district: district.trim(),
-        area: area.trim(),
+        district: zoneDistrict,
+        area: "",
         address: address.trim(),
         items: items.map((i) => ({
           source_type: i.sourceType ?? "implesia",
@@ -208,10 +219,9 @@ export function StoreCheckoutView({
     return () => clearTimeout(timer);
   }, [
     address,
-    area,
     confirmed,
     customerName,
-    district,
+    deliveryZone,
     hydrated,
     itemCount,
     items,
@@ -220,15 +230,6 @@ export function StoreCheckoutView({
     store.slug,
     subtotal,
   ]);
-
-  const districtOptions = useMemo(
-    () => getDistrictSuggestions(locations),
-    [locations],
-  );
-  const areaOptions = useMemo(
-    () => getAreaSuggestions(locations, district),
-    [locations, district],
-  );
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -245,8 +246,8 @@ export function StoreCheckoutView({
       setSubmitError(tx("Please enter a valid mobile number."));
       return;
     }
-    if (district.trim().length < 2 || address.trim().length < 4) {
-      setSubmitError(tx("Please provide your district and full delivery address."));
+    if (address.trim().length < 4) {
+      setSubmitError(tx("Please provide your full delivery address."));
       return;
     }
 
@@ -283,8 +284,9 @@ export function StoreCheckoutView({
           })),
           customer_name: customerName.trim(),
           phone: phone.trim(),
-          district: district.trim(),
-          area: area.trim(),
+          district: "",
+          area: "",
+          delivery_zone: deliveryZone,
           address: address.trim(),
           note: note.trim(),
           ...turnstileRequestFields(turnstileTokenRef.current),
@@ -416,6 +418,14 @@ export function StoreCheckoutView({
   const displaySubtotal = quote ? quote.subtotal : subtotal;
   const displayShipping = quote ? quote.shipping : null;
   const displayTotal = quote ? quote.total : subtotal;
+  const zonePrices: Record<DeliveryZone, number | null> = {
+    inside: rates?.insideDhaka ?? null,
+    suburban: rates?.dhakaSuburban ?? null,
+    outside: rates?.outsideDhaka ?? null,
+  };
+  const visibleZones = CHECKOUT_DELIVERY_ZONES.filter(
+    (z) => !rates || zoneEnabled(rates, z.id),
+  );
 
   return (
     <div className="mx-auto max-w-6xl px-4 py-8 sm:px-6">
@@ -456,6 +466,50 @@ export function StoreCheckoutView({
             </h2>
           </div>
 
+          <fieldset>
+            <legend className="mb-2 text-xs font-bold text-slate-700">
+              {locale === "en" ? "Delivery Area *" : "ডেলিভারি এলাকা *"}
+            </legend>
+            <div className="grid gap-2">
+              {visibleZones.map((zone) => {
+                const selected = deliveryZone === zone.id;
+                const price = zonePrices[zone.id];
+                return (
+                  <label
+                    key={zone.id}
+                    className={`flex cursor-pointer items-center gap-3 rounded-xl border px-3.5 py-2.5 transition-colors ${
+                      selected
+                        ? "border-slate-900 bg-slate-50"
+                        : "border-slate-200 bg-white hover:border-slate-300"
+                    }`}
+                  >
+                    <input
+                      type="radio"
+                      name="store-delivery-zone"
+                      value={zone.id}
+                      checked={selected}
+                      onChange={() => setDeliveryZone(zone.id)}
+                      className="size-4 accent-slate-900"
+                    />
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-sm font-semibold text-slate-900">
+                        {deliveryZoneLabel(zone.id, locale)}
+                      </span>
+                      <span className="block text-xs text-slate-500">
+                        {deliveryZoneHint(zone.id, locale)}
+                      </span>
+                    </span>
+                    {price != null ? (
+                      <span className="text-sm font-bold tabular-nums text-slate-900">
+                        ৳{price.toLocaleString("en-US")}
+                      </span>
+                    ) : null}
+                  </label>
+                );
+              })}
+            </div>
+          </fieldset>
+
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-xs font-bold text-slate-700">
@@ -486,50 +540,6 @@ export function StoreCheckoutView({
             </div>
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2">
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
-                {tx("District *")}
-              </label>
-              <input
-                type="text"
-                required
-                list="ds-district-list"
-                value={district}
-                onChange={(e) => {
-                  setDistrict(e.target.value);
-                  setArea("");
-                }}
-                placeholder={tx("Select or type district")}
-                className="h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
-              />
-              <datalist id="ds-district-list">
-                {districtOptions.map((d) => (
-                  <option key={d} value={d} />
-                ))}
-              </datalist>
-            </div>
-
-            <div>
-              <label className="mb-1 block text-xs font-bold text-slate-700">
-                {tx("Thana / Area")}
-              </label>
-              <input
-                type="text"
-                list="ds-area-list"
-                value={area}
-                onChange={(e) => setArea(e.target.value)}
-                placeholder={tx("Select or type thana/area")}
-                className="h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
-              />
-              <datalist id="ds-area-list">
-                {areaOptions.map((a) => (
-                  <option key={a} value={a} />
-                ))}
-              </datalist>
-            </div>
-          </div>
-
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-700">
               {tx("Full Address (House, Road, Landmark) *")}
@@ -546,7 +556,7 @@ export function StoreCheckoutView({
 
           <div>
             <label className="mb-1 block text-xs font-bold text-slate-700">
-              {tx("Delivery Note (Optional)")}
+              {tx("অর্ডার নোট (ঐচ্ছিক)")}
             </label>
             <input
               type="text"

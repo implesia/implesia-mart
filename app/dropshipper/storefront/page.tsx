@@ -1,5 +1,7 @@
 "use client";
 
+import { StorefrontSuiteBar } from "./_components/storefront-suite-bar";
+
 import { useEffect, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
@@ -264,6 +266,7 @@ export default function DropshipperStorefrontStudioPage() {
 
   return (
     <div className="space-y-5">
+      <StorefrontSuiteBar />
       {/* Sticky Top Action Bar — Status Badge ALWAYS reflects saved server state */}
       <div className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white/95 px-4 py-3 shadow-xs backdrop-blur">
         <div className="flex flex-wrap items-center gap-2.5">
