@@ -68,7 +68,9 @@ import { useConfirmDelete } from "../../_components/confirm-delete";
 import { ImpactDeleteModal, type ImpactDeleteTarget } from "../../_components/impact-delete-modal";
 import { useOrderAlerts } from "../../_components/order-alerts/order-alerts-provider";
 import { useIsSuperadmin } from "../../_components/use-superadmin";
+import { resolveOrderItemProductHref } from "@/lib/admin/order-item-link";
 import { OriginBadge, PaymentStatusBadge } from "./order-badges";
+import { OrderItemThumbnail, OrderItemTitleLink } from "./order-item-chip";
 
 const SORTS = [
   { id: "newest", label: "Newest" },
@@ -700,14 +702,42 @@ export function OrdersList() {
           <AdminEmpty title={tx("No orders match")} detail="Try another status or clear the filters." />
         ) : null}
 
-        {/* ALWAYS A RESPONSIVE TABLE ON BOTH DESKTOP & MOBILE (never cards) */}
+        {/* Responsive Mobile Cards (<md) + Full Desktop Table (md+) */}
         {directory && directory.items.length > 0 ? (
           <>
-            <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-3 py-1.5 text-[11px] font-medium text-slate-500 sm:hidden">
-              <span>{tx("Order # pinned left")}</span>
-              <span>{tx("Swipe table horizontally →")}</span>
+            <div className="divide-y divide-slate-100 md:hidden">
+              {directory.items.map((order, index) => (
+                <OrderMobileCard
+                  key={order.id}
+                  rowNumber={(page - 1) * 20 + index + 1}
+                  order={order}
+                  isUnread={unreadIds.includes(order.id)}
+                  selected={selected.includes(order.id)}
+                  copiedKey={copiedKey}
+                  canWriteOrders={canWriteOrders}
+                  approvingPricing={approvingId === order.id}
+                  onCopy={copyValue}
+                  onSelect={(on) =>
+                    setSelected((current) =>
+                      on ? [...current, order.id] : current.filter((id) => id !== order.id),
+                    )
+                  }
+                  onStatus={changeStatus}
+                  onCall={changeCall}
+                  onApprovePricing={handleQuickApprovePricing}
+                  onOpenNote={setNoteOrder}
+                  canDelete={canDelete}
+                  onDelete={() =>
+                    setDeleteTarget({
+                      entity: "order",
+                      id: order.id,
+                      label: order.number,
+                    })
+                  }
+                />
+              ))}
             </div>
-            <div className="w-full overflow-x-auto">
+            <div className="hidden w-full overflow-x-auto md:block">
               <table className="w-full min-w-[72rem] border-collapse text-left text-xs">
                 <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
                   <tr>
@@ -724,7 +754,7 @@ export function OrdersList() {
                       </div>
                     </th>
                     <th className="min-w-[195px] px-3 py-3 font-semibold">{tx("Customer & Risk")}</th>
-                    <th className="min-w-[205px] px-3 py-3 font-semibold">{tx("Items & Weight")}</th>
+                    <th className="min-w-[235px] px-3 py-3 font-semibold">{tx("Items & Weight")}</th>
                     <th className="min-w-[165px] px-3 py-3 font-semibold">{tx("Amount & Payment")}</th>
                     <th className="min-w-[160px] px-3 py-3 font-semibold">{tx("Courier & Tracking")}</th>
                     <th className="min-w-[185px] px-3 py-3 font-semibold">{tx("Status, Call & Reason")}</th>
@@ -1211,37 +1241,40 @@ function OrderRow({
       {/* 3. Items & Weight */}
       <td className="px-3 py-3 align-top">
         {firstItem ? (
-          <div className="max-w-[225px] space-y-1">
-            <p className="truncate text-xs font-medium text-slate-900" title={firstItem.title}>
-              {firstItem.title}
-              {extraItems > 0 ? (
-                <span className="ml-1 text-[11px] font-semibold text-indigo-600">
-                  +{extraItems}
+          <div className="flex max-w-[250px] items-start gap-2.5">
+            <OrderItemThumbnail
+              imageSrc={firstItem.imageSrc}
+              title={firstItem.title}
+              href={resolveOrderItemProductHref(firstItem)}
+              size="sm"
+            />
+            <div className="min-w-0 flex-1 space-y-1">
+              <p className="truncate text-xs">
+                <OrderItemTitleLink item={firstItem} extraCount={extraItems} />
+              </p>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-semibold tabular-nums text-slate-800">
+                  ×{totalQty}
                 </span>
-              ) : null}
-            </p>
-            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
-              <span className="rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 font-semibold tabular-nums text-slate-800">
-                ×{totalQty}
-              </span>
-              {firstItem.selection.slice(0, 2).map((sel, i) => (
-                <span key={i} className="inline-flex items-center gap-1">
-                  {sel.swatch ? (
-                    <span
-                      className="size-2.5 rounded-full border border-slate-300"
-                      style={{ backgroundColor: sel.swatch }}
-                    />
-                  ) : null}
-                  <span>{sel.label}</span>
-                </span>
-              ))}
-              {order.totalWeightGrams != null && order.totalWeightGrams > 0 ? (
-                <span className="tabular-nums">· {formatWeight(order.totalWeightGrams)}</span>
+                {firstItem.selection.slice(0, 2).map((sel, i) => (
+                  <span key={i} className="inline-flex items-center gap-1">
+                    {sel.swatch ? (
+                      <span
+                        className="size-2.5 rounded-full border border-slate-300"
+                        style={{ backgroundColor: sel.swatch }}
+                      />
+                    ) : null}
+                    <span>{sel.label}</span>
+                  </span>
+                ))}
+                {order.totalWeightGrams != null && order.totalWeightGrams > 0 ? (
+                  <span className="tabular-nums">· {formatWeight(order.totalWeightGrams)}</span>
+                ) : null}
+              </div>
+              {firstItem.sku ? (
+                <p className="truncate font-mono text-[10px] text-slate-400">{firstItem.sku}</p>
               ) : null}
             </div>
-            {firstItem.sku ? (
-              <p className="truncate font-mono text-[10px] text-slate-400">{firstItem.sku}</p>
-            ) : null}
           </div>
         ) : (
           <span className="text-slate-400">—</span>
@@ -1529,6 +1562,246 @@ function CallSelect({
         ))}
       </select>
       <ChevronDown className="pointer-events-none absolute right-1.5 top-1/2 h-3 w-3 -translate-y-1/2 opacity-60" />
+    </div>
+  );
+}
+
+function OrderMobileCard({
+  rowNumber,
+  order,
+  isUnread,
+  selected,
+  copiedKey,
+  canWriteOrders,
+  approvingPricing,
+  onCopy,
+  onSelect,
+  onStatus,
+  onCall,
+  onApprovePricing,
+  onOpenNote,
+  canDelete,
+  onDelete,
+}: {
+  rowNumber: number;
+  order: MartOrder;
+  isUnread: boolean;
+  selected: boolean;
+  copiedKey: string | null;
+  canWriteOrders: boolean;
+  approvingPricing: boolean;
+  onCopy: (key: string, value: string) => void;
+  onSelect: (on: boolean) => void;
+  onStatus: (order: MartOrder, status: OrderStatus) => void;
+  onCall: (order: MartOrder, status: CallStatus) => void;
+  onApprovePricing: (order: MartOrder) => void;
+  onOpenNote: (order: MartOrder) => void;
+  canDelete: boolean;
+  onDelete: () => void;
+}) {
+  const { tx } = useI18n();
+  const isNewStatus = order.status === "new" || order.status === "pending";
+  const partner = order.partnerSummary ?? null;
+  const wallet = order.walletSettlement ?? null;
+  const courierRisk = order.courierRiskSummary ?? null;
+  const needsPricingReview = Boolean(order.needsAdminReview || wallet?.pricingReviewRequired);
+  const firstItem = order.items[0];
+  const extraItems = Math.max(0, order.items.length - 1);
+  const totalQty = order.items.reduce((sum, item) => sum + item.quantity, 0);
+
+  return (
+    <div
+      className={cn(
+        "space-y-2.5 p-3.5 text-xs transition-colors",
+        isUnread
+          ? "border-l-[3px] border-l-emerald-500 bg-emerald-50/50"
+          : isNewStatus
+            ? "border-l-[3px] border-l-sky-400 bg-sky-50/35"
+            : "bg-white",
+      )}
+    >
+      {/* Top row: Checkbox, Order #, Date, Total */}
+      <div className="flex items-start justify-between gap-2">
+        <div className="flex min-w-0 items-start gap-2">
+          <input
+            type="checkbox"
+            checked={selected}
+            aria-label={`Select ${order.number}`}
+            onChange={(event) => onSelect(event.target.checked)}
+            className="mt-0.5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+          />
+          <div className="min-w-0">
+            <div className="flex items-center gap-1">
+              <span className="text-[10px] font-medium tabular-nums text-slate-400">
+                #{rowNumber}
+              </span>
+              <Link
+                href={`/admin/orders/${order.id}`}
+                className="font-mono text-xs font-bold text-slate-900 hover:text-indigo-600"
+              >
+                {order.number}
+              </Link>
+              <button
+                type="button"
+                onClick={() => void onCopy(`m-ord:${order.id}`, order.number)}
+                className="text-slate-400 hover:text-slate-700"
+                title={tx("Copy order number")}
+              >
+                {copiedKey === `m-ord:${order.id}` ? (
+                  <Check className="h-3 w-3 text-emerald-600" />
+                ) : (
+                  <Copy className="h-3 w-3" />
+                )}
+              </button>
+            </div>
+            <p className="text-[11px] tabular-nums text-slate-500">
+              {formatDhakaDateTime(order.orderedAt ?? order.createdAt)}
+            </p>
+          </div>
+        </div>
+        <div className="shrink-0 text-right">
+          <p className="text-sm font-bold tabular-nums text-slate-900">
+            {formatTaka(order.total)}
+          </p>
+          <div className="mt-0.5 flex items-center justify-end gap-1">
+            <PaymentBadge method={order.paymentMethod} />
+            <PaymentStatusBadge status={order.paymentStatus} />
+          </div>
+        </div>
+      </div>
+
+      {/* Product Thumbnail + Clickable Link */}
+      {firstItem ? (
+        <div className="flex items-start gap-2.5 rounded-lg border border-slate-100 bg-slate-50/70 p-2">
+          <OrderItemThumbnail
+            imageSrc={firstItem.imageSrc}
+            title={firstItem.title}
+            href={resolveOrderItemProductHref(firstItem)}
+            size="sm"
+          />
+          <div className="min-w-0 flex-1 space-y-0.5">
+            <p className="truncate text-xs">
+              <OrderItemTitleLink item={firstItem} extraCount={extraItems} />
+            </p>
+            <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+              <span className="rounded border border-slate-200 bg-white px-1.5 py-0.5 font-semibold tabular-nums text-slate-800">
+                ×{totalQty}
+              </span>
+              {order.totalWeightGrams != null && order.totalWeightGrams > 0 ? (
+                <span className="tabular-nums">{formatWeight(order.totalWeightGrams)}</span>
+              ) : null}
+              {firstItem.sku ? (
+                <span className="truncate font-mono text-[10px] text-slate-400">
+                  {firstItem.sku}
+                </span>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Customer & badges */}
+      <div className="flex flex-wrap items-center justify-between gap-1.5">
+        <div className="min-w-0">
+          <div className="flex items-center gap-1.5">
+            <span className="truncate font-semibold text-slate-900">{order.customerName}</span>
+            {courierRisk && courierRisk.overallSuccessRate != null ? (
+              <span
+                className={cn(
+                  "shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-bold tabular-nums ring-1 ring-inset",
+                  riskPillClass(courierRisk.riskLevel),
+                )}
+              >
+                BD {Math.round(courierRisk.overallSuccessRate)}%
+              </span>
+            ) : null}
+          </div>
+          <div className="flex items-center gap-2 text-[11px] text-slate-600">
+            <a href={`tel:${order.phone}`} className="font-mono hover:text-indigo-600">
+              {order.phone}
+            </a>
+            <span className="truncate text-slate-500">
+              {[order.area, order.district].filter(Boolean).join(", ")}
+            </span>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-1">
+          <OriginBadge origin={order.origin} />
+          {partner ? (
+            <Link
+              href={partner.profileUrl}
+              className="rounded-md bg-indigo-50 px-1.5 py-0.5 text-[10px] font-semibold text-indigo-700"
+            >
+              {partner.shopName}
+            </Link>
+          ) : null}
+          {order.notes || partner ? (
+            <button
+              type="button"
+              onClick={() => onOpenNote(order)}
+              className="inline-flex items-center gap-0.5 rounded-md border border-slate-200 bg-white px-1.5 py-0.5 text-[10px] font-semibold text-indigo-600"
+            >
+              <FileText className="h-3 w-3" />
+              {tx("Note")}
+            </button>
+          ) : null}
+        </div>
+      </div>
+
+      {/* Inline Status + Call + Actions */}
+      <div className="grid grid-cols-2 gap-2">
+        <StatusSelect order={order} onStatus={onStatus} />
+        <CallSelect order={order} onCall={onCall} />
+      </div>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 pt-2">
+        <div className="text-[11px] font-semibold tabular-nums">
+          {order.dueAmount > 0 ? (
+            <span className="text-slate-700">
+              {tx("Due")} {formatTaka(order.dueAmount)}
+            </span>
+          ) : (
+            <span className="text-emerald-700">{tx("Cleared")}</span>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5">
+          {needsPricingReview && canWriteOrders ? (
+            <button
+              type="button"
+              disabled={approvingPricing}
+              onClick={() => onApprovePricing(order)}
+              className="inline-flex h-7 items-center gap-1 rounded-md bg-amber-600 px-2 text-[11px] font-semibold text-white"
+            >
+              <ShieldCheck className="h-3 w-3" />
+              {approvingPricing ? "…" : tx("Approve")}
+            </button>
+          ) : null}
+          <Link
+            href={`/admin/orders/print?ids=${order.id}&kind=both`}
+            className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2 text-[11px] font-semibold text-slate-700"
+          >
+            <Printer className="h-3 w-3" />
+            {tx("Print")}
+          </Link>
+          <Link
+            href={`/admin/orders/${order.id}`}
+            className="inline-flex h-7 items-center gap-0.5 rounded-md bg-slate-900 px-2.5 text-[11px] font-semibold text-white"
+          >
+            {tx("Details")}
+            <ChevronRight className="h-3.5 w-3.5" />
+          </Link>
+          {canDelete ? (
+            <button
+              type="button"
+              aria-label={`Delete order ${order.number}`}
+              onClick={onDelete}
+              className="inline-grid size-7 place-items-center rounded-md text-slate-400 hover:bg-rose-50 hover:text-rose-600"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </button>
+          ) : null}
+        </div>
+      </div>
     </div>
   );
 }

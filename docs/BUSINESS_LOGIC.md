@@ -54,12 +54,13 @@ Code: `lib/mart-api/dropshipper.ts`, `lib/mart-api/admin-dropshipping.ts`, `app/
 
 - `/dropshipper/wallet` displays fixed payout schedule details (next payout date, Asia/Dhaka cutoff, effective per-plan minimum, no instant payout promise), plain-Bangla cancel/return rules, entry-type ledger filter, running balance, per-order profit breakdown modal, XLSX/PDF statement export, idempotent withdrawal requests (`Idempotency-Key`), and cancel-before-cutoff on pending requests.
 - `/admin/dropshipping/payouts` displays total partner liability, next payout run totals, overdue counts, per-run-date filter chips, and on-demand ledger reconciliation. Fixed payout weekdays, cutoff hour, holidays, and account-change cooldown are configured in `/admin/dropshipping/settings`.
-## Partner-Branded Invoice & Packing Slip (Phase 3 / F3A)
+## Partner-Branded Invoice & Packing Slip (Phase 3 / F3A + Phase 7 Print Upgrade)
 
-Code: `app/admin/orders/_components/print-documents.tsx`, `app/admin/orders/_components/print-desk.tsx`, `app/dropshipper/orders/print/page.tsx`, `app/dropshipper/orders/page.tsx`, `lib/admin/download-print-pdf.ts`.
+Code: `app/admin/orders/_components/print-documents.tsx`, `app/admin/orders/_components/print-desk.tsx`, `app/admin/orders/_components/ready-to-pack.tsx`, `app/dropshipper/orders/print/page.tsx`, `app/dropshipper/orders/page.tsx`, `lib/admin/download-print-pdf.ts`, `lib/admin/print-sheet.ts`.
 
-- Both Admin Print Desk (`/admin/orders/print`) and Partner Print Desk (`/dropshipper/orders/print`) share `PrintDocuments` and `downloadPrintSheets`, supporting **Invoice** (with selling prices), **Packing Slip** (items & quantities only, no prices), **4×6 Parcel Label**, and both **A4 (210mm)** and **80mm Thermal** layouts.
-- Dropship orders automatically render with partner shop name, logo (text fallback when missing), helpline phone, optional address, and plan-gated `"Powered by Implesia"` footer (`hidePoweredBy`), with zero Implesia branding or internal wholesale/cost prices. Retail orders keep the existing Implesia invoice unchanged.
+- Both Admin Print Desk (`/admin/orders/print`) and Partner Print Desk (`/dropshipper/orders/print`) share `PrintDocuments` and `downloadPrintSheets`, supporting **Horizontal A4 (`layout=a4`, 297×210mm)** and **Horizontal A5 (`layout=a5`, 210×148mm)** invoices (with balanced left/right padding), **80mm Thermal** invoices (preserved for partner thermal printers), **Packing Slip** (items & quantities only, no prices), and thermal **2×3 inch (`layout=label2x3`)** & **3×3 inch (`layout=label3x3`)** parcel labels. Legacy `kind=label&layout=thermal80` URLs gracefully fall back to `label2x3`.
+- Both Invoice and Parcel Label QR codes encode the **Invoice ID / Order Number** directly (`invoiceQrValue(order)`) rather than a shop URL for instant warehouse/courier barcode-scanner lookup.
+- Dropship orders automatically render with partner shop name, logo (text fallback when missing), helpline phone, optional address, and plan-gated `"Powered by Implesia"` footer (`hidePoweredBy`), with zero Implesia branding or internal wholesale/cost prices. Retail orders keep the Implesia invoice branding.
 - The dropshipper catch-all BFF forwards `notification-preferences`, `onboarding`, and `marketing-kit`. A prefix that is not on that allowlist is 404 and never reaches the Mart API.
 
 ## Marketing Kit per Product (Phase 4 / F2)

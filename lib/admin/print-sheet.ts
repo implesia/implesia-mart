@@ -89,6 +89,17 @@ export function invoiceIdFromNumber(number: string) {
   return match ? `INV-${match[1].toUpperCase()}` : "";
 }
 
+/**
+ * QR code payload for invoices and parcel labels:
+ * always encodes the Invoice ID (or Order Number fallback), never a shop URL.
+ */
+export function invoiceQrValue(order: Pick<PrintOrder, "invoiceId" | "orderNumber" | "number">): string {
+  const inv = order.invoiceId.trim();
+  if (inv) return inv;
+  const orderNo = order.orderNumber.trim() || order.number.trim();
+  return invoiceIdFromNumber(orderNo) || orderNo;
+}
+
 export function joinFullAddress(address: string, area: string, district: string) {
   return [address, area, district].map((part) => part.trim()).filter(Boolean).join(", ");
 }

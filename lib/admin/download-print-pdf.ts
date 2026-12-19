@@ -7,8 +7,10 @@
  * parses those, and we also flatten computed colors to rgb as a safety net.
  */
 
-const LABEL_MM = [101.6, 152.4] as const;
-const INVOICE_MM = [210, 297] as const;
+const LABEL_2X3_MM = [50.8, 76.2] as const;
+const LABEL_3X3_MM = [76.2, 76.2] as const;
+const A4_LANDSCAPE_MM = [297, 210] as const;
+const A5_LANDSCAPE_MM = [210, 148] as const;
 
 export function printPdfFilename(
   kind: "invoice" | "packing_slip" | "label" | "both",
@@ -21,13 +23,17 @@ export function printPdfFilename(
 }
 
 function pageSize(sheet: HTMLElement): readonly [number, number] {
-  if (sheet.classList.contains("sheet-label")) return LABEL_MM;
+  if (sheet.classList.contains("sheet-label-3x3")) return LABEL_3X3_MM;
+  if (sheet.classList.contains("sheet-label-2x3") || sheet.classList.contains("sheet-label")) {
+    return LABEL_2X3_MM;
+  }
+  if (sheet.classList.contains("sheet-a5-landscape")) return A5_LANDSCAPE_MM;
   if (sheet.classList.contains("sheet-thermal80")) {
     const rect = sheet.getBoundingClientRect();
     const ratio = rect.width > 0 ? rect.height / rect.width : 1.8;
     return [80, Math.max(90, Math.round(80 * ratio))];
   }
-  return INVOICE_MM;
+  return A4_LANDSCAPE_MM;
 }
 
 function toRgb(value: string) {

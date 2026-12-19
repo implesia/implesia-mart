@@ -26,11 +26,46 @@ export type PaymentStatus = (typeof PAYMENT_STATUSES)[number];
 export const PRINT_KINDS = ["invoice", "packing_slip", "label", "both"] as const;
 export type PrintKind = (typeof PRINT_KINDS)[number];
 
-export const PRINT_LAYOUTS = ["a4", "thermal80"] as const;
+export const PRINT_LAYOUTS = ["a4", "a5", "thermal80", "label2x3", "label3x3"] as const;
 export type PrintLayout = (typeof PRINT_LAYOUTS)[number];
+
+export const INVOICE_LAYOUTS = ["a4", "a5", "thermal80"] as const;
+export type InvoiceLayout = (typeof INVOICE_LAYOUTS)[number];
+
+export const LABEL_LAYOUTS = ["label2x3", "label3x3"] as const;
+export type LabelLayout = (typeof LABEL_LAYOUTS)[number];
 
 export function isPrintLayout(value: unknown): value is PrintLayout {
   return typeof value === "string" && (PRINT_LAYOUTS as readonly string[]).includes(value);
+}
+
+export function isInvoiceLayout(value: unknown): value is InvoiceLayout {
+  return typeof value === "string" && (INVOICE_LAYOUTS as readonly string[]).includes(value);
+}
+
+export function isLabelLayout(value: unknown): value is LabelLayout {
+  return typeof value === "string" && (LABEL_LAYOUTS as readonly string[]).includes(value);
+}
+
+/**
+ * Resolves a requested layout parameter cleanly per document kind.
+ * Legacy `kind=label&layout=thermal80` gracefully falls back to `label2x3`.
+ */
+export function resolvePrintLayout(
+  kind: PrintKind,
+  rawLayout: string | null | undefined,
+): PrintLayout {
+  if (kind === "label") {
+    return rawLayout === "label3x3" ? "label3x3" : "label2x3";
+  }
+  if (rawLayout === "a5" || rawLayout === "thermal80") {
+    return rawLayout;
+  }
+  return "a4";
+}
+
+export function resolveLabelLayout(rawLayout: string | null | undefined): LabelLayout {
+  return rawLayout === "label3x3" ? "label3x3" : "label2x3";
 }
 
 export const CALL_STATUS_LABEL: Record<CallStatus, string> = {
