@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useState } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useMemo, useState } from "react";
 
 import { MaterialIcon } from "@/app/(client)/_components/common/material-icon";
 import {
@@ -18,6 +19,12 @@ import {
 import { useAdminPermissions } from "@/app/admin/_components/use-admin-permissions";
 import { AdminNidViewer } from "@/app/admin/dropshipping/partners/_components/admin-nid-viewer";
 import { InventoryPager } from "@/app/admin/inventory/_components/pager";
+import {
+  buildPartnersUrl,
+  parsePartnerStatusParam,
+  partnersHeadingForStatus,
+  type PartnerStatusFilter,
+} from "@/lib/admin/dropshipping-query";
 import { formatDhakaDateTime } from "@/lib/admin/order-timestamps";
 import {
   adjustAdminDropshipperWallet,
@@ -37,7 +44,7 @@ import { useI18n } from "@/lib/i18n/provider";
 
 import { StorefrontDiagnosticCard } from "./_components/storefront-diagnostic-card";
 
-const STATUS_TABS: { value: DropshipperStatus | "all"; label: string }[] = [
+const STATUS_TABS: { value: PartnerStatusFilter; label: string }[] = [
   { value: "all", label: "All" },
   { value: "pending", label: "Pending KYC" },
   { value: "approved", label: "Approved" },
@@ -58,13 +65,68 @@ const TIER_BADGE: Record<DropshipperTier, string> = {
   pro: "border-purple-200 bg-purple-50 text-purple-700",
 };
 
-export default function AdminDropshippingPartnersPage() {
+function NidOcrBadge({ partner }: { partner: AdminDropshipperPartner }) {
   const { tx } = useI18n();
+  const status = partner.nidCheckStatus;
+  if (status === "passed") {
+    return (
+      <span className="inline-flex rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">
+        {tx("NID Passed")}
+      </span>
+    );
+  }
+  if (status === "needs_review") {
+    return (
+      <span className="inline-flex rounded-full border border-amber-200 bg-amber-50 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+        {tx("NID Review")}
+      </span>
+    );
+  }
+  if (partner.hasNidFront && partner.hasNidBack) {
+    return (
+      <span className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-semibold text-slate-600">
+        {tx("NID Uploaded")}
+      </span>
+    );
+  }
+  return (
+    <span className="inline-flex rounded-full border border-slate-200 bg-slate-50 px-2 py-0.5 text-[10px] font-medium text-slate-400">
+      {tx("No NID")}
+    </span>
+  );
+}
+
+function AdminDropshippingPartnersInner() {
+  const { tx } = useI18n();
+  const router = useRouter();
+  const searchParams = useSearchParams();
   const { canRead, canWrite, isSuperadmin } = useAdminPermissions("dropshipping");
-  const [statusFilter, setStatusFilter] = useState<DropshipperStatus | "all">("all");
-  const [search, setSearch] = useState("");
-  const [queryText, setQueryText] = useState("");
-  const [page, setPage] = useState(1);
+
+  const statusFilter = parsePartnerStatusParam(searchParams.get("status"));
+  const queryText = (searchParams.get("q") ?? "").trim();
+  const heading = partnersHeadingForStatus(statusFilter);
+
+  const [searchDraft, setSearchDraft] = useState<{ syncedFrom: string; value: string }>({
+    syncedFrom: queryText,
+    value: queryText,
+  });
+  const search = searchDraft.syncedFrom === queryText ? searchDraft.value : queryText;
+
+  const [pageState, setPageState] = useState<{ key: string; page: number }>({
+    key: `${statusFilter}::${queryText}`,
+    page: 1,
+  });
+  const filterKey = `${statusFilter}::${queryText}`;
+  const page = pageState.key === filterKey ? pageState.page : 1;
+
+  function setPage(next: number) {
+    setPageState({ key: filterKey, page: next });
+  }
+
+  function navigateFilters(nextStatus: PartnerStatusFilter, nextQuery: string) {
+    setPageState({ key: `${nextStatus}::${nextQuery.trim()}`, page: 1 });
+    router.replace(buildPartnersUrl({ status: nextStatus, q: nextQuery }), { scroll: false });
+  }
 
   const [items, setItems] = useState<AdminDropshipperPartner[]>([]);
   const [total, setTotal] = useState(0);
@@ -252,10 +314,10 @@ export default function AdminDropshippingPartnersPage() {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="min-w-0 space-y-4">
       <AdminPageHeader
-        title={tx("Partners & KYC Applications")}
-        description={tx("Review dropshipper KYC documents, manage partner tiers, and monitor wallet & RTO health.")}
+        title={tx(heading.title)}
+        description={tx(heading.description)}
       />
 
       {toast ? (
@@ -272,16 +334,13 @@ export default function AdminDropshippingPartnersPage() {
       <StorefrontDiagnosticCard />
 
       {/* Filter Tabs & Search */}
-      <div className="flex flex-col gap-3 rounded-xl border border-neutral-200/90 bg-white p-3.5 shadow-xs sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-xl border border-neutral-200/90 bg-white p-3.5 shadow-xs lg:flex-row lg:items-center lg:justify-between">
         <div className="flex flex-wrap gap-1.5">
           {STATUS_TABS.map((tab) => (
             <button
               key={tab.value}
               type="button"
-              onClick={() => {
-                setStatusFilter(tab.value);
-                setPage(1);
-              }}
+              onClick={() => navigateFilters(tab.value, queryText)}
               className={cn(
                 "rounded-lg px-3 py-1.5 text-xs font-semibold transition",
                 statusFilter === tab.value
@@ -296,17 +355,16 @@ export default function AdminDropshippingPartnersPage() {
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            setQueryText(search.trim());
-            setPage(1);
+            navigateFilters(statusFilter, search.trim());
           }}
-          className="flex items-center gap-2"
+          className="flex min-w-0 items-center gap-2"
         >
           <input
             type="search"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => setSearchDraft({ syncedFrom: queryText, value: e.target.value })}
             placeholder={tx("Search shop, phone, slug...")}
-            className={cn(adminFieldClass, "w-56 py-1.5 text-xs")}
+            className={cn(adminFieldClass, "min-w-0 flex-1 py-1.5 text-xs sm:w-56 sm:flex-none")}
           />
           <button type="submit" className={adminButtonClass.secondary}>
             {tx("Search")}
@@ -314,10 +372,135 @@ export default function AdminDropshippingPartnersPage() {
         </form>
       </div>
 
-      {/* Standardized Table */}
+      {/* Responsive Mobile Cards (<md) + Standardized Desktop Table (md+) */}
       <div className="overflow-hidden rounded-xl border border-neutral-200/90 bg-white shadow-xs">
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+        {/* Mobile Cards (<md) */}
+        <div className="divide-y divide-neutral-100 md:hidden">
+          {loading ? (
+            <div className="px-4 py-10 text-center text-sm text-neutral-500">
+              {tx("Loading partners...")}
+            </div>
+          ) : items.length === 0 ? (
+            <div className="px-4 py-10 text-center text-sm text-neutral-500">
+              {tx("No dropshipper partners found.")}
+            </div>
+          ) : (
+            items.map((partner) => (
+              <div key={partner.id} className="space-y-2.5 p-3.5 text-xs">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    {partner.shopLogoUrl ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={partner.shopLogoUrl}
+                        alt={partner.shopName}
+                        className="h-9 w-9 shrink-0 rounded-lg border border-neutral-200 object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-indigo-200 bg-indigo-50 text-xs font-bold text-indigo-700">
+                        {partner.shopName.slice(0, 2).toUpperCase()}
+                      </div>
+                    )}
+                    <div className="min-w-0">
+                      <Link
+                        href={`/admin/dropshipping/partners/${encodeURIComponent(partner.id)}`}
+                        className="block truncate font-semibold text-neutral-900 hover:text-indigo-600"
+                      >
+                        {partner.shopName}
+                      </Link>
+                      <p className="truncate text-[11px] text-neutral-500">
+                        {partner.userFullName} · {partner.shopPhone}
+                      </p>
+                    </div>
+                  </div>
+                  <span
+                    className={cn(
+                      "shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold capitalize",
+                      STATUS_BADGE[partner.status],
+                    )}
+                  >
+                    {partner.status}
+                  </span>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span
+                    className={cn(
+                      "inline-flex rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase",
+                      TIER_BADGE[partner.tier],
+                    )}
+                  >
+                    {partner.tier}
+                  </span>
+                  <NidOcrBadge partner={partner} />
+                  {partner.storeSlug ? (
+                    <>
+                      <span
+                        className={cn(
+                          "inline-flex rounded-full border px-2 py-0.5 text-[10px] font-bold",
+                          partner.storePublished
+                            ? "border-emerald-200 bg-emerald-50 text-emerald-700"
+                            : "border-amber-200 bg-amber-50 text-amber-800",
+                        )}
+                      >
+                        {partner.storePublished ? tx("Live") : tx("Draft")}
+                      </span>
+                      <Link
+                        href={`/s/${partner.storeSlug}`}
+                        prefetch={false}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-0.5 font-mono text-[11px] font-semibold text-indigo-600 hover:underline"
+                      >
+                        /s/{partner.storeSlug}
+                        <MaterialIcon name="open_in_new" className="text-[12px]" />
+                      </Link>
+                    </>
+                  ) : null}
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 rounded-lg border border-neutral-100 bg-neutral-50/70 p-2 tabular-nums">
+                  <div>
+                    <p className="text-[10px] text-neutral-500">{tx("Wallet (Avail / Pend)")}</p>
+                    <p className="font-semibold text-emerald-700">
+                      {formatTaka(partner.availableBalance)}{" "}
+                      <span className="font-normal text-neutral-500">
+                        / {formatTaka(partner.pendingBalance)}
+                      </span>
+                    </p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-[10px] text-neutral-500">{tx("Del / Ret / RTO")}</p>
+                    <p className="font-semibold text-neutral-800">
+                      {partner.deliveredCount} / {partner.returnedCount} ·{" "}
+                      {partner.rtoRate.toFixed(1)}%
+                    </p>
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-1.5">
+                  <Link
+                    href={`/admin/dropshipping/partners/${encodeURIComponent(partner.id)}`}
+                    className={adminButtonClass.primary}
+                  >
+                    {tx("360° View")}
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => setSelected(partner)}
+                    className={adminButtonClass.secondary}
+                  >
+                    {tx("Quick Drawer")}
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table (md+) */}
+        <div className="hidden overflow-x-auto md:block">
+          <table className="w-full min-w-[66rem] text-left text-sm">
             <thead>
               <tr className="border-b border-neutral-200 bg-neutral-50/80 text-xs font-semibold text-neutral-600">
                 <th className="w-10 px-3 py-2.5 text-center">#</th>
@@ -331,7 +514,7 @@ export default function AdminDropshippingPartnersPage() {
                 <th className="px-3 py-2.5">{tx("Shop & Owner")}</th>
                 <th className="px-3 py-2.5">{tx("Storefront")}</th>
                 <th className="px-3 py-2.5">{tx("Phone")}</th>
-                <th className="px-3 py-2.5">{tx("Tier")}</th>
+                <th className="px-3 py-2.5">{tx("Tier & KYC")}</th>
                 <th className="px-3 py-2.5 text-right">{tx("Del / Ret / RTO")}</th>
                 <th className="px-3 py-2.5 text-right">{tx("Wallet (Avail / Pend)")}</th>
                 <th className="px-3 py-2.5">{tx("Status")}</th>
@@ -431,14 +614,17 @@ export default function AdminDropshippingPartnersPage() {
                       {partner.shopPhone}
                     </td>
                     <td className="px-3 py-2.5">
-                      <span
-                        className={cn(
-                          "inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase",
-                          TIER_BADGE[partner.tier],
-                        )}
-                      >
-                        {partner.tier}
-                      </span>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <span
+                          className={cn(
+                            "inline-flex rounded-full border px-2 py-0.5 text-[11px] font-semibold uppercase",
+                            TIER_BADGE[partner.tier],
+                          )}
+                        >
+                          {partner.tier}
+                        </span>
+                        <NidOcrBadge partner={partner} />
+                      </div>
                     </td>
                     <td className="px-3 py-2.5 text-right text-xs tabular-nums">
                       <span className="font-semibold text-emerald-700">
@@ -457,7 +643,7 @@ export default function AdminDropshippingPartnersPage() {
                       >
                         RTO {partner.rtoRate.toFixed(1)}%
                       </span>
-                      <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-[10px]">
+                      <div className="mt-0.5 flex flex-wrap items-center justify-end gap-1.5 text-[10px]">
                         <span
                           className={cn(
                             "font-medium",
@@ -908,5 +1094,19 @@ export default function AdminDropshippingPartnersPage() {
         </div>
       ) : null}
     </div>
+  );
+}
+
+export default function AdminDropshippingPartnersPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="rounded-xl border border-neutral-200 bg-white p-8 text-center text-sm text-neutral-500">
+          Loading...
+        </div>
+      }
+    >
+      <AdminDropshippingPartnersInner />
+    </Suspense>
   );
 }
