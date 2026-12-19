@@ -42,9 +42,9 @@ describe("Phase 3B — Scheduler, Expiry Hold & Nightly Summary", () => {
     const policy: DropshippingSettings["subscriptionExpiryPolicy"] = "hold_new_orders";
     const job: Partial<ScheduledJobConfig> = {
       job_name: "nightly_telegram_summary",
-      schedule_kind: "daily_dhaka",
-      daily_hour_dhaka: 21,
-      daily_minute_dhaka: 0,
+      schedule_type: "daily_dhaka",
+      run_hour_dhaka: 21,
+      run_minute_dhaka: 0,
       enabled: true,
     };
     const overview: Partial<AdminSchedulerOverview> = { jobs: [], recent_runs: [] };
@@ -52,7 +52,7 @@ describe("Phase 3B — Scheduler, Expiry Hold & Nightly Summary", () => {
     const store: Partial<PublicStorefront> = { orders_on_hold: true };
 
     assert.equal(policy, "hold_new_orders");
-    assert.equal(job.daily_hour_dhaka, 21);
+    assert.equal(job.run_hour_dhaka, 21);
     assert.deepEqual(overview.jobs, []);
     assert.equal(effective.order_hold_active, true);
     assert.equal(store.orders_on_hold, true);
