@@ -249,9 +249,7 @@ export default function DropshipperCatalogPage() {
                     </span>
                   </label>
                   <span className="absolute top-2 right-2 rounded-full bg-emerald-600/95 px-2 py-0.5 text-[10px] font-bold text-white shadow-xs">
-                    {product.stockQuantity == null
-                      ? tx("In Stock")
-                      : `${product.stockQuantity} ${isBn ? "বাকি" : "left"}`}
+                    {product.stockQuantity == null ? tx("In Stock") : `${product.stockQuantity} ${tx("left")}`}
                   </span>
                   {product.isVerified ? (
                     <span className="absolute bottom-2 left-2 inline-flex items-center gap-0.5 rounded-full bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold text-white">
@@ -335,7 +333,7 @@ export default function DropshipperCatalogPage() {
                         type="button"
                         onClick={() => copyMarketingCopy(product)}
                         className="inline-flex items-center justify-center rounded-xl border border-slate-200 bg-white p-1.5 text-slate-600 hover:bg-slate-50"
-                        title={copiedId === product.id ? tx("Copied") : tx("Copy marketing text")}
+                        title={copiedId === product.id ? tx("Copied") : tx("Copy")}
                         aria-label={copiedId === product.id ? tx("Copied") : tx("Copy marketing text")}
                       >
                         <MaterialIcon
