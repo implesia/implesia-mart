@@ -43,7 +43,13 @@ import {
   adminFieldClass,
 } from "../../_components/admin-ui";
 import { useAdminPermissions } from "../../_components/use-admin-permissions";
+import {
+  buildAdminPrintHref,
+  resolveOrderItemProductHref,
+} from "@/lib/admin/order-item-link";
+import type { InvoiceLayout, LabelLayout, PrintKind } from "@/lib/admin/orders-desk";
 import { CallStatusBadge, OriginBadge, PaymentStatusBadge } from "./order-badges";
+import { OrderItemThumbnail, OrderItemTitleLink } from "./order-item-chip";
 import { useI18n } from "@/lib/i18n/provider";
 
 type PackFilter = "all" | "unbooked" | "booked" | "unprinted" | "dropship";
@@ -85,7 +91,9 @@ export function ReadyToPack() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [selected, setSelected] = useState<string[]>([]);
-  const [kind, setKind] = useState("both");
+  const [kind, setKind] = useState<PrintKind>("both");
+  const [invoiceLayout, setInvoiceLayout] = useState<InvoiceLayout>("a4");
+  const [labelLayout, setLabelLayout] = useState<LabelLayout>("label2x3");
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [filter, setFilter] = useState<PackFilter>("all");
@@ -211,6 +219,9 @@ export function ReadyToPack() {
         key: string;
         sku: string;
         title: string;
+        slug: string;
+        productId: string | null;
+        imageSrc: string;
         variantLabel: string;
         swatch: string;
         qty: number;
@@ -230,11 +241,16 @@ export function ReadyToPack() {
           existing.qty += item.quantity;
           existing.orderCount += 1;
           existing.totalWeightGrams += weight;
+          if (!existing.imageSrc && item.imageSrc) existing.imageSrc = item.imageSrc;
+          if (!existing.slug && item.slug) existing.slug = item.slug;
         } else {
           map.set(key, {
             key,
             sku: item.sku || "—",
             title: item.title,
+            slug: item.slug,
+            productId: item.productId,
+            imageSrc: item.imageSrc,
             variantLabel,
             swatch,
             qty: item.quantity,
@@ -376,7 +392,7 @@ export function ReadyToPack() {
       <AdminPageHeader
         title={tx("Ready to Pack")}
         description={tx(
-          "Warehouse dispatch queue. Pick items by SKU, book parcels on Steadfast, print invoices/4×6 labels, and mark packed.",
+          "Warehouse dispatch queue. Pick items by SKU, book parcels on Steadfast, print horizontal A4/A5 invoices or 2×3/3×3 labels, and mark packed.",
         )}
         action={
           <div className="flex flex-wrap items-center gap-2">
@@ -427,7 +443,7 @@ export function ReadyToPack() {
 
       {/* Warehouse Packing KPI Strip */}
       {!loading && items.length > 0 ? (
-        <section className="flex gap-2.5 overflow-x-auto pb-1 sm:grid sm:grid-cols-2 sm:overflow-visible lg:grid-cols-5">
+        <section className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5">
           <PackMetric
             label={tx("Orders to Pack")}
             value={String(total)}
@@ -497,36 +513,51 @@ export function ReadyToPack() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {pickList.map((row) => (
-                  <tr key={row.key} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-2.5 font-mono font-semibold text-slate-800">{row.sku}</td>
-                    <td className="px-4 py-2.5">
-                      <span className="font-medium text-slate-900">{row.title}</span>
-                      {row.variantLabel ? (
-                        <span className="ml-2 inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
-                          {row.swatch ? (
-                            <span
-                              className="size-2.5 rounded-full border border-slate-300"
-                              style={{ backgroundColor: row.swatch }}
-                            />
-                          ) : null}
-                          {row.variantLabel}
+                {pickList.map((row) => {
+                  const itemHref = resolveOrderItemProductHref(row);
+                  return (
+                    <tr key={row.key} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-2.5 font-mono font-semibold text-slate-800">
+                        {row.sku}
+                      </td>
+                      <td className="px-4 py-2.5">
+                        <div className="flex items-center gap-2">
+                          <OrderItemThumbnail
+                            imageSrc={row.imageSrc}
+                            title={row.title}
+                            href={itemHref}
+                            size="xs"
+                          />
+                          <div className="min-w-0">
+                            <OrderItemTitleLink item={row} className="text-xs" />
+                            {row.variantLabel ? (
+                              <span className="ml-2 inline-flex items-center gap-1 rounded border border-slate-200 bg-slate-50 px-1.5 py-0.5 text-[11px] font-medium text-slate-700">
+                                {row.swatch ? (
+                                  <span
+                                    className="size-2.5 rounded-full border border-slate-300"
+                                    style={{ backgroundColor: row.swatch }}
+                                  />
+                                ) : null}
+                                {row.variantLabel}
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-2.5 text-center tabular-nums text-slate-600">
+                        {row.orderCount}
+                      </td>
+                      <td className="px-4 py-2.5 text-right tabular-nums text-slate-600">
+                        {row.totalWeightGrams > 0 ? formatWeight(row.totalWeightGrams) : "—"}
+                      </td>
+                      <td className="px-4 py-2.5 text-right">
+                        <span className="inline-flex rounded-md bg-slate-900 px-2 py-0.5 text-xs font-bold tabular-nums text-white">
+                          ×{row.qty}
                         </span>
-                      ) : null}
-                    </td>
-                    <td className="px-4 py-2.5 text-center tabular-nums text-slate-600">
-                      {row.orderCount}
-                    </td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-slate-600">
-                      {row.totalWeightGrams > 0 ? formatWeight(row.totalWeightGrams) : "—"}
-                    </td>
-                    <td className="px-4 py-2.5 text-right">
-                      <span className="inline-flex rounded-md bg-slate-900 px-2 py-0.5 text-xs font-bold tabular-nums text-white">
-                        ×{row.qty}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -688,7 +719,7 @@ export function ReadyToPack() {
                   <select
                     aria-label={tx("What to print")}
                     value={kind}
-                    onChange={(event) => setKind(event.target.value)}
+                    onChange={(event) => setKind(event.target.value as PrintKind)}
                     className="h-9 appearance-none rounded-lg border border-slate-200 bg-white pl-3 pr-8 text-xs font-semibold text-slate-700 shadow-xs outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 sm:text-sm"
                   >
                     <option value="invoice">{tx("Invoice Only")}</option>
@@ -698,12 +729,43 @@ export function ReadyToPack() {
                   <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
                 </div>
 
+                {kind !== "label" ? (
+                  <div className="relative">
+                    <select
+                      aria-label={tx("Invoice size")}
+                      value={invoiceLayout}
+                      onChange={(event) => setInvoiceLayout(event.target.value as InvoiceLayout)}
+                      className="h-9 appearance-none rounded-lg border border-slate-200 bg-white pl-3 pr-8 text-xs font-semibold text-slate-700 shadow-xs outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 sm:text-sm"
+                    >
+                      <option value="a4">{tx("A4 Horizontal")}</option>
+                      <option value="a5">{tx("A5 Horizontal")}</option>
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  </div>
+                ) : null}
+
+                {kind !== "invoice" ? (
+                  <div className="relative">
+                    <select
+                      aria-label={tx("Label size")}
+                      value={labelLayout}
+                      onChange={(event) => setLabelLayout(event.target.value as LabelLayout)}
+                      className="h-9 appearance-none rounded-lg border border-slate-200 bg-white pl-3 pr-8 text-xs font-semibold text-slate-700 shadow-xs outline-none transition focus:border-indigo-400 focus:ring-2 focus:ring-indigo-100 sm:text-sm"
+                    >
+                      <option value="label2x3">{tx("Label 2×3 in")}</option>
+                      <option value="label3x3">{tx("Label 3×3 in")}</option>
+                    </select>
+                    <ChevronDown className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+                  </div>
+                ) : null}
+
                 <Link
-                  href={
-                    selected.length
-                      ? `/admin/orders/print?ids=${selected.join(",")}&kind=${kind}`
-                      : "/admin/orders/ready-to-pack"
-                  }
+                  href={buildAdminPrintHref({
+                    ids: selected,
+                    kind,
+                    invoiceLayout,
+                    labelLayout,
+                  })}
                   aria-disabled={selected.length === 0}
                   className={cn(
                     "inline-flex h-9 items-center justify-center gap-1.5 rounded-lg px-3.5 text-xs font-semibold text-white shadow-xs transition sm:text-sm",
@@ -719,14 +781,164 @@ export function ReadyToPack() {
             </div>
           </div>
 
-          {/* Mobile Horizontal Scroll Hint */}
-          <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-3 py-1.5 text-[11px] font-medium text-slate-500 sm:hidden">
-            <span>{tx("Order # pinned left")}</span>
-            <span>{tx("Swipe table horizontally →")}</span>
+          {/* Mobile Responsive Cards (<md) */}
+          <div className="divide-y divide-slate-100 md:hidden">
+            {visibleItems.length === 0 ? (
+              <p className="px-4 py-10 text-center text-sm text-slate-500">
+                {tx("No orders match the current filter.")}
+              </p>
+            ) : (
+              visibleItems.map((order, index) => {
+                const isSelected = selected.includes(order.id);
+                const booked = isSteadfastBooked(order, bookedCids);
+                const trk = order.trackingNumber.trim();
+                const rowPrintHref = buildAdminPrintHref({
+                  ids: [order.id],
+                  kind,
+                  invoiceLayout,
+                  labelLayout,
+                });
+
+                return (
+                  <div
+                    key={order.id}
+                    className={cn(
+                      "space-y-2.5 p-3.5 text-xs",
+                      isSelected ? "bg-indigo-50/40" : "bg-white",
+                    )}
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex min-w-0 items-start gap-2">
+                        <input
+                          type="checkbox"
+                          checked={isSelected}
+                          aria-label={`Select ${order.number}`}
+                          onChange={(event) =>
+                            setSelected((current) =>
+                              event.target.checked
+                                ? [...current, order.id]
+                                : current.filter((id) => id !== order.id),
+                            )
+                          }
+                          className="mt-0.5 h-4 w-4 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                        />
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-1">
+                            <span className="text-[10px] tabular-nums text-slate-400">
+                              #{index + 1}
+                            </span>
+                            <Link
+                              href={`/admin/orders/${order.id}`}
+                              className="font-mono text-xs font-bold text-slate-900 hover:text-indigo-600"
+                            >
+                              {order.number}
+                            </Link>
+                          </div>
+                          <p className="text-[11px] tabular-nums text-slate-500">
+                            {formatDhakaDateTime(order.orderedAt ?? order.createdAt)}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="shrink-0 text-right">
+                        <span className="block text-[10px] font-semibold uppercase text-slate-400">
+                          {tx("COD Due")}
+                        </span>
+                        <span className="text-sm font-bold tabular-nums text-slate-900">
+                          {formatTaka(order.dueAmount)}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Items with Thumbnails + Clickable Links */}
+                    <div className="space-y-1.5 rounded-lg border border-slate-100 bg-slate-50/70 p-2">
+                      {order.items.map((item) => {
+                        const itemHref = resolveOrderItemProductHref(item);
+                        return (
+                          <div key={item.id} className="flex items-start gap-2">
+                            <OrderItemThumbnail
+                              imageSrc={item.imageSrc}
+                              title={item.title}
+                              href={itemHref}
+                              size="xs"
+                            />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5">
+                                <span className="shrink-0 rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white">
+                                  ×{item.quantity}
+                                </span>
+                                <OrderItemTitleLink item={item} className="truncate text-xs" />
+                              </div>
+                              {item.sku ? (
+                                <p className="mt-0.5 truncate font-mono text-[10px] text-slate-500">
+                                  {item.sku}
+                                </p>
+                              ) : null}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Customer & Courier */}
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-600">
+                      <div className="min-w-0">
+                        <span className="font-semibold text-slate-900">{order.customerName}</span>{" "}
+                        ·{" "}
+                        <a href={`tel:${order.phone}`} className="font-mono hover:text-indigo-600">
+                          {order.phone}
+                        </a>
+                        <p className="truncate text-slate-500">{order.address}</p>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1">
+                        <OriginBadge origin={order.origin} />
+                        {booked ? (
+                          <span className="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-semibold text-emerald-700 ring-1 ring-inset ring-emerald-200">
+                            {trk || tx("Booked")}
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-amber-50 px-2 py-0.5 text-[10px] font-semibold text-amber-800 ring-1 ring-inset ring-amber-200">
+                            {tx("Not Booked")}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex flex-wrap items-center justify-end gap-1.5 border-t border-slate-100 pt-2">
+                      {canWrite ? (
+                        <button
+                          type="button"
+                          disabled={packingBusy === order.id}
+                          onClick={() => void handleMarkSinglePacked(order)}
+                          className="inline-flex h-7 items-center gap-1 rounded-md border border-emerald-200 bg-emerald-50 px-2.5 text-[11px] font-semibold text-emerald-800"
+                        >
+                          <PackageCheck className="h-3.5 w-3.5" />
+                          {packingBusy === order.id ? "…" : tx("Pack")}
+                        </button>
+                      ) : null}
+                      <Link
+                        href={rowPrintHref}
+                        className="inline-flex h-7 items-center gap-1 rounded-md border border-slate-200 bg-white px-2.5 text-[11px] font-semibold text-slate-700"
+                      >
+                        <Printer className="h-3.5 w-3.5" />
+                        {tx("Print")}
+                      </Link>
+                      <Link
+                        href={`/admin/orders/${order.id}`}
+                        className="inline-flex h-7 items-center gap-0.5 rounded-md bg-slate-900 px-2.5 text-[11px] font-semibold text-white"
+                      >
+                        {tx("Details")}
+                        <ChevronRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
+                  </div>
+                );
+              })
+            )}
           </div>
 
-          {/* Responsive Table (Always Table on Desktop & Mobile with Sticky Order Column) */}
-          <div className="w-full overflow-x-auto">
+          {/* Desktop Table (md+) */}
+          <div className="hidden w-full overflow-x-auto md:block">
             <table className="w-full min-w-[68rem] border-collapse text-left text-xs">
               <thead className="border-b border-slate-200 bg-slate-50 text-[11px] uppercase tracking-wider text-slate-500">
                 <tr>
@@ -862,42 +1074,52 @@ export function ReadyToPack() {
                           </div>
                         </td>
 
-                        {/* 2. Items to Pack (Full SKU, Qty, Swatch, Weight) */}
+                        {/* 2. Items to Pack (Thumbnail, Clickable Title, SKU, Qty, Swatch, Weight) */}
                         <td className="px-3 py-3 align-top">
                           <div className="space-y-2">
-                            {order.items.map((item) => (
-                              <div key={item.id} className="space-y-0.5">
-                                <div className="flex items-start gap-1.5">
-                                  <span className="mt-0.5 shrink-0 rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white">
-                                    ×{item.quantity}
-                                  </span>
-                                  <p
-                                    className="max-w-[210px] truncate text-xs font-semibold text-slate-900"
+                            {order.items.map((item) => {
+                              const itemHref = resolveOrderItemProductHref(item);
+                              return (
+                                <div key={item.id} className="flex items-start gap-2">
+                                  <OrderItemThumbnail
+                                    imageSrc={item.imageSrc}
                                     title={item.title}
-                                  >
-                                    {item.title}
-                                  </p>
-                                </div>
-                                <div className="flex flex-wrap items-center gap-1.5 pl-6 text-[11px] text-slate-500">
-                                  {item.sku ? (
-                                    <span className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
-                                      {item.sku}
-                                    </span>
-                                  ) : null}
-                                  {item.selection.map((sel, idx) => (
-                                    <span key={idx} className="inline-flex items-center gap-1">
-                                      {sel.swatch ? (
-                                        <span
-                                          className="size-2.5 rounded-full border border-slate-300"
-                                          style={{ backgroundColor: sel.swatch }}
-                                        />
+                                    href={itemHref}
+                                    size="sm"
+                                  />
+                                  <div className="min-w-0 flex-1 space-y-0.5">
+                                    <div className="flex items-start gap-1.5">
+                                      <span className="mt-0.5 shrink-0 rounded bg-slate-900 px-1.5 py-0.5 text-[10px] font-bold tabular-nums text-white">
+                                        ×{item.quantity}
+                                      </span>
+                                      <p className="max-w-[205px] truncate text-xs">
+                                        <OrderItemTitleLink item={item} />
+                                      </p>
+                                    </div>
+                                    <div className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                                      {item.sku ? (
+                                        <span className="rounded border border-slate-200 bg-slate-50 px-1 py-0.5 font-mono text-[10px] font-semibold text-slate-700">
+                                          {item.sku}
+                                        </span>
                                       ) : null}
-                                      <span className="font-medium text-slate-700">{sel.label}</span>
-                                    </span>
-                                  ))}
+                                      {item.selection.map((sel, idx) => (
+                                        <span key={idx} className="inline-flex items-center gap-1">
+                                          {sel.swatch ? (
+                                            <span
+                                              className="size-2.5 rounded-full border border-slate-300"
+                                              style={{ backgroundColor: sel.swatch }}
+                                            />
+                                          ) : null}
+                                          <span className="font-medium text-slate-700">
+                                            {sel.label}
+                                          </span>
+                                        </span>
+                                      ))}
+                                    </div>
+                                  </div>
                                 </div>
-                              </div>
-                            ))}
+                              );
+                            })}
                             {order.totalWeightGrams != null && order.totalWeightGrams > 0 ? (
                               <div className="pt-0.5">
                                 <span
@@ -1074,7 +1296,12 @@ export function ReadyToPack() {
                               </button>
                             ) : null}
                             <Link
-                              href={`/admin/orders/print?ids=${order.id}&kind=${kind}`}
+                              href={buildAdminPrintHref({
+                                ids: [order.id],
+                                kind,
+                                invoiceLayout,
+                                labelLayout,
+                              })}
                               className="inline-grid size-7 place-items-center rounded-md border border-slate-200 bg-white text-slate-500 transition hover:bg-slate-50 hover:text-slate-900"
                               title={tx("Print Invoice & Label")}
                             >
