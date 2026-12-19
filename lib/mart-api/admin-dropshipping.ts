@@ -1069,32 +1069,35 @@ export async function getAdminDropshippingBadges(): Promise<AdminDropshippingBad
 // Phase 3B: Background Scheduler & Job Runs (/api/v1/admin/scheduler/*)
 // ---------------------------------------------------------------------------
 
-export type ScheduledJobStatus = "running" | "succeeded" | "failed" | "skipped";
+export type ScheduledJobStatus =
+  | "running"
+  | "success"
+  | "error"
+  | "skipped_lock"
+  | "skipped_redis";
 
 export type ScheduledJobConfig = {
   job_name: string;
-  title: string;
+  title?: string;
   description: string;
   enabled: boolean;
-  schedule_kind: "interval" | "daily_dhaka";
+  schedule_type: "interval" | "daily_dhaka";
   interval_minutes: number | null;
-  daily_hour_dhaka: number | null;
-  daily_minute_dhaka: number | null;
+  run_hour_dhaka: number | null;
+  run_minute_dhaka: number | null;
   last_run_at: string | null;
   last_status: string | null;
-  last_summary: string;
   updated_at: string;
 };
 
 export type ScheduledJobRun = {
   id: string;
   job_name: string;
-  triggered_by: string;
   status: ScheduledJobStatus;
   started_at: string;
   finished_at: string | null;
   counts: Record<string, number | string | boolean | null>;
-  error_summary: string;
+  error_summary: string | null;
 };
 
 export type AdminSchedulerOverview = {
@@ -1105,8 +1108,8 @@ export type AdminSchedulerOverview = {
 export type ScheduledJobConfigPatch = {
   enabled?: boolean;
   interval_minutes?: number | null;
-  daily_hour_dhaka?: number | null;
-  daily_minute_dhaka?: number | null;
+  run_hour_dhaka?: number | null;
+  run_minute_dhaka?: number | null;
 };
 
 export async function getAdminSchedulerJobs(limit = 50): Promise<AdminSchedulerOverview> {

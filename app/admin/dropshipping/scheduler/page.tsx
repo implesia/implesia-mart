@@ -1,6 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Clock, Play, RefreshCw, Save, ShieldAlert } from "lucide-react";
 
 import {
   AdminPageHeader,
@@ -8,6 +9,17 @@ import {
   adminFieldClass,
 } from "@/app/admin/_components/admin-ui";
 import { useAdminPermissions } from "@/app/admin/_components/use-admin-permissions";
+import {
+  buildSchedulerJobPatch,
+  formatRunCounts,
+  formatRunDuration,
+  formatSchedulerJobTitle,
+  hydrateSchedulerDraft,
+  schedulerStatusMeta,
+  validateExpiryPolicyForm,
+  type SchedulerJobDraft,
+  type SchedulerStatusTone,
+} from "@/lib/admin/scheduler-ui";
 import { useI18n } from "@/lib/i18n/provider";
 import {
   getAdminDropshippingSettings,
@@ -20,6 +32,7 @@ import {
   type ScheduledJobRun,
   type SubscriptionExpiryPolicy,
 } from "@/lib/mart-api/admin-dropshipping";
+import { cn } from "@/lib/utils";
 
 function formatDhaka(iso: string | null | undefined): string {
   if (!iso) return "—";
@@ -36,27 +49,22 @@ function formatDhaka(iso: string | null | undefined): string {
   }).format(dt);
 }
 
-function statusBadgeClass(status: string | null | undefined): string {
-  switch (status) {
-    case "succeeded":
+function toneBadgeClass(tone: SchedulerStatusTone): string {
+  switch (tone) {
+    case "emerald":
       return "bg-emerald-50 text-emerald-700 border-emerald-200";
-    case "failed":
+    case "rose":
       return "bg-rose-50 text-rose-700 border-rose-200";
-    case "skipped":
+    case "amber":
       return "bg-amber-50 text-amber-800 border-amber-200";
-    case "running":
+    case "sky":
       return "bg-sky-50 text-sky-700 border-sky-200";
     default:
       return "bg-slate-100 text-slate-600 border-slate-200";
   }
 }
 
-type JobDraft = {
-  enabled: boolean;
-  interval_minutes: string;
-  daily_hour_dhaka: string;
-  daily_minute_dhaka: string;
-};
+type RunFilter = "all" | "success" | "error" | "skipped";
 
 export default function AdminDropshippingSchedulerPage() {
   const { tx } = useI18n();
@@ -64,29 +72,27 @@ export default function AdminDropshippingSchedulerPage() {
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [notice, setNotice] = useState("");
+  const [notice, setNotice] = useState<{ tone: "emerald" | "amber" | "rose"; text: string } | null>(
+    null,
+  );
 
   const [settings, setSettings] = useState<DropshippingSettings | null>(null);
   const [savingSettings, setSavingSettings] = useState(false);
 
   const [jobs, setJobs] = useState<ScheduledJobConfig[]>([]);
   const [runs, setRuns] = useState<ScheduledJobRun[]>([]);
-  const [drafts, setDrafts] = useState<Record<string, JobDraft>>({});
+  const [drafts, setDrafts] = useState<Record<string, SchedulerJobDraft>>({});
   const [savingJob, setSavingJob] = useState<string | null>(null);
   const [runningJob, setRunningJob] = useState<string | null>(null);
+  const [runFilter, setRunFilter] = useState<RunFilter>("all");
 
-  const hydrateDrafts = (list: ScheduledJobConfig[]) => {
-    const next: Record<string, JobDraft> = {};
+  const hydrateDrafts = useCallback((list: ScheduledJobConfig[]) => {
+    const next: Record<string, SchedulerJobDraft> = {};
     for (const j of list) {
-      next[j.job_name] = {
-        enabled: j.enabled,
-        interval_minutes: j.interval_minutes != null ? String(j.interval_minutes) : "60",
-        daily_hour_dhaka: j.daily_hour_dhaka != null ? String(j.daily_hour_dhaka) : "21",
-        daily_minute_dhaka: j.daily_minute_dhaka != null ? String(j.daily_minute_dhaka) : "0",
-      };
+      next[j.job_name] = hydrateSchedulerDraft(j);
     }
     setDrafts(next);
-  };
+  }, []);
 
   const loadAll = useCallback(async () => {
     setLoading(true);
@@ -105,7 +111,7 @@ export default function AdminDropshippingSchedulerPage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [hydrateDrafts]);
 
   useEffect(() => {
     if (!canRead) return;
@@ -134,29 +140,37 @@ export default function AdminDropshippingSchedulerPage() {
     return () => {
       active = false;
     };
-  }, [canRead]);
+  }, [canRead, hydrateDrafts]);
 
-  function flashNotice(msg: string) {
-    setNotice(msg);
-    setTimeout(() => setNotice(""), 4000);
+  function flashNotice(text: string, tone: "emerald" | "amber" | "rose" = "emerald") {
+    setNotice({ tone, text });
   }
 
   async function handleSavePolicy(e: React.FormEvent) {
     e.preventDefault();
     if (!settings || !canWrite) return;
+    const validationErr = validateExpiryPolicyForm({
+      expiryReminderDays: settings.expiryReminderDays,
+      pendingPartnerRemindHours: settings.pendingPartnerRemindHours,
+      pendingPartnerAutocancelHours: settings.pendingPartnerAutocancelHours,
+    });
+    if (validationErr) {
+      setError(validationErr);
+      return;
+    }
     setSavingSettings(true);
     setError("");
     try {
       const updated = await updateAdminDropshippingSettings({
         subscriptionExpiryPolicy: settings.subscriptionExpiryPolicy,
         subscriptionGraceDays: settings.subscriptionGraceDays,
-        expiryReminderDays: settings.expiryReminderDays,
+        expiryReminderDays: settings.expiryReminderDays.trim(),
         pendingPartnerRemindHours: settings.pendingPartnerRemindHours,
         pendingPartnerAutocancelHours: settings.pendingPartnerAutocancelHours,
         launchFreeMode: settings.launchFreeMode,
       });
       setSettings(updated);
-      flashNotice(tx("Expiry policy and timeout rules saved."));
+      flashNotice(tx("Expiry policy and timeout rules saved."), "emerald");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to save expiry policy.");
     } finally {
@@ -166,25 +180,20 @@ export default function AdminDropshippingSchedulerPage() {
 
   async function handleSaveJob(job: ScheduledJobConfig) {
     if (!canWrite) return;
-    const d = drafts[job.job_name];
-    if (!d) return;
+    const draft = drafts[job.job_name];
+    if (!draft) return;
     setSavingJob(job.job_name);
     setError("");
     try {
-      const patch =
-        job.schedule_kind === "interval"
-          ? {
-              enabled: d.enabled,
-              interval_minutes: Math.max(5, Number(d.interval_minutes) || 60),
-            }
-          : {
-              enabled: d.enabled,
-              daily_hour_dhaka: Math.min(23, Math.max(0, Number(d.daily_hour_dhaka) || 0)),
-              daily_minute_dhaka: Math.min(59, Math.max(0, Number(d.daily_minute_dhaka) || 0)),
-            };
+      const patch = buildSchedulerJobPatch(job, draft);
       const updated = await updateAdminSchedulerJob(job.job_name, patch);
       setJobs((prev) => prev.map((x) => (x.job_name === updated.job_name ? updated : x)));
-      flashNotice(`${tx("Saved schedule for")} ${updated.title}.`);
+      setDrafts((prev) => ({
+        ...prev,
+        [updated.job_name]: hydrateSchedulerDraft(updated),
+      }));
+      const title = formatSchedulerJobTitle(updated.job_name, updated.title);
+      flashNotice(`${tx("Saved schedule for")} ${title}.`, "emerald");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to update job.");
     } finally {
@@ -198,9 +207,16 @@ export default function AdminDropshippingSchedulerPage() {
     setError("");
     try {
       const run = await triggerAdminSchedulerJob(job.job_name);
-      flashNotice(
-        `${job.title}: ${run.status}${run.error_summary ? ` (${run.error_summary})` : ""}`,
-      );
+      const title = formatSchedulerJobTitle(job.job_name, job.title);
+      const meta = schedulerStatusMeta(run.status);
+      const detail = run.error_summary
+        ? ` — ${run.error_summary}`
+        : Object.keys(run.counts ?? {}).length > 0
+          ? ` (${formatRunCounts(run.counts)})`
+          : "";
+      const tone =
+        meta.bucket === "error" ? "rose" : meta.bucket === "skipped" ? "amber" : "emerald";
+      flashNotice(`${title}: ${meta.label}${detail}`, tone);
       await loadAll();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Failed to run job.");
@@ -208,6 +224,26 @@ export default function AdminDropshippingSchedulerPage() {
       setRunningJob(null);
     }
   }
+
+  const metrics = useMemo(() => {
+    const enabledCount = jobs.filter((j) => j.enabled).length;
+    const failedJobs = jobs.filter(
+      (j) => schedulerStatusMeta(j.last_status).bucket === "error",
+    ).length;
+    const failedRuns = runs.filter((r) => schedulerStatusMeta(r.status).bucket === "error").length;
+    return {
+      totalJobs: jobs.length,
+      enabledCount,
+      failedJobs,
+      recentRuns: runs.length,
+      failedRuns,
+    };
+  }, [jobs, runs]);
+
+  const filteredRuns = useMemo(() => {
+    if (runFilter === "all") return runs;
+    return runs.filter((r) => schedulerStatusMeta(r.status).bucket === runFilter);
+  }, [runs, runFilter]);
 
   if (!canRead) {
     return (
@@ -218,7 +254,7 @@ export default function AdminDropshippingSchedulerPage() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-5 pb-10">
       <AdminPageHeader
         title={tx("Scheduler & Plan Expiry")}
         description={tx(
@@ -229,28 +265,104 @@ export default function AdminDropshippingSchedulerPage() {
             type="button"
             onClick={() => void loadAll()}
             disabled={loading}
-            className={adminButtonClass.secondary}
+            className={cn(adminButtonClass.secondary, "inline-flex items-center gap-1.5")}
           >
+            <RefreshCw className={cn("h-3.5 w-3.5", loading && "animate-spin")} />
             {tx("Refresh")}
           </button>
         }
       />
 
       {error ? (
-        <div className="rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
-          {error}
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm font-medium text-rose-700"
+        >
+          <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{error}</span>
         </div>
       ) : null}
 
       {notice ? (
-        <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800">
-          {notice}
+        <div
+          role="status"
+          className={cn(
+            "rounded-xl border px-4 py-3 text-sm font-medium",
+            notice.tone === "rose"
+              ? "border-rose-200 bg-rose-50 text-rose-700"
+              : notice.tone === "amber"
+                ? "border-amber-200 bg-amber-50 text-amber-800"
+                : "border-emerald-200 bg-emerald-50 text-emerald-800",
+          )}
+        >
+          {notice.text}
         </div>
       ) : null}
 
+      {/* Summary KPI Strip */}
+      {!loading && jobs.length > 0 ? (
+        <section
+          aria-label={tx("Scheduler summary")}
+          className="grid grid-cols-2 gap-3 lg:grid-cols-4"
+        >
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              {tx("Registered Jobs")}
+            </p>
+            <p className="mt-1 text-2xl font-black tabular-nums text-slate-900">
+              {metrics.totalJobs}
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              {metrics.enabledCount} {tx("enabled")}
+            </p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              {tx("Disabled Jobs")}
+            </p>
+            <p className="mt-1 text-2xl font-black tabular-nums text-slate-900">
+              {metrics.totalJobs - metrics.enabledCount}
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-500">{tx("Paused from auto-tick")}</p>
+          </div>
+          <div
+            className={cn(
+              "rounded-xl border p-3.5 shadow-xs",
+              metrics.failedJobs > 0
+                ? "border-rose-200 bg-rose-50/50"
+                : "border-slate-200 bg-white",
+            )}
+          >
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              {tx("Jobs with Last Error")}
+            </p>
+            <p
+              className={cn(
+                "mt-1 text-2xl font-black tabular-nums",
+                metrics.failedJobs > 0 ? "text-rose-700" : "text-emerald-700",
+              )}
+            >
+              {metrics.failedJobs}
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-500">{tx("Health status")}</p>
+          </div>
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              {tx("Recent Runs Logged")}
+            </p>
+            <p className="mt-1 text-2xl font-black tabular-nums text-slate-900">
+              {metrics.recentRuns}
+            </p>
+            <p className="mt-0.5 text-[11px] text-slate-500">
+              {metrics.failedRuns} {tx("failed")}
+            </p>
+          </div>
+        </section>
+      ) : null}
+
       {loading && !settings ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-8 text-center text-sm text-slate-500">
-          {tx("Loading scheduler and expiry settings...")}
+        <div className="flex h-44 items-center justify-center rounded-xl border border-slate-200 bg-white shadow-xs">
+          <div className="h-6 w-6 animate-spin rounded-full border-2 border-slate-300 border-t-indigo-600" />
         </div>
       ) : null}
 
@@ -258,7 +370,7 @@ export default function AdminDropshippingSchedulerPage() {
       {settings ? (
         <form
           onSubmit={handleSavePolicy}
-          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+          className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5"
         >
           <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
             <div>
@@ -275,14 +387,15 @@ export default function AdminDropshippingSchedulerPage() {
               <button
                 type="submit"
                 disabled={savingSettings}
-                className={adminButtonClass.primary}
+                className={cn(adminButtonClass.primary, "inline-flex items-center gap-1.5")}
               >
+                <Save className="h-3.5 w-3.5" />
                 {savingSettings ? tx("Saving...") : tx("Save Policy")}
               </button>
             ) : null}
           </div>
 
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <label className="block space-y-1">
               <span className="text-xs font-semibold text-slate-700">
                 {tx("Post-Grace Expiry Policy")}
@@ -320,7 +433,7 @@ export default function AdminDropshippingSchedulerPage() {
                 onChange={(e) =>
                   setSettings({
                     ...settings,
-                    subscriptionGraceDays: Math.max(0, Number(e.target.value) || 0),
+                    subscriptionGraceDays: Math.min(30, Math.max(0, Number(e.target.value) || 0)),
                   })
                 }
                 className={adminFieldClass}
@@ -356,7 +469,10 @@ export default function AdminDropshippingSchedulerPage() {
                 onChange={(e) =>
                   setSettings({
                     ...settings,
-                    pendingPartnerRemindHours: Math.max(1, Number(e.target.value) || 24),
+                    pendingPartnerRemindHours: Math.min(
+                      168,
+                      Math.max(1, Number(e.target.value) || 1),
+                    ),
                   })
                 }
                 className={adminFieldClass}
@@ -376,9 +492,9 @@ export default function AdminDropshippingSchedulerPage() {
                 onChange={(e) =>
                   setSettings({
                     ...settings,
-                    pendingPartnerAutocancelHours: Math.max(
-                      2,
-                      Number(e.target.value) || 48,
+                    pendingPartnerAutocancelHours: Math.min(
+                      336,
+                      Math.max(2, Number(e.target.value) || 2),
                     ),
                   })
                 }
@@ -405,7 +521,7 @@ export default function AdminDropshippingSchedulerPage() {
       ) : null}
 
       {/* Section 2: Scheduled Jobs */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+      <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5">
         <div className="mb-4">
           <h2 className="text-base font-bold text-slate-900">{tx("Scheduled Jobs")}</h2>
           <p className="text-xs text-slate-500">
@@ -424,34 +540,48 @@ export default function AdminDropshippingSchedulerPage() {
             {jobs.map((job) => {
               const draft = drafts[job.job_name];
               if (!draft) return null;
+              const title = formatSchedulerJobTitle(job.job_name, job.title);
+              const statusMeta = schedulerStatusMeta(job.last_status);
+              const isSaving = savingJob === job.job_name;
+              const isRunning = runningJob === job.job_name;
+
               return (
                 <div
                   key={job.job_name}
-                  className="flex flex-col gap-3 rounded-xl border border-slate-200 p-4 lg:flex-row lg:items-center lg:justify-between"
+                  className="flex flex-col gap-3 rounded-xl border border-slate-200 p-3.5 transition hover:border-slate-300 sm:p-4 xl:flex-row xl:items-center xl:justify-between"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span className="text-sm font-bold text-slate-900">{job.title}</span>
+                      <span className="text-sm font-bold text-slate-900">{title}</span>
                       <code className="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] text-slate-600">
                         {job.job_name}
                       </code>
-                      {job.last_status ? (
-                        <span
-                          className={`rounded-full border px-2 py-0.5 text-[11px] font-semibold ${statusBadgeClass(job.last_status)}`}
-                        >
-                          {job.last_status}
-                        </span>
-                      ) : null}
+                      <span
+                        className={cn(
+                          "rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+                          toneBadgeClass(statusMeta.tone),
+                        )}
+                      >
+                        {tx(statusMeta.label)}
+                      </span>
                     </div>
                     <p className="text-xs text-slate-600">{job.description}</p>
-                    <p className="text-[11px] text-slate-500">
-                      {tx("Last run (Asia/Dhaka):")} {formatDhaka(job.last_run_at)}
-                      {job.last_summary ? ` · ${job.last_summary}` : ""}
+                    <p className="flex flex-wrap items-center gap-1.5 text-[11px] text-slate-500">
+                      <Clock className="h-3 w-3 shrink-0" />
+                      <span>
+                        {tx("Last run (Asia/Dhaka):")} {formatDhaka(job.last_run_at)}
+                      </span>
+                      <span>·</span>
+                      <span className="font-medium text-slate-600">
+                        {job.schedule_type === "interval"
+                          ? `${tx("Interval:")} ${job.interval_minutes ?? 60}m`
+                          : `${tx("Daily:")} ${String(job.run_hour_dhaka ?? 21).padStart(2, "0")}:${String(job.run_minute_dhaka ?? 0).padStart(2, "0")} Dhaka`}
+                      </span>
                     </p>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-2.5">
-                    <label className="flex items-center gap-1.5 text-xs font-medium text-slate-700">
+                  <div className="flex flex-wrap items-center gap-2.5 border-t border-slate-100 pt-2.5 xl:border-t-0 xl:pt-0">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-200 bg-slate-50 px-2.5 py-1.5 text-xs font-semibold text-slate-700">
                       <input
                         type="checkbox"
                         disabled={!canWrite}
@@ -467,8 +597,8 @@ export default function AdminDropshippingSchedulerPage() {
                       {tx("Enabled")}
                     </label>
 
-                    {job.schedule_kind === "interval" ? (
-                      <label className="flex items-center gap-1 text-xs text-slate-600">
+                    {job.schedule_type === "interval" ? (
+                      <label className="flex items-center gap-1.5 text-xs text-slate-600">
                         <span>{tx("Every")}</span>
                         <input
                           type="number"
@@ -485,7 +615,8 @@ export default function AdminDropshippingSchedulerPage() {
                               },
                             }))
                           }
-                          className="w-16 rounded-lg border border-slate-200 px-2 py-1 text-xs"
+                          aria-label={`${title} interval minutes`}
+                          className="h-8 w-16 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-900"
                         />
                         <span>{tx("min")}</span>
                       </label>
@@ -497,18 +628,18 @@ export default function AdminDropshippingSchedulerPage() {
                           min={0}
                           max={23}
                           disabled={!canWrite}
-                          value={draft.daily_hour_dhaka}
+                          value={draft.run_hour_dhaka}
                           onChange={(e) =>
                             setDrafts((prev) => ({
                               ...prev,
                               [job.job_name]: {
                                 ...draft,
-                                daily_hour_dhaka: e.target.value,
+                                run_hour_dhaka: e.target.value,
                               },
                             }))
                           }
-                          className="w-14 rounded-lg border border-slate-200 px-2 py-1 text-xs"
-                          aria-label={tx("Hour (Asia/Dhaka)")}
+                          className="h-8 w-14 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-900"
+                          aria-label={`${title} hour (Asia/Dhaka)`}
                         />
                         <span>:</span>
                         <input
@@ -516,41 +647,49 @@ export default function AdminDropshippingSchedulerPage() {
                           min={0}
                           max={59}
                           disabled={!canWrite}
-                          value={draft.daily_minute_dhaka}
+                          value={draft.run_minute_dhaka}
                           onChange={(e) =>
                             setDrafts((prev) => ({
                               ...prev,
                               [job.job_name]: {
                                 ...draft,
-                                daily_minute_dhaka: e.target.value,
+                                run_minute_dhaka: e.target.value,
                               },
                             }))
                           }
-                          className="w-14 rounded-lg border border-slate-200 px-2 py-1 text-xs"
-                          aria-label={tx("Minute (Asia/Dhaka)")}
+                          className="h-8 w-14 rounded-lg border border-slate-200 bg-white px-2 text-xs font-medium text-slate-900"
+                          aria-label={`${title} minute (Asia/Dhaka)`}
                         />
                       </div>
                     )}
 
                     {canWrite ? (
-                      <>
+                      <div className="flex items-center gap-2">
                         <button
                           type="button"
-                          disabled={savingJob === job.job_name}
+                          disabled={isSaving || isRunning}
                           onClick={() => void handleSaveJob(job)}
-                          className={adminButtonClass.secondary}
+                          className={cn(
+                            adminButtonClass.secondary,
+                            "inline-flex items-center gap-1",
+                          )}
                         >
-                          {savingJob === job.job_name ? tx("Saving...") : tx("Save")}
+                          <Save className="h-3.5 w-3.5" />
+                          {isSaving ? tx("Saving...") : tx("Save")}
                         </button>
                         <button
                           type="button"
-                          disabled={runningJob === job.job_name}
+                          disabled={isRunning || isSaving}
                           onClick={() => void handleRunNow(job)}
-                          className={adminButtonClass.primary}
+                          className={cn(
+                            adminButtonClass.primary,
+                            "inline-flex items-center gap-1",
+                          )}
                         >
-                          {runningJob === job.job_name ? tx("Running...") : tx("Run Now")}
+                          <Play className="h-3.5 w-3.5" />
+                          {isRunning ? tx("Running...") : tx("Run Now")}
                         </button>
-                      </>
+                      </div>
                     ) : null}
                   </div>
                 </div>
@@ -561,63 +700,145 @@ export default function AdminDropshippingSchedulerPage() {
       </section>
 
       {/* Section 3: Recent Job Runs */}
-      <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
-        <div className="mb-4">
-          <h2 className="text-base font-bold text-slate-900">{tx("Recent Job Runs")}</h2>
-          <p className="text-xs text-slate-500">
-            {tx("Latest execution history across scheduler ticks and manual triggers.")}
-          </p>
+      <section className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 p-4 sm:px-5">
+          <div>
+            <h2 className="text-base font-bold text-slate-900">{tx("Recent Job Runs")}</h2>
+            <p className="text-xs text-slate-500">
+              {tx("Latest execution history across scheduler ticks and manual triggers.")}
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-1.5">
+            {(
+              [
+                { id: "all", label: tx("All") },
+                { id: "success", label: tx("Succeeded") },
+                { id: "error", label: tx("Failed") },
+                { id: "skipped", label: tx("Skipped") },
+              ] as const
+            ).map((f) => (
+              <button
+                key={f.id}
+                type="button"
+                onClick={() => setRunFilter(f.id)}
+                className={cn(
+                  "rounded-lg px-2.5 py-1 text-xs font-semibold transition",
+                  runFilter === f.id
+                    ? "bg-slate-900 text-white"
+                    : "bg-slate-100 text-slate-600 hover:bg-slate-200/70",
+                )}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
         </div>
 
-        {runs.length === 0 ? (
-          <p className="py-6 text-center text-sm text-slate-500">
-            {tx("No job runs recorded yet.")}
+        {filteredRuns.length === 0 ? (
+          <p className="px-4 py-8 text-center text-sm text-slate-500">
+            {tx("No job runs recorded for this filter.")}
           </p>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
-              <thead>
-                <tr className="border-b border-slate-200 text-slate-500">
-                  <th className="py-2 pr-3 font-semibold">{tx("Job")}</th>
-                  <th className="py-2 pr-3 font-semibold">{tx("Trigger")}</th>
-                  <th className="py-2 pr-3 font-semibold">{tx("Started (Dhaka)")}</th>
-                  <th className="py-2 pr-3 font-semibold">{tx("Status")}</th>
-                  <th className="py-2 pr-3 font-semibold">{tx("Summary / Counts")}</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {runs.map((run) => (
-                  <tr key={run.id} className="align-top">
-                    <td className="py-2.5 pr-3 font-mono text-[11px] text-slate-800">
-                      {run.job_name}
-                    </td>
-                    <td className="py-2.5 pr-3 text-slate-600">{run.triggered_by}</td>
-                    <td className="py-2.5 pr-3 whitespace-nowrap text-slate-600">
-                      {formatDhaka(run.started_at)}
-                    </td>
-                    <td className="py-2.5 pr-3">
+          <>
+            {/* Mobile Cards (<md) */}
+            <div className="divide-y divide-slate-100 md:hidden">
+              {filteredRuns.map((run) => {
+                const meta = schedulerStatusMeta(run.status);
+                return (
+                  <div key={run.id} className="space-y-1.5 p-3.5 text-xs">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-slate-900">
+                          {formatSchedulerJobTitle(run.job_name)}
+                        </p>
+                        <p className="font-mono text-[11px] text-slate-500">{run.job_name}</p>
+                      </div>
                       <span
-                        className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold ${statusBadgeClass(run.status)}`}
+                        className={cn(
+                          "shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold",
+                          toneBadgeClass(meta.tone),
+                        )}
                       >
-                        {run.status}
+                        {tx(meta.label)}
                       </span>
-                    </td>
-                    <td className="py-2.5 pr-3 text-slate-700">
+                    </div>
+                    <div className="flex items-center justify-between text-[11px] text-slate-500">
+                      <span>{formatDhaka(run.started_at)}</span>
+                      <span className="font-mono tabular-nums">
+                        {formatRunDuration(run.started_at, run.finished_at)}
+                      </span>
+                    </div>
+                    <div className="rounded-lg border border-slate-100 bg-slate-50/70 px-2.5 py-1.5 text-[11px]">
                       {run.error_summary ? (
-                        <span className="font-medium text-rose-700">{run.error_summary}</span>
+                        <span className="break-words font-medium text-rose-700">
+                          {run.error_summary}
+                        </span>
                       ) : (
-                        <span className="font-mono text-[11px] text-slate-600">
-                          {Object.entries(run.counts ?? {})
-                            .map(([k, v]) => `${k}=${String(v)}`)
-                            .join(", ") || "—"}
+                        <span className="break-all font-mono text-slate-600">
+                          {formatRunCounts(run.counts)}
                         </span>
                       )}
-                    </td>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Desktop Table (md+) */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[46rem] text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
+                    <th className="px-4 py-2.5 font-semibold">{tx("Job")}</th>
+                    <th className="px-3 py-2.5 font-semibold">{tx("Started (Dhaka)")}</th>
+                    <th className="px-3 py-2.5 font-semibold">{tx("Duration")}</th>
+                    <th className="px-3 py-2.5 font-semibold">{tx("Status")}</th>
+                    <th className="px-4 py-2.5 font-semibold">{tx("Summary / Counts")}</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {filteredRuns.map((run) => {
+                    const meta = schedulerStatusMeta(run.status);
+                    return (
+                      <tr key={run.id} className="align-top hover:bg-slate-50/70">
+                        <td className="px-4 py-2.5">
+                          <p className="font-semibold text-slate-900">
+                            {formatSchedulerJobTitle(run.job_name)}
+                          </p>
+                          <p className="font-mono text-[10px] text-slate-500">{run.job_name}</p>
+                        </td>
+                        <td className="px-3 py-2.5 whitespace-nowrap text-slate-600">
+                          {formatDhaka(run.started_at)}
+                        </td>
+                        <td className="px-3 py-2.5 whitespace-nowrap font-mono tabular-nums text-slate-600">
+                          {formatRunDuration(run.started_at, run.finished_at)}
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <span
+                            className={cn(
+                              "inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold",
+                              toneBadgeClass(meta.tone),
+                            )}
+                          >
+                            {tx(meta.label)}
+                          </span>
+                        </td>
+                        <td className="px-4 py-2.5 text-slate-700">
+                          {run.error_summary ? (
+                            <span className="font-medium text-rose-700">{run.error_summary}</span>
+                          ) : (
+                            <span className="font-mono text-[11px] text-slate-600">
+                              {formatRunCounts(run.counts)}
+                            </span>
+                          )}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </section>
     </div>
