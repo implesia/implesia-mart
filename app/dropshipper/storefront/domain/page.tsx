@@ -1,5 +1,7 @@
 "use client";
 
+import { StorefrontSuiteBar } from "../_components/storefront-suite-bar";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -207,6 +209,7 @@ export default function StorefrontDomainPage() {
 
   return (
     <div className="space-y-5">
+      <StorefrontSuiteBar />
       <div>
         <h1 className="text-xl font-bold tracking-tight text-slate-900">
           {tx("Store Domain")}
