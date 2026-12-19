@@ -22,10 +22,16 @@ import {
   evaluateIncompleteCapture,
 } from "@/lib/dropshipper-storefront/funnel";
 import {
-  getAreaSuggestions,
-  getDistrictSuggestions,
-  getPublicDeliveryLocations,
-  type DeliveryLocationsCatalog,
+  CHECKOUT_DELIVERY_ZONES,
+  defaultDistrictForZone,
+  deliveryZoneHint,
+  deliveryZoneLabel,
+} from "@/lib/checkout-zones";
+import {
+  getPublicDeliveryRates,
+  zoneEnabled,
+  type DeliveryRates,
+  type DeliveryZone,
 } from "@/lib/mart-api/delivery";
 import { readFirstTouchMarketingUtm } from "@/lib/mart-api/dropshipper-marketing";
 import { mediaUrl } from "@/lib/mart-api/media-url";
@@ -65,12 +71,6 @@ function makeIdempotencyKey() {
   return `lp-${Date.now()}-${Math.random().toString(36).slice(2, 10)}`;
 }
 
-const ZONE_LABELS: Record<string, string> = {
-  inside: "Inside Dhaka",
-  suburban: "Dhaka Suburbs",
-  outside: "Outside Dhaka",
-};
-
 type Props = {
   store: PublicStorefront;
   product: PublicStoreProduct;
@@ -78,7 +78,7 @@ type Props = {
 };
 
 export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Props) {
-  const { tx } = useI18n();
+  const { locale, tx } = useI18n();
   const brand = store.brand_config;
   const shopName = brand.shop_name || store.slug;
   const logo = brand.logo_url ? mediaUrl(brand.logo_url) : "";
@@ -107,19 +107,14 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
   }, [product.image_src, product.media, product.title]);
   const [activeMediaIdx, setActiveMediaIdx] = useState(0);
 
-  // COD Form
+  // COD Form (3 delivery zones + 4 fields)
+  const [deliveryZone, setDeliveryZone] = useState<DeliveryZone>("inside");
+  const [rates, setRates] = useState<DeliveryRates | null>(null);
   const [customerName, setCustomerName] = useState("");
   const [phone, setPhone] = useState("");
-  const [district, setDistrict] = useState("Dhaka");
-  const [area, setArea] = useState("");
   const [address, setAddress] = useState("");
   const [note, setNote] = useState("");
 
-  const [locations, setLocations] = useState<DeliveryLocationsCatalog>({
-    provider: "steadfast",
-    districts: [],
-    totalAreas: 0,
-  });
   const [quote, setQuote] = useState<PublicStoreOrderQuoteResponse | null>(null);
   const [quoteLoading, setQuoteLoading] = useState(false);
   const [quoteError, setQuoteError] = useState("");
@@ -153,12 +148,19 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
   const subtotal = unitPrice * quantity;
   const savingsPct = discountPercent(unitPrice, product.compare_at_price);
 
-  // Load delivery districts/areas
+  // Load delivery rates so disabled zones are respected
   useEffect(() => {
     let active = true;
-    void getPublicDeliveryLocations().then((catalog) => {
-      if (active) setLocations(catalog);
-    });
+    void getPublicDeliveryRates()
+      .then((next) => {
+        if (!active) return;
+        setRates(next);
+        if (!zoneEnabled(next, "inside")) {
+          const fallback = CHECKOUT_DELIVERY_ZONES.find((z) => zoneEnabled(next, z.id));
+          if (fallback) setDeliveryZone(fallback.id);
+        }
+      })
+      .catch(() => undefined);
     return () => {
       active = false;
     };
@@ -178,7 +180,6 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
 
   // Live server delivery quote
   useEffect(() => {
-    if (district.trim().length < 2) return;
     let active = true;
     const timer = setTimeout(() => {
       setQuoteLoading(true);
@@ -190,8 +191,7 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
           sourceType: product.source_type ?? "implesia",
           variantId: selectedVariantId,
           quantity,
-          district,
-          area,
+          deliveryZone,
         }),
       )
         .then((res) => {
@@ -209,21 +209,22 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
         .finally(() => {
           if (active) setQuoteLoading(false);
         });
-    }, 300);
+    }, 250);
 
     return () => {
       active = false;
       clearTimeout(timer);
     };
-  }, [area, district, product.product_id, product.source_type, quantity, selectedVariantId, store.slug]);
+  }, [deliveryZone, product.product_id, product.source_type, quantity, selectedVariantId, store.slug]);
 
   // Silent Incomplete Checkout Auto-Capture (1.5s debounce on valid 11-digit BD phone)
   useEffect(() => {
     if (confirmed) return;
+    const zoneDistrict = defaultDistrictForZone(deliveryZone);
     const evalResult = evaluateIncompleteCapture({
       phone,
       customerName,
-      district,
+      district: zoneDistrict,
       itemsCount: quantity,
       lastCapturedKey: lastCaptureKeyRef.current,
     });
@@ -234,8 +235,8 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
       void capturePublicIncompleteCheckout(store.slug, {
         customer_name: customerName.trim(),
         phone: evalResult.normalizedPhone!,
-        district: district.trim(),
-        area: area.trim(),
+        district: zoneDistrict,
+        area: "",
         address: address.trim(),
         items: [
           {
@@ -255,10 +256,9 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
     return () => clearTimeout(timer);
   }, [
     address,
-    area,
     confirmed,
     customerName,
-    district,
+    deliveryZone,
     phone,
     product.product_id,
     product.slug,
@@ -271,12 +271,6 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
     subtotal,
     unitPrice,
   ]);
-
-  const districtOptions = useMemo(() => getDistrictSuggestions(locations), [locations]);
-  const areaOptions = useMemo(
-    () => getAreaSuggestions(locations, district),
-    [locations, district],
-  );
 
   function fireCheckoutOnce() {
     if (checkoutFiredRef.current) return;
@@ -299,8 +293,8 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
       setSubmitError("Please enter a valid 11-digit mobile number.");
       return;
     }
-    if (district.trim().length < 2 || address.trim().length < 4) {
-      setSubmitError("Please provide your district and full delivery address.");
+    if (address.trim().length < 4) {
+      setSubmitError("Please provide your full delivery address.");
       return;
     }
 
@@ -336,8 +330,7 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
             quantity,
             customerName,
             phone,
-            district,
-            area,
+            deliveryZone,
             address,
             note,
             turnstileToken: turnstileTokenRef.current,
@@ -669,7 +662,46 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
                 </div>
               </div>
 
-              {/* Customer Inputs */}
+              {/* Delivery Area (3 zones) */}
+              <div className="space-y-2">
+                <label className="block text-xs font-bold text-slate-700">
+                  {tx("Delivery Area")} *
+                </label>
+                <div className="grid gap-2.5 sm:grid-cols-3">
+                  {CHECKOUT_DELIVERY_ZONES.map((zone) => {
+                    const enabled = !rates || zoneEnabled(rates, zone.id);
+                    const selected = deliveryZone === zone.id;
+                    const hint = deliveryZoneHint(zone.id, locale);
+                    return (
+                      <button
+                        key={zone.id}
+                        type="button"
+                        disabled={!enabled}
+                        onClick={() => {
+                          fireCheckoutOnce();
+                          setDeliveryZone(zone.id);
+                        }}
+                        className={`flex flex-col items-start rounded-xl border p-3 text-left transition ${
+                          selected
+                            ? "border-slate-900 bg-slate-900/5 ring-1 ring-slate-900"
+                            : "border-slate-200 bg-white hover:border-slate-300"
+                        } disabled:cursor-not-allowed disabled:opacity-45`}
+                      >
+                        <span className="text-xs font-extrabold text-slate-900">
+                          {deliveryZoneLabel(zone.id, locale)}
+                        </span>
+                        {hint ? (
+                          <span className="mt-1 text-[11px] leading-snug text-slate-500">
+                            {hint}
+                          </span>
+                        ) : null}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Customer Inputs (4 fields) */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
                   <label className="mb-1 block text-xs font-bold text-slate-700">{tx("Full Name *")}</label>
@@ -697,44 +729,6 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
                     className="h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
                   />
                 </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">{tx("District *")}</label>
-                  <input
-                    type="text"
-                    required
-                    list="lp-district-list"
-                    value={district}
-                    onChange={(e) => {
-                      setDistrict(e.target.value);
-                      setArea("");
-                    }}
-                    placeholder={tx("Select or type district")}
-                    className="h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
-                  />
-                  <datalist id="lp-district-list">
-                    {districtOptions.map((d) => (
-                      <option key={d} value={d} />
-                    ))}
-                  </datalist>
-                </div>
-                <div>
-                  <label className="mb-1 block text-xs font-bold text-slate-700">
-                    {tx("Thana / Area")}
-                  </label>
-                  <input
-                    type="text"
-                    list="lp-area-list"
-                    value={area}
-                    onChange={(e) => setArea(e.target.value)}
-                    placeholder={tx("Select or type thana/area")}
-                    className="h-11 w-full rounded-xl border border-slate-300 px-3.5 text-sm outline-none focus:border-slate-900"
-                  />
-                  <datalist id="lp-area-list">
-                    {areaOptions.map((a) => (
-                      <option key={a} value={a} />
-                    ))}
-                  </datalist>
-                </div>
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-bold text-slate-700">
                     {tx("Full Address (House, Road, Landmark) *")}
@@ -750,7 +744,7 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
                 </div>
                 <div className="sm:col-span-2">
                   <label className="mb-1 block text-xs font-bold text-slate-700">
-                    {tx("Delivery Note (Optional)")}
+                    {tx("অর্ডার নোট (ঐচ্ছিক)")}
                   </label>
                   <input
                     type="text"
@@ -778,7 +772,14 @@ export function LandingFunnelView({ store, product, turnstileSiteKey = "" }: Pro
                     {tx("Delivery Charge")}
                     {quote ? (
                       <span className="rounded bg-white px-1.5 py-0.5 text-[11px] text-slate-500">
-                        {tx(ZONE_LABELS[quote.delivery_zone] ?? quote.delivery_zone)}
+                        {deliveryZoneLabel(
+                          quote.delivery_zone === "inside" ||
+                            quote.delivery_zone === "suburban" ||
+                            quote.delivery_zone === "outside"
+                            ? quote.delivery_zone
+                            : deliveryZone,
+                          locale,
+                        )}
                       </span>
                     ) : null}
                   </span>

@@ -2,7 +2,10 @@
 
 import { usePathname } from "next/navigation";
 
+import { shouldShowMobileBottomNav } from "@/lib/mobile-bottom-nav";
+
 import { CartDrawer } from "../cart/cart-drawer";
+import { MobileBottomNav } from "./mobile-bottom-nav";
 
 export function StorefrontFrame({
   children,
@@ -20,13 +23,18 @@ export function StorefrontFrame({
     return children;
   }
 
+  const hasBottomNav = shouldShowMobileBottomNav(pathname);
+
   return (
     <>
       {header}
-      {children}
-      {footer}
+      <div className={hasBottomNav ? "pb-16 md:pb-0" : undefined}>
+        {children}
+        {footer}
+      </div>
       <CartDrawer />
       {floating}
+      <MobileBottomNav />
     </>
   );
 }

@@ -1,5 +1,7 @@
 "use client";
 
+import { StorefrontSuiteBar } from "../_components/storefront-suite-bar";
+
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -147,6 +149,7 @@ export default function StorefrontPagesManagerPage() {
 
   return (
     <div className="space-y-6">
+      <StorefrontSuiteBar />
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
