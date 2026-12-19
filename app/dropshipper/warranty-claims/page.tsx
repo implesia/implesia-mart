@@ -11,7 +11,8 @@ import {
 } from "@/lib/mart-api/warranty";
 
 export default function DropshipperWarrantyClaimsPage() {
-  const { tx } = useI18n();
+  const { locale, tx } = useI18n();
+  const isBn = locale === "bn";
   const [items, setItems] = useState<WarrantyClaimItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -55,8 +56,11 @@ export default function DropshipperWarrantyClaimsPage() {
     }
   }
 
+  const openCount = items.filter((c) => c.status !== "resolved" && c.status !== "rejected").length;
+  const resolvedCount = items.filter((c) => c.status === "resolved").length;
+
   return (
-    <div className="space-y-4">
+    <div className="space-y-5">
       <div>
         <h1 className="text-xl font-bold tracking-tight text-slate-900">
           {tx("Warranty Claims")}
@@ -64,6 +68,33 @@ export default function DropshipperWarrantyClaimsPage() {
         <p className="text-xs text-slate-500">
           {tx("Customer warranty claims for your store orders. Add a note and forward to Implesia support.")}
         </p>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs">
+          <p className="text-xs font-medium text-slate-500">
+            {isBn ? "মোট ক্লেইম" : "Total Claims"}
+          </p>
+          <p className="mt-1 text-2xl font-extrabold text-slate-900 tabular-nums">
+            {loading ? "—" : items.length}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-amber-200 bg-amber-50/40 p-4 shadow-2xs">
+          <p className="text-xs font-medium text-amber-800">
+            {isBn ? "চলমান / রিভিউ বাকি" : "Open / Pending Review"}
+          </p>
+          <p className="mt-1 text-2xl font-extrabold text-amber-700 tabular-nums">
+            {loading ? "—" : openCount}
+          </p>
+        </div>
+        <div className="rounded-2xl border border-emerald-200 bg-emerald-50/40 p-4 shadow-2xs">
+          <p className="text-xs font-medium text-emerald-800">
+            {isBn ? "সমাধান হয়েছে" : "Resolved"}
+          </p>
+          <p className="mt-1 text-2xl font-extrabold text-emerald-700 tabular-nums">
+            {loading ? "—" : resolvedCount}
+          </p>
+        </div>
       </div>
 
       {error ? (

@@ -162,7 +162,7 @@ export default function DropshipperNotificationsPage() {
           {tx("কোনো নোটিফিকেশন ক্যাটাগরি পাওয়া যায়নি।")}
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="grid gap-3 xl:grid-cols-2">
           {items.map((item) => {
             const meta = CATEGORY_COPY[item.category];
             const planLocked =
