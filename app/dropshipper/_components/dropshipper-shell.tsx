@@ -621,7 +621,7 @@ export function DropshipperShell({ children }: { children: ReactNode }) {
             </div>
           ) : null}
 
-          <main className="mx-auto w-full max-w-7xl flex-1 p-4 sm:p-6">{children}</main>
+          <main className="w-full flex-1 px-4 py-4 sm:px-6 sm:py-6 lg:px-8">{children}</main>
         </div>
       </div>
     </DropshipperPortalContext.Provider>

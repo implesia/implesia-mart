@@ -23,7 +23,7 @@ import { useDropshipperPortal } from "../../_components/dropshipper-shell";
 import { useI18n } from "@/lib/i18n/provider";
 
 function ExternalProductFormContent() {
-  const { tx } = useI18n();
+  const { locale, tx } = useI18n();
   const router = useRouter();
   const searchParams = useSearchParams();
   const editId = searchParams.get("edit");
@@ -175,7 +175,7 @@ function ExternalProductFormContent() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="w-full space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-slate-900">
@@ -228,10 +228,11 @@ function ExternalProductFormContent() {
         </div>
       ) : null}
 
+      <div className="grid gap-6 lg:grid-cols-12">
       <form
         noValidate
         onSubmit={handleSubmit}
-        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs"
+        className="space-y-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-2xs lg:col-span-8"
       >
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
@@ -447,6 +448,92 @@ function ExternalProductFormContent() {
           </button>
         </div>
       </form>
+
+      {/* Right Column: Sticky Live Preview & Listing Guidelines */}
+      <aside className="space-y-4 lg:col-span-4">
+        <div className="sticky top-20 space-y-4">
+          <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-2xs">
+            <div className="border-b border-slate-100 px-4 py-3">
+              <p className="text-xs font-bold text-slate-900">
+                {locale === "bn" ? "স্টোরফ্রন্ট প্রিভিউ" : "Live Storefront Preview"}
+              </p>
+            </div>
+            <div className="p-4 space-y-3">
+              <div className="relative aspect-[4/3] overflow-hidden rounded-xl bg-slate-100">
+                {imageUrls[0] ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={mediaUrl(imageUrls[0])}
+                    alt={title || "Product preview"}
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="flex h-full items-center justify-center text-xs text-slate-400">
+                    {locale === "bn" ? "পণ্যের ছবি এখানে দেখাবে" : "Product photo preview"}
+                  </div>
+                )}
+                <span className="absolute top-2 right-2 rounded-full bg-slate-900/80 px-2 py-0.5 text-[10px] font-bold text-white">
+                  {Number(stock) > 0
+                    ? `${Number(stock)} ${locale === "bn" ? "বাকি" : "in stock"}`
+                    : locale === "bn"
+                      ? "স্টক নেই"
+                      : "Out of stock"}
+                </span>
+              </div>
+              <div>
+                <p className="line-clamp-2 text-sm font-bold text-slate-900">
+                  {title.trim() || (locale === "bn" ? "আপনার পণ্যের নাম" : "Your product title")}
+                </p>
+                <div className="mt-1.5 flex items-baseline gap-2">
+                  <span className="text-base font-extrabold text-[#0b5e56] tabular-nums">
+                    ৳{Number(price) > 0 ? Math.round(Number(price)).toLocaleString("en-US") : "0"}
+                  </span>
+                  {Number(compareAtPrice) > Number(price) ? (
+                    <span className="text-xs text-slate-400 line-through tabular-nums">
+                      ৳{Math.round(Number(compareAtPrice)).toLocaleString("en-US")}
+                    </span>
+                  ) : null}
+                </div>
+              </div>
+              {Number(price) > 0 && Number(costPrice) > 0 ? (
+                <div className="flex items-center justify-between rounded-xl bg-emerald-50/70 px-3 py-2 text-xs">
+                  <span className="font-medium text-emerald-900">
+                    {locale === "bn" ? "আনুমানিক লাভ" : "Est. Margin"}
+                  </span>
+                  <span className="font-extrabold text-emerald-700 tabular-nums">
+                    ৳{Math.round(Number(price) - Number(costPrice)).toLocaleString("en-US")} (
+                    {Math.round(((Number(price) - Number(costPrice)) / Number(price)) * 100)}%)
+                  </span>
+                </div>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="rounded-2xl border border-slate-200 bg-slate-50/80 p-4 text-xs text-slate-600 space-y-2">
+            <p className="font-bold text-slate-800">
+              {locale === "bn" ? "লিস্টিং গাইডলাইন" : "Listing Guidelines"}
+            </p>
+            <ul className="list-disc space-y-1 pl-4 text-[11px] leading-relaxed">
+              <li>
+                {locale === "bn"
+                  ? "পরিষ্কার ১:১ বা ৪:৩ ছবি ব্যবহার করুন (সর্বোচ্চ ৬টি ছবি)।"
+                  : "Use clear 1:1 or 4:3 product photos (up to 6 images)."}
+              </li>
+              <li>
+                {locale === "bn"
+                  ? "ক্রয় মূল্য সম্পূর্ণ প্রাইভেট — কাস্টমার কখনো দেখবে না।"
+                  : "Buying cost stays private and is never shown to shoppers."}
+              </li>
+              <li>
+                {locale === "bn"
+                  ? "সেভ করার পর স্টোরফ্রন্ট ও ১-পেজ ল্যান্ডিং ফানেলে সাথে সাথে পাওয়া যাবে।"
+                  : "Immediately available on your storefront and 1-page funnels once active."}
+              </li>
+            </ul>
+          </div>
+        </div>
+      </aside>
+      </div>
     </div>
   );
 }
