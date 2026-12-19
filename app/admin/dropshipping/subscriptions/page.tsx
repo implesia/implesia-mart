@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 
 import {
@@ -10,6 +10,14 @@ import {
   adminFieldClass,
 } from "@/app/admin/_components/admin-ui";
 import { useAdminPermissions } from "@/app/admin/_components/use-admin-permissions";
+import {
+  buildSubscriptionsUrl,
+  parseSubscriptionExpiringParam,
+  parseSubscriptionStatusParam,
+  subscriptionsHeadingForParams,
+  type SubscriptionExpiringFilter,
+  type SubscriptionStatusFilter,
+} from "@/lib/admin/dropshipping-query";
 import { useI18n } from "@/lib/i18n/provider";
 import {
   buildQuery,
@@ -52,8 +60,16 @@ function statusPill(status: string): string {
 
 function SubscriptionsConsoleInner() {
   const { tx } = useI18n();
+  const router = useRouter();
   const { canRead } = useAdminPermissions("dropshipping");
   const searchParams = useSearchParams();
+
+  // URL-driven filter state (syncs live when sidebar links or browser history change)
+  const status = parseSubscriptionStatusParam(searchParams.get("status"));
+  const expiring = parseSubscriptionExpiringParam(searchParams.get("expiring"));
+  const plan = (searchParams.get("plan") ?? "all").trim() || "all";
+  const urlQuery = (searchParams.get("q") ?? "").trim();
+  const heading = subscriptionsHeadingForParams(expiring, status);
 
   const [overview, setOverview] = useState<AdminSubscriptionsOverview | null>(null);
   const [rows, setRows] = useState<AdminSubscriptionRow[]>([]);
@@ -63,20 +79,48 @@ function SubscriptionsConsoleInner() {
   const [error, setError] = useState("");
   const [exporting, setExporting] = useState(false);
 
-  const [plan, setPlan] = useState("all");
-  const [status, setStatus] = useState(searchParams.get("status") ?? "all");
-  const [expiring, setExpiring] = useState(searchParams.get("expiring") ?? "");
+  const [searchDraft, setSearchDraft] = useState<{ syncedFrom: string; value: string }>({
+    syncedFrom: urlQuery,
+    value: urlQuery,
+  });
+  const q = searchDraft.syncedFrom === urlQuery ? searchDraft.value : urlQuery;
+
   const [dateFrom, setDateFrom] = useState("");
   const [dateTo, setDateTo] = useState("");
-  const [q, setQ] = useState("");
   const [sortBy, setSortBy] = useState("period_end");
   const [sortDir, setSortDir] = useState<"asc" | "desc">("asc");
-  const [page, setPage] = useState(1);
+
+  const filterKey = `${plan}::${status}::${expiring}::${q}::${dateFrom}::${dateTo}::${sortBy}::${sortDir}`;
+  const [pageState, setPageState] = useState<{ key: string; page: number }>({
+    key: filterKey,
+    page: 1,
+  });
+  const page = pageState.key === filterKey ? pageState.page : 1;
+
+  function setPage(next: number) {
+    setPageState({ key: filterKey, page: next });
+  }
+
+  function updateUrlFilters(patch: {
+    status?: SubscriptionStatusFilter;
+    expiring?: SubscriptionExpiringFilter;
+    plan?: string;
+    q?: string;
+  }) {
+    const nextUrl = buildSubscriptionsUrl({
+      status: patch.status ?? status,
+      expiring: patch.expiring !== undefined ? patch.expiring : expiring,
+      plan: patch.plan ?? plan,
+      q: patch.q !== undefined ? patch.q : q,
+    });
+    router.replace(nextUrl, { scroll: false });
+  }
 
   useEffect(() => {
     if (!canRead) return;
     let active = true;
     async function load() {
+      setLoading(true);
       try {
         const [ov, listRes] = await Promise.all([
           getConsoleSubscriptionsOverview(),
@@ -146,12 +190,10 @@ function SubscriptionsConsoleInner() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-5 pb-10">
       <AdminPageHeader
-        title={tx("Subscriptions Overview & Directory")}
-        description={tx(
-          "Track active paid plans, MRR estimate, monthly revenue, upcoming expirations (7/14/30 days), and partner renewals.",
-        )}
+        title={tx(heading.title)}
+        description={tx(heading.description)}
         action={
           <div className="flex flex-wrap gap-2">
             <button
@@ -177,119 +219,192 @@ function SubscriptionsConsoleInner() {
 
       {/* KPI Cards */}
       {overview ? (
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-xs font-semibold text-slate-500">{tx("Active Paid Plans")}</p>
-            <p className="mt-1 text-2xl font-black text-slate-900">{overview.active_paid_total}</p>
-            <p className="mt-1 text-[11px] text-slate-500">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              {tx("Active Paid Plans")}
+            </p>
+            <p className="mt-1 text-2xl font-black tabular-nums text-slate-900">
+              {overview.active_paid_total}
+            </p>
+            <p className="mt-1 truncate text-[11px] text-slate-500">
               {Object.entries(overview.active_paid_by_plan)
                 .map(([k, v]) => `${k}: ${v}`)
                 .join(" · ") || "—"}
             </p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-xs font-semibold text-slate-500">{tx("MRR Estimate")}</p>
-            <p className="mt-1 text-2xl font-black text-emerald-700">
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              {tx("MRR Estimate")}
+            </p>
+            <p className="mt-1 text-2xl font-black tabular-nums text-emerald-700">
               {taka(overview.mrr_estimate)}
             </p>
+            <p className="mt-1 text-[11px] text-slate-500">
+              {tx("Matching:")} {total}
+            </p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-xs font-semibold text-slate-500">{tx("New / Renewals (Month)")}</p>
-            <p className="mt-1 text-2xl font-black text-slate-900">
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              {tx("New / Renewals (Month)")}
+            </p>
+            <p className="mt-1 text-2xl font-black tabular-nums text-slate-900">
               {overview.new_this_month} / {overview.renewals_this_month}
             </p>
           </div>
-          <div className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">
-            <p className="text-xs font-semibold text-slate-500">{tx("Grace / Expired")}</p>
-            <p className="mt-1 text-2xl font-black text-amber-700">
+          <div className="rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
+              {tx("Grace / Expired")}
+            </p>
+            <p className="mt-1 text-2xl font-black tabular-nums text-amber-700">
               {overview.grace_count} / {overview.expired_count}
             </p>
           </div>
-          <div className="rounded-2xl border border-rose-200 bg-rose-50/50 p-4 shadow-xs">
-            <p className="text-xs font-semibold text-rose-700">{tx("On Order Hold")}</p>
-            <p className="mt-1 text-2xl font-black text-rose-900">{overview.on_hold_count}</p>
+          <div className="col-span-2 rounded-xl border border-rose-200 bg-rose-50/50 p-3.5 shadow-xs sm:col-span-1 sm:p-4">
+            <p className="text-[11px] font-semibold uppercase tracking-wide text-rose-700">
+              {tx("On Order Hold")}
+            </p>
+            <p className="mt-1 text-2xl font-black tabular-nums text-rose-900">
+              {overview.on_hold_count}
+            </p>
           </div>
         </div>
       ) : null}
 
-      {/* Filters */}
-      <div className="grid gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs sm:grid-cols-2 lg:grid-cols-6">
-        <input
-          type="search"
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value);
-            setPage(1);
-          }}
-          placeholder={tx("Search shop or phone...")}
-          className={adminFieldClass}
-        />
-        <select
-          value={status}
-          onChange={(e) => {
-            setStatus(e.target.value);
-            setPage(1);
-          }}
-          className={adminFieldClass}
-        >
-          <option value="all">{tx("All Statuses")}</option>
-          <option value="active">{tx("Active")}</option>
-          <option value="grace">{tx("Grace")}</option>
-          <option value="expired">{tx("Expired")}</option>
-          <option value="hold">{tx("On Hold")}</option>
-        </select>
-        <select
-          value={expiring}
-          onChange={(e) => {
-            setExpiring(e.target.value);
-            setPage(1);
-          }}
-          className={adminFieldClass}
-        >
-          <option value="">{tx("Any Expiry")}</option>
-          <option value="7">{tx("Expiring in 7 days")}</option>
-          <option value="14">{tx("Expiring in 14 days")}</option>
-          <option value="30">{tx("Expiring in 30 days")}</option>
-        </select>
-        <input
-          type="date"
-          value={dateFrom}
-          onChange={(e) => {
-            setDateFrom(e.target.value);
-            setPage(1);
-          }}
-          className={adminFieldClass}
-          aria-label={tx("From date")}
-        />
-        <input
-          type="date"
-          value={dateTo}
-          onChange={(e) => {
-            setDateTo(e.target.value);
-            setPage(1);
-          }}
-          className={adminFieldClass}
-          aria-label={tx("To date")}
-        />
-        <select
-          value={`${sortBy}:${sortDir}`}
-          onChange={(e) => {
-            const [sb, sd] = e.target.value.split(":");
-            setSortBy(sb || "period_end");
-            setSortDir(sd === "desc" ? "desc" : "asc");
-            setPage(1);
-          }}
-          className={adminFieldClass}
-        >
-          <option value="period_end:asc">{tx("Ends Soonest First")}</option>
-          <option value="period_end:desc">{tx("Ends Latest First")}</option>
-          <option value="days_remaining:asc">{tx("Days Left (Low → High)")}</option>
-          <option value="shop_name:asc">{tx("Shop Name (A → Z)")}</option>
-        </select>
+      {/* Quick View Switcher + Filters */}
+      <div className="space-y-3 rounded-xl border border-slate-200 bg-white p-3.5 shadow-xs sm:p-4">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <button
+            type="button"
+            onClick={() => updateUrlFilters({ expiring: "", status: "all" })}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              !expiring && status === "all"
+                ? "bg-slate-900 text-white"
+                : "bg-slate-100 text-slate-600 hover:bg-slate-200/70"
+            }`}
+          >
+            {tx("All Subscribers")}
+          </button>
+          <button
+            type="button"
+            onClick={() => updateUrlFilters({ expiring: "7", status: "all" })}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              expiring === "7"
+                ? "bg-indigo-600 text-white"
+                : "bg-indigo-50 text-indigo-700 hover:bg-indigo-100"
+            }`}
+          >
+            {tx("Expiring ≤7d")}
+          </button>
+          <button
+            type="button"
+            onClick={() => updateUrlFilters({ expiring: "", status: "grace" })}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              status === "grace"
+                ? "bg-amber-600 text-white"
+                : "bg-amber-50 text-amber-800 hover:bg-amber-100"
+            }`}
+          >
+            {tx("In Grace")}
+          </button>
+          <button
+            type="button"
+            onClick={() => updateUrlFilters({ expiring: "", status: "hold" })}
+            className={`rounded-lg px-3 py-1.5 text-xs font-semibold transition ${
+              status === "hold"
+                ? "bg-rose-600 text-white"
+                : "bg-rose-50 text-rose-700 hover:bg-rose-100"
+            }`}
+          >
+            {tx("On Hold")}
+          </button>
+        </div>
+
+        <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-7">
+          <input
+            type="search"
+            value={q}
+            onChange={(e) => {
+              setSearchDraft({ syncedFrom: urlQuery, value: e.target.value });
+            }}
+            onBlur={() => {
+              if (q.trim() !== urlQuery) updateUrlFilters({ q: q.trim() });
+            }}
+            placeholder={tx("Search shop or phone...")}
+            className={adminFieldClass}
+          />
+          <select
+            aria-label={tx("Filter by plan")}
+            value={plan}
+            onChange={(e) => updateUrlFilters({ plan: e.target.value })}
+            className={adminFieldClass}
+          >
+            <option value="all">{tx("All Plans")}</option>
+            <option value="starter">{tx("Starter")}</option>
+            <option value="growth">{tx("Growth")}</option>
+            <option value="business">{tx("Business")}</option>
+          </select>
+          <select
+            aria-label={tx("Filter by status")}
+            value={status}
+            onChange={(e) =>
+              updateUrlFilters({ status: e.target.value as SubscriptionStatusFilter })
+            }
+            className={adminFieldClass}
+          >
+            <option value="all">{tx("All Statuses")}</option>
+            <option value="active">{tx("Active")}</option>
+            <option value="grace">{tx("Grace")}</option>
+            <option value="expired">{tx("Expired")}</option>
+            <option value="hold">{tx("On Hold")}</option>
+          </select>
+          <select
+            aria-label={tx("Filter by expiry window")}
+            value={expiring}
+            onChange={(e) =>
+              updateUrlFilters({ expiring: e.target.value as SubscriptionExpiringFilter })
+            }
+            className={adminFieldClass}
+          >
+            <option value="">{tx("Any Expiry")}</option>
+            <option value="7">{tx("Expiring in 7 days")}</option>
+            <option value="14">{tx("Expiring in 14 days")}</option>
+            <option value="30">{tx("Expiring in 30 days")}</option>
+          </select>
+          <input
+            type="date"
+            value={dateFrom}
+            onChange={(e) => setDateFrom(e.target.value)}
+            className={adminFieldClass}
+            aria-label={tx("From date")}
+          />
+          <input
+            type="date"
+            value={dateTo}
+            onChange={(e) => setDateTo(e.target.value)}
+            className={adminFieldClass}
+            aria-label={tx("To date")}
+          />
+          <select
+            aria-label={tx("Sort subscriptions")}
+            value={`${sortBy}:${sortDir}`}
+            onChange={(e) => {
+              const [sb, sd] = e.target.value.split(":");
+              setSortBy(sb || "period_end");
+              setSortDir(sd === "desc" ? "desc" : "asc");
+            }}
+            className={adminFieldClass}
+          >
+            <option value="period_end:asc">{tx("Ends Soonest First")}</option>
+            <option value="period_end:desc">{tx("Ends Latest First")}</option>
+            <option value="days_remaining:asc">{tx("Days Left (Low → High)")}</option>
+            <option value="shop_name:asc">{tx("Shop Name (A → Z)")}</option>
+          </select>
+        </div>
       </div>
 
-      {/* Directory Table */}
-      <div className="overflow-x-auto rounded-2xl border border-slate-200 bg-white shadow-xs">
+      {/* Directory: Mobile Cards (<md) + Desktop Table (md+) */}
+      <div className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xs">
         {loading && rows.length === 0 ? (
           <div className="p-8 text-center text-sm text-slate-500">
             {tx("Loading subscriptions...")}
@@ -299,74 +414,158 @@ function SubscriptionsConsoleInner() {
             {tx("No matching subscriptions found.")}
           </div>
         ) : (
-          <table className="w-full text-left text-xs">
-            <thead>
-              <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
-                <th className="px-4 py-3 font-semibold">{tx("Partner Shop")}</th>
-                <th className="px-3 py-3 font-semibold">{tx("Plan")}</th>
-                <th className="px-3 py-3 font-semibold">{tx("Cycle")}</th>
-                <th className="px-3 py-3 font-semibold">{tx("Start")}</th>
-                <th className="px-3 py-3 font-semibold">{tx("End")}</th>
-                <th className="px-3 py-3 font-semibold">{tx("Days Left")}</th>
-                <th className="px-3 py-3 font-semibold">{tx("Auto-Renew")}</th>
-                <th className="px-3 py-3 font-semibold">{tx("Status")}</th>
-                <th className="px-3 py-3 font-semibold">{tx("Last Payment")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-slate-100">
+          <>
+            {/* Mobile Cards (<md) */}
+            <div className="divide-y divide-slate-100 md:hidden">
               {rows.map((r) => (
-                <tr key={r.profile_id} className="hover:bg-slate-50/70">
-                  <td className="px-4 py-3">
-                    <Link
-                      href={`/admin/dropshipping/partners/${r.profile_id}?tab=subscription`}
-                      className="font-bold text-slate-900 hover:text-[#0b5e56] hover:underline"
-                    >
-                      {r.shop_name}
-                    </Link>
-                    <p className="text-[11px] text-slate-500">{r.shop_phone}</p>
-                  </td>
-                  <td className="px-3 py-3 font-semibold text-slate-800">{r.plan_name}</td>
-                  <td className="px-3 py-3 capitalize text-slate-600">{r.billing_cycle}</td>
-                  <td className="px-3 py-3 text-slate-600">{fmtDhaka(r.current_period_start)}</td>
-                  <td className="px-3 py-3 font-medium text-slate-800">
-                    {fmtDhaka(r.current_period_end)}
-                  </td>
-                  <td className="px-3 py-3 font-bold text-slate-900">
-                    {r.days_remaining != null ? `${r.days_remaining}d` : "—"}
-                  </td>
-                  <td className="px-3 py-3 text-slate-600">
-                    {r.auto_renew ? tx("Yes") : tx("No")}
-                  </td>
-                  <td className="px-3 py-3">
+                <div key={r.profile_id} className="space-y-2 p-3.5 text-xs">
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <Link
+                        href={`/admin/dropshipping/partners/${r.profile_id}?tab=subscription`}
+                        className="block truncate font-bold text-slate-900 hover:text-[#0b5e56]"
+                      >
+                        {r.shop_name}
+                      </Link>
+                      <p className="font-mono text-[11px] text-slate-500">{r.shop_phone}</p>
+                    </div>
                     <span
-                      className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold capitalize ${statusPill(r.status)}`}
+                      className={`shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-semibold capitalize ${statusPill(r.status)}`}
                     >
                       {r.status}
                     </span>
-                  </td>
-                  <td className="px-3 py-3 text-slate-600">
-                    {r.last_payment_amount != null ? (
-                      <div>
-                        <span className="font-semibold text-slate-800">
-                          {taka(r.last_payment_amount)}
-                        </span>{" "}
-                        ({r.last_payment_method})
-                        <p className="text-[10px] text-slate-400">
-                          {fmtDhaka(r.last_payment_at)}
-                        </p>
-                      </div>
-                    ) : (
-                      "—"
-                    )}
-                  </td>
-                </tr>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2 rounded-lg border border-slate-100 bg-slate-50/70 p-2">
+                    <div>
+                      <p className="text-[10px] text-slate-500">{tx("Plan")}</p>
+                      <p className="font-semibold text-slate-900">
+                        {r.plan_name}{" "}
+                        <span className="font-normal capitalize text-slate-500">
+                          ({r.billing_cycle})
+                        </span>
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[10px] text-slate-500">{tx("Days Left")}</p>
+                      <p className="font-bold tabular-nums text-slate-900">
+                        {r.days_remaining != null ? `${r.days_remaining}d` : "—"}
+                      </p>
+                    </div>
+                    <div>
+                      <p className="text-[10px] text-slate-500">{tx("Period")}</p>
+                      <p className="text-[11px] text-slate-700">
+                        {fmtDhaka(r.current_period_start)} → {fmtDhaka(r.current_period_end)}
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-[10px] text-slate-500">{tx("Auto-Renew")}</p>
+                      <p className="font-medium text-slate-700">
+                        {r.auto_renew ? tx("Yes") : tx("No")}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-between pt-0.5">
+                    <span className="text-[11px] text-slate-600">
+                      {r.last_payment_amount != null
+                        ? `${taka(r.last_payment_amount)} (${r.last_payment_method})`
+                        : tx("No payment record")}
+                    </span>
+                    <Link
+                      href={`/admin/dropshipping/partners/${r.profile_id}?tab=subscription`}
+                      className="font-semibold text-indigo-600 hover:underline"
+                    >
+                      {tx("Manage →")}
+                    </Link>
+                  </div>
+                </div>
               ))}
-            </tbody>
-          </table>
+            </div>
+
+            {/* Desktop Table (md+) */}
+            <div className="hidden overflow-x-auto md:block">
+              <table className="w-full min-w-[58rem] text-left text-xs">
+                <thead>
+                  <tr className="border-b border-slate-200 bg-slate-50 text-slate-500">
+                    <th className="px-4 py-3 font-semibold">{tx("Partner Shop")}</th>
+                    <th className="px-3 py-3 font-semibold">{tx("Plan")}</th>
+                    <th className="px-3 py-3 font-semibold">{tx("Cycle")}</th>
+                    <th className="px-3 py-3 font-semibold">{tx("Start")}</th>
+                    <th className="px-3 py-3 font-semibold">{tx("End")}</th>
+                    <th className="px-3 py-3 font-semibold">{tx("Days Left")}</th>
+                    <th className="px-3 py-3 font-semibold">{tx("Auto-Renew")}</th>
+                    <th className="px-3 py-3 font-semibold">{tx("Status")}</th>
+                    <th className="px-3 py-3 font-semibold">{tx("Last Payment")}</th>
+                    <th className="px-3 py-3 text-right font-semibold">{tx("Action")}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {rows.map((r) => (
+                    <tr key={r.profile_id} className="hover:bg-slate-50/70">
+                      <td className="px-4 py-3">
+                        <Link
+                          href={`/admin/dropshipping/partners/${r.profile_id}?tab=subscription`}
+                          className="font-bold text-slate-900 hover:text-[#0b5e56] hover:underline"
+                        >
+                          {r.shop_name}
+                        </Link>
+                        <p className="font-mono text-[11px] text-slate-500">{r.shop_phone}</p>
+                      </td>
+                      <td className="px-3 py-3 font-semibold text-slate-800">{r.plan_name}</td>
+                      <td className="px-3 py-3 capitalize text-slate-600">{r.billing_cycle}</td>
+                      <td className="px-3 py-3 text-slate-600">
+                        {fmtDhaka(r.current_period_start)}
+                      </td>
+                      <td className="px-3 py-3 font-medium text-slate-800">
+                        {fmtDhaka(r.current_period_end)}
+                      </td>
+                      <td className="px-3 py-3 font-bold tabular-nums text-slate-900">
+                        {r.days_remaining != null ? `${r.days_remaining}d` : "—"}
+                      </td>
+                      <td className="px-3 py-3 text-slate-600">
+                        {r.auto_renew ? tx("Yes") : tx("No")}
+                      </td>
+                      <td className="px-3 py-3">
+                        <span
+                          className={`inline-block rounded-full border px-2 py-0.5 text-[11px] font-semibold capitalize ${statusPill(r.status)}`}
+                        >
+                          {r.status}
+                        </span>
+                      </td>
+                      <td className="px-3 py-3 text-slate-600">
+                        {r.last_payment_amount != null ? (
+                          <div>
+                            <span className="font-semibold text-slate-800">
+                              {taka(r.last_payment_amount)}
+                            </span>{" "}
+                            ({r.last_payment_method})
+                            <p className="text-[10px] text-slate-400">
+                              {fmtDhaka(r.last_payment_at)}
+                            </p>
+                          </div>
+                        ) : (
+                          "—"
+                        )}
+                      </td>
+                      <td className="px-3 py-3 text-right">
+                        <Link
+                          href={`/admin/dropshipping/partners/${r.profile_id}?tab=subscription`}
+                          className="font-semibold text-indigo-600 hover:underline"
+                        >
+                          {tx("Manage")}
+                        </Link>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
 
         {/* Pagination */}
-        <div className="flex items-center justify-between border-t border-slate-100 px-4 py-3 text-xs text-slate-600">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-slate-100 px-4 py-3 text-xs text-slate-600">
           <span>
             {tx("Total:")} {total}
           </span>
@@ -374,18 +573,18 @@ function SubscriptionsConsoleInner() {
             <button
               type="button"
               disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              onClick={() => setPage(Math.max(1, page - 1))}
               className={adminButtonClass.secondary}
             >
               {tx("Previous")}
             </button>
-            <span>
+            <span className="tabular-nums">
               {page} / {pages}
             </span>
             <button
               type="button"
               disabled={page >= pages}
-              onClick={() => setPage((p) => Math.min(pages, p + 1))}
+              onClick={() => setPage(Math.min(pages, page + 1))}
               className={adminButtonClass.secondary}
             >
               {tx("Next")}
@@ -398,13 +597,13 @@ function SubscriptionsConsoleInner() {
       {overview && overview.revenue_by_month.length > 0 ? (
         <section
           id="revenue"
-          className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs"
+          className="rounded-xl border border-slate-200 bg-white p-4 shadow-xs sm:p-5"
         >
           <h2 className="mb-3 text-base font-bold text-slate-900">
             {tx("Subscription Revenue by Month")}
           </h2>
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-xs">
+            <table className="w-full min-w-[28rem] text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-200 text-slate-500">
                   <th className="py-2 pr-4 font-semibold">{tx("Month")}</th>
@@ -417,9 +616,15 @@ function SubscriptionsConsoleInner() {
                 {overview.revenue_by_month.map((m) => (
                   <tr key={m.month}>
                     <td className="py-2 pr-4 font-mono font-semibold text-slate-800">{m.month}</td>
-                    <td className="py-2 pr-4 text-slate-600">{taka(m.manual_payments)}</td>
-                    <td className="py-2 pr-4 text-slate-600">{taka(m.wallet_payments)}</td>
-                    <td className="py-2 font-bold text-emerald-700">{taka(m.total)}</td>
+                    <td className="py-2 pr-4 tabular-nums text-slate-600">
+                      {taka(m.manual_payments)}
+                    </td>
+                    <td className="py-2 pr-4 tabular-nums text-slate-600">
+                      {taka(m.wallet_payments)}
+                    </td>
+                    <td className="py-2 font-bold tabular-nums text-emerald-700">
+                      {taka(m.total)}
+                    </td>
                   </tr>
                 ))}
               </tbody>

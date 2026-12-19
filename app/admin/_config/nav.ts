@@ -565,26 +565,86 @@ export const ADMIN_NAV: AdminNavGroup[] = [
   },
 ];
 
-function pathMatches(pathname: string, href: string, exact?: boolean) {
-  if (exact || href === "/admin") return pathname === href;
-  return pathname === href || pathname.startsWith(`${href}/`);
+function toSearchParams(
+  search?: URLSearchParams | string | null,
+): URLSearchParams | null {
+  if (!search) return null;
+  if (typeof search === "string") {
+    const cleaned = search.startsWith("?") ? search.slice(1) : search;
+    return new URLSearchParams(cleaned);
+  }
+  return search;
 }
 
-export function isAdminNavActive(pathname: string, item: AdminNavItem) {
-  if (pathMatches(pathname, item.href, item.exact)) return true;
-  return (item.aliases ?? []).some((alias) => pathMatches(pathname, alias));
+function splitHref(href: string): { path: string; query: string } {
+  const idx = href.indexOf("?");
+  if (idx === -1) return { path: href, query: "" };
+  return { path: href.slice(0, idx), query: href.slice(idx + 1) };
 }
 
-export function isAdminBranchActive(pathname: string, item: AdminNavItem): boolean {
-  if (!item.toggleOnly && isAdminNavActive(pathname, item)) return true;
-  if ((item.children ?? []).some((child) => isAdminBranchActive(pathname, child))) return true;
+function pathMatches(pathname: string, hrefPath: string, exact?: boolean) {
+  if (exact || hrefPath === "/admin") return pathname === hrefPath;
+  return pathname === hrefPath || pathname.startsWith(`${hrefPath}/`);
+}
+
+function hrefMatches(
+  pathname: string,
+  href: string,
+  exact?: boolean,
+  searchParams?: URLSearchParams | null,
+): boolean {
+  const { path: hrefPath, query: hrefQuery } = splitHref(href);
+  if (!pathMatches(pathname, hrefPath, exact)) return false;
+  if (!hrefQuery) return true;
+  if (!searchParams) return false;
+  const required = new URLSearchParams(hrefQuery);
+  for (const [key, value] of required.entries()) {
+    if (searchParams.get(key) !== value) return false;
+  }
+  return true;
+}
+
+export function isAdminNavActive(
+  pathname: string,
+  item: AdminNavItem,
+  search?: URLSearchParams | string | null,
+  siblings?: AdminNavItem[],
+): boolean {
+  const params = toSearchParams(search);
+  const { path: itemPath, query: itemQuery } = splitHref(item.href);
+
+  // If this item has no query string, yield to any sibling with a query string
+  // on the same path that explicitly matches the current URL search params.
+  if (!itemQuery && siblings?.length && params) {
+    const specificSiblingMatches = siblings.some((sibling) => {
+      if (sibling === item) return false;
+      const sib = splitHref(sibling.href);
+      if (!sib.query || sib.path !== itemPath) return false;
+      return hrefMatches(pathname, sibling.href, sibling.exact, params);
+    });
+    if (specificSiblingMatches) return false;
+  }
+
+  if (hrefMatches(pathname, item.href, item.exact, params)) return true;
+  return (item.aliases ?? []).some((alias) => hrefMatches(pathname, alias, undefined, params));
+}
+
+export function isAdminBranchActive(
+  pathname: string,
+  item: AdminNavItem,
+  search?: URLSearchParams | string | null,
+): boolean {
+  const children = item.children ?? [];
+  if (!item.toggleOnly && isAdminNavActive(pathname, item, search)) return true;
+  if (children.some((child) => isAdminBranchActive(pathname, child, search))) return true;
   if (item.href === "/admin/inventory/suppliers" && pathname.startsWith("/admin/inventory/")) {
     return true;
   }
   if (item.href === "/admin/rbac/users" && pathname.startsWith("/admin/rbac/")) {
     return true;
   }
-  return !item.toggleOnly && Boolean(item.children?.length) && pathname.startsWith(`${item.href}/`);
+  const { path: itemPath } = splitHref(item.href);
+  return !item.toggleOnly && Boolean(children.length) && pathname.startsWith(`${itemPath}/`);
 }
 
 export function currentAdminPage(pathname: string) {
@@ -765,7 +825,9 @@ export function isWideAdminPath(pathname: string) {
     pathname === "/admin/reviews" ||
     pathname.startsWith("/admin/reviews/") ||
     pathname === "/admin/communication" ||
-    pathname.startsWith("/admin/communication/")
+    pathname.startsWith("/admin/communication/") ||
+    pathname === "/admin/dropshipping" ||
+    pathname.startsWith("/admin/dropshipping/")
   ) {
     return true;
   }
