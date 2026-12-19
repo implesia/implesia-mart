@@ -14,6 +14,11 @@ import {
 import { Button } from "@/components/ui/button";
 import { resolveHeaderDropshipperLink } from "@/lib/dropshipper/ux-helpers";
 import { DEFAULT_HEADER_ITEMS, type HeaderItem } from "@/lib/header-view";
+import { LanguageSwitch } from "@/lib/i18n/language-switch";
+import {
+  OPEN_MOBILE_MENU_EVENT,
+  shouldShowMobileBottomNav,
+} from "@/lib/mobile-bottom-nav";
 import { cn } from "@/lib/utils";
 
 import {
@@ -155,6 +160,13 @@ export default function Header({
     },
     [pathname],
   );
+
+  // Allow the mobile fixed bottom-right Menu icon to open this right-side drawer.
+  useEffect(() => {
+    const onOpenRequest = () => openMenu(null, "close");
+    window.addEventListener(OPEN_MOBILE_MENU_EVENT, onOpenRequest);
+    return () => window.removeEventListener(OPEN_MOBILE_MENU_EVENT, onOpenRequest);
+  }, [openMenu]);
 
   // Move focus into the menu when it opens, and back to the button that opened it when it
   // closes (also after a link was followed), so keyboard and screen reader users keep their place.
@@ -540,6 +552,10 @@ export default function Header({
 
               <CartTrigger variant="summary" />
 
+              <div className="md:hidden">
+                <LanguageSwitch />
+              </div>
+
               <button
                 ref={searchButtonRef}
                 type="button"
@@ -554,7 +570,12 @@ export default function Header({
               <button
                 ref={menuButtonRef}
                 type="button"
-                className="-mr-1 inline-flex size-9 items-center justify-center rounded-lg text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 lg:hidden dark:text-neutral-300 dark:hover:bg-white/10 dark:hover:text-white"
+                className={cn(
+                  "-mr-1 size-9 items-center justify-center rounded-lg text-neutral-700 hover:bg-neutral-100 hover:text-neutral-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-neutral-950 lg:hidden dark:text-neutral-300 dark:hover:bg-white/10 dark:hover:text-white",
+                  shouldShowMobileBottomNav(pathname)
+                    ? "hidden md:inline-flex"
+                    : "inline-flex",
+                )}
                 aria-label={mobileOpen ? "Close menu" : "Open menu"}
                 aria-expanded={mobileOpen}
                 aria-controls={mobileOpen ? menuId : undefined}
@@ -694,16 +715,19 @@ export default function Header({
                 {SITE_NAME}
               </p>
             </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="size-9 shrink-0 text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white"
-              data-menu-close
-              aria-label="Close menu"
-              onClick={closeMenu}
-            >
-              <MaterialIcon name="close" className="text-[20px]" />
-            </Button>
+            <div className="flex items-center gap-2">
+              <LanguageSwitch />
+              <Button
+                variant="ghost"
+                size="icon"
+                className="size-9 shrink-0 text-neutral-600 hover:text-neutral-950 dark:text-neutral-400 dark:hover:text-white"
+                data-menu-close
+                aria-label="Close menu"
+                onClick={closeMenu}
+              >
+                <MaterialIcon name="close" className="text-[20px]" />
+              </Button>
+            </div>
           </div>
 
           <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-3.5 sm:px-5">

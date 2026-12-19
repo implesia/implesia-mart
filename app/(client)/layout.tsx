@@ -165,34 +165,34 @@ export default async function ClientLayout({
           <StorefrontPopupSlot />
         </Suspense>
         <JsonLd data={websiteJsonLd} />
-        <StorefrontFrame
-          header={
-            <Suspense fallback={<Header details={FALLBACK_CONTACT_DETAILS} />}>
-              <ContactHeader />
-            </Suspense>
-          }
-          footer={
-            <Suspense
-              fallback={
-                <Footer
-                  details={FALLBACK_CONTACT_DETAILS}
-                  config={DEFAULT_FOOTER}
-                />
-              }
-            >
-              <ContactFooter />
-            </Suspense>
-          }
-          floating={
-            <Suspense fallback={<FloatingActions whatsappHref={fallbackChat} />}>
-              <ContactFloating />
-            </Suspense>
-          }
-        >
-          <I18nProvider initialLocale={locale} surface="auth">
+        <I18nProvider initialLocale={locale} surface="auth">
+          <StorefrontFrame
+            header={
+              <Suspense fallback={<Header details={FALLBACK_CONTACT_DETAILS} />}>
+                <ContactHeader />
+              </Suspense>
+            }
+            footer={
+              <Suspense
+                fallback={
+                  <Footer
+                    details={FALLBACK_CONTACT_DETAILS}
+                    config={DEFAULT_FOOTER}
+                  />
+                }
+              >
+                <ContactFooter />
+              </Suspense>
+            }
+            floating={
+              <Suspense fallback={<FloatingActions whatsappHref={fallbackChat} />}>
+                <ContactFloating />
+              </Suspense>
+            }
+          >
             {children}
-          </I18nProvider>
-        </StorefrontFrame>
+          </StorefrontFrame>
+        </I18nProvider>
       </CartProvider>
     </CustomerAuthProvider>
   );

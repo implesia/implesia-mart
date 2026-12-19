@@ -75,7 +75,7 @@ export function ProductMobileBuyBar({ product }: { product: ProductDetail }) {
   }
 
   return (
-    <div className="pb-safe fixed inset-x-0 bottom-0 z-40 border-t border-outline-variant/30 bg-surface-container-lowest/95 px-3 py-2.5 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur-lg sm:px-4 sm:py-3 lg:hidden">
+    <div className="fixed inset-x-0 bottom-14 z-40 border-t border-outline-variant/30 bg-surface-container-lowest/95 px-3 py-2.5 shadow-[0_-8px_24px_rgba(0,0,0,0.08)] backdrop-blur-lg sm:px-4 sm:py-3 md:bottom-0 md:pb-safe lg:hidden">
       {actionError ? (
         <p role="alert" className="mb-2 text-xs font-medium text-[#ba1a1a]">
           {actionError}

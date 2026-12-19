@@ -72,8 +72,8 @@ export function FloatingActions({ whatsappHref }: { whatsappHref: string }) {
         isCheckout
           ? "bottom-[5.75rem] lg:bottom-6"
           : isProductDetail
-            ? "bottom-[5.75rem] lg:bottom-6"
-            : "bottom-5 sm:bottom-6",
+            ? "bottom-[9.25rem] md:bottom-[5.75rem] lg:bottom-6"
+            : "bottom-[4.75rem] md:bottom-6",
       )}
       style={{
         paddingBottom: hasMobileBottomBar
