@@ -16,6 +16,7 @@ import {
   setCartItemQuantity,
   whenShopCartSettled,
 } from "@/lib/mart-api/cart";
+import { CHECKOUT_DELIVERY_ZONES } from "@/lib/checkout-zones";
 import {
   getPublicDeliveryRates,
   zoneEnabled,
@@ -142,10 +143,7 @@ const CheckoutFormContext = createContext<CheckoutFormContextValue | null>(
 
 const initialShipping: CheckoutShippingValues = {
   name: "",
-  email: "",
   phone: "",
-  district: "",
-  area: "",
   address: "",
   notes: "",
 };
@@ -156,7 +154,7 @@ const emptyQuote: OrderQuote = {
   subtotal: 0,
   shipping: 0,
   total: 0,
-  deliveryZone: "outside",
+  deliveryZone: "inside",
   deliveryAvailable: false,
   banglaQrOptions: [],
   coupon: null,
@@ -239,11 +237,11 @@ export function CheckoutFormProvider({
   const bindTurnstileReset = useCallback((reset: (() => void) | null) => {
     turnstileReset.current = reset;
   }, []);
-  const pickedZone = useRef(false);
-  const chosenZone = useRef<DeliveryZone | null>(null);
+  const pickedZone = useRef(true);
+  const chosenZone = useRef<DeliveryZone | null>("inside");
   const holdZone = useRef(false);
-  const [shownZone, setShownZone] = useState<DeliveryZone>("outside");
-  const [zonePicked, setZonePicked] = useState(false);
+  const [shownZone, setShownZone] = useState<DeliveryZone>("inside");
+  const [zonePicked, setZonePicked] = useState(true);
   const ticket = useRef(0);
   const busyRef = useRef(false);
   const itemsRef = useRef(directItems);
@@ -262,9 +260,6 @@ export function CheckoutFormProvider({
       ...prev,
       name: prev.name.trim() ? prev.name : customer.fullName || "",
       phone: prev.phone.trim() ? prev.phone : customer.phone || "",
-      email: prev.email.trim() ? prev.email : customer.email || "",
-      district: prev.district.trim() ? prev.district : customer.district || "",
-      area: prev.area.trim() ? prev.area : customer.area || "",
       address: prev.address.trim() ? prev.address : customer.address || "",
     }));
   }, [isAuthenticated, customer]);
@@ -357,7 +352,16 @@ export function CheckoutFormProvider({
     let cancelled = false;
     getPublicDeliveryRates()
       .then((next) => {
-        if (!cancelled) setRates(next);
+        if (cancelled) return;
+        setRates(next);
+        const current = chosenZone.current ?? "inside";
+        if (!zoneEnabled(next, current)) {
+          const fallback = CHECKOUT_DELIVERY_ZONES.find((z) => zoneEnabled(next, z.id));
+          if (fallback) {
+            chosenZone.current = fallback.id;
+            setShownZone(fallback.id);
+          }
+        }
       })
       .catch(() => undefined);
     return () => {
@@ -373,16 +377,9 @@ export function CheckoutFormProvider({
       chosenZone.current = zone;
       holdZone.current = true;
       setShownZone(zone);
-      let district = shipping.district;
-      if ((zone === "inside" || zone === "suburban") && !district.trim()) {
-        district = "ঢাকা";
-        setShipping((prev) =>
-          prev.district.trim() ? prev : { ...prev, district },
-        );
-      }
-      void refreshQuote(district, shipping.area, itemsRef.current, zone);
+      void refreshQuote("", "", itemsRef.current, zone);
     },
-    [rates, refreshQuote, shipping.area, shipping.district],
+    [rates, refreshQuote],
   );
 
   useEffect(() => {
@@ -476,10 +473,10 @@ export function CheckoutFormProvider({
     if (source === "direct" && itemsRef.current.length === 0) return;
     const handle = window.setTimeout(() => {
       void refreshQuote(
-        shipping.district,
-        shipping.area,
+        "",
+        "",
         itemsRef.current,
-        pickedZone.current ? (chosenZone.current ?? undefined) : undefined,
+        chosenZone.current ?? "inside",
       );
     }, 300);
     return () => window.clearTimeout(handle);
@@ -489,8 +486,6 @@ export function CheckoutFormProvider({
     isAuthenticated,
     cartSyncVersion,
     directReady,
-    shipping.district,
-    shipping.area,
     directItems,
     refreshQuote,
     couponReady,
@@ -521,9 +516,10 @@ export function CheckoutFormProvider({
             itemsRef.current = nextItems;
           }
           await refreshQuote(
-            shipping.district,
-            shipping.area,
+            "",
+            "",
             itemsRef.current,
+            chosenZone.current ?? "inside",
           );
         } catch (error) {
           setPricingMessage(messageFrom(error));
@@ -533,7 +529,7 @@ export function CheckoutFormProvider({
         }
       })();
     },
-    [refreshQuote, reloadCart, shipping.district, shipping.area, source],
+    [refreshQuote, reloadCart, source],
   );
 
   const removeLine = useCallback(
@@ -547,9 +543,10 @@ export function CheckoutFormProvider({
             await removeCartItem(line.cartItemId);
             await reloadCart();
             await refreshQuote(
-              shipping.district,
-              shipping.area,
+              "",
+              "",
               itemsRef.current,
+              chosenZone.current ?? "inside",
             );
             return;
           }
@@ -564,7 +561,7 @@ export function CheckoutFormProvider({
             setPricingBusy(false);
             return;
           }
-          await refreshQuote(shipping.district, shipping.area, nextItems);
+          await refreshQuote("", "", nextItems, chosenZone.current ?? "inside");
         } catch (error) {
           setPricingMessage(messageFrom(error));
           setPricingBusy(false);
@@ -573,7 +570,7 @@ export function CheckoutFormProvider({
         }
       })();
     },
-    [refreshQuote, reloadCart, shipping.district, shipping.area, source],
+    [refreshQuote, reloadCart, source],
   );
 
   const qrSrc = liveQr ?? (quote?.mocked ? "/images/payment/demo-bangla-qr.svg" : null);
@@ -684,14 +681,14 @@ export function CheckoutFormProvider({
       }
       const order = await placeOrder({
         source,
-        district: shipping.district,
+        district: "",
         items: source === "direct" ? itemsRef.current : undefined,
         idempotencyKey: idempotencyKey.current,
         customerName: shipping.name,
         phone: normalizePhone(shipping.phone) ?? shipping.phone,
-        email: shipping.email,
-        area: shipping.area,
-        deliveryZone: pickedZone.current ? quote.deliveryZone : undefined,
+        email: "",
+        area: "",
+        deliveryZone: quote.deliveryZone,
         address: shipping.address,
         notes: shipping.notes,
         payment:
@@ -754,7 +751,7 @@ export function CheckoutFormProvider({
     status !== "submitting",
   );
 
-  const zoneKnown = shipping.district.trim().length > 0 || zonePicked;
+  const zoneKnown = zonePicked;
 
   const value = useMemo<CheckoutFormContextValue>(
     () => ({
